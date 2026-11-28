@@ -195,7 +195,8 @@ const v = a => `vec3(${a.map(f).join(',')})`;
 //   bumps: boils and swellings all over; hulk: a hulk's muscle (a hump over the shoulders, a slab of chest, forearms
 //   bigger than the upper arms); neck: the neck's length; gear: 'armor' (plate carrier, helmet) or 'riot'
 //   (and a shield); dress: has its own hats, hoods and hair to wear (see KIT; the game fits the ordinary zombie's to
-//   the others); scale: what the game scales it by
+//   the others); scale: what the game scales it by; grip: hands made to hold a haft (fingers closed round a hole
+//   across the palm, the thumb over them: what a giant carries goes through it; fig3d.js turns and sets the fist on it)
 export function humanoid(P0 = {}) {
   const P = {
     tw: 1,
@@ -213,6 +214,7 @@ export function humanoid(P0 = {}) {
     neck: 1,
     gear: null,
     pack: 0,
+    grip: 0,
     tank: 0,
     kit: 0,
     dress: 0,
@@ -264,7 +266,7 @@ export function humanoid(P0 = {}) {
   hi[2] += 4 * P.hs;
   const Z = dz; // everything on the trunk and head, up by the legs' extra length
   const BODY = `
-const float HULK=${f(P.hulk)}, TW=${f(P.tw)}, TD=${f(P.td)}, LT=${f(P.lt)}, HS=${f(P.hs)}, JAW=${f(P.jaw)}, BELLY=${f(P.belly)}, THROAT=${f(P.throat)}, BUMPS=${f(P.bumps)}, ZU=${f(Z)};
+const float HULK=${f(P.hulk)}, TW=${f(P.tw)}, TD=${f(P.td)}, LT=${f(P.lt)}, HS=${f(P.hs)}, JAW=${f(P.jaw)}, BELLY=${f(P.belly)}, THROAT=${f(P.throat)}, BUMPS=${f(P.bumps)}, ZU=${f(Z)}, GRIP=${f(P.grip)};
 // bones' joints (see the skeleton); the wrist sits 8 along the forearm bone (as long as its arm), which runs on to the
 // fingertips
 const vec3 SHO=${v(J.uarmR)}, ELB=${v(J.farmR)}, FIN=${v(J.farmRE)};
@@ -318,6 +320,32 @@ float head(vec3 p, out float dNeck, out float dSkull){
   dNeck=nk+boils(p); dSkull=sk;
   return smin(sk,dNeck,1.0);
 }
+// a fist closed round a haft: in the hand's own frame (a along the forearm to the fingers, b across the knuckles, the
+// thumb's side +b, pm out of the palm), a hole of GRIP hand-sizes across the palm at the fingers' roots (at
+// W+(2.4a+1.25pm)hk: fig3d.js puts it on the haft), each finger curled round it from the knuckles to its tip against
+// the palm, the thumb from the heel of the hand over the first two
+float fingerArc(vec3 q, vec3 c, vec3 a, vec3 b, vec3 pm, float t, float rr, float fr){
+  vec3 d=q-c; float u=dot(d,a), w=dot(d,pm), z=dot(d,b)-t;
+  float ph=atan(w,u); if(ph<-1.75) ph+=6.2832;
+  if(ph<=3.35) return length(vec2(length(vec2(u,w))-rr,z))-fr;
+  vec3 e0=c+(a*cos(-1.75)+pm*sin(-1.75))*rr+b*t, e1=c+(a*cos(3.35)+pm*sin(3.35))*rr+b*t;
+  return min(length(q-e0),length(q-e1))-fr; }
+float fist(vec3 q, vec3 W, vec3 a, vec3 b, vec3 pm, float hk){
+  vec3 C=W+(a*2.4+pm*1.25)*hk; float rr=(GRIP+0.4)*hk;
+  vec3 d=q-(W+(a*1.35+pm*0.15)*hk); vec3 l=vec3(dot(d,a),dot(d,b),dot(d,pm));
+  float h=sdEll(l,vec3(0.0),vec3(1.45,1.3,0.72)*hk); // the palm and the back of the hand
+  h=smin(h,fingerArc(q,C,a,b,pm,1.02*hk,rr,0.37*hk),0.25*hk); // the forefinger
+  h=smin(h,fingerArc(q,C,a,b,pm,0.34*hk,rr,0.38*hk),0.2*hk);
+  h=smin(h,fingerArc(q,C,a,b,pm,-0.34*hk,rr,0.36*hk),0.2*hk);
+  h=smin(h,fingerArc(q,C,a,b,pm,-0.98*hk,rr*0.95,0.31*hk),0.2*hk); // the little finger
+  vec3 t0=W+(a*0.9+b*1.15+pm*0.35)*hk, t1=C+(-a*0.35+b*1.45+pm*0.55)*hk, t2=C+(a*0.15+b*0.55+pm*(rr/hk+0.28))*hk;
+  h=smin(h,min(sdCap(q,t0,t1,0.48*hk,0.4*hk),sdCap(q,t1,t2,0.4*hk,0.33*hk)),0.3*hk); // the thumb
+  vec3 e=q-C; return smax(h,-(length(e-b*dot(e,b))-GRIP*hk),0.1*hk); } // (the hole kept clear)
+// the hand's frame, its wrist and size (q: the arm's side mirrored to +y)
+void handFrame(out vec3 W, out vec3 a, out vec3 b, out vec3 pm, out float hk){
+  a=normalize(FIN-ELB); W=ELB+a*length(FIN-ELB)*0.57; b=normalize(vec3(1.0,0.0,0.0)-a*a.x); pm=normalize(cross(a,b));
+  hk=mix(1.0,LT,0.6); }
+float gripD(vec3 p, float s){ vec3 q=vec3(p.x,p.y*s,p.z), W, a, b, pm; float hk; handFrame(W,a,b,pm,hk); return fist(q,W,a,b,pm,hk); }
 // one arm (s = 1 its right, -1 its left): upper arm, forearm, hand
 float arm(vec3 p, float s, out float dU, out float dF, out float dH){
   vec3 q=vec3(p.x,p.y*s,p.z);
@@ -325,7 +353,9 @@ float arm(vec3 p, float s, out float dU, out float dF, out float dH){
   float u=sdCap(q,SHO+vec3(0.0,0.1,-0.4),ELB,1.85*LT,1.45*LT); u=smin(u,sdEll(q,mix(SHO,ELB,0.35)+vec3(0.3,0.0,0.0)*LT,vec3(1.45,1.5,2.5)*LT),0.8*LT); // the biceps
   float f=sdCap(q,ELB,WRI,1.45*LT*(1.0+HULK*0.35),1.0*LT*(1.0+HULK*0.45)); f=smin(f,sdSph(q,ELB,1.5*LT),0.5*LT); // the elbow's knob (a hulk's forearms outgrow its upper arms)
   float hk=mix(1.0,LT,0.6); // the hands grow less than the arms
-  float h=sdEll(q,WRI+dir*1.9*hk,vec3(0.85,1.35,1.85)*hk); h=smin(h,sdCap(q,WRI+dir*1.4*hk,WRI+dir*4.6*hk+vec3(0.5,0.0,0.0)*hk,0.62*hk,0.42*hk),0.5*hk); h=smin(h,sdCap(q,WRI+(dir*1.0+vec3(0.4,-0.9,0.0))*hk,WRI+(dir*2.5+vec3(1.1,-1.2,0.0))*hk,0.42*hk,0.33*hk),0.4*hk); // the hand, fingers curled; the thumb
+  float h;
+  if(GRIP>0.0) h=gripD(p,s); // (closed round a haft)
+  else { h=sdEll(q,WRI+dir*1.9*hk,vec3(0.85,1.35,1.85)*hk); h=smin(h,sdCap(q,WRI+dir*1.4*hk,WRI+dir*4.6*hk+vec3(0.5,0.0,0.0)*hk,0.62*hk,0.42*hk),0.5*hk); h=smin(h,sdCap(q,WRI+(dir*1.0+vec3(0.4,-0.9,0.0))*hk,WRI+(dir*2.5+vec3(1.1,-1.2,0.0))*hk,0.42*hk,0.33*hk),0.4*hk); } // the hand, fingers curled; the thumb
   float sl=folds(p,1.0)*0.7; u+=sl+boils(p); f+=sl*0.6+boils(p)*0.7;
   dU=u; dF=f; dH=h;
   return smin(smin(u,f,0.8*LT),h,0.6*hk);
@@ -481,18 +511,53 @@ void attrs(vec3 p){
     FK = 1.12;
   const FEET = `
 float feetD(vec3 p){ float fk=mix(1.0,LT,0.5); return min(boot(vec3(p.x,p.y,p.z),fk),boot(vec3(p.x,-p.y,p.z),fk)); }`;
+  // (and fists that close round a haft: fingers finer than the body's grid. Each hand, and its forearm back to a
+  // cut across it short of the wrist, is built alone on a fine grid, the body's grid cut there too: the two overlap
+  // across the forearm, no seam at the wrist)
+  const HANDS = `
+float handCut(vec3 p, float s, float back){ vec3 q=vec3(p.x,p.y*s,p.z), W, a, b, pm; float hk; handFrame(W,a,b,pm,hk);
+  return max(-(dot(q-W,a)+back),length(q-(W+a*1.7*hk))-4.2*hk); }
+// how far along the forearm from the wrist (to the fingers +), near the hand; the two meshes overlap from 2.5 to 1.5
+// short of it, each drawn in a little under the other toward its own cut end (so neither's edge shows)
+float handX(vec3 p, float s){ vec3 q=vec3(p.x,p.y*s,p.z), W, a, b, pm; float hk; handFrame(W,a,b,pm,hk);
+  return length(q-W)<5.0*hk?dot(q-W,a):1e3; }
+float handPiece(vec3 p, float s){ float u,f,h; float x=handX(p,s);
+  return max(arm(p,s,u,f,h)+0.2*clamp(-1.5-x,0.0,1.0),handCut(p,s,2.5)); }
+float bodyNearHands(vec3 p){ float x=min(handX(p,1.0),handX(p,-1.0)); return full_(p)+(x<1e2?0.2*clamp(x+2.5,0.0,1.0):0.0); }`,
+    hand = (() => {
+      const E = J.farmR,
+        F = J.farmRE,
+        hk = 1 + (P.lt - 1) * 0.6,
+        L = Math.hypot(...F.map((x, i) => x - E[i])),
+        c = E.map((x, i) => x + ((F[i] - x) / L) * (L * 0.57 + 1.7 * hk)),
+        m = 4.2 * hk + 0.6;
+      return [c.map(x => x - m), c.map(x => x + m)];
+    })(),
+    body = GLSL.replace('float model(vec3 p){', 'float full_(vec3 p){') + FEET + HANDS;
   const FINE = {
     CUT:
-      GLSL.replace('float model(vec3 p){', 'float full_(vec3 p){') +
-      FEET +
-      '\nfloat model(vec3 p){ return max(full_(p),-(feetD(p)-0.25)); }',
-    GLSL:
-      GLSL.replace('float model(vec3 p){', 'float full_(vec3 p){') + FEET + '\nfloat model(vec3 p){ return feetD(p); }',
-    BOUNDS: [
-      [Math.min(fe[0], fo[0]) - 3 * FK, -(Math.max(fe[1], fo[1]) + 3.2 * FK), -0.6],
-      [Math.max(fe[0], fo[0]) + 3 * FK, Math.max(fe[1], fo[1]) + 3.2 * FK, 6.2 * FK],
+      body +
+      `\nfloat model(vec3 p){ return max(${P.grip ? 'bodyNearHands(p)' : 'full_(p)'},-min(feetD(p)-0.25,${P.grip ? 'min(handCut(p,1.0,1.5),handCut(p,-1.0,1.5))' : '1e9'})); }`,
+    PARTS: [
+      {
+        GLSL: body + '\nfloat model(vec3 p){ return feetD(p); }',
+        BOUNDS: [
+          [Math.min(fe[0], fo[0]) - 3 * FK, -(Math.max(fe[1], fo[1]) + 3.2 * FK), -0.6],
+          [Math.max(fe[0], fo[0]) + 3 * FK, Math.max(fe[1], fo[1]) + 3.2 * FK, 6.2 * FK],
+        ],
+        RES: 0.25,
+      },
+      ...(P.grip
+        ? [1, -1].map(s => ({
+            GLSL: body + `\nfloat model(vec3 p){ return handPiece(p,${s.toFixed(1)}); }`,
+            BOUNDS: [
+              [hand[0][0], s > 0 ? hand[0][1] : -hand[1][1], hand[0][2]],
+              [hand[1][0], s > 0 ? hand[1][1] : -hand[0][1], hand[1][2]],
+            ],
+            RES: 0.2,
+          }))
+        : []),
     ],
-    RES: 0.25,
   };
   // the fuller skeleton, for recorded motion (fk22.mjs); the 14 bones it was made from kept too (B14), for the poses
   // worked out on those (fig3d.js moves them on to the 22)
@@ -563,6 +628,7 @@ export const MODELS = {
     hs: 0.88,
     neck: 0.95,
     hulk: 0.8,
+    grip: 0.5,
     scale: 1.7,
     mres: 1.35,
   }),
@@ -579,6 +645,7 @@ export const MODELS = {
     hulk: 0.45,
     tank: 1,
     dress: 1,
+    grip: 0.5,
     scale: 1.5,
     mres: 1.3,
   }),

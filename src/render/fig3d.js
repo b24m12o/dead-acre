@@ -1349,7 +1349,27 @@ function poseZombie(e, D, o) {
         for (let j = 0; j < 3; j++) R[i * 3 + j] = A[0][i] * Bm[0][j] + A[1][i] * Bm[1][j] + A[2][i] * Bm[2][j];
       D3(7, R, M);
     } else {
-      const [, wr] = limb(D, o, ub, ub + 1, Rc, sh, hand, pole, k);
+      let [R2, wr, elb] = limb(D, o, ub, ub + 1, Rc, sh, hand, pole, k);
+      const GG = CH && GIANT3D[e.btype],
+        XA = e._ax && e._ax.X;
+      if (GG && GG.grip && XA && (sd > 0 ? e._ax.prop : e._ax.two > 0.5)) {
+        // a giant's fist closed round the haft: the forearm turned about its length till the fist's hole lies along
+        // it (the thumb toward the head), the arm reached on till the hole is where the haft runs
+        const G0 = gripRest(ub + 1, sd, GG.grip);
+        let tg = hand;
+        for (let it = 0; ; it++) {
+          const fa = nrm(sub(wr, elb)),
+            bw = mv(R2, sc3(G0.b, k)),
+            bp = nrm(sub(bw, mul(fa, dot(bw, fa)))),
+            want = nrm(sub(XA, mul(fa, dot(XA, fa))));
+          R2 = mm(rotA(fa, Math.atan2(dot(cross(bp, want), fa), dot(bp, want))), R2);
+          if (it === 2) break;
+          const hole = add(elb, mv(R2, sc3(sub(G0.c, r[ub + 1]), k)));
+          tg = add(tg, sub(hand, hole));
+          [R2, wr, elb] = limb(D, o, ub, ub + 1, Rc, sh, tg, pole, k);
+        }
+        bone(D, o, ub + 1, mul3(R2, k), elb, r[ub + 1]);
+      }
       if (e.c3d) {
         const H =
           e._hw ||
@@ -3577,10 +3597,11 @@ function roadkillTarget(e, t) {
   return T(c, 60);
 }
 export const GIANT3D = {
-  chief: { model: 'chief', prop: 'axe', k: 1.5, tgt: chiefTarget },
+  chief: { model: 'chief', prop: 'axe', k: 1.5, tgt: chiefTarget, grip: 1.252 },
   roadkill: {
     model: 'roadkill',
     prop: 'stopsign',
+    grip: 1.3, // (his fists closed round the post: their size, as the model's made)
     k: 1.29, // (the sign the size it was drawn flat: a giant's, not a man's, but not as tall as he is)
     tgt: roadkillTarget,
     has: e => !!e.sign,
@@ -3700,8 +3721,22 @@ function chiefArms(e, Jc, yaw, k, SH) {
   A.X = X;
   A.Z = Z;
   A.two = clamp(two, 0, 1);
+  A.prop = !(e.dying > 0.2) && (!G.has || G.has(e)); // (something in his right fist)
   A.foot = [rear[0] - X[0] * u * gx, rear[1] - X[1] * u * gx, rear[2] - X[2] * u * gz];
   return [rear, left];
+}
+// where a giant's fist closes, in the model's own rest (as humanoid.mjs's fist() makes it: hk its hand's size): the
+// middle of the hole across its palm, and the hole's axis (the thumb's way)
+function gripRest(b2, sd, hk) {
+  const m = v => [v[0], v[1] * sd, v[2]], // (to the right arm's side, and back)
+    E = m(REST[b2]),
+    F = m(MODEL_END[b2]),
+    L = len(sub(F, E)),
+    a = [(F[0] - E[0]) / L, (F[1] - E[1]) / L, (F[2] - E[2]) / L],
+    b = nrm([1 - a[0] * a[0], -a[1] * a[0], -a[2] * a[0]]),
+    pm = nrm(cross(a, b)),
+    C = [0, 1, 2].map(i => E[i] + a[i] * L * 0.57 + (a[i] * 2.4 + pm[i] * 1.25) * hk);
+  return { c: m(C), b: m([b[0], b[1], b[2]]) };
 }
 // a flat thing's turn about its length X, its face looking as near (rise fe, bearing fb) as it can: Z, its back
 function faceOf(X, fe, fb) {

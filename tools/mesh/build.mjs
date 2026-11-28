@@ -352,7 +352,7 @@ try {
       // close up, the small things (boots) carved out of the body and built again on their own finer grid
       const F = !li && M.FINE;
       const G = [await grid(F ? F.CUT : M.GLSL, lo, hi, RES)];
-      if (F) G.push(await grid(F.GLSL, F.BOUNDS[0], F.BOUNDS[1], F.RES));
+      if (F) for (const Q of F.PARTS) G.push(await grid(Q.GLSL, Q.BOUNDS[0], Q.BOUNDS[1], Q.RES));
       const nv = G.reduce((a, g) => a + g.nv, 0),
         pos = new Float32Array(nv * 3),
         nrm = new Float32Array(nv * 3),
