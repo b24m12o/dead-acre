@@ -212,9 +212,57 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
   ONE: true,
   MRES: 0.38,
 };
+// a car's wheel, as Roadkill tears them off the wrecks and bowls them: the tyre, worn, its tread in blocks across it,
+// on a steel rim with vents round a hub and five nuts. Its axle along z (the outer face +z), drawn at 0.66 (outer
+// radius 6.6, a car tyre's), centred on its hub
+const TYRE = {
+  BONES,
+  BOUNDS: [
+    [-10.6, -10.6, -3.8],
+    [10.6, 10.6, 3.8],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float rbx(vec2 v, vec2 s, float r){ vec2 b=abs(v)-s; return length(max(b,0.0))+min(max(b.x,b.y),0.0)-r; }
+float tread(vec3 p){ float a=atan(p.y,p.x), r=length(p.xy);
+  float blk=step(0.62,fract(a*36.0/6.2832+abs(p.z)*0.09)); /* blocks across the tread, staggered: chevrons */
+  float rib=step(abs(p.z),0.35); /* the groove round the middle */
+  return smoothstep(9.2,9.9,r)*max(blk,rib)*0.42; }
+float tyre(vec3 p){ float r=length(p.xy); return rbx(vec2(r-8.05,p.z),vec2(1.15,2.35),0.85)+tread(p); }
+float rim(vec3 p){ float r=length(p.xy), a=atan(p.y,p.x);
+  float barrel=max(abs(r-5.95)-0.3,abs(p.z)-2.95);
+  float face=max(r-5.95,abs(p.z-0.7)-0.4);
+  vec2 v=vec2(cos(a),sin(a)); float va=mod(a+0.6283,1.2566)-0.6283; vec2 h=vec2(cos(va),sin(va))*r-vec2(3.85,0.0);
+  face=max(face,-(length(h)-0.95)); /* five vents */
+  float hub=max(r-1.6,abs(p.z-1.05)-0.55);
+  float nm=mod(a,1.2566)-0.6283; vec2 n=vec2(cos(nm),sin(nm))*r-vec2(2.35,0.0);
+  float nuts=max(length(n)-0.36,abs(p.z-1.25)-0.45);
+  return min(min(barrel,face),min(hub,nuts)); }
+float model(vec3 p){ return min(tyre(p),rim(p)); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  float r=length(p.xy);
+  if(tyre(p)<rim(p)){
+    gCol=hx(0x1d1d1f)*(0.85+0.25*fbm(p.xy*0.8+p.z));
+    if(r>9.3) gCol*=0.8; /* the tread, black */
+    else gCol=mix(gCol,hx(0x3a3836),smoothstep(7.2,8.6,r)*0.5); /* the sidewall, greyed with road */
+  } else {
+    gCol=hx(0xa9a8a2)*(0.8+0.25*fbm(p.xy*1.4)); /* the rim, painted steel */
+    if(r<1.7) gCol=hx(0x6a6a66);
+    gCol=mix(gCol,hx(0x6b3e22),clamp((fbm(p.xy*0.9+4.0)-0.55)*2.0,0.0,0.7)); } /* rust */
+  gCol=mix(gCol,hx(0x2a2420),clamp((fbm(p.xy*0.4+9.0)-0.6)*1.5,0.0,0.4)); } /* road grime */
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.45,
+};
 export const GUNS = {
   axe: AXE,
   stopsign: SIGN,
+  tyre: TYRE,
   rifle: gun('rifle', [
     [-10, -1.6, -2.3],
     [23, 1.6, 4.4],

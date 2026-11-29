@@ -24,7 +24,7 @@ import { dropCrate } from './combat.js';
 import { bossDeathSfx } from '../actors/bosses.js';
 import { BILE } from '../render/draw-enemies.js';
 import { LAMPV } from '../render/decor.js';
-import { damageCar, firePool } from '../world/fire.js';
+import { firePool } from '../world/fire.js';
 import { startAlarm } from './noise.js';
 import { DISTRICTS, FINAL_NIGHT, INF, TW } from './districts.js';
 import { radio, tip } from '../audio/radio.js';
@@ -251,8 +251,9 @@ function gzSecond() {
   if (GS.state !== 'play' || GS.evac) return;
   GS.RUN.gzDue = false;
   showStreak('Another one', 'A second Patient Zero is coming');
-  const [x, y] = stageSpot(520, 680);
-  bossArrive(x, y, true);
+  const [x, y] = stageSpot(520, 680),
+    w = wayIn(GS.P.x, GS.P.y, x, y, Math.atan2(y - GS.P.y, x - GS.P.x)); // (from out of sight: it comes for you)
+  bossArrive(w ? w.x : x, w ? w.y : y, true);
 }
 function bossArrive_tip() {
   GS.later.push({
@@ -332,6 +333,37 @@ function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8) {
   return e;
 }
 const toYou = (x, y) => Math.atan2(GS.P.y - y, GS.P.x - x);
+// a way on for a boss that comes on foot: from just out of sight of the scene (its camera on cx, cy) in a clear
+// straight run to (x, y), coming from about bearing h (from x, y outward); its start, heading and length, or null
+function wayIn(cx, cy, x, y, h) {
+  const m = 70 * GK;
+  for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+    const a = h + o,
+      ca = Math.cos(a),
+      sa = Math.sin(a);
+    let sx = x,
+      sy = y,
+      ok = true,
+      k = 0;
+    // out along it till it's off the screen (its head, drawn up the screen, too), every step clear ground
+    for (; k < 1400 * GK; k += 14 * GK) {
+      sx = x + ca * k;
+      sy = y + sa * k;
+      if (!freeAround(sx, sy, 22 * GK) || roofed(sx, sy)) {
+        ok = false;
+        break;
+      }
+      if (Math.abs(sx - cx) > viewW / 2 + m || sy - cy > viewH / 2 + m + 40 || cy - sy > viewH / 2 + m) break;
+    }
+    if (!ok || k >= 1400 * GK) continue;
+    const tx = Math.floor(sx / TILE),
+      ty = Math.floor(sy / TILE);
+    if (flow && !(flow[ty * MW + tx] < 65535)) continue;
+    return { x: sx, y: sy, a: a + Math.PI, len: k };
+  }
+  return null;
+}
+const RK_REACH = 56; // (how far from a car Roadkill stands to bring its sign down on the roof)
 // the Fire Chief's engine: a stopping place in sight, and a clear straight run of road up to it (across the screen
 // if it can: you see it come), long enough for it to come out of the dark; null if there's none
 function engineRoute() {
@@ -482,8 +514,44 @@ function stage(bt, x, y, steps, reveal, end) {
 }
 const ENTRANCE = {
   walk(bt) {
-    const [x, y] = stageSpot(520, 680);
-    stage(bt, x, y, [[0.9, () => walkOut(bossArrive(x, y, true), toYou(x, y), 1.2, 50, 1.3, null, 0.2, 1)]], 0.9, 3.6);
+    // it comes on foot: in from out of sight, out of the dark, across the open to where you can see it, and roars
+    const [x, y] = stageSpot(520, 680),
+      w = wayIn(x, y, x, y, Math.atan2(y - GS.P.y, x - GS.P.x));
+    if (!w) {
+      stage(
+        bt,
+        x,
+        y,
+        [[0.9, () => walkOut(bossArrive(x, y, true), toYou(x, y), 1.2, 50, 1.3, null, 0.2, 1)]],
+        0.9,
+        3.6
+      );
+      return;
+    }
+    const SP = 170 * GK,
+      tS = 0.5,
+      tA = tS + w.len / SP;
+    stage(
+      bt,
+      x,
+      y,
+      [
+        [
+          tS,
+          () => {
+            const e = bossArrive(w.x, w.y, true);
+            if (!e) return e;
+            const late = Math.min(tA - tS - 0.05, Math.max(0, CINE.t - tS)); // (seen before: the scene starts late)
+            e.x = w.x + Math.cos(w.a) * SP * late;
+            e.y = w.y + Math.sin(w.a) * SP * late;
+            e.st = 'move';
+            return walkOut(e, w.a, tA - tS - late, SP, 1.3, null, 0.35, 1);
+          },
+        ],
+      ],
+      tA - 0.6,
+      tA + 2.2
+    );
   },
   abom3d(bt) {
     // in 3D (boss3d.js): the lights round where it will surface die one after another, then it climbs out of the
@@ -688,76 +756,149 @@ const ENTRANCE = {
     stage(bt, x, y, steps, tR, tR + 3.2);
   },
   roadkill(bt) {
-    // a car alarm starts screaming down the road, the car rocks harder and harder, and it bursts out of the wreck
-    const dd = c => Math.hypot(c.x - GS.P.x, c.y - GS.P.y),
-      car = cars
-        .filter(c => !c.dead && !c.burnt && dd(c) > 380 * GK && dd(c) < 820 * GK)
-        .sort((a, b) => Math.abs(dd(a) - 560 * GK) - Math.abs(dd(b) - 560 * GK))[0];
+    // it goes for anything loud: a car alarm starts screaming down the road; heavy feet, getting nearer, out of the
+    // dark beyond the lamps; it comes running into the light at the car, its sign up, and brings it down on the roof
+    // (the alarm dies mid-wail), then turns to you and roars
+    const dd = c => Math.hypot(c.x - GS.P.x, c.y - GS.P.y);
+    let car = null,
+      run = null;
+    for (const c of cars
+      .filter(c => !c.dead && !c.burnt && dd(c) > 300 * GK && dd(c) < 820 * GK)
+      .sort((a, b) => Math.abs(dd(a) - 520 * GK) - Math.abs(dd(b) - 520 * GK))) {
+      const a = Math.atan2(c.y - GS.P.y, c.x - GS.P.x); // (it comes from beyond the car, away from you)
+      for (const o of [0, 0.6, -0.6, 1.2, -1.2]) {
+        const h = a + o,
+          sx = c.x + Math.cos(h) * RK_REACH,
+          sy = c.y + Math.sin(h) * RK_REACH; // where it stops: the car just within its sign's reach
+        if (!freeAround(sx, sy, 26 * GK)) continue;
+        const w = wayIn(c.x, c.y, sx, sy, h);
+        if (w) {
+          run = { ...w, stop: [sx, sy] };
+          break;
+        }
+      }
+      if (run) {
+        car = c;
+        break;
+      }
+    }
     if (!car) return ENTRANCE.walk(bt);
-    const steps = [[0.25, () => startAlarm(car)]];
-    for (let k = 0; k < 5; k++)
-      steps.push([
-        0.8 + k * 0.28,
-        () => {
-          const f = (k + 1) / 5,
-            s = k % 2 ? 1 : -1;
-          car.jva = (car.jva || 0) + s * (0.15 + 0.35 * f);
-          car.jvx = (car.jvx || 0) + rand(-30, 30) * f;
-          car.jvy = (car.jvy || 0) + rand(-30, 30) * f;
-          sfx.thump(car.x, car.y);
-          shake(0.05 + 0.12 * f);
-          if (k > 2) sparks(car.x, car.y, [1, 0.9, 0.6], 6, 200);
-        },
-      ]);
-    const tR = 2.3;
+    const SP = 320 * GK, // (running)
+      tS = 0.9, // it sets off, out of sight
+      tA = tS + run.len / SP, // there
+      tH = tA + 0.5, // the sign comes down
+      tT = tA + 1.15, // it turns on you
+      hx = run.stop[0],
+      hy = run.stop[1];
+    let e = null,
+      hit = false;
+    const steps = [[0.25, () => startAlarm(car)]],
+      foot = k => [run.x + (hx - run.x) * k, run.y + (hy - run.y) * k];
+    for (let t = tS + 0.15, k = 0; t < tA - 0.1; t += 0.36, k++) {
+      const f = (t - tS) / (tA - tS);
+      steps.push([t, () => (sfx.thump(...foot(f)), shake(0.04 + 0.1 * f))]); // its feet on the road, nearer and nearer
+    }
     steps.push([
-      tR,
+      tS,
       () => {
-        const a = toYou(car.x, car.y);
-        let x = car.x,
-          y = car.y;
-        for (let k = 40; k < 220; k += 8) {
-          x = car.x + Math.cos(a) * k;
-          y = car.y + Math.sin(a) * k;
-          if (freeAround(x, y, 26)) break;
-        }
-        car.alarm = 0;
-        car.hasAlarm = false;
-        damageCar(car, car.max * 0.55);
-        car.jvx = (car.jvx || 0) - Math.cos(a) * 160;
-        car.jvy = (car.jvy || 0) - Math.sin(a) * 160;
-        car.jva = (car.jva || 0) + rand(-0.7, 0.7);
-        sparks(x, y, [1, 0.9, 0.6], 22, 380);
-        for (let i = 0; i < 16; i++)
-          part({
-            k: 3,
-            x,
-            y,
-            z: 14,
-            vz: rand(40, 160),
-            vx: Math.cos(a) * rand(80, 260) + rand(-90, 90),
-            vy: Math.sin(a) * rand(80, 260) + rand(-90, 90),
-            life: 1.6,
-            max: 1.6,
-            size: rand(0.25, 0.5),
-            rot: rand(0, TAU),
-            vr: rand(-14, 14),
-            drag: 2.5,
-            c: [0.75, 0.85, 0.9],
-          });
-        sfx.shatter();
-        sfx.crunch(x, y);
-        shake(0.45);
-        const e = bossArrive(x, y, true);
-        if (e) {
-          e.lx = Math.cos(a);
-          e.ly = Math.sin(a);
-        }
-        dust(x, y, 10, 70, 1.3, 1.2, [0.26, 0.25, 0.24]); // out of the wreck's dust
-        return walkOut(e, a, 0.8, 60, 1.2, null, 0.3, 0.7);
+        e = bossArrive(run.x, run.y, true);
+        if (!e) return e;
+        const late = Math.max(0, CINE.t - tS), // (seen before: the scene starts late, so it's further on)
+          [fx, fy] = foot(Math.min(1, late / (tA - tS)));
+        e.x = fx;
+        e.y = fy;
+        e.st = 'move';
+        e.stT = e.busyT = 0;
+        e.cine = { vx: Math.cos(run.a) * SP, vy: Math.sin(run.a) * SP, t: Math.max(0.01, tA - tS - late), roar: 0 };
+        e.vx = e.tvx = e.cine.vx; // (already running when it comes into sight)
+        e.vy = e.tvy = e.cine.vy;
+        e.face = e.a = run.a;
+        e.rev = 0.35; // (out of the dark)
+        e.revT = 0.9;
+        return e;
       },
     ]);
-    stage(bt, car.x, car.y, steps, tR, tR + 2.5);
+    steps.push([
+      tA,
+      () => {
+        if (!e) return;
+        e.smashT = GS.time - Math.max(0, CINE.t - tA); // the sign up over its head
+        e.cine = null;
+        e.tvx = e.tvy = e.vx = e.vy = 0; // (planted)
+        e.x = hx;
+        e.y = hy;
+        e.face = e.a = Math.atan2(car.y - hy, car.x - hx);
+      },
+    ]);
+    const smash = () => {
+      if (hit) return;
+      hit = true;
+      const px = car.x + (hx - car.x) * 0.15,
+        py = car.y + (hy - car.y) * 0.15;
+      car.alarm = 0;
+      car.hasAlarm = false;
+      car.hp = Math.min(car.hp, car.max * 0.45);
+      car.crush = 1; // (the roof stove in)
+      car.jva = (car.jva || 0) + rand(-0.35, 0.35);
+      car.flash = 0.15;
+      sparks(px, py, [1, 0.9, 0.6], 18, 320);
+      for (let i = 0; i < 18; i++) {
+        const a = rand(0, TAU),
+          s = rand(60, 220);
+        part({
+          k: 3,
+          x: px,
+          y: py,
+          z: 16,
+          vz: rand(60, 180),
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          life: 1.4,
+          max: 1.4,
+          size: rand(0.25, 0.5),
+          rot: rand(0, TAU),
+          vr: rand(-14, 14),
+          drag: 2.5,
+          c: [0.75, 0.85, 0.9],
+        });
+      } // the glass
+      dust(px, py, 8, 60, 1.1, 1, [0.26, 0.25, 0.24]);
+      sfx.signClang(px, py);
+      sfx.crunch(px, py);
+      sfx.shatter();
+      shake(0.55);
+    };
+    steps.push([tH, smash]);
+    steps.push([
+      tT,
+      () => {
+        if (!e) return;
+        e.face = e.a = toYou(e.x, e.y);
+        e.st = 'roar';
+        e.stT = e.busyT = 1.3;
+        sfx.roar(e.x, e.y, bt);
+        shake(0.35);
+      },
+    ]); // and turns to you
+    cinePlay({
+      x: car.x + (hx - car.x) * 0.3,
+      y: car.y + (hy - car.y) * 0.3,
+      steps,
+      reveal: tA - 0.35,
+      end: tT + 1.7,
+      key: bt,
+      name: bossName(),
+      sub: SUB[bt] || '',
+      onEnd: () => {
+        smash(); // (skipped: it's done, the car's stove in)
+        if (!e || e.dead) return;
+        e.x = hx;
+        e.y = hy;
+        e.cine = null;
+        e.smashT = null;
+        e.face = e.a = toYou(hx, hy);
+      },
+    });
   },
   grave(bt) {
     // fog rolls up the hill, the bell tolls three times, a crypt door grinds open, its lantern swings out of the
@@ -786,7 +927,8 @@ const ENTRANCE = {
           }
         }
       }
-    const [x, y] = best || stageSpot(520, 680),
+    if (!best) return ENTRANCE.walk(bt); // (no crypt near enough: it comes on foot)
+    const [x, y] = best,
       out = door ? Math.atan2(y - door[1], x - door[0]) : toYou(x, y),
       steps = [[0, () => (GS.FOGBT = Math.max(GS.FOGBT, 0.75))]];
     for (let i = 0; i < 3; i++) steps.push([0.3 + i * 0.7, () => sfx.bell(x, y)]);
@@ -807,10 +949,10 @@ const ENTRANCE = {
   chief(bt) {
     // away from its station: it comes in its fire engine, siren going and its lights strobing red down the street; the
     // engine brakes, the cab door bangs open and it climbs down and comes for you, the axe dragging (engineIn)
-    if (!placeStage('chief') && engineIn(bt)) return;
+    if (!placeStage('chief')) return engineIn(bt) || ENTRANCE.walk(bt); // (no road for the engine: on foot)
     // at the Starlite (or with no road for an engine): a siren winds up, the street catches fire in a ring, its radio
     // crackles, and it walks out through the flames dragging its axe on the concrete
-    const [x, y] = placeStage('chief') || stageSpot(520, 660), // at the Starlite, out of the burnt fire station
+    const [x, y] = placeStage('chief'), // at the Starlite, out of the burnt fire station
       steps = [[0.2, () => sfx.siren(x, y, 2)]];
     ringFires(x, y, 7, 60, 100, 18, 0.5, steps);
     steps.push([1.5, () => sfx.radio(x, y)]);
@@ -862,7 +1004,8 @@ const ENTRANCE = {
   pz(bt) {
     // the lights round the hospital go out from the outside in, you hear it breathing, then the front doors burst
     // and it comes out running
-    const [x, y] = placeStage('pz') || stageSpot(560, 720), // at County Hospital, out of its front door
+    if (!placeStage('pz')) return ENTRANCE.walk(bt); // (away from the hospital: it comes on foot)
+    const [x, y] = placeStage('pz'), // at County Hospital, out of its front door
       steps = [],
       L = lampsNear(x, y, 900, 7, true);
     L.forEach((l, i) => steps.push([0.7 + i * 0.25, () => lampOff(l)]));

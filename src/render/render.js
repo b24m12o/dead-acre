@@ -73,7 +73,7 @@ import { drawMoths } from '../world/life.js';
 import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
 import { lampShadowPass } from './lampshadows.js';
 import { primeBoss3D } from './boss3d.js';
-import { FIG, MAG_C, drawPick3D, fig3dFrame, figFlush, is3D, pick3dOn, pickTurn } from './fig3d.js';
+import { FIG, MAG_C, drawPick3D, drawTyre3D, fig3dFrame, figFlush, is3D, pick3dOn, pickTurn } from './fig3d.js';
 import { occTex } from './lampocc.js';
 import { WINDX, hazeCollect, hazeSrc } from '../world/physics.js';
 import { chuteGeom, drawCasters, drawChutes, drawFlatHatches, heliCrew, heliRotor } from './draw-props.js';
@@ -546,6 +546,10 @@ export function render() {
   for (const b of GS.ebullets) {
     const pu = 1 + Math.sin(GS.time * 18 + b.x) * 0.08;
     if (b.k === 'tire') {
+      if (drawTyre3D(b)) {
+        figFlush();
+        continue;
+      }
       if (!(b.flat > 0)) {
         setH(14);
         const a = Math.atan2(b.vy, b.vx);

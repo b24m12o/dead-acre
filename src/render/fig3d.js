@@ -5,6 +5,7 @@
 // texture, and runs of figures are drawn together, many in one call, into the same colour, glow and normal buffers as
 // the pictures, so the street's lights light them like everything else; and into the moon's, the lamps' and your
 // flashlight's shadows. Settings: 3D models (opt.b3d) switches them; off, or until the meshes arrive, the pictures draw.
+import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
 import { angDiff, clamp, lerp } from '../core/util.js';
@@ -304,6 +305,22 @@ vec3 dress(vec3 c, vec3 o, int v, float sm, float pm, float seed){
     s=mix(s,vec3(0.12,0.1,0.08),fr*step(abs(o.y+1.85),0.3)*step(fract(z/2.3),0.22)*tor*step(z,44.0)); }
   else if(v==18){ // a black dress for a funeral, a grey knitted shawl over the shoulders
     float sw=max(tor*step(42.4,z),arm*step(37.5,z)); s=mix(s,vec3(0.46,0.45,0.48)*(0.9+0.14*sin(o.y*5.0+z*2.0)),sw); }
+  else if(v==19){ // Roadkill: a road crew's hi-vis vest, torn open on his bare chest and ragged, its bands; the chain
+    // for the wheels on his back over his left shoulder and across him; a tyre's tread printed across his back
+    s=vSk*0.86;
+    float nz=fbm(o.yz*0.55+seed), rag=fbm(o.yz*1.7+o.x*0.3+seed*3.0);
+    float vest=tor*step(30.6+rag*1.6,z)*step(z,45.2)*step(ay,6.6)*(1.0-fr*step(ay,2.0+max(0.0,44.0-z)*0.1+rag*0.9));
+    vest*=step(rag,0.7); // (torn through)
+    vec3 vc=mix(vec3(0.8,0.95,0.1),vec3(0.36,0.34,0.16),clamp((nz-0.55)*1.4,0.0,0.5)); // (fluorescent yellow, filthy)
+    float bands=(step(abs(z-36.8),0.45)+step(abs(z-40.4),0.45)+step(41.2,z)*step(abs(ay-2.6),0.45)*max(fr,bk))*vest;
+    s=mix(s,vc,vest); s=mix(s,silv*1.15,min(bands,1.0));
+    float ch=abs((z-45.6)+(o.y+5.4)*1.38)*0.59; // the chain: left shoulder down across to the right hip, front and back
+    float link=step(ch,0.62)*tor*step(29.5,z);
+    s=mix(s,vec3(0.24,0.24,0.26)*(0.75+0.5*step(0.5,fract(z*1.1+o.y*0.8))),link);
+    float tr=abs((z-44.0)-(o.y-4.0)*1.15)*0.66; // the tread: right shoulder down to the left hip, across his back
+    float tread=bk*step(tr,2.1)*step(31.0,z)*step(0.4,fract(((z+o.y*0.87)*0.75)+step(0.0,(z-44.0)-(o.y-4.0)*1.15)*0.5));
+    s=mix(s,s*0.32,tread*(1.0-link));
+    s=mix(s,s*vec3(0.78,0.5,0.44),smoothstep(0.62,0.75,fbm(o.yz*0.9+7.0))*(1.0-vest)*0.8); } // road rash
   return mix(mix(c,s,sm),pc,pm*step(0.5,1.0-sm));
 }
 `;
@@ -716,7 +733,7 @@ function lookOf(e, name, id) {
     return (e._lk = {
       m: name,
       kits: null,
-      pat: 26, // bare to the waist (DRESS 16)
+      pat: 29, // a road crew's vest, torn, on his bare chest; the chain; the tread across his back (DRESS 19)
       slv: 0,
       pa: [0.2, 0.22, 0.27], // work jeans, black with road
       paw: 1.1,
@@ -1466,6 +1483,7 @@ function poseZombie(e, D, o) {
   eyeGlow(e, EYE);
   D.set([EYE[0], EYE[1], EYE[2], hsh(id, 45)], q + 28);
   e._kits = LK.kits;
+  if (e.c3d) e._bm = D.slice(o + 2 * 12, o + 3 * 12); // (a giant's chest, for what's slung on it)
 }
 // a move's weight (0..1) eased in and out over a moment, by the game's clock, not switched in a frame: the brute's
 // rear and charge, the spitter's hunch, the riot cop's bash (dead, or another call the same frame, it holds)
@@ -2967,7 +2985,7 @@ function poseCar(c, D, o) {
   REST = MM.rest;
   MODEL_END = MM.ends;
   const burnt = c.burnt || c.fire > 0.5;
-  bone(D, o, 0, mul3(Rz(c.a || 0), [1, 1]), [c.x, c.y, 0], REST[0]);
+  bone(D, o, 0, mul3(Rz(c.a || 0), [1, 1 - 0.2 * (c.crush || 0)]), [c.x, c.y, 0], REST[0]); // (stove in from above: lower)
   for (let b = 1; b < REST.length; b++) bone(D, o, b, [0, 0, 0, 0, 0, 0, 0, 0, 0], [c.x, c.y, 0], REST[b]);
   const q = o + NB * 12,
     t = c.police ? [0.07, 0.08, 0.1] : c.tint || [0.8, 0.8, 0.8],
@@ -3027,6 +3045,42 @@ export function drawPick3D(k, n, R, x, y, z, s, sz, al, sw, ctr = null) {
   Q.c = ctr; // (turned about this point of it, not its own origin: a magazine, made in its gun's place)
   if (k._f3 === frame) k._f3 = -1; // (moved since it was posed this frame: a shadow pass, then the picture's own)
   return drawFig3D(k);
+}
+// a bowled tyre (its wheel, model tyre): upright and rolling, leaning as it slows; then down, rattling round flat
+// like a dropped coin (b.flat its time down), and at rest on its side. False if it can't: the picture draws
+const TYRE_R = 6.6, // (a car tyre, the model drawn at 0.66: its radius and half its width)
+  TYRE_W = 2.2;
+export function drawTyre3D(b) {
+  if (!pick3dOn('tyre')) return false;
+  const a = b.flat > 0 ? (b.fa ?? 0) : Math.atan2(b.vy, b.vx),
+    F = [Math.cos(a), Math.sin(a), 0],
+    S = [-F[1], F[0], 0],
+    k = b.flat > 0 ? Math.min(1, b.flat / 0.35) : 0,
+    lean = b.lean || 0,
+    // its axle: level and across its way while it rolls (tipped by its lean); falling, it comes up to stand on end
+    // (the tyre on its side), the tip of it going round and round as it settles
+    th = lerp(lean, Math.PI / 2, k * k),
+    ph = (b.flat || 0) * 34,
+    rd = k > 0 ? [S[0] * Math.cos(ph) + F[0] * Math.sin(ph), S[1] * Math.cos(ph) + F[1] * Math.sin(ph)] : [S[0], S[1]],
+    AX = nrm([rd[0] * Math.cos(th), rd[1] * Math.cos(th), Math.sin(th)]),
+    X0 = nrm(sub(F, mul(AX, dot(F, AX)))),
+    Y0 = cross(AX, X0),
+    sp = -(b.spin || 0) * 0.81, // (rolling: its top going forward; spin is turns of a 13 GK wheel)
+    X = add(mul(X0, Math.cos(sp)), mul(Y0, Math.sin(sp))),
+    Y = cross(AX, X),
+    z = TYRE_R * Math.abs(Math.cos(th)) + TYRE_W * Math.sin(th) + (b.z || 0);
+  return drawPick3D(
+    b,
+    'tyre',
+    [X[0], Y[0], AX[0], X[1], Y[1], AX[1], X[2], Y[2], AX[2]],
+    b.x,
+    b.y,
+    z,
+    0.66,
+    0.66,
+    1,
+    99
+  );
 }
 // a turn: yaw about the up, then tipped by th about the level axis at ax (a tumble in the air, a lid's wobble)
 export function pickTurn(yaw, ax, th) {
@@ -3570,6 +3624,7 @@ const RK = {
   claw0: [0.7, -0.25, -0.45, 0.45, 1.2, -8, 12, 1, 1.5, 0], // the swing coming round, flat, its edge leading
   claw1: [0.65, -0.55, -0.1, 0.1, -0.3, -8, 8, 1, 1.5, 0], // and through, out ahead of him to his left
   roar: [0.1, 0.1, 0.5, 1.0, Math.PI, 0, 6, 0, 1.5, 0], // up high in his right fist
+  slam: [0.7, -0.2, -0.15, -0.7, -0.1, -8, 12, 1, 1.5, 0], // brought down two-handed on what's before him (a car's roof)
   pull: [0.7, -0.3, -0.45, 1.5, Math.PI, -8, 30, 1, 0, Math.PI / 2], // both fists low on a post, heaving it up
   throw: [-0.15, 0.3, 0.45, 0.5, 2.8, 0, 10, 0, 0.6, 0], // drawn back over his right shoulder to throw
   stun: [0.4, 0.35, -0.7, 1.2, 1.3, 0, 6, 0, 1.5, 0], // let droop out to his side
@@ -3577,12 +3632,29 @@ const RK = {
   none: [0.08, 0.1, -0.86, 1.5, Math.PI, 0, 6, 0, 0, 0], // (nothing in his hands: it hangs)
 };
 const rkMix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+// his tyre throw (its timing: roadkill-moves.js): where his left hand goes (from his left shoulder, in arm's lengths:
+// ahead, out, up): back for one, low through, and on after it
+const RK_TY = { ...RK_TIME, back: [-0.35, 0.4, 0.3], low: [0.5, 0.2, -0.82], through: [0.75, 0.05, -0.35] };
 function roadkillTarget(e, t) {
   const st = e.st,
     act = st === 'act' ? e.act : null,
     stride = (e.stride || 0) * Math.PI * 2,
     T = (v, K) => [v, K];
+  e._lhT = null;
+  e._held = false;
+  const tt = e.tyreT0 != null ? GS.time - e.tyreT0 : 1e9;
+  if (tt < RK_TY.wind + RK_TY.gap * ((e.tyreN || 1) - 1) + 0.3) {
+    // bowling tyres: his left hand back over his shoulder for one off his back, down and through, low, and let go;
+    // again for each (the sign on his shoulder)
+    const i = Math.max(0, Math.ceil((tt - RK_TY.wind) / RK_TY.gap - 0.25)),
+      s = tt - (RK_TY.wind + RK_TY.gap * i - RK_TY.wind); // (into this one's go: let go at RK_TY.wind)
+    e._lhT = s < 0.28 ? RK_TY.back : s < RK_TY.wind ? RK_TY.low : RK_TY.through;
+    e._held = s > 0.24 && s < RK_TY.wind && i < (e.tyreN || 1);
+    if (e.sign) return T(RK.carry, 90);
+  }
   if (!e.sign) return T(RK.none, 60);
+  if (e.smashT != null && GS.time - e.smashT < 1.1)
+    return GS.time - e.smashT < 0.45 ? T(RK.roar, 150) : T(RK.slam, 900); // (on its way in: up, and down on the car)
   if (act === 'pull') return T([...RK.pull.slice(0, 2), RK.pull[2] + Math.sin(t * 7) * 0.04, ...RK.pull.slice(3)], 120);
   if (act === 'signthrow') return T(RK.throw, 160);
   if (act === 'stomp' || st === 'rear' || st === 'roar') return T(RK.roar, 90);
@@ -3606,6 +3678,11 @@ export const GIANT3D = {
     tgt: roadkillTarget,
     has: e => !!e.sign,
     sh: true, // (posed from his shoulders, the plate's face set)
+    // wheels on a chain over his left shoulder, on his back (where in his rest, model units; their axles)
+    sling: [
+      { p: [-10.6, -1.6, 41.6], ax: [-0.75, -0.1, 0.65] },
+      { p: [-10.2, 2.0, 35.4], ax: [-0.85, 0.1, 0.5] },
+    ],
   },
 };
 // a giant's hand target made one his arm can reach: out of his body (round his side if it's on its own side of him,
@@ -3709,8 +3786,20 @@ function chiefArms(e, Jc, yaw, k, SH) {
       Jc[1] + (F[1] * (2 + sw) - Rt[1] * (shY + 3)) * kx,
       Jc[2] + (shZ - armL * 0.86) * kz,
     ],
+    lh = (() => {
+      if (!(G.sh && e._lhT)) return (A.lh = null);
+      const L = A.lh || (A.lh = { p: e._lhT.slice(), v: [0, 0, 0] }),
+        dt = A.dt || 0;
+      for (let i = 0; i < 3; i++) {
+        L.v[i] += ((e._lhT[i] - L.p[i]) * 420 - L.v[i] * 2 * Math.sqrt(420)) * dt;
+        L.p[i] += L.v[i] * dt;
+      } // (a quick spring: the arm swings through)
+      const [shL, LL] = SH[1],
+        [a, b, c] = L.p;
+      return [shL[0] + (F[0] * a - Rt[0] * b) * LL, shL[1] + (F[1] * a - Rt[1] * b) * LL, shL[2] + c * LL];
+    })(),
     left = fitHand(
-      [0, 1, 2].map(i => lerp(free[i], front[i], clamp(two, 0, 1))),
+      lh || [0, 1, 2].map(i => lerp(free[i], front[i], clamp(two, 0, 1))),
       SH[1][0],
       SH[1][1],
       Jc,
@@ -3775,7 +3864,57 @@ export function drawGiant3D(e) {
       E = e._axeE || (e._axeE = { id: e.id + 1 });
     drawPick3D(E, G.prop, R, A.foot[0], A.foot[1], A.foot[2], s, s, 1, 99);
   }
+  if (G.sling && e._bm && !(e.dying > 0.2) && pick3dOn('tyre')) giantSling(e, G.sling);
   return true;
+}
+// what a giant carries slung on his back (Roadkill: wheels off the wrecks, on a chain over his shoulder: what he
+// bowls): each where it sits on his back in his own rest (model units), its axle there; the top one's gone while it's
+// in his hand, the one in his hand drawn there
+function giantSling(e, sl) {
+  const M = e._bm,
+    at = p => [
+      M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3],
+      M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7],
+      M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11],
+    ],
+    dir = v =>
+      nrm([
+        M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+        M[4] * v[0] + M[5] * v[1] + M[6] * v[2],
+        M[8] * v[0] + M[9] * v[1] + M[10] * v[2],
+      ]),
+    frame = (AX, up) => {
+      const X = nrm(sub(up, mul(AX, dot(up, AX)))),
+        Y = cross(AX, X);
+      return [X[0], Y[0], AX[0], X[1], Y[1], AX[1], X[2], Y[2], AX[2]];
+    },
+    E = e._sling || (e._sling = sl.map((_, i) => ({ id: e.id + 2 + i }))),
+    up = dir([0, 0, 1]);
+  sl.forEach((w, i) => {
+    if (i === 0 && e._held) return;
+    const c = at(w.p);
+    drawPick3D(E[i], 'tyre', frame(dir(w.ax), up), c[0], c[1], c[2], 0.66, 0.66, 1, 99);
+  });
+  if (e._held && e._hw) {
+    const yaw = e._ax.yaw,
+      F = [Math.cos(yaw), Math.sin(yaw), 0],
+      Rt = [-F[1], F[0], 0],
+      h = e._hw[0],
+      HE = e._heldE || (e._heldE = { id: e.id + 9 });
+    // by its rim in his fist, hanging, its face to his side: the way it'll roll
+    drawPick3D(
+      HE,
+      'tyre',
+      frame(Rt, [0, 0, 1]),
+      h[0] + F[0] * 1.5,
+      h[1] + F[1] * 1.5,
+      h[2] - TYRE_R + 1.2,
+      0.66,
+      0.66,
+      1,
+      99
+    );
+  }
 }
 export function drawHero3D(p) {
   if (!FIG.models) return false; // (the meshes come in after the title is up: the picture until then)

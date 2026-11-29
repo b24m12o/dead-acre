@@ -2,6 +2,7 @@
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
+import { RK_TY } from './roadkill-moves.js';
 import { R } from '../render/atlas.js';
 import { MH, MW, TILE, WH, WW, cars, grid, lamps, ttype } from '../world/map.js';
 import { los, solidPt } from '../world/nav.js';
@@ -709,15 +710,18 @@ export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
   }
   if (e.tailT <= 0 && dist > 150 * GK && dist < 680 * GK) {
     e.tailT = [2.6, 2.2, 1.8][ph];
-    const n = 2 + ph; // tyres, rolled underarm: they bounce off walls and cars
+    const n = 2 + ph; // wheels off its back, bowled underarm one after another: they roll, bounce off walls and cars
+    e.tyreT0 = GS.time; // (fig3d.js: its left hand back for each, and through)
+    e.tyreN = n;
     bossAct(
       e,
       'tyre',
-      0.45,
+      RK_TY.wind,
       () => {
         const side = Math.random() < 0.5 ? -1 : 1;
-        for (let i = 0; i < n; i++) {
-          const [sx, sy] = toWorld(e, 30, 34),
+        const bowl = i => {
+          if (e.dead || e.stunT > 0 || e.tyreT0 == null) return;
+          const [sx, sy] = toWorld(e, 26, -20), // (out of its left hand, low)
             v = (340 + i * 15) * GK,
             [lx, ly] = lead(Math.hypot(GS.P.x - sx, GS.P.y - sy) / v),
             a = Math.atan2(ly - sy, lx - sx) + (i === 0 ? 0 : (i % 2 ? side : -side) * 0.32 * Math.ceil(i / 2));
@@ -735,10 +739,12 @@ export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
             spin: 0,
             owner: e,
           });
-        }
-        sfx.tyre(e.x, e.y);
+          sfx.tyre(e.x, e.y);
+        };
+        bowl(0);
+        for (let i = 1; i < n; i++) GS.later.push({ t: RK_TY.gap * i, fn: () => bowl(i) });
       },
-      { arm: true, busy: 0.4 }
+      { arm: true, busy: 0.3 + RK_TY.gap * (n - 1) }
     );
     return;
   }
