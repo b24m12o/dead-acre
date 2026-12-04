@@ -437,6 +437,7 @@ export function resumeDawn() {
     return;
   } // saved while you were on your way: the truck comes again, or the road out is marked again
   radioDawn(); // a question this morning you never got to answer: asked again
+  threadDawn(); // (or one of your people's)
   if (GS.RUN.viaPick) viaPickSoon(); // and the checkpoint's gear, if the tab closed before you took it
   const kept = GS.RUN.nextSig && GS.RUN.nextSig.w === GS.wave + 1 ? GS.RUN.nextSig.s : null,
     s = kept || planSig(GS.wave + 1); // tomorrow was already announced: it stays what it was

@@ -839,7 +839,10 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     gibAll(e, dx, dy, col);
     killStop(e, src);
   } else {
-    e.keep = e.horde ? 80 : big ? 20 : 45; // the dead lie where they fell for a good while: the street fills with them
+    // the dead lie where they fell, and stay: once a body is still, after a few seconds it's painted into the ground
+    // (remains.js), looking as it did. Kept as a body (a figure drawn and simulated every frame) only that long: a
+    // horde's worth of bodies kept a minute or more each was what slowed a long night down
+    e.keep = big ? 20 : 9;
     e.tilt = rand(-0.4, 0.4);
     if ((e.down > 0 || e.crawl || e.half) && (e.lyG || 0) > 0.5) {
       e.dying = 0.45;
@@ -903,7 +906,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     }
     GS.corpses.push(e);
     {
-      const cap = GS.horde && !GS.horde.done ? 240 : 160;
+      const cap = GS.horde && !GS.horde.done ? 70 : 50;
       if (GS.corpses.length > cap && (!remainsFull() || GS.corpses.length > cap + 80)) GS.corpses.shift(); // over-full: the oldest is painted into the ground; only with nothing drawing does one just go
     }
     if (!big) sfx.fall(e.x, e.y);

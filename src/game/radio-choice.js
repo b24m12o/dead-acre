@@ -61,11 +61,11 @@ export function radioDawn() {
   if (!GS.RUN.journey || GS.RUN.hm || GS.RUN.practice || GS.RUN.tut) return;
   const q = plan().find(d => d.w === GS.wave && !d.done);
   if (!q) return;
-  GS.RUN.askDue = true; // Enter can't start the night over a question you haven't heard yet (input.js)
-  const ask = () => {
+  GS.RUN.askDue = true; // Enter can't start the night over a question you haven't heard yet (input.js): it asks it now
+  const ask = now => {
     if (!GS.nightDone || q.done) return (GS.RUN.askDue = false);
-    if (GS.state !== 'play' || GS.RUN.jobPend || (GS.radioT > 0 && (q.wait = (q.wait || 0) + 0.5) < 10))
-      return GS.later.push({ t: 0.5, fn: ask }); // behind any cards on screen, and after the line already on the air
+    if (GS.state !== 'play' || GS.RUN.jobPend || (!now && GS.radioT > 0 && (q.wait = (q.wait || 0) + 0.5) < 10))
+      return now || GS.later.push({ t: 0.5, fn: ask }); // behind any cards on screen, and after the line already on the air
     if (!fits(q.id, GS.wave)) {
       const used = GS.RUN.rDawns.map(d => d.id),
         later = GS.RUN.rDawns.find(d => d.w > GS.wave && !d.done && fits(d.id, GS.wave) && fits(q.id, d.w, true)),
@@ -78,9 +78,11 @@ export function radioDawn() {
         return;
       }
     } // a question that can't come true tonight (a job or a boss already, a blackout coming) swaps for another
+    GS.RUN.askNow = null;
     openAsk(q);
   };
-  GS.later.push({ t: 3, fn: ask });
+  GS.RUN.askNow = () => ask(true);
+  GS.later.push({ t: 3, fn: () => ask() });
 }
 // can this question come true for the night after dawn w? (ahead: judged for a later dawn, on what's known now)
 function fits(id, w, ahead = false) {

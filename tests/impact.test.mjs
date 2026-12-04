@@ -27,9 +27,9 @@ export async function run(b) {
     GS.time = 105; opt.shake = false; GS.hitstop = 0; kill('hunter'); out.noShake = GS.hitstop;
     opt.shake = shake0;
     GS.corpses = []; const e = kill('pistol');
-    for (let i = 0; i < 60 * 40; i++) tickWorld(1 / 60);
+    for (let i = 0; i < 60 * 5; i++) tickWorld(1 / 60);
     out.stillDown = GS.corpses.includes(e);
-    for (let i = 0; i < 60 * 8; i++) tickWorld(1 / 60);
+    for (let i = 0; i < 60 * 10; i++) tickWorld(1 / 60);
     out.goneLater = !GS.corpses.includes(e);
     // a heavy round throws the body into the ones behind it: they go down too. A pistol's doesn't
     for (let t = 0; t < 30000; t++) {
@@ -60,12 +60,12 @@ export async function run(b) {
   );
   check(o.second === 0, `two kills in one frame should freeze once: the second set ${o.second}`);
   check(o.noShake === 0, `with screen shake off nothing should freeze: ${o.noShake}`);
-  check(o.stillDown, 'a body should still be on the ground 40 s after it fell');
-  check(o.goneLater, 'a body should be cleared away in the end');
+  check(o.stillDown, 'a body should still be on the ground 5 s after it fell');
+  check(o.goneLater, 'a body should be handed to the ground (painted in) in the end, not kept as a body');
   check(
     o.heavy >= 1 && o.light === 0,
     `a heavy kill should knock down the ones behind it and a pistol kill none: ${o.heavy} / ${o.light}`
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `rifle ${o.hunter} s, buckshot ${o.shotClose} s up close, SMG none; bodies stay past 40 s; a heavy kill bowls over ${o.heavy}`;
+  return `rifle ${o.hunter} s, buckshot ${o.shotClose} s up close, SMG none; bodies kept a few seconds, then handed to the ground; a heavy kill bowls over ${o.heavy}`;
 }

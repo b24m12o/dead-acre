@@ -1,8 +1,9 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run is saved at every dawn, so a closed tab, a crash or a graphics reset costs a night at most, never the
 // run. Continue on the menu picks it up at that dawn: your character, guns, ammo, gear, kits, level, people and the
-// nights ahead as they were. The streets are laid out fresh. A run that ends (eaten, quit, or the evac made) takes
-// its save with it; boss practice and training are never saved.
+// nights ahead as they were. The streets are laid out fresh. Eaten, the save stays: Retry on the end screen picks the
+// run up at the dawn before the night you lost. A run quit, or the evac made, takes its save with it; a new run
+// replaces it; boss practice and training are never saved.
 import { GS } from '../core/gs.js';
 import { store } from '../core/settings.js';
 import { LV, S, equip } from './state.js';
@@ -27,6 +28,8 @@ export function runData() {
       sg: null,
       job: GS.RUN.job && GS.RUN.job.fam ? GS.RUN.job : null,
       jobPend: false,
+      askDue: false, // (a question pending is asked again on Continue, not left blocking Enter: resumeDawn)
+      askNow: null,
       tut: null,
       lvHold: 0,
       metrics: { ...GS.RUN.metrics },

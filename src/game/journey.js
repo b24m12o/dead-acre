@@ -15,6 +15,7 @@ import { GARAGE, MH, MW, ROAD, RY, TILE, WH, WW, cars, fires, grid, isWall, lamp
 import { breakTile } from '../world/physics.js';
 import { GUN_HEAT } from './evac-ride.js';
 import { ZOOM, addLight, viewH, viewW } from '../render/sprites.js';
+import { CLING } from './truck-dims.js';
 import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -861,7 +862,7 @@ function startRide(T) {
 export const riding = () => !!(GS.truck && GS.truck.ride && !GS.truck.gone);
 // the roadblock: two burnt-out wrecks across the road on a straight near halfway, where both stand on open road (not on
 // a burning barrel or a wall). Built on a path; returns null where there's no such straight
-function blockOn(path) {
+function blockOn(path, skip = []) {
   const bend = s0 => {
       const a = along(path, s0)[2];
       let m = 0;
@@ -882,7 +883,7 @@ function blockOn(path) {
     spots = [];
   for (let s0 = 480; s0 <= path.len - 360; s0 += 30) spots.push(s0);
   spots.sort((p, q) => Math.abs(p - path.len * 0.52) - Math.abs(q - path.len * 0.52));
-  const open = spots.filter(clearAt);
+  const open = spots.filter(q => clearAt(q) && !skip.some(k => Math.abs(k - q) < 150)); // (not where one wouldn't do)
   let bs = open.find(q => bend(q) <= 0.1); // the straight nearest halfway
   if (bs === undefined) {
     const b2 = open.map(q => [q, bend(q)]).sort((p, q) => p[1] - q[1])[0];
@@ -920,10 +921,9 @@ export function planBlockade() {
   if (!GARAGE || !GS.RUN || !GS.RUN.journey) return void (GS.blockade = false);
   const G = GARAGE,
     path = ridePath({ x: G.tx, y: (G.y + G.h) * TILE + 24 + TL / 2, a: Math.PI / 2 });
-  const B = path.len > 1100 ? blockOn(path) : null;
-  if (!B) return void (GS.blockade = false);
-  // solid where the wrecks stand, but never sealing anything off: if it would cut a part of the place away (a narrow
-  // lane), the solid part shrinks toward the middle of the road, and at worst they're only scenery till the truck comes
+  // solid where the wrecks stand, but never sealing anything off: where they'd cut a part of the place away (a road
+  // between walls) they go somewhere else along the way out, where there's a way round them. Only if there's nowhere
+  // does the solid part shrink toward the middle of the road
   const reach = () => {
     const vis = new Uint8Array(MW * MH),
       q = [(MH >> 1) * MW + (MW >> 1)];
@@ -940,7 +940,42 @@ export function planBlockade() {
     }
     return n;
   };
-  const n0 = reach();
+  const n0 = reach(),
+    solid = B => {
+      B.tiles = [];
+      for (const c of B.cars)
+        for (let u = -38; u <= 38; u += 10)
+          for (const w of [-15, 0, 15]) {
+            const x = c.x + Math.cos(c.a) * u - Math.sin(c.a) * w,
+              y = c.y + Math.sin(c.a) * u + Math.cos(c.a) * w,
+              i = Math.floor(y / TILE) * MW + Math.floor(x / TILE);
+            if (!grid[i] && !B.tiles.includes(i)) {
+              grid[i] = 1;
+              ttype[i] = 6;
+              B.tiles.push(i);
+            }
+          }
+      return reach() >= n0 - B.tiles.length - 1;
+    },
+    tried = [];
+  let B = null;
+  for (let k = 0; k < 6 && path.len > 1100; k++) {
+    const b = blockOn(path, tried);
+    if (!b) break;
+    if (solid(b)) {
+      B = b;
+      break;
+    }
+    unblock(b);
+    tried.push(b.s);
+    B = B || b; // (the first, if nowhere has a way round)
+  }
+  if (!B) return void (GS.blockade = false);
+  if (B.tiles && B.tiles.length) {
+    GS.flowTile = -1;
+    GS.blockade = B;
+    return;
+  } // solid, with a way round
   B.tiles = [];
   for (const span of [38, 26, 14]) {
     for (const c of B.cars)
@@ -1158,7 +1193,13 @@ function tickRide(dt, onLeave) {
         sn = Math.sin(T.a),
         rx = z.x - T.x,
         ry = z.y - T.y;
-      z.cling = { u: clamp(rx * c + ry * sn, -TL / 2, TL / 2), w: -rx * sn + ry * c, t: 0, hitT: 0.9 };
+      const w0 = -rx * sn + ry * c;
+      z.cling = {
+        u: clamp(rx * c + ry * sn, CLING.u0 + 6, CLING.u1 - 4),
+        w: (Math.sign(w0) || 1) * (CLING.w + 6),
+        t: 0,
+        hitT: 0.9,
+      }; // (against the box's side, up it: fig3d.js)
       sfx.growl(z.x, z.y); // one has a hold of the side
       cl++;
       if (cl >= 3 && GS.time - (r.climbTold ?? -99) > 8) {

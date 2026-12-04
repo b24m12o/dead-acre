@@ -171,6 +171,10 @@ export function collide(o, r = o.cr || o.r, only = null) {
               if (pushOutCar(o, r, c)) hit = true;
             }
       }
+    // and the truck come for you, where it stands or drives (not on the ride, nor for you climbing aboard)
+    const T = GS.truck;
+    if (T && !T.gone && !T.ride && !(o === GS.P && (T.climb || GS.P.ride)) && d2(o.x, o.y, T.x, T.y) < 120 ** 2)
+      if (pushOutCar(o, r, T)) hit = true;
   }
   const tx0 = Math.floor((o.x - r) / TILE),
     tx1 = Math.floor((o.x + r) / TILE),

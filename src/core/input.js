@@ -118,6 +118,7 @@ export function init() {
       if (k === 'escape' || k === 'p') setPause(true);
       if (/^[1-9]$/.test(k)) switchGun(GS.P.owned[+k - 1]);
       if (k === 'enter' && !e.repeat && GS.RUN.tut) tutEnd(true);
+      if (k === 'enter' && !e.repeat && GS.nightDone && GS.RUN.askDue && GS.RUN.askNow) GS.RUN.askNow(); // a question coming this dawn: hear it now (then Enter again starts the night)
       if (
         k === 'enter' &&
         !e.repeat &&

@@ -51,16 +51,22 @@ export function threadDawn() {
     s = S0 && GS.buddies.find(b => THREAD[b.tr] && THREAD[b.tr].at === S0.id && !T()[b.nm] && !(b.down > 0));
   if (!s) return;
   const w = GS.wave;
-  GS.RUN.askDue = true; // Enter can't start the night over a question you haven't heard yet (input.js)
+  GS.RUN.askDue = true; // Enter can't start the night over a question you haven't heard yet (input.js): it asks it now
   let waits = 0;
-  const ask = () => {
+  const ask = now => {
     if (!GS.nightDone || GS.wave !== w || T()[s.nm] || !GS.buddies.includes(s)) return (GS.RUN.askDue = false);
-    if (GS.state !== 'play' || GS.RUN.jobPend || GS.bannerT > 0 || (GS.radioT > 0 && ++waits < 30))
-      return GS.later.push({ t: 0.5, fn: ask }); // behind any card on screen, and after what is on the air
-    if ((GS.RUN.rDawns || []).some(d => d.w === w) || !nightFits(w + 1)) return (GS.RUN.askDue = false); // the radio had this morning, or tonight is no night to go: another dawn here
+    if (GS.state !== 'play' || GS.RUN.jobPend || (!now && (GS.bannerT > 0 || (GS.radioT > 0 && ++waits < 30))))
+      return now || GS.later.push({ t: 0.5, fn: ask }); // behind any card on screen, and after what is on the air
+    if ((GS.RUN.rDawns || []).some(d => d.w === w) || !nightFits(w + 1)) {
+      if (GS.RUN.askNow === mine) GS.RUN.askDue = GS.RUN.askNow = null; // (unless the radio's question is still to come)
+      return;
+    } // the radio had this morning, or tonight is no night to go: another dawn here
+    GS.RUN.askNow = null;
     openThread(s);
   };
-  GS.later.push({ t: 4.5, fn: ask });
+  const mine = () => ask(true);
+  if (!GS.RUN.askNow) GS.RUN.askNow = mine; // (the radio's question, if there's one this morning, comes first)
+  GS.later.push({ t: 4.5, fn: () => ask() });
 }
 function openThread(s) {
   const C = THREAD[s.tr],

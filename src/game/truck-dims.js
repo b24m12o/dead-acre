@@ -1,0 +1,5 @@
+/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+// The box truck's sides, for the dead that hang off them on the ride (journey.js puts them there, fig3d.js poses
+// them): how high one is up its side, where the top edge of the box is (its roof, where you stand), how far out from
+// the middle its side is, and the length of the box along the truck (back to the cab)
+export const CLING = { z: 15, top: 54.5, w: 21.8, u0: -56, u1: 27 };

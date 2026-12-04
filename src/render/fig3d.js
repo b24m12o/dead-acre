@@ -6,6 +6,7 @@
 // the pictures, so the street's lights light them like everything else; and into the moon's, the lamps' and your
 // flashlight's shadows. Settings: 3D models (opt.b3d) switches them; off, or until the meshes arrive, the pictures draw.
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
+import { CLING } from '../game/truck-dims.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
 import { angDiff, clamp, lerp } from '../core/util.js';
@@ -1067,6 +1068,7 @@ function poseZombie(e, D, o) {
       : 0,
     bash = eased(e, 'bash', live && riot && e.st === 'bash' ? 1 : live && riot && e.st === 'bashW' ? -0.5 : 0, 16),
     climb = live && e.kind === 'climb',
+    clg = live && e.cling && GS.truck && !GS.truck.gone ? GS.truck : null, // hanging off the side of the truck (journey.js)
     hu = run ? 0 : brute ? 0.55 + stun * 0.4 : (e.hunch || 0) + spt * 0.6 + (name === 'drag' ? 0.5 : 0),
     sway =
       ((run ? 0.8 : limp ? 2.8 : fat ? 3.2 : brute ? 2.2 : 1.6) *
@@ -1090,7 +1092,8 @@ function poseZombie(e, D, o) {
       e.x,
       e.y,
       (r[0][2] * (climb ? 0.58 : 1) - (crouch * 5 + lk * 2.5 + chg * 3) + bob * 0.6 + rear * 2) * k[1] +
-        (e.z || 0) -
+        (e.z || 0) +
+        (clg ? CLING.z + Math.sin(t * 3.4 + id) * 2.2 : 0) - // (up its side, hauling itself up and slipping back)
         (1 - em) * (1 - em) * 52,
     ];
   }
@@ -1115,7 +1118,8 @@ function poseZombie(e, D, o) {
         scrm * 0.3 +
         bash * 0.35 +
         (climb ? 1.15 : 0)) *
-      U,
+      U *
+      (clg ? 0.12 : 1), // (hanging off a side: upright against it)
     side = hs * 0.45 * U,
     Rpp = mm(Rp, mm(Rxb(sway * 0.6 + side * 0.3), Ryb(lean * 0.35))),
     Rs = mm(
@@ -1172,7 +1176,7 @@ function poseZombie(e, D, o) {
   const dtz = clamp(t - (e._ft ?? t), 0, 0.1);
   e._ft = t;
   const SF =
-    !feet && em >= 1 && !crouch && !climb && !(e.wbT > 0 && mvv < 0.1)
+    !feet && em >= 1 && !crouch && !climb && !clg && !(e.wbT > 0 && mvv < 0.1)
       ? stepFeet(e, dtz, yaw, 4.3 * kp * (brute || fat ? 1.25 : 1) * (run ? 1 : G.stance), 0, r[8][2] * k[1], {
           L: (strideLen(e) * (chg ? 1.15 : 1)) / (run || chg ? 1 : e.cad || 1),
           ph: e.stride || 0,
@@ -1187,7 +1191,10 @@ function poseZombie(e, D, o) {
       hip = add(Jp, mv(Rpp, sc3(sub(r[ti], r[0]), k)));
     let foot;
     if (feet) foot = feet[sd > 0 ? 0 : 1];
-    else if (SF) {
+    else if (clg) {
+      const sc = Math.sin(t * 7.5 + sd * 1.9 + id); // (its feet scrabbling at the side for a hold)
+      foot = W((5 + sc * 1.5) * k[0], sd * 4 * kp, Jp[2] - (15 - Math.max(0, sc) * 4) * k[1]);
+    } else if (SF) {
       const F = SF.feet[sd > 0 ? 0 : 1];
       foot = [F.x, F.y, r[ti + 2][2] * k[1] + F.z + Math.max(0, F.pitch) * 2.4 * k[1]];
     } else {
@@ -1297,6 +1304,21 @@ function poseZombie(e, D, o) {
           ])
         )
       : null;
+  // hanging off the truck's side: its hands up on the edge of the roof (clawing over it, by turns, for you)
+  let CL = null;
+  if (clg && !CH) {
+    const c = Math.cos(clg.a),
+      s = Math.sin(clg.a),
+      u = clamp((e.x - clg.x) * c + (e.y - clg.y) * s, CLING.u0, CLING.u1),
+      w = Math.sign(-(e.x - clg.x) * s + (e.y - clg.y) * c) || 1,
+      ex = clg.x + c * u - s * w * CLING.w,
+      ey = clg.y + s * u + c * w * CLING.w;
+    CL = [1, -1].map(sd => {
+      const g = 0.5 + 0.5 * Math.sin(t * 5.2 + (sd > 0 ? 0 : Math.PI) + id), // (over the edge, and back)
+        a = sd * 5.5 * kp;
+      return [ex + rt[0] * a + s * w * g * 5, ey + rt[1] * a - c * w * g * 5, CLING.top + 1.5 + g * 1.5];
+    });
+  }
   for (const sd of [1, -1]) {
     const h2 = hd2[sd > 0 ? 1 : 0],
       ub = sd > 0 ? 4 : 6,
@@ -1328,6 +1350,7 @@ function poseZombie(e, D, o) {
       hand = [0, 1, 2].map(i => lerp(g0[i], hand[i], uprightK));
     }
     if (CH) hand = CH[sd > 0 ? 0 : 1]; // (right where he holds it, left along it: or hanging free)
+    if (CL) hand = CL[sd > 0 ? 0 : 1];
     let pole = nrm(add(mul(rt, sd * 0.6), [0, 0, -0.8]));
     // the giants' elbows as a man's go: back and down (not winged out) with the hand hanging by his side; out to his
     // side and down with it held out before him (not back into his chest); out as it comes up over the shoulder
@@ -3195,6 +3218,7 @@ function poseZombie22(e, D, o) {
     e.kind !== 'climb' &&
     e.type !== 'hopper' &&
     !(e.z > 2) &&
+    !e.cling &&
     !(m14 & LEGS14)
   )
     fkLegs(e, D, o, MM);
@@ -3207,7 +3231,7 @@ function poseZombie22(e, D, o) {
   if ((e.feed || e._fkS) && e.dying === undefined && !(e.down > 0) && !(m14 & LEGS14)) kneelPose(e, D, o, MM);
   else e._fkS = undefined;
   // on its feet: each hit knocks it back as the recorded hits do (flinch.js)
-  if (e.dying === undefined && !(e.down > 0) && !e.crawl && !e.half && !(e.emerge < 1) && !(e.z > 2))
+  if (e.dying === undefined && !(e.down > 0) && !e.crawl && !e.half && !(e.emerge < 1) && !(e.z > 2) && !e.cling)
     flinch(e, D, o, MM);
   else e.hitAcc = 0;
 }

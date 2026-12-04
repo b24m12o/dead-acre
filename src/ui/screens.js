@@ -40,7 +40,9 @@ export function setPause(p) {
   }
 } // the whole mix freezes with the game, so a paused tab doesn't stutter music in the background
 export function gameOver() {
-  clearSave(); // eaten: the run and its save are over
+  // eaten: the night is lost, not the run. The save from this night's dawn stays: Retry picks the run up there (your
+  // guns, ammo, supplies and people as they were at that dawn); New game starts over (and replaces it)
+  const back = !GS.RUN.practice && savedRun();
   $('hint').classList.remove('show', 'tut');
   if (GS.RUN.tut) GS.RUN.tut = null;
   GS.state = 'over';
@@ -64,7 +66,9 @@ export function gameOver() {
 
   stopHeli();
   $('over').querySelector('.eyebrow').textContent = `Killed by ${GS.P.lastBy || 'the dead'} · The radio is still on`;
-  $('againBtn').textContent = 'Try again';
+  $('againBtn').textContent = back ? `Retry night ${back.wave + 1}` : 'Try again';
+  $('againBtn').dataset.retry = back ? '1' : '';
+  $('newRunBtn').hidden = !back;
   $('oScoreL').textContent = 'Score';
   if (GS.RUN.practice) {
     practiceReport(false);
@@ -270,8 +274,10 @@ export function init() {
   });
   $('wonHomeBtn').addEventListener('click', wonToMenu);
   $('againBtn').addEventListener('click', () => {
-    begin(false);
-  });
+    if ($('againBtn').dataset.retry === '1' && savedRun()) continueRun();
+    else begin(false);
+  }); // from this night's dawn, as you were then
+  $('newRunBtn').addEventListener('click', () => begin(false)); // (the run from the start)
   $('resumeBtn').addEventListener('click', () => setPause(false));
   $('quitBtn').addEventListener('click', () => {
     const qb = $('quitBtn');

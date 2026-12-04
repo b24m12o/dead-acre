@@ -63,7 +63,7 @@ const markDue = d =>
   !(d.gs && d.s < d.gs * 0.98) && // a pool still spreading
   !glowing(d) &&
   (d.life <= 5.2 || (!d.blood && d.max - d.life > REMAINS.age));
-export const bodyStays = e => (e.keep || 0) >= 20 && e.type !== 'queen' && !e.noBake;
+export const bodyStays = e => (e.keep || 0) >= 8 && e.type !== 'queen' && !e.noBake;
 const bodyStill = e =>
   !(e.z > 0) && !(e.vz > 0) && Math.hypot(e.rvx || 0, e.rvy || 0) < REMAINS.rest && !(e.burn > 0) && e.dying > 1.2;
 const painting = () => GS.time - (GS.bakeT ?? -9) < 0.6;
