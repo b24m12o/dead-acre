@@ -310,6 +310,7 @@ export function tryShove() {
   if (P.held) releaseGrab(1.4); // a shove tears you free of a grab
   P.shoveCd = shoveCd();
   P.shoveT = SHOVE.hold;
+  P.kickT0 = GS.time; // (the kick: fig3d.js)
   const a = P.aimA,
     hit = [],
     rk = 1;

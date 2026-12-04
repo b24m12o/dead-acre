@@ -85,6 +85,21 @@ export function buildDoors() {
     }
   }
 }
+// a shut door between (x0, y0) and (x1, y1): what the dead spit or throw stops at it (your own rounds go through:
+// above). The door, or null
+export function shutDoorAcross(x0, y0, x1, y1) {
+  for (const b of GS.doors) {
+    if (b.broken || b.off || b.open >= DOOR.shut) continue;
+    const s0 = (x0 - b.x) * b.nx + (y0 - b.y) * b.ny,
+      s1 = (x1 - b.x) * b.nx + (y1 - b.y) * b.ny;
+    if (s0 > 0 === s1 > 0) continue;
+    const k = s0 / (s0 - s1),
+      cx = x0 + (x1 - x0) * k - b.x,
+      cy = y0 + (y1 - y0) * k - b.y;
+    if (Math.abs(-cx * b.ny + cy * b.nx) <= (b.w * TILE) / 2 + 4) return b;
+  }
+  return null;
+}
 // boarded for the siege: the boards are the door tonight
 const boarded = b =>
   GS.obj && GS.obj.type === 'siege' && !GS.obj.done && GS.obj.bars.some(o => d2(o.x, o.y, b.x, b.y) < (50 * GK) ** 2);

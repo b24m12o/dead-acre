@@ -2315,6 +2315,7 @@ function heroArms(p, D, o, C) {
           ? lerp3(bk, out, (tk - 0.08) / 0.22)
           : lerp3(out, H2, (tk - 0.3) / 0.7);
   }
+  if (C.lh) HL = C.lh; // on the truck's ladder (ladHand)
   p.__th = [HL[0], HL[1]]; // where the free hand is (the tests read it)
   // the magazine, on a reload (its beats as reloadHand's path): the hand on it at the well, drawing it out and down;
   // let go below the gun (the empty falls: game/state.js); none while the hand goes to the pouch; the fresh one in
@@ -2519,7 +2520,11 @@ function fkAlign(MM) {
   });
   return MM.fkA;
 }
+// the kick's length (its recording played a little quicker than it was done), and its turn off the aim (the recording
+// kicks a little across its own front)
+export const KICK = { dur: 0.4, yaw: 0 };
 function poseHeroFK(p, D, o) {
+  if (!p._lad) p._ladF = p._ladH = undefined; // (off the truck's ladder: its holds forgotten)
   poolReset();
   p._kits = null;
   const MM = FIG.models.hero;
@@ -2546,7 +2551,7 @@ function poseHeroFK(p, D, o) {
       Math.min(1, dt * 6)
     )),
     sw = Math.max(p.swap > 0 ? Math.sin(Math.min(1, p.swap / 0.3) * Math.PI) : 0, lr),
-    shv = p.shoveT > 0 ? Math.sin(Math.PI * clamp(1 - p.shoveT / 0.25, 0, 1)) : 0,
+    shv = 0, // (the shove is a kick: the hands stay on the gun)
     A = fkAlign(MM),
     par = MM.bones.map(b => b[1]),
     Hl = r[14][2] * k[1]; // a leg's length: the hips' height
@@ -2575,8 +2580,8 @@ function poseHeroFK(p, D, o) {
   // (riding the truck, its speed is yours but your feet are planted on its bed; in a boss's entrance everything holds
   // still: either way you stand, not walk on the spot)
   const held = !p.npc && (p.ride === 'truck' || GS.state === 'cine'),
-    vx = held ? 0 : p.npc ? (p._mvx ?? 0) : p.vx || 0,
-    vy = held ? 0 : p.npc ? (p._mvy ?? 0) : p.vy || 0,
+    vx = held ? 0 : p.npc ? (p._mvx ?? 0) : p._climbV ? p._climbV[0] : p.vx || 0,
+    vy = held ? 0 : p.npc ? (p._mvy ?? 0) : p._climbV ? p._climbV[1] : p.vy || 0, // (walking round to the truck's ladder: journey.js)
     spd = Math.hypot(vx, vy),
     sL = spd / Hl, // leg lengths a second
     mA = spd > 4 ? Math.atan2(vy, vx) : aim,
@@ -2764,7 +2769,21 @@ function poseHeroFK(p, D, o) {
       for (const b of [1, 2, 3, 4, 5]) fkMix(FKQ, FK2, b, w);
     }
   }
-  const yawR = rollK > 0 ? p._rollA + angDiff(p._rollA, yaw) * (1 - rollK) : yaw;
+  // the shove: a front kick off the right foot, as recorded (CMU 74_04: up, out at the hip, back down), squared up
+  // to the aim, the gun held on the target through it (the arms keep to it: heroArms)
+  const kU = (t - (p.kickT0 ?? -9)) / KICK.dur,
+    kK = kU >= 0 && kU < 1 && allK === 0 ? Math.min(1, kU / 0.1, (1 - kU) / 0.2) : 0;
+  if (kK > 0) {
+    fkSnap(FK2, FKR2, X.kick, Math.min(kU, 0.999) * X.kick.dur, false);
+    for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, kK);
+    for (const b of [1, 2]) fkMix(FKQ, FK2, b, kK * 0.5);
+  }
+  const yawR =
+    rollK > 0
+      ? p._rollA + angDiff(p._rollA, yaw) * (1 - rollK)
+      : kK > 0
+        ? yaw + angDiff(yaw, aim + KICK.yaw) * kK
+        : yaw;
   // place the bones: each turned as recorded (and the trunk on round to the aim), its joint where its parent's bone
   // puts it (our lengths, their turns)
   const Ry = Rz(yawR),
@@ -2801,7 +2820,8 @@ function poseHeroFK(p, D, o) {
       ];
     })(),
     // (the recorded run leans of itself; reloading, he hunches in over the gun a little)
-    lean = (0.05 * wJog + 0.16 * acc[0] + 0.07 * clamp(p.rk || 0, 0, 1)) * (1 - allK),
+    lean =
+      (0.05 * wJog + 0.16 * acc[0] + 0.07 * clamp(p.rk || 0, 0, 1) + (p._lad && !p._lad.over ? 0.16 : 0)) * (1 - allK),
     roll = 0.09 * acc[1] * (1 - allK),
     // each shot jolts the trunk: back, and round off the gun shoulder, on a stiff spring that rebounds a little and
     // settles in a fifth of a second; kicked as hard as the gun kicks (a shotgun rocks him, a pistol barely). The
@@ -2853,7 +2873,8 @@ function poseHeroFK(p, D, o) {
     ]) {
       const L = lk[i],
         fp = (ph + i * 0.5) % 1,
-        down = allK > 0 || stepB > 0 || p.ride ? false : still || wMove < 0.05 ? true : fp < stK,
+        down =
+          allK > 0 || stepB > 0 || p.ride || (i === 0 && kK > 0.05) ? false : still || wMove < 0.05 ? true : fp < stK,
         ank = J[ti + 2],
         // a hold let go, or eased in or out, takes the foot from where it was to where the recording has it over a
         // few frames, not in one (settle)
@@ -2907,8 +2928,9 @@ function poseHeroFK(p, D, o) {
           oy = L.py = (L.y - ank[1]) * w;
         }
       }
-      if (!L.on && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
-      const tg = [ank[0] + ox + L.rx, ank[1] + oy + L.ry, ank[2] + lift],
+      const lad = p._lad && !p._lad.over ? ladFoot(p, i, J[ti], dt) : null;
+      if (!lad && !L.on && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
+      const tg = lad || [ank[0] + ox + L.rx, ank[1] + oy + L.ry, ank[2] + lift],
         mid = mul(add(J[ti], ank), 0.5),
         [, E] = limb(D, o, ti, ti + 1, R[0], J[ti], tg, kneeTo(J[ti + 1], mid, yawR, Hl), k, [R[ti], R[ti + 1]]);
       D3(ti + 2, R[ti + 2], E);
@@ -2936,7 +2958,8 @@ function poseHeroFK(p, D, o) {
     gm,
     kick,
     rl,
-    sw,
+    sw: p._lad && !p._lad.over ? 1 : sw, // (the gun down in one hand on the ladder)
+    lh: p._lad && !p._lad.over ? ladHand(p, dt) : null,
     shv,
     t,
     id,
@@ -2949,6 +2972,34 @@ function poseHeroFK(p, D, o) {
     arms: [7, 8, 11, 12],
     hands: [9, 13],
   });
+}
+// up the truck's ladder (journey.js: P._lad, its height dz): each foot on a rung under him, the lead one a rung up,
+// stepped up as he rises (out off the rung, up, and in onto the next); the free hand on a rung above his head. In the
+// street's frame before the lift (onBed adds dz to all of him)
+const RUNGS = [0, 8, 12, 18, 24, 30, 36, 42, 48, 54.5];
+const ladAt = (L, u, v, z) => {
+  const c = Math.cos(L.T.a),
+    s = Math.sin(L.T.a);
+  return [L.T.x + u * c - v * s, L.T.y + u * s + v * c, z - L.dz];
+};
+const rungBelow = z => RUNGS.reduce((a, r) => (r <= z ? r : a), 0);
+function ladFoot(p, i, hip, dt) {
+  const L = p._lad,
+    want = rungBelow(L.dz + (i === 0 ? 9 : 3)),
+    F = p._ladF || (p._ladF = [0, 0]);
+  F[i] += clamp(want - F[i], -110 * dt, 110 * dt); // (stepped up, not slid)
+  const moving = Math.abs(want - F[i]) > 0.5,
+    c = Math.cos(L.T.a),
+    s = Math.sin(L.T.a),
+    hv = -(hip[0] - L.T.x) * s + (hip[1] - L.T.y) * c; // (each foot on its own side of the ladder)
+  return ladAt(L, L.u - 2.2 - (moving ? 3.5 : 0), clamp(hv, L.v - 3.4, L.v + 3.4), F[i] + 2.4);
+}
+function ladHand(p, dt) {
+  const L = p._lad,
+    want = Math.min(54.5, rungBelow(L.dz + 38)),
+    H = (p._ladH = p._ladH ?? want);
+  p._ladH += clamp(want - H, -130 * dt, 130 * dt);
+  return ladAt(L, L.u - 1.6 - (Math.abs(want - p._ladH) > 0.5 ? 3 : 0), L.v + 3.6, p._ladH + 0.6);
 }
 // the colours you and they wear: skin, jacket, trousers, hair
 const HERO_LOOK = [
@@ -3188,8 +3239,10 @@ function onBed(p, D, o) {
     const dz = (carTop(T, -40, 0) || 30) * p._climbZ,
       nb = (p.__MM || FIG.models.hero).rest.length;
     for (let b = 0; b < nb; b++) D[o + b * 12 + 11] += dz;
+    if (p._grip) p._grip[2] += dz;
+    if (p._mz) p._mz[2] += dz; // (and the gun in his hand with him)
     return;
-  } // climbing in over the tailgate (journey.js): lifted up onto it, as high as he'll ride
+  } // climbing on, up the ladder at its back (journey.js): lifted up onto it, as high as he'll ride
   if (p.ride !== 'truck' || !T) return;
   const dx = p.x - T.x,
     dy = p.y - T.y,

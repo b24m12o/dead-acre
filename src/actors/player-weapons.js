@@ -796,6 +796,7 @@ export function updatePBullet(b, dt) {
   if (b.life > 0 && b.bounce > 0 && !b.pellet && solidPt(b.x, b.y)) {
     const px = b.x - b.vx * dt,
       py = b.y - b.vy * dt;
+    impact(b.x - b.vx * 0.012, b.y - b.vy * 0.012, b); // (it strikes what it glances off: a car takes the round as it would any other, and goes up as soon)
     if (solidPt(px, b.y)) b.vy = -b.vy;
     else b.vx = -b.vx;
     if (solidPt(px, b.y) && solidPt(b.x, py)) {

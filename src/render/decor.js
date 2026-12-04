@@ -691,8 +691,8 @@ export function drawHouseRoofs() {
             fp,
             (tx + 0.5) * TILE,
             (ty + 0.5) * TILE - RH - 2.5,
-            fm ? 0 : Math.floor(hsh(tx * 13 + 7, ty * 17 + 3) * 4) * (Math.PI / 2), // inner tiles turned at random, so the gravel doesn't repeat
-            1,
+            0, // (never turned: the tile is a lit 3D slab seen from the south, and turned its dark front edge lies across the roof)
+            fm || hsh(tx * 13 + 7, ty * 17 + 3) < 0.5 ? 1 : -1, // inner tiles mirrored at random, so the gravel doesn't repeat
             1,
             1.35 * t[0],
             1.35 * t[1],

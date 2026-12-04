@@ -8,6 +8,7 @@ import { cars, crystals } from '../world/map.js';
 import { damageCar } from '../world/fire.js';
 import { blastWorld } from '../world/physics.js';
 import { query, solidPt } from '../world/nav.js';
+import { shutDoorAcross } from '../game/doors.js';
 import { playS, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { S } from '../game/state.js';
@@ -174,12 +175,19 @@ function tireProj(b, dt, p) {
     b.ph = b.ph ?? rand(0, TAU);
     b.spin = (b.spin || 0) + (dt * sp) / (13 * GK);
     b.lean = Math.sin(GS.time * 5 + b.ph) * 0.1 * (1.6 - Math.min(1, sp / (340 * GK)));
-    if (solidPt(b.x, b.y)) {
+    const dr = GS.doors.length ? shutDoorAcross(ox, oy, b.x, b.y) : null;
+    if (dr || solidPt(b.x, b.y)) {
       b.x = ox;
       b.y = oy;
+      if (dr) dr.hitT = Math.max(dr.hitT || 0, 0.3);
       if (b.bounces > 0 && sp > 150 * GK) {
         b.bounces--;
-        if (solidPt(ox + b.vx * dt, oy)) b.vx = -b.vx * 0.5;
+        if (dr) {
+          const vn = b.vx * dr.nx + b.vy * dr.ny;
+          b.vx = (b.vx - 2 * vn * dr.nx) * 0.5;
+          b.vy = (b.vy - 2 * vn * dr.ny) * 0.5;
+        } // (back off the door)
+        else if (solidPt(ox + b.vx * dt, oy)) b.vx = -b.vx * 0.5;
         else b.vy = -b.vy * 0.5;
         b.vx *= 0.8;
         b.vy *= 0.8;
@@ -215,7 +223,7 @@ function tireProj(b, dt, p) {
   b.vy *= f;
   const nx = b.x + b.vx * dt,
     ny = b.y + b.vy * dt;
-  if (!solidPt(nx, ny)) {
+  if (!solidPt(nx, ny) && !(GS.doors.length && shutDoorAcross(b.x, b.y, nx, ny))) {
     b.x = nx;
     b.y = ny;
   }
@@ -301,7 +309,7 @@ export function bossProj(b, dt, p) {
   b.y += b.vy * dt;
   b.life -= dt;
   b.spin = (b.spin || 0) + dt * (b.k === 'sign' ? 22 : Math.hypot(b.vx, b.vy) / (13 * GK));
-  if (solidPt(b.x, b.y)) {
+  if (solidPt(b.x, b.y) || (GS.doors.length && shutDoorAcross(ox, oy, b.x, b.y))) {
     if (b.k === 'tire' && b.bounces > 0) {
       b.bounces--;
       if (solidPt(ox, b.y)) b.vy = -b.vy * 0.85;

@@ -20,7 +20,7 @@ import { rigTarget } from '../game/traps.js';
 import { siegePrompt } from '../game/siege.js';
 import { kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
-import { riding, truckCans, wayOut } from '../game/journey.js';
+import { ROAD_OUT, riding, roadOutLive, truckCans, wayOut } from '../game/journey.js';
 import { carBlastR } from '../world/fire.js';
 export function drawObjectiveGlow() {
   if (GS.evac && !GS.evac.ride) {
@@ -47,6 +47,88 @@ export function drawObjectiveGlow() {
   if (GS.obj && GS.obj.type === 'fuel')
     for (const c of GS.obj.cans) if (!c.got) quad(R.glow, c.x, c.y, 0, 0.6, 0.6, 0, 0, 0, 1, 0.6, 0.4, 0.1, 0);
   for (const c of truckCans()) quad(R.glow, c.x, c.y, 0, 0.6, 0.6, 0, 0, 0, 1, 0.6, 0.4, 0.1, 0);
+  if (roadOutLive()) {
+    // the road out: a stretch of road marked out in pale light, its edges dashed, and chevrons running east along it
+    // (the way you go); walk into it and you're on your way (journey.js inRoadOut)
+    const O = GS.roadOut,
+      w = ROAD_OUT.w * GK,
+      h = ROAD_OUT.h * GK,
+      pu = 0.75 + 0.25 * Math.sin(GS.time * 3),
+      x0 = O.x - w,
+      x1 = O.x + w,
+      y0 = O.y - h,
+      y1 = O.y + h,
+      C = [0.85, 0.9, 0.62];
+    lineQ(x0, O.y, x1, O.y, h * 2, 0, 0, 0, 0.1, C[0] * 0.12 * pu, C[1] * 0.12 * pu, C[2] * 0.12 * pu, 0, R.pixel); // (the stretch itself, lit faintly)
+    const dash = (ax, ay, bx, by) => {
+      const L = Math.hypot(bx - ax, by - ay),
+        n = Math.max(1, Math.round(L / 22)),
+        sh = (GS.time * 0.6) % 1;
+      for (let i = 0; i < n; i++) {
+        const f0 = (i + sh * 0.5) / n,
+          f1 = Math.min(1, f0 + 0.55 / n);
+        lineQ(
+          ax + (bx - ax) * f0,
+          ay + (by - ay) * f0,
+          ax + (bx - ax) * f1,
+          ay + (by - ay) * f1,
+          3,
+          0,
+          0,
+          0,
+          0.6,
+          C[0] * 1.3 * pu,
+          C[1] * 1.3 * pu,
+          C[2] * 1.3 * pu,
+          0,
+          R.pixel
+        );
+      }
+    };
+    dash(x0, y0, x1, y0);
+    dash(x1, y0, x1, y1);
+    dash(x1, y1, x0, y1);
+    dash(x0, y1, x0, y0);
+    if (O.east)
+      for (let k = 0; k < 3; k++) {
+        const f = (GS.time * 0.5 + k / 3) % 1,
+          cx = x0 + 18 + (w * 2 - 50) * f,
+          a = Math.sin(f * Math.PI) * pu,
+          s = h * 0.45;
+        lineQ(
+          cx - s * 0.5,
+          O.y - s,
+          cx,
+          O.y,
+          6,
+          0,
+          0,
+          0,
+          0.5 * a,
+          C[0] * 1.8 * a,
+          C[1] * 1.8 * a,
+          C[2] * 1.8 * a,
+          0,
+          R.pixel
+        );
+        lineQ(
+          cx - s * 0.5,
+          O.y + s,
+          cx,
+          O.y,
+          6,
+          0,
+          0,
+          0,
+          0.5 * a,
+          C[0] * 1.8 * a,
+          C[1] * 1.8 * a,
+          C[2] * 1.8 * a,
+          0,
+          R.pixel
+        );
+      } // (east: the way the road goes on)
+  }
   if (GS.obj && GS.obj.type === 'box' && !GS.obj.done && GS.obj.batt > 0) {
     const bx = GS.obj.piles.find(q => q.box);
     if (bx && d2(bx.x, bx.y, GS.P.x, GS.P.y) < 200 * 200 && (GS.time * 1.6) % 1 < 0.12)

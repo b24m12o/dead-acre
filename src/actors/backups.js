@@ -146,6 +146,7 @@ export function budPerk(s, dt, pd) {
     if (near.length >= (rl ? 1 : 2)) {
       s.riotT = 3.5 * 0.7 ** rl;
       s.shoveT = 0.25;
+      s.kickT0 = GS.time; // (a kick out at them: fig3d.js)
       let n = 0;
       for (const e of near) {
         const dx = e.x - s.x || 0.01,

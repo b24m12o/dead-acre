@@ -11,7 +11,7 @@ import { solidPt } from './nav.js';
 import { updateLegs } from '../actors/legs.js';
 import { pilesTick } from './piles.js';
 import { remainsTick } from '../render/remains.js';
-import { AC, MUS, ambG, musLP, playS, rainG, thr } from '../audio/audio.js';
+import { AC, MUS, RAIN_V, ambG, musLP, playS, rainG, thr } from '../audio/audio.js';
 import { tickCrowd } from '../audio/crowd.js';
 import { tickAmbience } from '../audio/ambience.js';
 import { S, cam } from '../game/state.js';
@@ -327,7 +327,7 @@ export function tickWorld(dt) {
     const wet = on && GS.ev === 'storm';
     if (rainG && wet !== GS.rainOn) {
       GS.rainOn = wet;
-      rainG.gain.setTargetAtTime(wet ? 0.05 : 0, AC.currentTime, wet ? 1.5 : 0.2);
+      rainG.gain.setTargetAtTime(wet ? RAIN_V : 0, AC.currentTime, wet ? 1.5 : 0.2);
     }
   } // the wind fades in once you are out there, and is gone the moment you are back at the menu
   MUS.dist = GS.RUN ? GS.RUN.district : null; // the ground you are on picks the fight song

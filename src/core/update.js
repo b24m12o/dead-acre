@@ -5,7 +5,7 @@ import { DAWN_IDLE, dawnBusy } from '../game/night-flow.js';
 import { takePouch } from '../game/pockets.js';
 import { BOON, boonOn, tickBoons } from '../game/boons.js';
 import { roofStop } from '../world/roofs.js';
-import { tickDoors } from '../game/doors.js';
+import { shutDoorAcross, tickDoors } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
 import { pileSlow } from '../world/piles.js';
 import { showStreak } from '../ui/callouts.js';
@@ -859,11 +859,19 @@ export function update(dt) {
       bossProj(b, dt, p);
       continue;
     }
+    const ox = b.x,
+      oy = b.y;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.life -= dt;
     if (b.ghost) b.ghost -= dt;
-    if (b.life <= 0 || (!(b.ghost > 0) && solidPt(b.x, b.y))) {
+    const dr = !(b.ghost > 0) && GS.doors.length ? shutDoorAcross(ox, oy, b.x, b.y) : null;
+    if (dr) {
+      b.x = ox;
+      b.y = oy;
+      dr.hitT = Math.max(dr.hitT || 0, 0.15);
+    } // a shut door takes it: spit splashes on the wood, a rock thuds into it (doors.js)
+    if (b.life <= 0 || dr || (!(b.ghost > 0) && solidPt(b.x, b.y))) {
       if (b.k === 'rock') {
         chips(b.x, b.y, 3, b.c, 4, 160);
         dust(b.x, b.y, 1, 20, 0.5, 0.5);

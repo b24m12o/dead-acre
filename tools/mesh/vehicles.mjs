@@ -237,17 +237,24 @@ const CAB = {
   DS2: 35.0,
 };
 const rails = (x, l, w) => `d=min(d,sbx(p,vec3(${f(x)},0.0,8.4),vec3(${f(l)},${f(w)},2.6),0.6)); // the chassis rails`;
+// the box truck's ladder: up the back doors at this offset (left of the seam, looking at its back), its rungs from
+// 12 to 48 a foot (6) apart and the roof's edge at 54.5 (journey.js climbs it: LADDER)
+const LADY = 11.0;
 const TRUCKS = {
   v_truck: vehicle(
     { ...CAB, AX: [46.0, -28.0, -40.0], PAINT: 30 },
     {
-      glsl: `float extra(vec3 p){ float d=sbx(p,vec3(-14.5,0.0,34.0),vec3(46.5,21.6,20.5),1.0); // the box
+      glsl: `const float LADY=${f(LADY)};
+float extra(vec3 p){ float d=sbx(p,vec3(-14.5,0.0,34.0),vec3(46.5,21.6,20.5),1.0); // the box
   d+=0.3*smoothstep(0.75,1.0,abs(fract((p.x+61.0)/6.4)*2.0-1.0))*step(abs(p.y),20.6)*step(53.5,p.z); // ribs across its roof
   d+=0.25*exp(-pow(p.y,2.0)/0.12)*step(p.x,-60.0); // the seam between its back doors
   ${rails(-6.0, 52.0, 12.0)}
   d=min(d,sbx(p,vec3(61.0,0.0,6.2),vec3(1.5,19.0,2.4),0.8)); // the bumper
+  d=min(d,sbx(p,vec3(-62.0,0.0,6.4),vec3(1.6,19.0,1.6),0.6)); // the rear step
+  for(int s=-1;s<=1;s+=2) d=min(d,sbx(p,vec3(-62.6,LADY+float(s)*5.0,31.0),vec3(0.55,0.55,23.0),0.3)); // the ladder up the back doors: its rails
+  { float z=clamp(floor((p.z-12.0)/6.0+0.5),0.0,6.0)*6.0+12.0; vec2 q=vec2(p.x+62.6,p.z-z); d=min(d,max(length(q)-0.5,abs(p.y-LADY)-5.0)); } // and its rungs, a foot apart
   return d; }
-int extraReg(vec3 p, vec3 n){ if(p.z<13.6) return 32; if(n.x<-0.5&&p.z<16.5&&abs(p.y)>17.0) return 35; return p.x>60.0?32:41; }`,
+int extraReg(vec3 p, vec3 n){ if(p.x<-61.9&&p.z>8.5&&abs(p.y-LADY)<6.0) return 38; if(p.z<13.6) return 32; if(n.x<-0.5&&p.z<16.5&&abs(p.y)>17.0) return 35; return p.x>60.0?32:41; }`,
     }
   ),
   v_tanker: vehicle(
@@ -317,7 +324,7 @@ const CARB = [
   [42, 21.5, 34],
 ];
 const TRUCKB = [
-  [-63, -23.5, -0.5],
+  [-65, -23.5, -0.5],
   [63, 23.5, 57],
 ];
 export const VEHICLES = {

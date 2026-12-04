@@ -37,6 +37,7 @@ import { wayBud } from './threads.js';
 import { RISK, drawRoad, driveVan, glyphSvg, hotWay } from '../ui/roadmap.js';
 import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
+import { carTop } from '../render/fig3d.js';
 
 export const journeyOn = () => !!(GS.RUN && GS.RUN.journey && !GS.RUN.hm && !GS.RUN.practice);
 export const stopNow = () => (GS.RUN && Number.isInteger(GS.RUN.stop) ? GS.RUN.stop : stopAt(GS.wave + 1));
@@ -48,6 +49,11 @@ export const leaveAfter = w => {
 };
 export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
 
+// the ladder up the box truck's back doors (its mesh: tools/mesh/vehicles.mjs): where it is on the truck, how far back
+// you stand from it, the roof's height, and how long the climb takes and the step over the top
+const LADDER = { u: -62.6, v: 11, off: 9, roof: 54.5, up: 1.5, over: 0.5 };
+const smooth = x => x * x * (3 - 2 * x),
+  carTop0 = T => carTop(T, -40, 0) || 30; // (the height fig3d.js lifts a climber by, at _climbZ 1)
 const BOARD = 0.5, // seconds at the tailgate before you climb in
   TL = 118,
   TW_ = 44; // the box truck's length and width, as the parked ones on the map
@@ -100,9 +106,16 @@ function stragglers(J, dt) {
 }
 
 // ---- on foot: the road out, marked at the east edge ----
+// the way out on foot: a stretch of the road at the east edge, marked out on the ground (ui/markers.js), walked into
+export const ROAD_OUT = { w: 120, h: 155 }; // its half width and half length, before GK
+export function inRoadOut(x, y) {
+  const O = GS.roadOut;
+  return !!O && Math.abs(x - O.x) < ROAD_OUT.w * GK && Math.abs(y - O.y) < ROAD_OUT.h * GK;
+}
 export function markRoadOut() {
-  const sp = edgeSpot(1) || freeSpot(500, 800);
-  GS.roadOut = { x: sp[0], y: sp[1], t: 0 };
+  const e = edgeSpot(1),
+    sp = e || freeSpot(500, 800);
+  GS.roadOut = { x: sp[0], y: sp[1], t: 0, east: !!e };
   showStreak('The road out', `${nextStop().name} is up the road · walk east to the marker`, true);
 }
 export function roadOutLive() {
@@ -112,7 +125,7 @@ function tickRoadOut(dt, onLeave) {
   const O = GS.roadOut,
     P = GS.P;
   O.t += dt;
-  if (P.hp > 0 && d2(P.x, P.y, O.x, O.y) < (70 * GK) ** 2) {
+  if (P.hp > 0 && inRoadOut(P.x, P.y)) {
     O.gone = true;
     onLeave('foot');
     return;
@@ -510,30 +523,74 @@ function tickTruck(dt) {
     }
   }
   if (T.parked && T.climb) {
-    // climbing in: to the tailgate, a hand on it, a foot up and over into the bed (fig3d.js lifts him: _climbZ)
+    // climbing on: round to the ladder up its back doors, up it a rung at a time (a hand on the rungs, the gun down in
+    // the other), and over the top onto the roof of the box (fig3d.js poses it: P._lad, and lifts him: _climbZ)
     const C = T.climb,
+      L = LADDER,
       c = Math.cos(T.a),
       s = Math.sin(T.a),
-      bx = T.x - c * (TL / 2 + 6),
-      by = T.y - s * (TL / 2 + 6),
-      top = T.x - c * (TL / 2 - 16),
-      topY = T.y - s * (TL / 2 - 16);
+      at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c],
+      [fx, fy] = at(L.u - L.off, L.v), // the foot of it, facing it
+      [lx, ly] = at(L.u - L.off + 3, L.v), // up against it, climbing
+      [tx, ty] = at(L.u + 16, L.v * 0.5); // on the roof, a stride in
     C.t += dt;
-    const u = C.t / 0.32,
-      w = clamp((C.t - 0.32) / 0.5, 0, 1),
-      e = w * w * (3 - 2 * w);
+    const walkT = C.walkT || (C.walkT = Math.max(0.3, (Math.hypot(C.x0 - fx, C.y0 - fy) * 1.25) / 150)),
+      tU = C.t - walkT,
+      w = clamp(tU / L.up, 0, 1),
+      o = clamp((tU - L.up) / L.over, 0, 1);
     P.vx = P.vy = 0;
     P.aimA = P.bodyA = T.a;
-    if (u < 1) {
-      P.x = lerp(C.x0, bx, u);
-      P.y = lerp(C.y0, by, u);
+    P._climbV = null;
+    if (tU < 0) {
+      // (from beside it: back past its corner first, not through it)
+      if (!C.way) {
+        const u0 = (C.x0 - T.x) * c + (C.y0 - T.y) * s,
+          v0 = -(C.x0 - T.x) * s + (C.y0 - T.y) * c;
+        C.way = u0 > L.u - L.off ? [at(L.u - L.off - 2, v0), [fx, fy]] : [[fx, fy]];
+      }
+      const pts = [[C.x0, C.y0], ...C.way];
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      let d = (C.t / walkT) * len,
+        i = 1;
+      for (; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        if (d <= l) break;
+        d -= l;
+      }
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i],
+        l = Math.hypot(bx - ax, by - ay) || 1,
+        k = C.t / walkT;
+      P.x = ax + ((bx - ax) * Math.min(d, l)) / l;
+      P.y = ay + ((by - ay) * Math.min(d, l)) / l;
+      P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
+      P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
+    } else if (w < 1) {
+      // a rung at a time: each one a pull and a push, quick then slow, not a glide
+      const n = L.roof / 6,
+        q = w * n,
+        e = Math.floor(q) + smooth(q - Math.floor(q));
+      P.x = lerp(fx, lx, Math.min(1, w * 4));
+      P.y = lerp(fy, ly, Math.min(1, w * 4));
+      P._climbZ = (e / n) * (L.roof / carTop0(T));
+      P._lad = { dz: (e / n) * L.roof, u: L.u, v: L.v, T };
+      if (Math.floor(q) !== C.rung) {
+        C.rung = Math.floor(q);
+        noise(0.05, 0.05, 900 + C.rung * 40, 300, 'bandpass'); // a boot on a rung
+      }
     } else {
-      P.x = lerp(bx, top, e);
-      P.y = lerp(by, topY, e);
-      P._climbZ = Math.sin(e * Math.PI * 0.5) * (1 + 0.12 * Math.sin(e * Math.PI)); // up, a little over, down onto it (fig3d.js: as high as the truck is there)
+      // over the top: a knee onto the roof's edge, and up onto it
+      const e = smooth(o);
+      P._lad = o < 0.55 ? { dz: L.roof, u: L.u, v: L.v, T, over: o / 0.55 } : null;
+      P.x = lerp(lx, tx, e);
+      P.y = lerp(ly, ty, e);
+      P._climbV = [((tx - lx) / L.over) * 0.6, ((ty - ly) / L.over) * 0.6];
+      P._climbZ = L.roof / carTop0(T);
     }
-    if (C.t >= 0.82) {
+    if (o >= 1) {
       P._climbZ = 0;
+      P._lad = P._climbV = null;
       P.busy = false;
       sfx.ammo();
       startRide(T);
@@ -598,6 +655,27 @@ function ridePath(T, via = null) {
   for (const d of GS.decor)
     if ((d.kind === 'tlight' || d.kind === 'stop') && !d.down)
       poles[Math.floor(d.y / TILE) * MW + Math.floor(d.x / TILE)] = 1;
+  // the parked wrecks reach out of their own tiles (a car is two tiles long and lies at any angle): a tile whose middle
+  // is closer to one than half the truck's width is somewhere the truck's flank would go through it
+  const byCar = new Uint8Array(N);
+  for (const c of cars) {
+    if (c.dead) continue;
+    const hl = (c.truck ? 59 : 39) + TW_ / 2 + 6,
+      hw = (c.truck ? 22 : 19) + TW_ / 2 + 6,
+      R = Math.hypot(hl, hw),
+      ca = Math.cos(c.a),
+      sa = Math.sin(c.a);
+    for (let ty = Math.max(0, Math.floor((c.y - R) / TILE)); ty <= Math.min(MH - 1, Math.floor((c.y + R) / TILE)); ty++)
+      for (
+        let tx = Math.max(0, Math.floor((c.x - R) / TILE));
+        tx <= Math.min(MW - 1, Math.floor((c.x + R) / TILE));
+        tx++
+      ) {
+        const dx = (tx + 0.5) * TILE - c.x,
+          dy = (ty + 0.5) * TILE - c.y;
+        if (Math.abs(dx * ca + dy * sa) < hl && Math.abs(-dx * sa + dy * ca) < hw) byCar[ty * MW + tx] = 1;
+      }
+  }
   // each tile's own cost, once: down the middle of the road, clear of the wrecks (the truck is wider than a tile)
   for (let ty = 0; ty < MH; ty++)
     for (let tx = 0; tx < MW; tx++) {
@@ -631,6 +709,7 @@ function ridePath(T, via = null) {
         far * 0.6 +
         pole +
         (narrow ? 400 : 0) +
+        (byCar[i] ? 300 : 0) + // (it goes round a wreck where there's road to: through one only where there's no other way)
         (ROAD && ROAD[i] === 1 ? 0 : ROAD && ROAD[i] ? 0.9 : 2.6);
     }
   const step = i => (shut[i] ? 1e9 : base[i]),
@@ -744,6 +823,14 @@ function ridePath(T, via = null) {
       [T.x + Math.cos(T.a) * 600, T.y + Math.sin(T.a) * 600],
     ]; // nowhere to go: straight on
   pts[0] = [T.x, T.y];
+  {
+    const c = Math.cos(T.a),
+      s = Math.sin(T.a),
+      fw = q => (q[0] - T.x) * c + (q[1] - T.y) * s;
+    let k = 1;
+    while (k < pts.length - 2 && k < 6 && fw(pts[k]) < 80) k++;
+    pts = [pts[0], [T.x + c * 40, T.y + s * 40], [T.x + c * 80, T.y + s * 80], ...pts.slice(k)];
+  } // it sets off the way it's facing (its front wheels can't start it sideways), and turns from there
   for (let it = 0; it < 3; it++) {
     const q = [pts[0]];
     for (let k = 0; k < pts.length - 1; k++) {
@@ -754,11 +841,45 @@ function ridePath(T, via = null) {
     q.push(pts[pts.length - 1]);
     pts = q;
   } // corner-cutting smooths the tile path into curves
+  {
+    const q = [pts[0]];
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1],
+        [bx, by] = pts[k],
+        n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 8));
+      for (let j = 1; j <= n; j++) q.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
+    }
+    for (let it = 0; it < 3; it++) {
+      const o = q.map(p => p.slice());
+      for (let k = 1; k < q.length - 1; k++) {
+        const w = Math.min(8, k, q.length - 1 - k);
+        let sx = 0,
+          sy = 0;
+        for (let j = -w; j <= w; j++) {
+          sx += o[k + j][0];
+          sy += o[k + j][1];
+        }
+        q[k] = [sx / (2 * w + 1), sy / (2 * w + 1)];
+      }
+    }
+    pts = q;
+  } // and drawn out into the long, easy curves a truck drives: a corner taken wide and steady, not on the spot
   const L = [0];
   for (let k = 1; k < pts.length; k++)
     L.push(L[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   return { pts, L, len: L[L.length - 1] };
 }
+// past the ends: on along the way it was going (the front axle runs ahead of the road's end as it pulls up)
+const alongX = (Rp, s) => {
+  if (s <= Rp.len) return along(Rp, s);
+  const [x, y, a] = along(Rp, Rp.len),
+    e = s - Rp.len;
+  return [x + Math.cos(a) * e, y + Math.sin(a) * e, a];
+};
+// the box truck's axles from its middle (its mesh: tools/mesh/vehicles.mjs): the front wheels follow the road, the
+// back ones are dragged after them, so it swings through a corner as a truck does, its back cutting in
+const AXF = 46,
+  AXR = 34;
 export function along(Rp, s) {
   s = clamp(s, 0, Rp.len);
   let k = 1;
@@ -1084,10 +1205,20 @@ function tickRide(dt, onLeave) {
     r.block.push += r.block.pv * dt;
     r.block.pv *= Math.exp(-5.2 * dt);
   } // shoved aside as he goes through, scraping to a stop (about 40 more: a gap the truck's width and more)
-  const [x, y, a] = along(r.path, r.s - back);
-  T.x = x;
-  T.y = y;
-  T.a += angDiff(T.a, a) * damp(2.4, dt);
+  {
+    const [fx, fy] = alongX(r.path, r.s - back + AXF),
+      R0 = r.rear || [T.x - Math.cos(T.a) * AXR, T.y - Math.sin(T.a) * AXR],
+      dx = fx - R0[0],
+      dy = fy - R0[1],
+      d = Math.hypot(dx, dy) || 1,
+      WB = AXF + AXR;
+    r.rear = [fx - (dx / d) * WB, fy - (dy / d) * WB];
+    const p0 = r.p0 || (r.p0 = [T.x, T.y, T.a]),
+      k = smooth(clamp(r.t / 0.8, 0, 1)); // (from where it stood as you climbed on, eased onto the road's line as it sets off)
+    T.a = p0[2] + angDiff(p0[2], Math.atan2(dy, dx)) * k;
+    T.x = lerp(p0[0], r.rear[0] + (dx / d) * AXR, k);
+    T.y = lerp(p0[1], r.rear[1] + (dy / d) * AXR, k);
+  } // the front wheels on the road, the back ones dragged after them along the line between
   diesel(T, P, dt, 1.6);
   // whatever stands in the road ahead goes under the bumper or is thrown aside
   if (v > 30) {

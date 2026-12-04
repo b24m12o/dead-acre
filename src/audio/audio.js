@@ -10,6 +10,56 @@ import { RD_MUS } from './radio.js';
 /* =====================================================================
    Audio: effects + adaptive soundtrack
    ===================================================================== */
+// rain, made once: not a hiss but what rain is, thousands of drops. A soft wash (the far-off rain, darker than white
+// noise), and over it the near drops one by one: a tick each on the asphalt, the roofs and the cars, some louder,
+// most faint, and now and then the plink of one landing in a puddle (a bubble ringing up in pitch). Stereo, each side
+// its own drops, six seconds that loop without a seam (a drop over the end comes round to the start)
+export const RAIN_V = 0.11;
+function rainBuf(ac) {
+  const sr = ac.sampleRate,
+    n = Math.floor(sr * 6),
+    B = ac.createBuffer(2, n, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = B.getChannelData(ch);
+    let b0 = 0,
+      b1 = 0,
+      lo = 0;
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.75 * b0 + 0.25 * w; // (a soft wash: the top rolled off above 2 kHz or so)
+      b1 = 0.97 * b1 + 0.03 * w;
+      lo += (b0 - lo) * 0.03; // (and nothing under 200 Hz: rain doesn't rumble)
+      d[i] = (b0 - lo) * 0.03 + b1 * 0.02;
+    }
+    const drop = (t0, f, tau, a, rise) => {
+      const len = Math.floor(sr * tau * 6);
+      let ph = 0;
+      for (let k = 0; k < len; k++) {
+        const t = k / sr,
+          env = Math.exp(-t / tau);
+        ph += (2 * Math.PI * f * (1 + rise * (t / tau))) / sr;
+        d[(t0 + k) % n] += a * env * (Math.sin(ph) * 0.7 + (Math.random() * 2 - 1) * 0.3 * Math.exp(-t / (tau * 0.3)));
+      }
+    };
+    for (let k = 0, m = 6 * 420; k < m; k++) {
+      const a = 0.04 * Math.pow(Math.random(), 2.6) + 0.004; // (most faint, a few close and loud)
+      drop(Math.floor(Math.random() * n), 2200 + Math.random() * 5200, 0.0012 + Math.random() * 0.0025, a, 0);
+    } // ticks
+    for (let k = 0, m = 6 * 9; k < m; k++)
+      drop(
+        Math.floor(Math.random() * n),
+        900 + Math.random() * 1600,
+        0.012 + Math.random() * 0.016,
+        0.012 + Math.random() * 0.02,
+        0.5
+      ); // plinks in the puddles
+    let ss = 0;
+    for (let i = 0; i < n; i++) ss += d[i] * d[i];
+    const k = 0.15 / Math.sqrt(ss / n);
+    for (let i = 0; i < n; i++) d[i] *= k;
+  }
+  return B;
+}
 export let ambG = null,
   rainG = null; // (the rain's hiss on a stormy night: world/tick.js)
 GS.ambOn = false; // the low night-wind bed: only out in the town, never over the menu
@@ -180,15 +230,14 @@ export function initAudio() {
     {
       // rain: a broad hiss on the roofs and the road, a little brighter where it hits the cars, slowly gusting
       const rs = AC.createBufferSource();
-      rs.buffer = noiseBuf;
+      rs.buffer = rainBuf(AC);
       rs.loop = true;
-      rs.playbackRate.value = 0.93; // (out of step with the wind's copy of the noise)
       const hp = AC.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = 700;
+      hp.frequency.value = 90;
       const lp = AC.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 7000;
+      lp.frequency.value = 9000;
       const gust = AC.createGain();
       gust.gain.value = 0.8;
       const lfo = AC.createOscillator(),
@@ -198,7 +247,7 @@ export function initAudio() {
       lfo.connect(lg);
       lg.connect(gust.gain);
       rainG = AC.createGain();
-      rainG.gain.value = 0;
+      rainG.gain.value = 0; // (up to RAIN_V on a stormy night: world/tick.js)
       rs.connect(hp);
       hp.connect(lp);
       lp.connect(gust);
