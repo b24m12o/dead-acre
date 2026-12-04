@@ -35,6 +35,7 @@ import { STOPS, stopAt } from './route.js';
 import { STAY, VIA, jerrycan, laterLine, viaGain } from './routes.js';
 import { wayBud } from './threads.js';
 import { RISK, drawRoad, driveVan, glyphSvg, hotWay } from '../ui/roadmap.js';
+import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 
 export const journeyOn = () => !!(GS.RUN && GS.RUN.journey && !GS.RUN.hm && !GS.RUN.practice);
@@ -758,7 +759,7 @@ function ridePath(T, via = null) {
     L.push(L[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   return { pts, L, len: L[L.length - 1] };
 }
-function along(Rp, s) {
+export function along(Rp, s) {
   s = clamp(s, 0, Rp.len);
   let k = 1;
   while (k < Rp.L.length - 1 && Rp.L[k] < s) k++;
@@ -820,6 +821,7 @@ function startRide(T) {
   P.inv = 1e9;
   P.vx = P.vy = 0;
   honk(0.6);
+  const chase = startChase(T); // (the place's last night is the ride: chase.js)
   GS.streakQ = GS.streakQ.filter(q => !/^The truck|truck is running|truck is here/i.test(q[0]));
   if (GS.streakCur && /truck/i.test(GS.streakCur[0])) GS.streakT = 0; // "the truck is here" is done with; other news waits
   showStreak(
@@ -845,6 +847,14 @@ function startRide(T) {
       r.block = BL;
     } // the wrecks that have stood there since you arrived: the route goes through them (ridePath via)
   } else if (r.path.len > 1100 && !GS.blockade) r.block = blockOn(r.path); // no plan for this place: one now
+  if (chase && !r.block && r.path.len > 900) r.block = blockOn(r.path); // (chased, there's always one in the way)
+  if (chase && r.block) {
+    // a fuel drum in the gap between the wrecks, just beyond them: shot from the roof, it blows them clear (chase.js)
+    const B = r.block,
+      dr = { x: B.cx + B.dx * 30, y: B.cy + B.dy * 30, r: 14, hp: 20, dead: false };
+    GS.barrels.push(dr);
+    B.drum = dr;
+  }
   for (let s0 = 520; s0 < r.path.len - 320; s0 += rand(380, 560)) {
     const [ax, ay] = along(r.path, s0);
     if (!offView(ax, ay, 120)) continue;
@@ -1010,13 +1020,18 @@ function tickRide(dt, onLeave) {
     r = T.ride,
     P = GS.P;
   r.t += dt;
+  if (GS.RUN.chase) tickChase(dt, T, r);
   const B = r.block && r.block.hp > 0 ? r.block : null,
     blockAt = B ? B.s + B.fwd - TL / 2 - BUMP : 1e9; // the bumper right up against the wrecks' flank
   // it brakes for the corners and the end of the road, and picks up speed again after
   const [, , ca] = along(r.path, r.s + 30),
     [, , cb] = along(r.path, r.s + 150),
     turn = Math.abs(angDiff(ca, cb)),
-    vw = RIDE_V * clamp(1.15 - turn * 0.85, 0.42, 1) * (r.s > r.path.len - 200 ? 0.6 : 1);
+    vw =
+      RIDE_V *
+      clamp(1.15 - turn * 0.85, 0.42, 1) *
+      (r.s > r.path.len - 200 ? 0.6 : 1) *
+      (GS.RUN.chase ? chaseSpeedK(T) : 1); // (chased: slower as it's hurt, stopped if it's wrecked)
   r.v = r.v ?? 0;
   r.v += (vw - r.v) * damp(vw < r.v ? 3 : 0.9, dt);
   let v = r.v;
@@ -1162,7 +1177,7 @@ function tickRide(dt, onLeave) {
   if (r.spawnT <= 0 && GS.enemies.length < 140 && r.s < r.path.len - 300) {
     const rush = r.rush > 0,
       surge = r.surge > 0;
-    r.spawnT = (rush ? 0.26 : surge ? 0.2 : 0.34) / wk;
+    r.spawnT = ((rush ? 0.26 : surge ? 0.2 : 0.34) / wk) * (GS.RUN.chase ? 2.2 : 1); // (chased: the thing behind is the fight)
     if (rush) r.rush -= 2;
     const spots = surge
       ? [sideSpot(r, 260, 700, 150, 420), sideSpot(r, 260, 700, 150, 420)]
@@ -1245,6 +1260,7 @@ function tickRide(dt, onLeave) {
     } // shaken loose at speed
   }
   if (r.s >= r.path.len - 1) {
+    endChase(); // (a chase: its night is over with the ride)
     for (const z of GS.enemies) z.cling = null;
     T.gone = true;
     P.ride = false;

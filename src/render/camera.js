@@ -22,8 +22,21 @@ export function updateCamera(dt) {
     }
   }
   if (GS.state === 'play' && GS.P.ride === 'truck' && GS.truck) {
-    tlx += Math.cos(GS.truck.a) * 130;
-    tly += Math.sin(GS.truck.a) * 100;
+    const r = GS.truck.ride,
+      ahead = r && r.block && r.block.hp > 0 && r.block.s - r.s < 520, // (a roadblock coming: look at it)
+      B = GS.RUN.chase && GS.boss && !GS.boss.dead && !ahead ? GS.boss : null;
+    if (B) {
+      const dx = B.x - GS.truck.x,
+        dy = B.y - GS.truck.y,
+        d = Math.hypot(dx, dy) || 1,
+        k = Math.min(d * 0.45, 150) / d;
+      tlx += dx * k;
+      tly += dy * k;
+    } // chased: the eye goes back to the thing after you (chase.js)
+    else {
+      tlx += Math.cos(GS.truck.a) * 130;
+      tly += Math.sin(GS.truck.a) * 100;
+    }
   } // on the truck the eye runs ahead, to what's coming
   if (cam.peek && GS.state === 'play') {
     cam.peek.t -= dt;

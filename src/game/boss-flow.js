@@ -263,7 +263,7 @@ function bossArrive_tip() {
     },
   });
 }
-function bossArrive(x, y, walk) {
+export function bossArrive(x, y, walk) {
   GS.bossDue = false;
   if (GS.state !== 'play' && GS.state !== 'cine') return null;
   const cine = GS.state === 'cine';
@@ -1181,6 +1181,7 @@ export function bossDown(e, alone) {
     t: 2.6,
     fn: () => {
       if (GS.state !== 'play') return;
+      if (GS.P && GS.P.ride) return void ((GS.RUN.chaseLoot = GS.RUN.chaseLoot || {}).picks = picks); // (on the truck: its crate comes at the next place)
       const cr = dropCrate(
         undefined,
         undefined,
@@ -1202,7 +1203,8 @@ export function bossDown(e, alone) {
       GS.later.push({
         t: 3.4,
         fn: () => {
-          if (GS.state === 'play') dropCrate(rw);
+          if (GS.state === 'play' && GS.P && GS.P.ride) (GS.RUN.chaseLoot = GS.RUN.chaseLoot || {}).rw = rw;
+          else if (GS.state === 'play') dropCrate(rw);
         },
       });
   } // the auto shotgun for your first boss, the grenade launcher for the Fire Chief

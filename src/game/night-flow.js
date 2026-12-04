@@ -12,6 +12,7 @@ import { S } from './state.js';
 import { showStreak } from '../ui/callouts.js';
 import { banner, bossNight } from './waves.js';
 import { floatText } from '../render/effects.js';
+import { chaseStop } from './chase.js';
 import { dropCrate } from './combat.js';
 import { DISTRICTS, FINAL_NIGHT, TW } from './districts.js';
 import { bump, checkChal, statMax } from './challenges.js';
@@ -247,7 +248,9 @@ export function nightCleared() {
       GS.RUN.hm
         ? `Horde ${GS.wave} is down · set the traps for the next`
         : leaveAfter(GS.wave)
-          ? `Night ${GS.wave} survived · ${leaveAfter(GS.wave) === 'truck' ? (truckPlan() === 'garage' ? 'a truck in a garage here can take you' : 'a truck is coming to take you') : 'time to move on'} to ${nextStop().name}`
+          ? chaseStop()
+            ? `Night ${GS.wave} survived · no night here: the truck runs for ${nextStop().name} tonight` // (and the night is the ride: chase.js)
+            : `Night ${GS.wave} survived · ${leaveAfter(GS.wave) === 'truck' ? (truckPlan() === 'garage' ? 'a truck in a garage here can take you' : 'a truck is coming to take you') : 'time to move on'} to ${nextStop().name}`
           : `Night ${GS.wave} survived · ${FINAL_NIGHT - GS.wave} to go`
     );
     GS.RUN.dawnX = 0;
@@ -406,6 +409,26 @@ function arrive(note = '') {
     note ? 4.5 : 2.2
   );
   if (GS.RUN.viaPick) viaPickSoon(); // the checkpoint's gear: after the banner has had its say
+  if (GS.RUN.chaseLoot) {
+    const L = GS.RUN.chaseLoot;
+    GS.RUN.chaseLoot = null;
+    GS.later.push({
+      t: 3.4,
+      fn: () => {
+        if (GS.state !== 'play') return;
+        if (L.picks) {
+          const cr = dropCrate(
+            undefined,
+            undefined,
+            undefined,
+            `Its crate · ammo and ${L.picks} ${L.picks > 1 ? 'picks' : 'pick'} of gear`
+          );
+          if (cr) cr.bossPicks = L.picks;
+        }
+        if (L.rw) GS.later.push({ t: 0.8, fn: () => GS.state === 'play' && dropCrate(L.rw) });
+      },
+    });
+  } // the crate of the thing that chased the truck, and any gun with it: the convoy drops them here
   {
     const at = stopNow();
     GS.later.push({ t: 2.6, fn: () => GS.state === 'play' && stopNow() === at && laterArrive(at) });

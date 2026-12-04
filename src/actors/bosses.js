@@ -3,6 +3,7 @@ import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
 import { RK_TY } from './roadkill-moves.js';
+import { CHASE, chaseCatchUp, chaseLead, chaseTarget, truckHit } from '../game/chase.js';
 import { R } from '../render/atlas.js';
 import { MH, MW, TILE, WH, WW, cars, grid, lamps, ttype } from '../world/map.js';
 import { los, solidPt } from '../world/nav.js';
@@ -204,6 +205,10 @@ const BOSS_HINT = {
 };
 export function bossHint(e) {
   // the hint follows the fight: once the sign, the lantern or the tank is gone, it says what to do next
+  if (e.chase)
+    return e.sign
+      ? 'It throws the sign at the truck · rifles punch through it · shoot it loose and it stumbles'
+      : 'No sign · it pulls another off the verge in a moment · pour it on now';
   if (e.btype === 'roadkill' && !e.sign)
     return e.signAt
       ? 'Sign stuck in the road · shoot it apart before it gets it back, or hit its back as it pulls'
@@ -223,6 +228,8 @@ export function bossPhaseText(e, ph) {
     grave: ['It tears up headstones · stay off fresh graves', 'Two slams now · the crack splits three ways'],
     pz: ['It leaves infection where it walks · it swings twice', 'Its scream wakes the whole town'],
   }[e.btype] || ['', ''];
+  if (e.chase && e.btype === 'roadkill')
+    return ['It bowls tyres off its back at the truck now', 'Four tyres at a time · it runs closer'][ph - 1]; // (chase.js)
   return t[ph - 1];
 }
 export const STAGGERABLE = { move: 1, rear: 1, inhale: 1, gslam: 1, pswing: 1, chop: 1, brace: 1, crouch: 1, act: 1 };
@@ -573,6 +580,146 @@ export function bossAbom(dist, dt, e, lead, ph) {
     return;
   }
   return;
+}
+// ================= ROADKILL ON THE ROAD: after the truck (chase.js) =================
+// It runs behind the truck (closer the more it's hurt), and when the truck slows for a corner or a roadblock it
+// closes in and brings its sign down on it. Running, it throws the sign at it and tears another off the verge, and
+// bowls tyres along the road after it. At the end of the road it gets round in front.
+export function chasePace(e, X, burst) {
+  // where to be on the road, and how fast: the truck's pace, and (when it isn't busy) a burst more to close the gap
+  // or to get round in front. Mid-throw or roaring it still runs: it keeps up with the truck, it just doesn't gain
+  const dx = X.tx - e.x,
+    dy = X.ty - e.y,
+    dd = Math.hypot(dx, dy),
+    vmax = Math.max(X.v * 1.05, 120) + (burst && dd > 90 ? (X.front ? 150 : 110) : 0),
+    sp = dd < 6 ? X.v : Math.min(vmax, dd * 4 + X.v * 0.6);
+  e.tvx = dd > 1 ? (dx / dd) * sp : 0;
+  e.tvy = dd > 1 ? (dy / dd) * sp : 0;
+  e.face = X.D < 220 ? Math.atan2(X.T.y - e.y, X.T.x - e.x) : Math.atan2(dy, dx);
+  e.chaseRun = sp > 200; // (flat out: the sign before it, a shield: fig3d.js)
+}
+export function bossRoadkillChase(dt, e, ph) {
+  const X = chaseTarget(e);
+  if (!X) {
+    e.chase = false;
+    return;
+  }
+  const C = GS.RUN.chase;
+  e.aw = 9; // (it knows where the truck is: no shambling about)
+  e.kx *= 0.2;
+  e.ky *= 0.2; // (the gun on the roof doesn't hold it back: it shrugs the rounds off as it runs)
+  if (chaseCatchUp(e, X)) return;
+  chasePace(e, X, true);
+  e.st = 'move';
+  // a new sign off the verge as it runs
+  if (!e.sign && GS.time > (C.signBack || 0)) {
+    e.sign = true;
+    e.signGone = false;
+    chips(e.x, e.y, 8, [0.45, 0.45, 0.45], 4, 200);
+    sfx.signClang(e.x, e.y);
+    floatText(e.x, e.y - 110, 'It has another sign', '#ffb070', 14);
+  }
+  // up against it while it's slow or stopped: the sign comes down on the truck
+  if (X.near && (X.v < 70 || X.front) && GS.time > (e.slamCd || 0) && e.sign) {
+    e.slamCd = GS.time + [2.6, 2.2, 1.8][ph];
+    const a = Math.atan2(X.T.y - e.y, X.T.x - e.x);
+    e.smashT = GS.time; // (the sign up over its head, and down: fig3d.js)
+    sfx.windup(e.x, e.y);
+    bossAct(
+      e,
+      'stomp',
+      0.5,
+      () => {
+        const T = GS.truck;
+        if (!T || !T.ride || d2(e.x, e.y, T.x, T.y) > 130 ** 2) return; // (it's pulled away)
+        const hx = e.x + Math.cos(a) * 46,
+          hy = e.y + Math.sin(a) * 46;
+        truckHit(CHASE.slam, hx, hy);
+        sfx.signClang(hx, hy);
+        GS.hitstop = Math.max(GS.hitstop, 0.05);
+        if (T.stall && d2(e.x, e.y, GS.P.x, GS.P.y) < 140 ** 2) {
+          GS.P.inv = 0;
+          hurtPlayer(e.dmg * 0.8, e.x, e.y);
+        } // (a dead truck: it reaches you)
+      },
+      { face: a, busy: 0.5, rec: 0.4 }
+    );
+    return;
+  }
+  if ((C.atkT -= dt) > 0 || X.D > 440 || X.D < 70) return;
+  C.atkT = [3.4, 2.8, 2.2][ph] * rand(0.85, 1.15);
+  // lead the truck: where it'll be on the road when the thing gets there, worked out as it lets go
+  const aimAt = (v, x = e.x, y = e.y) => chaseLead(x, y, v);
+  if (e.sign && (Math.random() < 0.55 || ph === 0)) {
+    // the sign, thrown flat at the truck; it'll have another off the verge in a moment
+    const v = 560;
+    bossWarn({ lane: true, x: e.x, y: e.y, a: aimAt(v), len: Math.min(620, X.D + 80), w: 44, dur: 0.6, k: 'slam' });
+    bossAct(
+      e,
+      'signthrow',
+      0.6,
+      () => {
+        e.sign = false;
+        C.signBack = GS.time + [3.2, 2.6, 2.0][ph];
+        const [sx, sy] = toWorld(e, 40, 30),
+          base = aimAt(v, sx, sy);
+        GS.ebullets.push({
+          k: 'sign',
+          x: sx,
+          y: sy,
+          vx: Math.cos(base) * v,
+          vy: Math.sin(base) * v,
+          r: 22 * GK,
+          dmg: e.dmg * 1.1,
+          life: 1.5,
+          c: [1, 0.3, 0.2],
+          spin: 0,
+          a: base,
+          owner: e,
+        });
+        sfx.signClang(e.x, e.y);
+        shake(0.15);
+      },
+      { busy: 0.5, rec: 0.6, tick: () => (e.actFace = aimAt(v)) }
+    );
+    sfx.windup(e.x, e.y);
+    return;
+  }
+  // wheels off its back, bowled hard along the road after it
+  const n = 2 + Math.min(2, ph);
+  e.tyreT0 = GS.time;
+  e.tyreN = n;
+  bossAct(
+    e,
+    'tyre',
+    RK_TY.wind,
+    () => {
+      const bowl = i => {
+        if (e.dead || e.tyreT0 == null || !chaseTarget(e)) return;
+        const v = 330,
+          [sx, sy] = toWorld(e, 26, -20),
+          a = aimAt(v, sx, sy) + (i ? (i % 2 ? 1 : -1) * 0.12 * Math.ceil(i / 2) : 0);
+        GS.ebullets.push({
+          k: 'tire',
+          x: sx,
+          y: sy,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          r: 13 * GK,
+          dmg: e.dmg * 0.6,
+          life: 3,
+          c: [0.2, 0.2, 0.2],
+          bounces: 2,
+          spin: 0,
+          owner: e,
+        });
+        sfx.tyre(e.x, e.y);
+      };
+      bowl(0);
+      for (let i = 1; i < n; i++) GS.later.push({ t: RK_TY.gap * i, fn: () => bowl(i) });
+    },
+    { arm: true, busy: 0.2 + RK_TY.gap * (n - 1) }
+  );
 }
 export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
   e.baitT = (e.baitT || 0) - dt;

@@ -277,8 +277,9 @@ export const STAY = {
 // the last night in the country of stop S: where the road crosses out of it
 const areaEnd = S => {
   let w = STOPS[S] ? STOPS[S].to : 0;
-  for (let k = S + 1; k < STOPS.length && STOPS[k].area === STOPS[S].area; k++) w = STOPS[k].to;
-  return w;
+  let k = S;
+  for (; k + 1 < STOPS.length && STOPS[k + 1].area === STOPS[S].area; k++) w = STOPS[k + 1].to;
+  return w + (STOPS[k] && STOPS[k].chase ? 1 : 0); // (a ride out with something after it is a night of that country too: chase.js)
 };
 // the way's hold on night w: after its first night, to the end of its country (null when none)
 export const viaStay = w => {

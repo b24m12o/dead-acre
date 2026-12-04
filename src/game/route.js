@@ -50,8 +50,9 @@ export const STOPS = [
     area: 'Route 9',
     short: 'Quarry',
     map: 'highway',
-    to: 10,
+    to: 9,
     leave: 'truck',
+    chase: 'roadkill', // the truck goes at the dawn after night 9, and night 10 is the ride, Roadkill after it (chase.js)
     desc: 'The pit off Route 9 where the convoy stopped for fuel.',
   },
   {

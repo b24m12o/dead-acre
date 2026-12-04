@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { chaseProj } from '../game/chase.js';
 import { GS } from '../core/gs.js';
 import { GK, figK } from '../core/scale.js';
 import { TAU, clamp, d2, lerp, rand, randi } from '../core/util.js';
@@ -292,6 +293,7 @@ export function tailHit(e, b, tx, ty) {
 }
 export function bossProj(b, dt, p) {
   // the bosses' own thrown things: tyres that roll and bounce, the sign that flies flat and sticks in the road
+  if (chaseProj(b)) return; // (chased: what reaches the truck hits the truck: chase.js)
   if (b.k === 'tire') return tireProj(b, dt, p);
   const ox = b.x,
     oy = b.y;

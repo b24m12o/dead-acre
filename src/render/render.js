@@ -73,7 +73,18 @@ import { drawMoths } from '../world/life.js';
 import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
 import { lampShadowPass } from './lampshadows.js';
 import { primeBoss3D } from './boss3d.js';
-import { FIG, MAG_C, drawPick3D, drawTyre3D, fig3dFrame, figFlush, is3D, pick3dOn, pickTurn } from './fig3d.js';
+import {
+  FIG,
+  MAG_C,
+  drawPick3D,
+  drawSign3D,
+  drawTyre3D,
+  fig3dFrame,
+  figFlush,
+  is3D,
+  pick3dOn,
+  pickTurn,
+} from './fig3d.js';
 import { occTex } from './lampocc.js';
 import { WINDX, hazeCollect, hazeSrc } from '../world/physics.js';
 import { chuteGeom, drawCasters, drawChutes, drawFlatHatches, heliCrew, heliRotor } from './draw-props.js';
@@ -540,8 +551,11 @@ export function render() {
   if (GS.boss && !GS.boss.dead && GS.boss.signAt) {
     const sa = GS.boss.signAt,
       hk = 0.5 + 0.4 * clamp((sa.hp ?? 1) / (sa.max || 1), 0, 1);
-    setH(3);
-    scaled(sa.x, sa.y, BOSS, quad, R.rk_sign, sa.x, sa.y, sa.a, 1.05, 1.05, hk, hk, hk, 1, 0.2, 0.2, 0.2, 0);
+    if (drawSign3D('stuck', sa.x, sa.y, sa.a)) figFlush();
+    else {
+      setH(3);
+      scaled(sa.x, sa.y, BOSS, quad, R.rk_sign, sa.x, sa.y, sa.a, 1.05, 1.05, hk, hk, hk, 1, 0.2, 0.2, 0.2, 0);
+    }
   } // the STOP sign stuck in the road, waiting for it to come back
   for (const b of GS.ebullets) {
     const pu = 1 + Math.sin(GS.time * 18 + b.x) * 0.08;
@@ -621,6 +635,10 @@ export function render() {
       }
       continue;
     } // upright and rolling; then it tips, wobbling down like a dropped coin, and lies flat
+    if (b.k === 'sign' && drawSign3D('fly', b.x, b.y, b.a || 0, b.spin || 0)) {
+      figFlush();
+      continue;
+    }
     if (b.k === 'sign') {
       setH(20);
       scaled(b.x, b.y, BOSS, quad, R.rk_sign, b.x, b.y - 14, b.spin, 1.05, 1.05, 1, 1, 1, 1, 0.3, 0.3, 0.3, 0);

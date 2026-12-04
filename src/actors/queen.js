@@ -22,6 +22,8 @@ import {
   bossPhaseText,
   bossPz,
   bossRoadkill,
+  bossRoadkillChase,
+  chasePace,
   bossSprint,
   bossVoice,
   bossWarn,
@@ -34,6 +36,7 @@ import {
 import { BILE } from '../render/draw-enemies.js';
 import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
+import { chaseTarget } from '../game/chase.js';
 export function updateQueen(e, dt, ux, uy, dist) {
   GS.curBoss = e;
   bossVoice(e, dt);
@@ -105,6 +108,10 @@ export function updateQueen(e, dt, ux, uy, dist) {
   if (e.recT > 0.25 && !e.recWas) sfx.grunt(e.x, e.y);
   e.recWas = e.recT > 0.25; // an opening: it sags and catches its breath
   e.tvx = e.tvy = 0;
+  if (e.chase && !(e.stunT > 0) && !(e.emerge < 1)) {
+    const X = chaseTarget(e);
+    if (X) chasePace(e, X, false);
+  } // on the road it keeps running with the truck whatever else it's doing (chase.js); the turn below sets its own pace
   if (G) {
     const sp = Math.hypot(e.vx, e.vy),
       sd = Math.floor((e.stride || 0) * 2);
@@ -478,6 +485,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
     });
   }
   if (e.busyT > 0) return;
+  if (e.chase) return bossRoadkillChase(dt, e, ph); // on the road after the truck (chase.js)
   // bosses only start a big move when nothing else big is going on; each one leaves an opening afterwards
   e.leapT -= dt;
   e.mortT -= dt;

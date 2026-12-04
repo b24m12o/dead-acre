@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { chaseOn } from './chase.js';
 import { laterRescue } from './routes.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
@@ -33,6 +34,11 @@ export const OBJ_NAME = {
   siege: 'Hold the house',
 };
 export function objText() {
+  if (chaseOn()) {
+    const T = GS.truck,
+      k = Math.round((100 * Math.max(0, T.hp)) / (T.max || 1));
+    return T.stall ? 'The truck is dead · kill it' : `Truck ${k}% · keep it off the truck`;
+  } // (the run for the bridge: chase.js)
   if (GS.evac && GS.evac.leave) return '';
   if (GS.evac && GS.evac.ride)
     return `Door gun · ${rideKills(GS.evac)} kills${GS.evac.ride.saved + GS.evac.ride.lost ? ` · ${GS.evac.ride.saved} survivors covered` : ''}`;

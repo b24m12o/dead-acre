@@ -3069,6 +3069,40 @@ export function drawPick3D(k, n, R, x, y, z, s, sz, al, sw, ctr = null) {
   if (k._f3 === frame) k._f3 = -1; // (moved since it was posed this frame: a shadow pass, then the picture's own)
   return drawFig3D(k);
 }
+// Roadkill's STOP sign out of its hands, as the one it holds (model stopsign): thrown, it flies flat and spinning
+// round its middle at chest height; stuck, it stands in the road at a slant where it went in, its plate up
+export function drawSign3D(k, x, y, a, spin = 0) {
+  if (!pick3dOn('stopsign')) return false;
+  const s = FIGK * GIANT3D.roadkill.k;
+  let X, Z, o;
+  if (k === 'fly') {
+    const t = a + spin;
+    X = [Math.cos(t), Math.sin(t), 0];
+    Z = [0, 0, -1]; // (its face up)
+    o = [x - X[0] * 28 * s, y - X[1] * 28 * s, 30];
+  } else {
+    const el = 1.0;
+    X = [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)];
+    Z = faceOf(X, 1.5, a);
+    o = [x - X[0] * 8 * s, y - X[1] * 8 * s, -8 * s * Math.sin(el)]; // (its foot in the asphalt)
+  }
+  const Y = cross(Z, X),
+    E = k === 'fly' ? SIGN_FLY : SIGN_STUCK;
+  return drawPick3D(
+    E,
+    'stopsign',
+    [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]],
+    o[0],
+    o[1],
+    o[2],
+    s,
+    s,
+    1,
+    99
+  );
+}
+const SIGN_FLY = { id: 9e6 + 1 },
+  SIGN_STUCK = { id: 9e6 + 2 };
 // a bowled tyre (its wheel, model tyre): upright and rolling, leaning as it slows; then down, rattling round flat
 // like a dropped coin (b.flat its time down), and at rest on its side. False if it can't: the picture draws
 const TYRE_R = 6.6, // (a car tyre, the model drawn at 0.66: its radius and half its width)
@@ -3684,7 +3718,7 @@ function roadkillTarget(e, t) {
   if (act === 'stomp' || st === 'rear' || st === 'roar') return T(RK.roar, 90);
   if (act === 'bolt') return T(RK.bolt, 110);
   if (e.stunT > 0 || e.recT > 0.25) return T(RK.stun, 60);
-  if (st === 'charge' || st === 'sprint') return T(RK.charge, 140);
+  if (st === 'charge' || st === 'sprint' || (e.chase && e.chaseRun)) return T(RK.charge, 140);
   if ((e.claw || 0) > 0) return T(rkMix(RK.claw0, RK.claw1, clamp(e.claw, 0, 1)), 650);
   if ((e.wind || 0) > 0) return T(rkMix(RK.carry, RK.wind, clamp(e.wind, 0, 1)), 130);
   const c = RK.carry.slice();

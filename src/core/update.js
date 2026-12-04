@@ -767,6 +767,7 @@ export function update(dt) {
     !(GS.sewerPend > 0) &&
     !GS.evac &&
     !GS.bossDue &&
+    !GS.RUN.chase &&
     !GS.RUN.tut &&
     !hordeLive() &&
     !objHold(dt)
