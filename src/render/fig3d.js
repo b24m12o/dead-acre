@@ -3881,9 +3881,11 @@ function pzTarget(e, t) {
   if (st === 'inhale') return T([7, 8, -6, 1.5, 0, 0], 33, 50); // planted, as it draws breath
   if (st === 'sprint' || act === 'bolt') return T([4, 9, -8, 0.5, -0.4, 0], 30, 110); // trailing beside it as it runs
   if (e.stunT > 0 || e.recT > 0.25) return T([8, 7, -10, 1.25, 0.3, 0], 33, 50); // leant on, spent
-  if ((e.claw || 0) > 0) return T([10, 5, -2, 0.25, lerp(1.2, -1.2, e.claw), 0], 36, 700); // swung through close
-  if ((e.wind || 0) > 0) return T([2, 9, 2, 0.6, 1.2 * e.wind, 0], 36, 140);
-  return T([6 + Math.sin(stride) * 1.2, 9, -5 + Math.sin(stride * 2) * 0.6, 1.45, 0.08, 0], 33, 60); // walked beside it, rolling
+  // close in, the pole isn't swung flat round him (its wheels out at his side, in the air) but jabbed: drawn in upright,
+  // the wheels by his shins, then driven out low at you, base first
+  if ((e.claw || 0) > 0) return T([14, 4, -1, 0.42, Math.PI + lerp(0.35, -0.35, e.claw), 0], 36, 700);
+  if ((e.wind || 0) > 0) return T([2, 8, 0, lerp(1.45, 1.0, e.wind), Math.PI, 0], 33, 140);
+  return T([6 + Math.sin(stride) * 1.2, 9, -5 + Math.sin(stride * 2) * 0.6, 1.45, 0.08, 0], 33, 130); // walked beside it, rolling (and back to it quickly, upright, after a jab)
 }
 export const GIANT3D = {
   chief: { model: 'chief', prop: 'axe', k: 1.5, tgt: chiefTarget, grip: 1.252 },
