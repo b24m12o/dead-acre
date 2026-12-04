@@ -2379,7 +2379,9 @@ function heroArms(p, D, o, C) {
     Rc,
     shR,
     wristTo(shR, GH),
-    add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
+    C.rh
+      ? add(mul(ar, 0.35), add(mul(af, -0.45), [0, 0, -1])) // (on the ladder: the elbow down and in by the side)
+      : add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
     k
   ); // out a little and down: seen from above a flared elbow reads as an arm hanging
   const [RfL, wL] = limb(
@@ -2390,7 +2392,9 @@ function heroArms(p, D, o, C) {
     Rc,
     shL,
     wristTo(shL, HL),
-    add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]),
+    C.lh
+      ? add(mul(ar, -0.35), add(mul(af, -0.45), [0, 0, -1]))
+      : add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]),
     k
   );
   if (C.hands) {
@@ -3010,7 +3014,7 @@ function ladHand(p, side, sh, dt) {
   const L = p._lad;
   if (L.over) return ladAt(L, L.u + 4, clamp(ladV(L, sh), L.v - 6, L.v + 6), 55.5); // (on the roof's edge, pushing up)
   const lv = ladLevel(L, side, 12, 48),
-    [z, moving] = ladLimb(p, 'h' + side, Math.min(54.5, (lv || 6) + 30), dt, 90);
+    [z, moving] = ladLimb(p, 'h' + side, Math.min(54.5, (lv || 6) + 36), dt, 90); // (a rung from his shoulder to over his head: reached up for, not held at his chest)
   return ladAt(L, L.u - 1.4 - (moving ? 3 : 0), clamp(ladV(L, sh), L.v - 4.6, L.v + 4.6), z + 0.6);
 }
 // the colours you and they wear: skin, jacket, trousers, hair
