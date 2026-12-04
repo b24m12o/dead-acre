@@ -306,6 +306,14 @@ vec3 dress(vec3 c, vec3 o, int v, float sm, float pm, float seed){
     s=mix(s,vec3(0.12,0.1,0.08),fr*step(abs(o.y+1.85),0.3)*step(fract(z/2.3),0.22)*tor*step(z,44.0)); }
   else if(v==18){ // a black dress for a funeral, a grey knitted shawl over the shoulders
     float sw=max(tor*step(42.4,z),arm*step(37.5,z)); s=mix(s,vec3(0.46,0.45,0.48)*(0.9+0.14*sin(o.y*5.0+z*2.0)),sw); }
+  else if(v==20){ // Patient Zero's hospital gown: washed-out green with a small diamond print, the neck tie undone, torn
+    // and stained down the front; split up the back (its skin shows there), the hem ragged at the knee
+    vec2 dg=fract(vec2(o.y*0.32+z*0.32,o.y*0.32-z*0.32)); float pr=step(abs(dg.x-0.5)+abs(dg.y-0.5),0.13);
+    s=mix(s,s*0.72,pr*tor); s=mix(s,vSk*0.86,bk*tor*step(ay,0.9+fbm(vec2(z*0.4,seed))*1.4)); // (open down the back)
+    s=mix(s,vSk*0.86,fr*step(43.2,z)*step(ay,(z-43.2)*0.9+1.0));
+    s=mix(s,s*vec3(0.62,0.66,0.4),smoothstep(0.55,0.72,fbm(o.yz*0.45+seed))); // bile down the front
+    s=mix(s,s*vec3(0.55,0.3,0.26),smoothstep(0.62,0.78,fbm(o.yz*0.7+seed*2.0))*0.8); // and blood
+    pc=s; }
   else if(v==19){ // Roadkill: a road crew's hi-vis vest, torn open on his bare chest and ragged, its bands; the chain
     // for the wheels on his back over his left shoulder and across him; a tyre's tread printed across his back
     s=vSk*0.86;
@@ -739,6 +747,32 @@ function lookOf(e, name, id) {
       pa: [0.2, 0.22, 0.27], // work jeans, black with road
       paw: 1.1,
       ha: [0.1, 0.08, 0.07],
+      bald: true,
+      sty: 0,
+      hat: 0,
+    });
+  if (name === 'grave')
+    return (e._lk = {
+      m: name,
+      kits: ['cap'],
+      pat: 21, // the groundskeeper's coveralls (DRESS 11): the zip, the chest pocket
+      slv: 2,
+      pa: [0.24, 0.23, 0.18], // (the coveralls' legs, a shade darker: worn through at the knees with kneeling)
+      paw: 1.1,
+      ha: [0.5, 0.5, 0.48],
+      bald: false,
+      sty: 1, // (grey stubble)
+      hat: 7 + 16 * 7, // the groundskeeper's green cap
+    });
+  if (name === 'pz')
+    return (e._lk = {
+      m: name,
+      kits: null,
+      pat: 30, // the ward's gown (DRESS 20)
+      slv: 1,
+      pa: [0.5, 0.6, 0.6], // (the gown's skirt, to the knee; bare below)
+      paw: 0.62,
+      ha: [0.16, 0.14, 0.13],
       bald: true,
       sty: 0,
       hat: 0,
@@ -1450,11 +1484,15 @@ function poseZombie(e, D, o) {
               ? [0.72, 0.72, 0.7] // ashen
               : name === 'roadkill'
                 ? RK_SKIN
-                : brute
-                  ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
-                  : hop
-                    ? [0.7, 0.68, 0.48] // sickly, stretched tight
-                    : SKINS[e.sk || 0] || SKINS[0],
+                : name === 'grave'
+                  ? [0.62, 0.62, 0.57] // grey, bloodless: a long time out in the cold
+                  : name === 'pz'
+                    ? [0.7, 0.66, 0.56] // sallow, broken out in lesions
+                    : brute
+                      ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
+                      : hop
+                        ? [0.7, 0.68, 0.48] // sickly, stretched tight
+                        : SKINS[e.sk || 0] || SKINS[0],
     shc = (
       spit
         ? [0.4, 0.42, 0.34]
@@ -1464,13 +1502,17 @@ function poseZombie(e, D, o) {
             ? [0.3, 0.24, 0.2]
             : name === 'chief'
               ? [0.78, 0.64, 0.38] // tan turnout cloth, sooted
-              : name === 'roadkill'
-                ? RK_SKIN.map(x => (x * 0.86) / 0.72) // (no shirt: skin)
-                : hop
-                  ? [0.27, 0.33, 0.39]
-                  : riot || name === 'armored'
-                    ? [0.2, 0.24, 0.32] // a uniform under the gear
-                    : (SHIRTS && SHIRTS[e.v || 0]) || [0.36, 0.44, 0.52]
+              : name === 'grave'
+                ? [0.38, 0.36, 0.27] // drab coveralls, earth-stained
+                : name === 'pz'
+                  ? [0.58, 0.7, 0.7] // the ward's washed-out green
+                  : name === 'roadkill'
+                    ? RK_SKIN.map(x => (x * 0.86) / 0.72) // (no shirt: skin)
+                    : hop
+                      ? [0.27, 0.33, 0.39]
+                      : riot || name === 'armored'
+                        ? [0.2, 0.24, 0.32] // a uniform under the gear
+                        : (SHIRTS && SHIRTS[e.v || 0]) || [0.36, 0.44, 0.52]
     ).map(x => x * 0.72),
     tc = e.tc || [1, 1, 1],
     LK = lookOf(e, name, id),
@@ -3795,8 +3837,65 @@ function roadkillTarget(e, t) {
   c[3] += Math.sin(stride) * 0.04; // (and swaying with it)
   return T(c, 60);
 }
+// the Gravekeeper and his spade, held as the Chief holds his axe (the same numbers: AXP): carried across him, raised
+// over his shoulder and brought down along the line it showed (gslam), thrust out low and dragged back (the hook),
+// levered under a headstone (rip), swept side to side; feeling ahead with it, blind, when his lantern's gone
+function graveTarget(e, t) {
+  const st = e.st,
+    act = st === 'act' ? e.act : null,
+    stride = (e.stride || 0) * Math.PI * 2,
+    T = (v, K) => [[...v, 2, 1, 0, 0], K];
+  if (e.stunT > 0) return T([7, 6, -20, -0.6, -0.4, 10], 60);
+  if (st === 'gslam') {
+    if (e.stT > 0.12) return T([-1, 3, 7, 2.25, 0.1, 4], 150); // back over his right shoulder, the blade up behind him
+    return T([14, 1, -12, -0.5, 0, 4], 1100); // and down: into the ground ahead, along the line
+  }
+  if (st === 'rear' || st === 'roar') return T([2, -1, 14, 0.15, -1.45, 14], 70); // raised over his head, crossways
+  if (act === 'hook') return T([0, 8, -10, -0.15, 0.55, 8], 140); // drawn back low by his right hip
+  if (e.act === 'hook' && st === 'move' && e.busyT > 0) return T([18, 0, -14, -0.35, 0, 6], 900); // thrust out low along the line, and dragged back
+  if (act === 'shovel') return T([12, 3, -18, -0.85, 0, 8], 160); // the blade down into the dirt ahead, a spadeful
+  if (e.act === 'shovel' && st === 'move' && e.busyT > 0) return T([12, 2, 4, 0.95, 0, 8], 700); // and flung up at you
+  if (act === 'rip') return T([13, 2, -18 + Math.sin(t * 9) * 0.8, -1.0, 0, 6], 120); // the blade under a headstone, levering
+  if (e.recT > 0.25) return T([15, 1, -14, -0.55, 0, 5], 70); // in the ground where it came down: he hauls it out
+  if ((e.claw || 0) > 0) return T([10, 4, -4, 0.15, lerp(1.4, -1.45, e.claw), 4], 700); // swept through, side to side
+  if ((e.wind || 0) > 0) return T([2, 8, 0, 0.45, 1.5 * e.wind, 4], 140); // drawn back to his right
+  if (e.blindT > 0) return T([12, 3, -12, -0.35, Math.sin(t * 1.7) * 0.5, 8], 50); // blind: feeling ahead with it
+  return T([6, 5, -14 + Math.sin(stride * 2) * 0.8, 0.85, -0.75, 13], 70); // carried across him, the blade by his left shoulder
+}
+// Patient Zero and the IV pole it tore out of the ward: in its right fist (its left reaches for you), the pole's
+// wheeled foot down by its own: walked along beside it as a patient walks one, swung flat round it by the top (the
+// wheels are what hit: pswing), driven forward foot first (spear), raised as it roars. u: where its fist is up the
+// pole from the wheels; two: never (its other hand is free)
+function pzTarget(e, t) {
+  const st = e.st,
+    act = st === 'act' ? e.act : null,
+    stride = (e.stride || 0) * Math.PI * 2,
+    T = (v, u, K) => [[...v, u, 0, 0, 0], K];
+  if (st === 'pswing') {
+    const a = (e.spin || 0) % (Math.PI * 2);
+    return T([10 * Math.cos(a), 10 * Math.sin(a), 2, 0.12, a + Math.PI, 0], 44, 1400); // flat round it, by the top: the wheels out
+  }
+  if (act === 'spear') return T([4, 6, -1, 0.06, Math.PI, 0], 44, 160); // drawn back, the wheels ahead of it
+  if (e.act === 'spear' && st === 'move' && e.busyT > 0) return T([16, 2, -2, 0.06, Math.PI, 0], 44, 900); // and driven out
+  if (st === 'rear' || st === 'roar') return T([2, 5, 16, 1.35, 0.3, 0], 24, 80); // raised high
+  if (st === 'inhale') return T([7, 8, -6, 1.5, 0, 0], 33, 50); // planted, as it draws breath
+  if (st === 'sprint' || act === 'bolt') return T([4, 9, -8, 0.5, -0.4, 0], 30, 110); // trailing beside it as it runs
+  if (e.stunT > 0 || e.recT > 0.25) return T([8, 7, -10, 1.25, 0.3, 0], 33, 50); // leant on, spent
+  if ((e.claw || 0) > 0) return T([10, 5, -2, 0.25, lerp(1.2, -1.2, e.claw), 0], 36, 700); // swung through close
+  if ((e.wind || 0) > 0) return T([2, 9, 2, 0.6, 1.2 * e.wind, 0], 36, 140);
+  return T([6 + Math.sin(stride) * 1.2, 9, -5 + Math.sin(stride * 2) * 0.6, 1.45, 0.08, 0], 33, 60); // walked beside it, rolling
+}
 export const GIANT3D = {
   chief: { model: 'chief', prop: 'axe', k: 1.5, tgt: chiefTarget, grip: 1.252 },
+  grave: {
+    model: 'grave',
+    prop: 'spade',
+    k: 1.42,
+    tgt: graveTarget,
+    grip: 1.252,
+    lantern: [1.0, -9.6, 30.0], // (on his belt at his left hip, in his rest: what lights him; gone when it's shot off)
+  },
+  pz: { model: 'pz', prop: 'ivpole', k: 1.62, tgt: pzTarget, grip: 1.3 },
   roadkill: {
     model: 'roadkill',
     prop: 'stopsign',
@@ -3992,7 +4091,37 @@ export function drawGiant3D(e) {
     drawPick3D(E, G.prop, R, A.foot[0], A.foot[1], A.foot[2], s, s, 1, 99);
   }
   if (G.sling && e._bm && !(e.dying > 0.2) && pick3dOn('tyre')) giantSling(e, G.sling);
+  if (G.lantern && e._bm && e.lant && !(e.dying > 0.2) && FIG.models.lantern) giantLantern(e, G);
   return true;
+}
+// the Gravekeeper's lantern, hung from his belt: it swings behind him as he goes and on when he stops (a damped
+// pendulum, driven by how fast he's going and which way)
+function giantLantern(e, G) {
+  const M = e._bm,
+    p = G.lantern,
+    at = [
+      M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3],
+      M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7],
+      M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11],
+    ],
+    S = e._lp || (e._lp = { x: 0, y: 0, vx: 0, vy: 0, t: GS.time }),
+    dt = clamp(GS.time - S.t, 0, 0.05);
+  S.t = GS.time;
+  for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.008)); i < n; i++) {
+    const h = dt / n;
+    S.vx += ((-(e.vx || 0) * 0.004 - S.x) * 30 - S.vx * 2.2) * h;
+    S.vy += ((-(e.vy || 0) * 0.004 - S.y) * 30 - S.vy * 2.2) * h;
+    S.x += S.vx * h;
+    S.y += S.vy * h;
+  }
+  const ax = nrm([clamp(S.x, -0.7, 0.7), clamp(S.y, -0.7, 0.7), 1]),
+    yaw = e._ax ? e._ax.yaw : e.a || 0,
+    up = [Math.cos(yaw), Math.sin(yaw), 0],
+    X = nrm(sub(up, mul(ax, dot(up, ax)))),
+    Y = cross(ax, X),
+    s = FIGK * G.k * 0.92,
+    E = e._lanE || (e._lanE = { id: e.id + 7 });
+  drawPick3D(E, 'lantern', [X[0], Y[0], ax[0], X[1], Y[1], ax[1], X[2], Y[2], ax[2]], at[0], at[1], at[2], s, s, 1, 99);
 }
 // what a giant carries slung on his back (Roadkill: wheels off the wrecks, on a chain over his shoulder: what he
 // bowls): each where it sits on his back in his own rest (model units), its axle there; the top one's gone while it's

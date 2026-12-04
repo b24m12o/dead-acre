@@ -7,6 +7,29 @@ export const name = 'evac: crew in the cabin, cover on the way out';
 const fr = `update(1/60); tickWorld(1/60); updateCamera(1/60); if (GS.state==='levelup') { GS.state='play'; $('levelup').hidden=true; } GS.P.hp = S.maxHp;`;
 const aim = `{ let best=null, bd=1e12; for (const z of GS.enemies) { if (z.dead) continue; const dd=d2(z.x,z.y,GS.P.x,GS.P.y); if (dd<bd) {bd=dd;best=z;} } if (best) { mouse.x=(best.x-cam.x)*ZOOM; mouse.y=(best.y-cam.y)*ZOOM; } mouse.down = !!best; }`;
 export async function run(b) {
+  // a hot landing zone: coming down into a crowd the pilot pulls up and goes round, twice at most, then lands anyway
+  {
+    const { pg, errs, ev } = await openGame(b, { noFrames: true });
+    const h = await ev(`(() => { initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null;
+      GS.state = 'play'; GS.queue = []; GS.enemies.length = 0; GS.wave = 15; GS.nightLive = true; GS.nightDone = false; for (let i = 0; i < 30; i++) { ${fr} }
+      startEvac(); GS.horde = null; const e = GS.evac; e.land = 10; const o = { gas: [], zUp: 0 };
+      for (let i = 0; i < 60 * 70 && !e.down; i++) {
+        GS.P.x = e.x - 200 * GK; GS.P.y = e.y; GS.queue = [];
+        GS.enemies = GS.enemies.filter(z => z.lz);
+        if (GS.enemies.length < 12) { const z = makeEnemy('skitter', e.x + rand(-40, 40) * GK, e.y + rand(-40, 40) * GK); z.emerge = 1; z.lz = [z.x, z.y]; z.hp = z.max = 1e6; }
+        for (const z of GS.enemies) [z.x, z.y] = z.lz; // (held where they stand, in the ring)
+        const n0 = e.ga?.n || 0;
+        ${fr}
+        if ((e.ga?.n || 0) > n0) o.gas.push(+e.t.toFixed(1));
+        if (e.ga && e.t > e.ga.t + 4.5 && e.t < e.ga.t + 5) o.zUp = Math.max(o.zUp, e.z);
+      }
+      return Object.assign(o, { down: !!e.down, t: +e.t.toFixed(1) }); })()`);
+    await pg.close();
+    check(h.gas.length === 2, `wave-offs into a crowded landing zone: ${h.gas.length} (at ${h.gas.join(', ')} s)`);
+    check(h.zUp > 180, `after waving off it didn't climb back out (${Math.round(h.zUp)} up 4.5 s on)`);
+    check(h.down && h.t < 60, `it never set down after its two go-arounds (${h.t} s)`);
+    check(!errs.length, 'page errors: ' + errs.join(' | '));
+  }
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
   const o = await ev(`(() => { initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null;
     const u = UP.find(u => u.id === 'buddy'); u.apply(); u.apply();

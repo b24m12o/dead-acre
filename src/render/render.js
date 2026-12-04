@@ -87,7 +87,7 @@ import {
 } from './fig3d.js';
 import { occTex } from './lampocc.js';
 import { WINDX, hazeCollect, hazeSrc } from '../world/physics.js';
-import { chuteGeom, drawCasters, drawChutes, drawFlatHatches, heliCrew, heliRotor } from './draw-props.js';
+import { chuteGeom, drawCasters, drawChutes, drawFlatHatches, drawHeli, heliCrew, heliRotor } from './draw-props.js';
 import { drawUI } from '../ui/draw-ui.js';
 import { buildVisGPU, visH, visTex, visW } from './visgpu.js';
 import { LAMPV, POLE_H, decorLights, drawHouseRoofs, roofShadows, streetLampHead } from './decor.js';
@@ -738,10 +738,7 @@ export function render() {
   if (GS.evac && GS.evac.z >= 20) {
     const e = GS.evac;
     setH(e.z + 60);
-    {
-      const hk = e.t >= e.land ? 0.8 : 1.4;
-      quad(R.heli, e.hx, e.hy - e.z * 0.35, e.ha ?? 2.4, 1 + e.z / 900, 1 + e.z / 900, 1, 1, 1, 1, hk, hk, hk, 0);
-    }
+    drawHeli(e);
     heliCrew(e);
     heliRotor(e);
   } // airborne: above the roofs (canopies too) and the tree crowns
@@ -1253,7 +1250,8 @@ export function render() {
     const fk = 0.8 + Math.sin(GS.time * 17 + f.ph) * 0.12 + Math.sin(GS.time * 7.3 + f.ph) * 0.08;
     addLight(f.x, f.y, 300 * fk, 1.25 * fk, 0.6 * fk, 0.2 * fk);
   }
-  if (GS.P && GS.state !== 'over') {
+  if (GS.P && GS.state !== 'over' && !GS.P.ride) {
+    // (aboard the chopper, its searchlight is your light: markers.js)
     GS.FLX = GS.P.x + Math.cos(GS.P.aimA) * 8 * GK;
     GS.FLY = GS.P.y + Math.sin(GS.P.aimA) * 8 * GK;
     const bk = beamK(),

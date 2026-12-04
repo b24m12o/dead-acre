@@ -424,23 +424,20 @@ function fuelRun(T, P, dt) {
     for (let k = 0; k < 3; k++) tone(52, 0.22, 'sawtooth', 0.05, 1.25, 0.25 + k * 0.3, 380); // the starter, turning it over
   }
 }
-// where you climb aboard: the back half of the truck, from behind it or from either side (not the cab, not the
-// bonnet you were just pushed off). The marker sits by the rear wheel on your side, which you can always walk to
-const atBack = (T, P) => {
+// where you climb aboard: the foot of the ladder up its back doors (LADDER), facing it. The marker and its boarding
+// ring are there; anywhere in that ring counts
+const ladderFoot = T => {
   const c = Math.cos(T.a),
     s = Math.sin(T.a),
-    u = (P.x - T.x) * c + (P.y - T.y) * s,
-    v = -(P.x - T.x) * s + (P.y - T.y) * c;
-  return u < TL * 0.05 && u > -TL / 2 - 60 && Math.abs(v) < TW_ / 2 + 60; // the whole marker ring counts
-};
-const rearOf = (T, P) => {
-  const c = Math.cos(T.a),
-    s = Math.sin(T.a),
-    side = P && -(P.x - T.x) * s + (P.y - T.y) * c < 0 ? -1 : 1,
-    u = -TL / 2 + 22,
-    v = side * (TW_ / 2 + 22);
+    u = LADDER.u - LADDER.off,
+    v = LADDER.v;
   return [T.x + u * c - v * s, T.y + u * s + v * c];
 };
+const atBack = (T, P) => {
+  const [x, y] = ladderFoot(T);
+  return d2(P.x, P.y, x, y) < (74 * GK) ** 2; // (inside the boarding ring: ui/markers.js)
+};
+const rearOf = T => ladderFoot(T);
 function honk(k = 1) {
   tone(196, 0.42, 'sawtooth', 0.045 * k, 1, 0, 900);
   tone(247, 0.42, 'sawtooth', 0.035 * k, 1, 0, 900);

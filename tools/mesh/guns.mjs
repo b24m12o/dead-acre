@@ -259,7 +259,176 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
   ONE: true,
   MRES: 0.45,
 };
+// the Gravekeeper's spade (fig3d.js GIANT3D.grave), in his hands as the Chief's axe is in his: from the D-grip at its
+// foot (the origin, where his right hand holds it) along +x, an ash shaft to the steel socket and the blade, a
+// round-pointed digging blade, its face across z (dished), worn bright at the edge and caked with grave dirt
+const SPADE = {
+  BONES,
+  BOUNDS: [
+    [-3.4, -4.4, -1.6],
+    [37.4, 4.4, 1.6],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float dgrip(vec3 p){ float bar=sdCap(p,vec3(-2.6,-1.7,0.0),vec3(-2.6,1.7,0.0),0.42,0.42);
+  float s1=sdCap(p,vec3(-2.6,-1.7,0.0),vec3(-0.2,-0.5,0.0),0.32,0.36), s2=sdCap(p,vec3(-2.6,1.7,0.0),vec3(-0.2,0.5,0.0),0.32,0.36);
+  return min(bar,min(s1,s2)); }
+float shaft(vec3 p){ return sdCap(p,vec3(-0.2,0.0,0.0),vec3(24.4,0.0,0.0),0.52,0.56); }
+float socket(vec3 p){ return sdCap(p,vec3(24.0,0.0,0.0),vec3(27.6,0.0,0.0),0.66,0.86); }
+float blade(vec3 p){ vec2 q=p.xy-vec2(31.0,0.0); /* a rounded point: a box widening a little, a half disc at the end */
+  float w=3.3+0.12*(q.x+4.0); float d2=max(abs(q.y)-w,abs(q.x)-4.0);
+  d2=min(d2,length(vec2(max(q.x-2.6,0.0)*1.25,q.y))-3.75); d2=max(d2,-q.x-4.0);
+  float dish=0.05*q.y*q.y; return max(d2,abs(p.z+dish-0.25)-0.2); }
+float model(vec3 p){ return min(min(dgrip(p),shaft(p)),min(socket(p),blade(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  float g=dgrip(p), sh=shaft(p), so=socket(p), bl=blade(p), m=min(min(g,sh),min(so,bl));
+  if(sh==m||g==m){ gCol=hx(0x7a5a3a)*(0.75+0.3*fbm(vec2(p.x*0.2,p.y*3.0+p.z*3.0))); if(p.x<3.0||abs(p.x-14.0)<3.0) gCol*=0.72; } /* ash, dark where his hands go */
+  else { gCol=hx(0x5e5a54)*(0.8+0.25*fbm(p.xy*0.8)); float r=length(vec2(max(p.x-33.6,0.0),p.y));
+    if(bl==m && (abs(p.y)>3.0+0.12*(p.x-27.0) || r>3.1)) gCol=hx(0xb8b6ae); /* the edge, ground bright by the digging */
+    gCol=mix(gCol,hx(0x6b3e22),clamp((fbm(p.xy*0.9+3.0)-0.5)*1.8,0.0,0.6)); }
+  gCol=mix(gCol,hx(0x3a2e22),clamp((fbm(p.xy*0.5+9.0)-0.45)*1.6,0.0,0.75)*step(25.0,p.x)); } /* grave dirt, caked on the blade */
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.32,
+};
+// the lantern on his hip: an old hurricane lamp hanging by its bail from the origin (on its hook), its axis z, the
+// body below: the font, the glass globe in its wire guard, the chimney cap. The globe is the lit flame's colour
+const LANTERN = {
+  BONES,
+  BOUNDS: [
+    [-2.8, -2.8, -9.2],
+    [2.8, 2.8, 0.6],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float font(vec3 p){ return sdCap(p,vec3(0.0,0.0,-8.4),vec3(0.0,0.0,-7.4),2.25,2.0); }
+float globe(vec3 p){ return sdEll(p,vec3(0.0,0.0,-5.3),vec3(1.55,1.55,2.0)); }
+float guard(vec3 p){ float a=atan(p.y,p.x), r=length(p.xy); float bars=max(abs(mod(a+0.3927,0.7854)-0.3927)*r-0.14,abs(r-1.85)-0.14);
+  return max(bars,abs(p.z+5.3)-2.1); }
+float cap(vec3 p){ return min(sdCap(p,vec3(0.0,0.0,-3.2),vec3(0.0,0.0,-2.4),1.7,0.9),sdCap(p,vec3(0.0,0.0,-2.4),vec3(0.0,0.0,-1.9),0.5,0.5)); }
+float bail(vec3 p){ vec3 q=p-vec3(0.0,0.0,-4.6); float r=length(q.yz); return length(vec2(r-4.2,q.x))-0.16+step(q.z,-0.5)*20.0; }
+float model(vec3 p){ return min(min(min(font(p),globe(p)),min(guard(p),cap(p))),bail(p)); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  float m=model(p);
+  if(globe(p)<=m+0.02 && guard(p)>m+0.05) gCol=hx(0xffc870)*(1.1+0.3*smoothstep(-6.5,-4.5,p.z)); /* the glass, the flame behind it */
+  else gCol=hx(0x4a4640)*(0.8+0.3*fbm(p.xz*1.2+p.y));
+  gCol=mix(gCol,hx(0x6b3e22),clamp((fbm(p.xy*1.6+2.0)-0.55)*1.6,0.0,0.5)*step(globe(p)+0.05,m)*0.0+0.0); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.22,
+};
+// Patient Zero's IV pole, torn out of the ward with it (fig3d.js GIANT3D.pz): from the five-wheeled base at its foot (the
+// origin; the legs across it) along +x, a chrome pole to the hooks at its top, and the bag hanging from one of them
+// (when the pole stands, -x is down), its line cut and swinging
+const IVPOLE = {
+  BONES,
+  BOUNDS: [
+    [-2.0, -7.6, -7.6],
+    [52.0, 7.6, 7.6],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float legs(vec3 p){ float a=atan(p.z,p.y), r=length(p.yz); float sa=mod(a+0.6283,1.2566)-0.6283; vec2 q=vec2(cos(sa),sin(sa))*r;
+  float leg=sdCap(vec3(p.x,q.x,q.y),vec3(0.6,0.0,0.0),vec3(0.2,6.2,0.0),0.42,0.36);
+  float wheel=length(vec3(p.x+0.9,q.x-6.2,q.y))-0.95; return min(leg,wheel); }
+float pole(vec3 p){ return sdCap(p,vec3(0.0,0.0,0.0),vec3(49.6,0.0,0.0),0.38,0.3); }
+float hooks(vec3 p){ float d=sdCap(p,vec3(49.0,-4.0,0.0),vec3(49.0,4.0,0.0),0.24,0.24);
+  for(int i=-1;i<=1;i+=2){ vec3 q=p-vec3(48.2,float(i)*4.0,0.0); d=min(d,length(vec2(length(q.xy)-0.8,q.z))-0.17+step(0.0,q.x)*0.0); } return d; }
+float bag(vec3 p){ vec3 q=p-vec3(43.2,4.0,0.0); return sdBox(q,vec3(0.0),vec3(3.6,1.9,0.42),0.5); }
+float line(vec3 p){ return sdCap(p,vec3(39.4,4.0,0.0),vec3(31.0,5.6,1.2),0.1,0.1); }
+float model(vec3 p){ return min(min(min(legs(p),pole(p)),hooks(p)),min(bag(p),line(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  float b=bag(p), m=model(p);
+  if(b<=m+0.02){ gCol=mix(hx(0xd8dcc8),hx(0x7a8a30),smoothstep(43.8,40.0,p.x)); gCol=mix(gCol,hx(0xe8eae0),step(46.2,p.x)); } /* the bag: what's left in it, a sick yellow-green */
+  else if(legs(p)<=m+0.02) gCol=hx(0x3a3c40)*(0.85+0.2*fbm(p.yz*1.2));
+  else gCol=hx(0xb4b8bc)*(0.8+0.3*fbm(vec2(p.x*0.3,p.y+p.z)));
+  gCol=mix(gCol,hx(0x5a2a1c),clamp((fbm(p.xy*0.6+5.0)-0.58)*1.8,0.0,0.6)*step(b,m+0.02)*0.0+clamp((fbm(vec2(p.x*0.4,p.y)+5.0)-0.6)*1.6,0.0,0.45)); } /* old blood on it */
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.3,
+};
+// the evac helicopter (the picture's own shape: src/render/shapes/vehicles.js), as a mesh for the 3D street: a UH-60-style
+// medevac in olive drab, nose along +x, its wheels on z = 0, in the street's own units. Its main rotor is drawn apart
+// (draw-props.js heliRotor: the blades smeared by their own speed)
+const HELI = {
+  BONES,
+  BOUNDS: [
+    [-67, -18.5, -0.25],
+    [64, 18.5, 26.5],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+  float sb(vec3 p, vec3 c, vec3 b, float r){ return sdBox(p,c,b-r,r); }
+  float hull(vec3 p){ /* the fuselage lofted along its length: a blunt rounded nose, a boxy cabin, the tail cone sweeping up into the boom */
+    float x=p.x, hw, zc, hh;
+    if(x>92.0){ float t=clamp((x-92.0)/34.0,0.0,1.0), e=sqrt(max(0.0,1.0-t*t)); hw=18.5*e; hh=15.5*sqrt(max(0.0,1.0-t*t*0.8)); zc=16.0-3.0*t; }
+    else if(x>16.0){ hw=19.5-0.8*smoothstep(80.0,92.0,x); hh=16.0; zc=16.0; }
+    else { float t=smoothstep(16.0,-28.0,x); hw=mix(19.5,7.5,t); hh=mix(16.0,7.5,t); zc=mix(16.0,24.0,t); }
+    vec2 q=vec2(abs(p.y),p.z-zc), b=vec2(max(hw,0.5),max(hh,0.5)); float r=min(min(b.x,b.y)*0.62,9.0); vec2 dd=abs(q)-b+r;
+    float sec=length(max(dd,0.0))+min(max(dd.x,dd.y),0.0)-r;
+    return max(sec*0.8,max(x-126.0,-30.0-x));
+  }
+  float heli(vec3 p){
+    float d=hull(p);
+    d=smax(d,-sb(p,vec3(45.0,sign(p.y)*20.5,16.0),vec3(19.0,3.2,10.5),1.0),0.8); /* the sliding cabin doors, open */
+    d=smin(d,sb(p,vec3(40.0,0.0,33.0),vec3(30.0,9.5,6.0),4.0),3.0); /* the doghouse over the transmission */
+    for(int s=-1;s<=1;s+=2){ float y=float(s)*11.5; d=smin(d,sdCap(p,vec3(6.0,y,32.0),vec3(52.0,y,32.5),6.0,5.2),2.0); /* the two engines */
+      d=min(d,sdCap(p,vec3(4.0,float(s)*13.0,32.0),vec3(-4.0,float(s)*19.0,31.0),3.6,3.2)); } /* exhausts, turned out to the sides */
+    d=smin(d,sdCap(p,vec3(48.0,0.0,38.0),vec3(48.0,0.0,45.0),3.4,3.0),1.0); d=min(d,sdSph(p,vec3(48.0,0.0,46.5),5.5)); /* mast and rotor head */
+    d=smin(d,sdCap(p,vec3(-22.0,0.0,24.0),vec3(-114.0,0.0,27.0),7.6,4.4),3.0); /* tail boom */
+    d=smin(d,sb(p,vec3(-118.0,0.0,35.0),vec3(10.0,2.6,13.0),1.8),1.4); /* tail pylon */
+    d=min(d,sb(p,vec3(-114.0,0.0,22.5),vec3(7.0,34.0,1.4),1.2)); /* the stabilator */
+    { vec3 c=vec3(-118.0,6.4,37.0); vec2 w=vec2(length(p.xz-c.xz)-12.5,abs(p.y-c.y)-0.7); d=min(d,min(max(w.x,w.y),0.0)+length(max(w,0.0))-0.3); } /* tail rotor, a thin disc at the side of the pylon */
+    for(int s=-1;s<=1;s+=2){ vec3 c=vec3(54.0,float(s)*24.5,5.2); vec2 w=vec2(length(p.xz-c.xz)-5.0,abs(p.y-c.y)-2.2); d=min(d,min(max(w.x,w.y),0.0)+length(max(w,0.0))-0.5); d=min(d,sb(p,vec3(54.0,float(s)*21.5,9.0),vec3(3.0,3.0,5.0),1.0)); } /* main wheels on short struts */
+    d=min(d,sdSph(p,vec3(-96.0,0.0,4.0),3.6)); d=min(d,sdCap(p,vec3(-96.0,0.0,5.0),vec3(-92.0,0.0,16.0),1.4,1.4)); /* tail wheel */
+    return d;
+  }
+  float model(vec3 p){ p*=2.0; return max(heli(p),-p.z)*0.5; } /* (made at half size, for the mesh's number range: drawn twice it) */
+  vec3 albH(vec3 p){
+    vec3 c=hx(0x4b5135)*(0.9+0.14*fbm(p.xy*0.11)); c=mix(c,hx(0x5c5f45),clamp((fbm(p.xy*0.05+3.0)-0.55)*1.4,0.0,0.35)); /* olive drab, sun-faded in patches */
+    float pl=step(abs(fract((p.x+4.0)/21.0)-0.5),0.016)*step(8.0,p.z)*step(-26.0,p.x); c*=1.0-0.2*pl; /* panel seams */
+    if(p.x>96.0&&p.x<115.0&&p.z>17.0) c=mix(hx(0x0e161b),hx(0x5a6e7a),0.5*smoothstep(0.3,0.8,fract((p.x*0.6-p.y*0.8)*0.03+0.2))); /* windscreen */
+    if(p.x>80.0&&p.x<96.0&&p.z>28.0&&abs(p.y)<13.0) c=mix(hx(0x1a2620),hx(0x3e5248),0.35*fbm(p.xy*0.2)); /* overhead windows, green-tinted */
+    if(p.x>=115.0&&p.z>11.0) c=hx(0x1c1d18); /* the anti-glare nose */
+    if(abs(abs(p.y)-20.5)<3.4&&p.x>26.0&&p.x<64.0&&p.z>5.5&&p.z<26.5) c=hx(0x141619); /* the dark cabin through the open doors */
+    if(p.z>27.0&&abs(p.y)<16.0&&p.x>0.0&&p.x<58.0) c*=0.9; float eng=0.0; for(int s=-1;s<=1;s+=2){ if(length(p.yz-vec2(float(s)*15.5,31.5))<4.0&&p.x<4.0&&p.x>-6.0) eng=1.0; } if(eng>0.5) c=mix(hx(0x2a2622),hx(0x0a0908),0.6); /* sooty exhausts */
+    if(length(p.xy-vec2(48.0,0.0))<6.0&&p.z>40.0) c=hx(0x2c2e2c); /* rotor head */
+    if(p.x<-112.0&&abs(p.y-6.4)<1.2) c=hx(0x222320); /* tail rotor */
+    if(p.z<10.5&&(abs(abs(p.y)-24.5)<2.8||p.x<-90.0)) c=hx(0x141414); /* tyres */
+    { vec2 cq=p.xy-vec2(-40.0,0.0); if(max(abs(cq.x),abs(cq.y))<7.0&&p.z>27.0){ c=hx(0xe8e4da); if(min(abs(cq.x),abs(cq.y))<1.8&&max(abs(cq.x),abs(cq.y))<5.4) c=hx(0xb02020); } } /* the medevac cross on the boom */
+    c=mix(c,hx(0x2a261e),clamp((fbm(p.xy*0.25+7.0)-0.6)*1.2,0.0,0.3)*smoothstep(12.0,4.0,p.z)); /* grime low down */
+    return c*mix(0.62,1.0,smoothstep(1.0,30.0,p.z));
+  }
+  void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; gCol=albH(p*2.0); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.55,
+};
 export const GUNS = {
+  heli: HELI,
+  spade: SPADE,
+  lantern: LANTERN,
+  ivpole: IVPOLE,
   axe: AXE,
   stopsign: SIGN,
   tyre: TYRE,

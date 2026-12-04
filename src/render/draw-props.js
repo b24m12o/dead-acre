@@ -4,7 +4,7 @@ import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, lerp } from '../core/util.js';
 import { lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
-import { BARREL, BOX, CRATE, GEAR, GEN, JERRY, MANHOLE, WCASE } from '../core/scale.js';
+import { BARREL, BOX, CRATE, GEAR, GEN, JERRY, MANHOLE, TILT, WCASE } from '../core/scale.js';
 import { R } from './atlas.js';
 import { MH, MW, TILE, cars, crystals, fires, lamps, roofs, trees, ttype } from '../world/map.js';
 import { drawRanger, lampHot } from './draw-player.js';
@@ -801,16 +801,71 @@ export function drawCasters() {
   if (GS.evac && (GS.SHMODE || GS.evac.z < 20)) {
     const e = GS.evac;
     setH(e.z + 60);
-    {
-      const hk = e.t >= e.land ? 0.8 : 1.4;
-      quad(R.heli, e.hx, e.hy - e.z * 0.35, e.ha ?? 2.4, 1 + e.z / 900, 1 + e.z / 900, 1, 1, 1, 1, hk, hk, hk, 0);
-    }
+    drawHeli(e);
     heliCrew(e);
     heliRotor(e);
   } // in the air it is drawn later, over roofs and trees
 }
 // on the ride out the gun shows by what it does, not by a drawing of it: the flash at the right-hand door and the
 // brass falling from it to the street (the tracers, hits and heat ring are drawn with the other effects)
+// the helicopter: in 3D when its mesh is in (nose along its heading; its height drawn as the picture's was, a third
+// of it up the screen, and a little bigger the higher it is), else its picture
+// In the air it leans as a helicopter flies: into its turns (BANK per radian a second of turn), nose down as it
+// gathers speed and up as it slows (PITCH per px/s/s), each eased; on the ground it sits level
+const HELI_E = { id: 15500 },
+  HB = { bank: 0.5, maxB: 0.38, pitch: 0.0016, maxP: 0.16, ease: 3 };
+function heliLean(e) {
+  const L = e._lean || (e._lean = { t: GS.time, ha: e.ha ?? 2.4, x: e.hx, y: e.hy, v: 0, b: 0, p: 0 }),
+    dt = GS.time - L.t;
+  if (dt <= 0 || dt > 0.25) {
+    L.t = GS.time;
+    return L;
+  } // (once a frame; a pause resets it)
+  const turn = angDiff(L.ha, e.ha ?? 2.4) / dt,
+    v = Math.hypot(e.hx - L.x, e.hy - L.y) / dt,
+    acc = (v - L.v) / dt,
+    air = clamp(e.z / 60, 0, 1),
+    k = 1 - Math.exp(-HB.ease * dt);
+  L.b += (clamp(-turn * HB.bank, -HB.maxB, HB.maxB) * air - L.b) * k;
+  L.p += (clamp(acc * HB.pitch + v * 0.0006, -HB.maxP, HB.maxP) * air - L.p) * k;
+  Object.assign(L, { t: GS.time, ha: e.ha ?? 2.4, x: e.hx, y: e.hy, v });
+  return L;
+}
+export function drawHeli(e) {
+  const s = (1 + e.z / 900) * 2, // (its mesh is made at half size)
+    a = e.ha ?? 2.4,
+    c = Math.cos(a),
+    sn = Math.sin(a);
+  if (pick3dOn('heli')) {
+    const L = heliLean(e),
+      cb = Math.cos(L.b),
+      sb = Math.sin(L.b),
+      cp = Math.cos(L.p),
+      sp = Math.sin(L.p);
+    // yaw · pitch · roll, row by row
+    const P = [cp, sp * sb, sp * cb, 0, cb, -sb, -sp, cp * sb, cp * cb],
+      M = [
+        c * P[0] - sn * P[3],
+        c * P[1] - sn * P[4],
+        c * P[2] - sn * P[5],
+        sn * P[0] + c * P[3],
+        sn * P[1] + c * P[4],
+        sn * P[2] + c * P[5],
+        P[6],
+        P[7],
+        P[8],
+      ];
+    if (
+      drawPick3D(HELI_E, 'heli', M, e.hx, e.hy, (e.z * 0.35) / Math.max(0.2, TILT) + 12 * s, s, s, 1, 99, [0, 0, 12])
+    ) {
+      // (it leans about the middle of its cabin, not its wheels)
+      figFlush();
+      return;
+    }
+  }
+  const hk = e.t >= e.land ? 0.8 : 1.4;
+  quad(R.heli, e.hx, e.hy - e.z * 0.35, a, s / 2, s / 2, 1, 1, 1, 1, hk, hk, hk, 0);
+}
 export function heliCrew(e) {
   const r = e.ride;
   if (!r || GS.SHMODE || e.z < 20) return;

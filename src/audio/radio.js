@@ -119,6 +119,8 @@ export const RADIO = {
   evac: 'Bird is inbound. Pop smoke, hold the landing zone and do not stop shooting.',
   evacGun: 'Nine, the door gunner is hot. Stay close to the smoke and he will cover you.',
   evacDown: 'Coming in to land. Keep that landing zone clear!',
+  evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
+  evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
   alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',
 };

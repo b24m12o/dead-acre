@@ -15,6 +15,7 @@ import { budTag } from '../actors/backups.js';
 import { BOX_SEARCH } from '../game/objectives.js';
 import { drawRainUI } from '../world/weather.js';
 import { cars } from '../world/map.js';
+import { HOT, SEARCH } from '../game/evac.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { rigTarget } from '../game/traps.js';
 import { siegePrompt } from '../game/siege.js';
@@ -206,22 +207,32 @@ export function objectiveLights() {
     );
   if (GS.evac) {
     const landed = GS.evac.t >= GS.evac.land;
-    if (!GS.evac.ride) addLight(GS.evac.x + 40, GS.evac.y + 30, 200, 0.95, 0.17, 0.1); // the flare: a red glow on the tarmac, not a blob
-    addLight(
-      GS.evac.hx,
-      GS.evac.hy,
-      landed ? 300 : 360,
-      landed ? 0.85 : 1.1,
-      landed ? 0.88 : 1.15,
-      landed ? 0.92 : 1.2
-    );
+    const e = GS.evac;
+    if (!e.ride) addLight(e.x + 40, e.y + 30, 200, 0.95, 0.17, 0.1); // the flare: a red glow on the tarmac, not a blob
+    if (landed && !e.ride) addLight(e.hx, e.hy, 300, 0.85, 0.88, 0.92);
+    else {
+      addLight(e.hx, e.hy, 260, 0.3, 0.31, 0.33); // (the glow of it on the ground under it)
+      if (e.slx !== undefined) {
+        const lo = clamp(1 - e.z / 520, 0.55, 1); // (a little wider and dimmer from higher up)
+        addLight(e.slx, e.sly, (SEARCH.r / lo) * GK, 1.25 * lo, 1.28 * lo, 1.35 * lo);
+        addLight(e.slx, e.sly, ((SEARCH.r * 0.5) / lo) * GK, 0.7 * lo, 0.72 * lo, 0.78 * lo);
+      } // the searchlight: a hard white pool where it points
+    }
   }
 }
 export function markerList() {
   const m = [];
   for (const k of boonDrops())
     m.push({ x: k.x, y: k.y, col: BOONS[k.id].col, label: BOONS[k.id].name.toUpperCase(), low: true }); // a game changer on the ground, while it lasts
-  if (GS.evac && !GS.evac.ride) m.push({ x: GS.evac.x, y: GS.evac.y, col: '#8ef0a0', label: 'EVAC' });
+  if (GS.evac && !GS.evac.ride) {
+    const n = GS.evac.crowd || 0;
+    m.push({
+      x: GS.evac.x,
+      y: GS.evac.y,
+      col: n >= HOT.n ? '#ff7a5a' : n ? '#ffd27a' : '#8ef0a0',
+      label: n ? `EVAC · ${n} IN THE RING` : 'EVAC',
+    }); // coming in, how many of the dead are in the landing zone: the pilot won't set down with HOT.n
+  }
   if (GS.evac && GS.evac.ride)
     for (const g of GS.evac.ride.groups)
       if (g.on && !g.done) m.push({ x: g.x, y: g.y, col: '#bff4ff', label: 'SURVIVORS' }); // under attack below you

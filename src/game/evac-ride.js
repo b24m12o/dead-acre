@@ -9,7 +9,9 @@ import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { bump } from './challenges.js';
 import { TAU, angDiff, clamp, d2, damp, lerp, rand } from '../core/util.js';
-import { MH, MW, TILE, WH, WW, grid } from '../world/map.js';
+import { MH, MW, TILE, WH, WW, cars, grid, ttype } from '../world/map.js';
+import { hitCar } from '../world/fire.js';
+import { SEARCH } from './evac.js';
 import { dijk, query, solidPt } from '../world/nav.js';
 import { MUS, noise, playR, playS } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -100,6 +102,7 @@ export function startRide(e) {
     flashT: 0,
     cases: [],
     crewKills: 0,
+    toldCar: 0,
   };
   for (const b of GS.RUN.aboard) b.hcd = rand(0.4, 1.2); // your people, in the cabin's other door
   // two groups of survivors in the open along the way
@@ -179,6 +182,24 @@ export function rideTick(e, dt) {
       c: [0.42, 0.42, 0.4],
     });
   }
+  {
+    const ax = cam.x + mouse.x / ZOOM,
+      ay = cam.y + mouse.y / ZOOM,
+      d = Math.hypot(ax - e.hx, ay - e.hy),
+      k = d > 560 ? 560 / d : 1;
+    e.slx += (e.hx + (ax - e.hx) * k - e.slx) * damp(SEARCH.aim, dt);
+    e.sly += (e.hy + (ay - e.hy) * k - e.sly) * damp(SEARCH.aim, dt);
+  } // the searchlight follows your sights, a beat behind (it is a heavy lamp on a mount)
+  for (const c of r.packCars || [])
+    if (
+      !c.told &&
+      !c.dead &&
+      Math.abs(c.x - cam.x - viewW / 2) < viewW * 0.4 &&
+      Math.abs(c.y - cam.y - viewH / 2) < viewH * 0.4
+    ) {
+      c.told = 1;
+      if (!r.toldCar++) floatText(c.x, c.y - 34, 'Hit the car', '#ffb070', 15); // (the first time: after that you know)
+    }
   doorGun(e, r, dt);
   crewGuns(e, r, dt);
   pourOut(e, r, dt);
@@ -346,17 +367,22 @@ function doorGun(e, r, dt) {
     }
   } // only what the door gun drops counts as its kills
   else {
-    const hard = solidPt(tx, ty);
+    const hard = solidPt(tx, ty),
+      cx = Math.floor(tx / TILE),
+      cy = Math.floor(ty / TILE);
     dust(tx, ty, hard ? 2 : 4, 60, 0.7, 0.55);
     sparks(tx, ty, [1, 0.8, 0.5], hard ? 6 : 2, hard ? 220 : 140);
-  } // dust off the street, sparks off a car or a wall
+    if (cx >= 0 && cy >= 0 && cx < MW && cy < MH && ttype[cy * MW + cx] === 6) hitCar(cx, cy, 30 + GS.wave, tx, ty);
+  } // dust off the street, sparks off a car or a wall; a car shot up burns, and blows
   if (r.heat >= 1) {
     r.over = GUN_HEAT.lock;
     noise(0.6, 0.08, 6000, 3000, 'highpass');
     floatText(GS.P.x, GS.P.y - 60, 'Overheated', '#ff8a5a', 15);
   } // the barrel glows and the gun locks up a moment
 }
-// the dead coming out of the streets under you, ahead of the chopper, running
+// the dead coming out of the streets under you, ahead of the chopper, running; and a few crowds gathered round a car
+// on the route (PACKS: how many, how far apart in time, how big, how near the route the car must be)
+export const PACKS = { max: 4, gap: 9, n: [7, 10], near: 360 };
 function pourOut(e, r, dt) {
   if (r.t < LIFT) return;
   r.spawnT -= dt;
@@ -371,6 +397,36 @@ function pourOut(e, r, dt) {
     if (q && !inView(q[0], q[1])) sp = q;
   }
   if (!sp) return;
+  if ((r.packs || 0) < PACKS.max && r.t > (r.packT || 0)) {
+    const [ax, ay] = along(r.R, r.s + 520);
+    let best = null,
+      bd = (PACKS.near * GK) ** 2;
+    for (const c of cars) {
+      if (c.dead || c.burnt || c.pack || inView(c.x, c.y)) continue;
+      const dd = d2(c.x, c.y, ax, ay);
+      if (dd < bd) {
+        bd = dd;
+        best = c;
+      }
+    }
+    if (best) {
+      best.pack = 1;
+      r.packs = (r.packs || 0) + 1;
+      r.packT = r.t + PACKS.gap;
+      const n = PACKS.n[0] + ((Math.random() * (PACKS.n[1] - PACKS.n[0] + 1)) | 0);
+      for (let i = 0; i < n; i++) {
+        const q = spotNear(best.x, best.y, 34 * GK, 90 * GK);
+        if (!q) continue;
+        const z = makeEnemy(Math.random() < 0.15 ? 'beetle' : 'skitter', q[0], q[1]);
+        z.emerge = 1;
+        z.aw = 0; // (round the wreck, not yet looking up)
+        z.a = Math.atan2(best.y - z.y, best.x - z.x);
+      }
+      r.packCars = r.packCars || [];
+      r.packCars.push(best);
+      return;
+    }
+  } // now and then a crowd of them round a car on the way: hit the car and they go up with it
   const n = 2 + ((Math.random() * 3) | 0);
   for (let i = 0; i < n; i++) {
     const z = makeEnemy(

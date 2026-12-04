@@ -74,6 +74,25 @@ export function startEvac() {
 const EVAC_ORB = 340,
   EVAC_IN = 6,
   EVAC_DOWN = 7;
+// a hot landing zone: the pilot won't set down into a crowd. Coming down, with HOT.n of the dead in the ring, the
+// chopper pulls up and goes round again (a lap: HOT.lap s more), climbing back out over HOT.up s; twice at most, then
+// it lands on whatever is in it. The searchlight (SEARCH) is the pilot's: it swings to what the gunner is shooting,
+// else sweeps the ground round the landing zone; aboard, it goes where you aim
+export const HOT = { r: 95, n: 8, max: 2, lap: 13, up: 4 };
+export const SEARCH = { r: 150, slew: 2.2, aim: 5 };
+export const lzCrowd = e => {
+  let n = 0;
+  for (const z of GS.enemies)
+    if (
+      !z.dead &&
+      z.dying === undefined &&
+      z.type !== 'queen' &&
+      z.emerge >= 1 &&
+      d2(z.x, z.y, e.x, e.y) < (HOT.r * GK) ** 2
+    )
+      n++;
+  return n;
+};
 function evacTarget(e) {
   // the door gunner covers the landing zone, and you if you are near it
   let best = null,
@@ -139,6 +158,51 @@ export function updateEvac(dt) {
     e.hy = e.y + Math.sin(th) * r;
     e.z = 240 * (1 - kk);
   }
+  if (e.ga) {
+    const k = clamp((e.t - e.ga.t) / HOT.up, 0, 1),
+      kk = k * k * (3 - 2 * k),
+      r = lerp(e.ga.r, Math.hypot(e.hx - e.x, e.hy - e.y), kk);
+    e.hx = e.x + Math.cos(th) * r;
+    e.hy = e.y + Math.sin(th) * r;
+    e.z = lerp(e.ga.z, e.z, kk);
+  } // pulling up and out of a hot landing zone, back to the orbit
+  if (
+    GS.state === 'play' &&
+    e.t > tDown &&
+    e.t < e.land - 1 &&
+    e.z > 30 &&
+    (e.ga?.n || 0) < HOT.max &&
+    !GS.RUN.practice
+  ) {
+    e.crowd = lzCrowd(e);
+    if (e.crowd >= HOT.n) {
+      const n = (e.ga?.n || 0) + 1;
+      e.ga = { t: e.t, r: Math.hypot(e.hx - e.x, e.hy - e.y), z: e.z, n };
+      e.land += HOT.lap + (e.t - tDown); // (the descent starts over, a lap on)
+      e.said = 1; // (and it says it's coming in again when it does)
+      radio(n === 1 ? RADIO.evacHot : RADIO.evacHot2, 'Hawk');
+      banner('Wave off', `The landing zone is hot · clear the ring for the next pass`, false);
+      sfx.roar();
+    }
+  } else e.crowd = e.t > tDown - 6 && e.t < e.land ? lzCrowd(e) : 0; // (counted from a little before it comes in, for the ring's label)
+  {
+    let tx, ty, k;
+    if (e.tg && !e.tg.dead && e.tg.dying === undefined && e.burst) {
+      tx = e.tg.x;
+      ty = e.tg.y;
+      k = SEARCH.slew * 1.6;
+    } else {
+      tx = e.x + Math.cos(e.t * 0.55) * 150 + Math.cos(e.t * 1.3) * 40;
+      ty = e.y + Math.sin(e.t * 0.8) * 110;
+      k = SEARCH.slew;
+    }
+    if (e.slx === undefined) {
+      e.slx = tx;
+      e.sly = ty;
+    }
+    e.slx += (tx - e.slx) * damp(k, dt);
+    e.sly += (ty - e.sly) * damp(k, dt);
+  } // the searchlight
   if (e.t < e.land) {
     const mx = e.hx - px,
       my = e.hy - py;
