@@ -317,6 +317,10 @@ export function tickHorde(dt) {
         e.lure = H.moving ? H.lure : H.gather[e.gi || 0]; // a clock rang out and stopped: back on the route
       else if (!(e.lure && e.lure.horde) && e.aw > 0) H.woke = (H.woke || 0) + 1; // a shot or a glimpse of you pulled this one off the route
     }
+  if (!m && H.spawned >= H.n && H.moving) {
+    H.done = true;
+    return;
+  } // every one of it gone, not all by your hand (one that ran off when its boss fell, one gone back underground): over
   massAt(H, G, dt); // where each mass is now: the middle of its main body
   if (!H.alert && H.moving) {
     H.roamT += dt;

@@ -1,12 +1,12 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { requeueStreak } from '../ui/callouts.js';
 import { pitSpot } from './setpieces.js';
-import { reachPt } from '../world/nav.js';
+import { flow, reachPt } from '../world/nav.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
 import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { viewH, viewW } from '../render/sprites.js';
-import { TILE, WH, WW, isWall } from '../world/map.js';
+import { MW, TILE, WH, WW, isWall } from '../world/map.js';
 import { cam } from './state.js';
 import { FINAL_NIGHT, INF, TW } from './districts.js';
 import { BOSS_J } from './route.js';
@@ -97,6 +97,36 @@ export function buildWave(w) {
 // the distances at the old size of things, brought to life size here (core/scale.js)
 export function spawnRing(minD = 560, maxD = 980) {
   return ringAt(minD * GK, maxD * GK);
+}
+// the same, for one brought round to come for you (enemy-ai.js comeRound): never the far side of a wall from you with
+// the long way round to walk (the cemetery's lanes, the quarry's pit: brought round there it took minutes to arrive,
+// or never did), but somewhere its way to you is not much longer than the distance
+export function spawnNear(minD = 420, maxD = 620) {
+  const P = GS.P,
+    lo = minD * GK,
+    x0 = cam.x - 40 * GK,
+    x1 = cam.x + viewW + 40 * GK,
+    y0 = cam.y - 40 * GK,
+    y1 = cam.y + viewH + 40 * GK;
+  for (let k = 0; k < 80; k++) {
+    const a = rand(0, TAU),
+      c = Math.cos(a),
+      s = Math.sin(a),
+      out = Math.min(
+        c > 1e-6 ? (x1 - P.x) / c : c < -1e-6 ? (x0 - P.x) / c : 1e9,
+        s > 1e-6 ? (y1 - P.y) / s : s < -1e-6 ? (y0 - P.y) / s : 1e9
+      ), // (where that way leaves the screen)
+      r = Math.max(lo, out + 10 * GK) + rand(0, 160 * GK) * (1 + k / 20),
+      x = P.x + c * r,
+      y = P.y + s * r;
+    if (x < 4 * TILE || y < 4 * TILE || x > WW - 4 * TILE || y > WH - 4 * TILE) continue;
+    const tx = Math.floor(x / TILE),
+      ty = Math.floor(y / TILE);
+    let ok = true;
+    for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (isWall(tx + i, ty + j)) ok = false;
+    if (ok && reachPt(x, y) && flow[ty * MW + tx] <= (r / TILE) * 1.6 + 3) return [x, y];
+  }
+  return ringAt(lo, maxD * GK);
 }
 export function spawnPoint(minD = 480, edge = false) {
   return pointAt(minD * GK, edge);

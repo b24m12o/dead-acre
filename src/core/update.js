@@ -682,7 +682,35 @@ export function update(dt) {
       for (const e of GS.enemies) if (!e.dead && e.type !== 'flower' && !sieging(e)) comeRound(e, 420, 620);
       if (GS.horde && !GS.horde.done) GS.horde.alert = true;
     }
-  } else GS.blankT = 0;
+    // and however many are left: nothing has died for a while with nothing more to come (they are off wandering, or
+    // feeding, or lying in wait, far off): the ones out of sight come round and come for you
+    if (GS.kills !== GS.killsAt) {
+      GS.killsAt = GS.kills;
+      GS.dryT = 0;
+    } else GS.dryT = (GS.dryT || 0) + dt;
+    if (GS.dryT >= 25 && n && !(GS.horde && !GS.horde.done) && !GS.RUN.chase) {
+      GS.dryT = 0;
+      for (const e of GS.enemies)
+        if (
+          !e.dead &&
+          e.type !== 'flower' &&
+          e.type !== 'queen' &&
+          !e.big &&
+          !sieging(e) &&
+          !(
+            e.x > cam.x - 80 * GK &&
+            e.x < cam.x + viewW + 80 * GK &&
+            e.y > cam.y - 80 * GK &&
+            e.y < cam.y + viewH + 80 * GK
+          )
+        )
+          comeRound(e, 420, 620);
+    }
+  } else {
+    GS.blankT = 0;
+    GS.dryT = 0;
+    GS.killsAt = GS.kills;
+  }
   const SG = GS.RUN.sg;
   dirTick(dt, SG); // the director: how hard the night is on you, and so when the rest come (director.js)
   if (GS.burstT > 0) GS.burstT -= dt; // a boss turning: its lot comes now, all together (arenaPhase)

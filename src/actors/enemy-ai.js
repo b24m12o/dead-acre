@@ -15,7 +15,7 @@ import { sfx } from '../audio/sfx.js';
 import { S, cam } from '../game/state.js';
 import { showStreak } from '../ui/callouts.js';
 import { ET, makeEnemy, traitTick } from './enemies.js';
-import { spawnRing } from '../game/waves.js';
+import { spawnNear } from '../game/waves.js';
 import {
   HUMAN,
   bleed,
@@ -97,7 +97,12 @@ const turnRate = e =>
             : 3.4;
 
 export function comeRound(e, r0 = 420, r1 = 560) {
-  const [sx, sy] = spawnRing(r0, r1);
+  const [sx, sy] = spawnNear(r0, r1);
+  e.hunt = true; // (and it keeps coming: it doesn't lose you and wander off again)
+  if (e.lurk === 'lie') {
+    e.lurk = null;
+    e.down = Math.min(e.down || 0, downAt(e, 0.95));
+  } // (a lurker brought round has given up its act)
   e.offN = 0;
   e.x = sx;
   e.y = sy;
@@ -131,7 +136,7 @@ export function updateEnemy(e, dt, p) {
   }
   // awareness: they see you, hear you, or get hit; otherwise they amble
   const pd2 = d2(e.x, e.y, p.x, p.y),
-    allAw = e.big || e.fly || e.type === 'wasp' || e.type === 'flower' || !!GS.evac || lastFew();
+    allAw = e.big || e.fly || e.type === 'wasp' || e.type === 'flower' || !!GS.evac || e.hunt || lastFew();
   const sr = seenFrom(); // further when you stand in lamplight (lights.js)
   // they see what is in front of them: behind one that hasn't noticed you, you can come almost within arm's reach
   const sees =
@@ -145,6 +150,7 @@ export function updateEnemy(e, dt, p) {
     e.aw = Math.max(e.aw || 0, 4);
   }
   e.aw = (e.aw || 0) - dt;
+  if (e.hunt) e.aw = Math.max(e.aw, 3); // brought round for you (comeRound): it doesn't lose you, nor a horde's route take it back
   if (!(e.aw > 0) && !e.lure && e.kind !== 'blind' && !e.feed && !e.idle) {
     e.idleT = (e.idleT || 0) + dt;
     if (e.idleT > 22) {
