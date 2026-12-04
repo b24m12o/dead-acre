@@ -97,6 +97,8 @@ const turnRate = e =>
             : 3.4;
 
 export function comeRound(e, r0 = 420, r1 = 560) {
+  if (e.hunt && GS.time - (e.roundT ?? -99) < 15) return; // (brought round a moment ago and on its way: let it come)
+  e.roundT = GS.time;
   const [sx, sy] = spawnNear(r0, r1);
   e.hunt = true; // (and it keeps coming: it doesn't lose you and wander off again)
   if (e.lurk === 'lie') {

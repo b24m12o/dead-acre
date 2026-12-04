@@ -17,7 +17,7 @@ export async function run(b) {
     const crowd = () => { for (let i = 0; i < 7; i++) { const e = makeEnemy('skitter', 60 + i * 30, 60); e.emerge = 0; e.far = true; } };
     const clear = () => { for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0; P.shoveCd = 0; P.hp = S.maxHp; P.vx = P.vy = 0; crowd(); };
     const pin = () => { for (const e of GS.enemies) if (e.far) { e.emerge = 0; e.aw = 0; } };
-    const shove = a => { P.shoveCd = 0; P.aimA = a; return tryShove(); };
+    const shove = a => { P.shoveCd = 0; P.aimA = a; const r = tryShove(); return r < 0 ? r : landShove(); }; // (the kick lands: abilities.js)
     // open ground: nothing in the way for a long way round
     let spot = null;
     const LOOK = [[150, -40], [150, 40], [260, 0], [60, 170], [330, 0], [120, 0], [200, 0], [70, 0], [-66, 0]]; // every place the test stands something

@@ -27,7 +27,7 @@ export async function run(b) {
     const front = [-0.5, -0.25, 0, 0.25, 0.5].map((a, i) => at(a, 42 + i * 4)),
       back = [Math.PI - 0.3, Math.PI + 0.3].map(a => at(a, 45));
     const d0 = front.map(e => Math.hypot(e.x - P.x, e.y - P.y));
-    out.caught = tryShove();
+    tryShove(); out.caught = landShove(); // (the foot lands a fifth of a second on: abilities.js)
     out.backTouched = back.filter(e => Math.hypot(e.kx || 0, e.ky || 0) > 1 || e.down > 0).length;
     out.again = tryShove();
     fr(24);
@@ -55,7 +55,7 @@ export async function run(b) {
     P.shoveCd = 0;
     P.aimA = 0; // the frames above turned you to the mouse
     const plain = at(-0.3, 50), arm = at(0.3, 50); arm.trait = 'armored';
-    tryShove();
+    tryShove(); landShove();
     out.armK = Math.hypot(arm.kx, arm.ky) / Math.max(1, Math.hypot(plain.kx, plain.ky));
     return out;
   })()`);

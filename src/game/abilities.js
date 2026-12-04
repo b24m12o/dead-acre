@@ -287,7 +287,7 @@ function fanShot(a0) {
 // the shove (V): a cone in front of you, a short reach, a little over a second between shoves. It works mid-reload
 // without spoiling it, holds your fire a moment, and makes no more noise than a grunt. Not mid-roll, not on the
 // truck or in the chopper. Returns how many it caught
-export const SHOVE = { cd: 1.2, reach: 78 * GK, half: (70 * Math.PI) / 180, hold: 0.25 };
+export const SHOVE = { cd: 1.2, reach: 78 * GK, half: (70 * Math.PI) / 180, hold: 0.25, land: 0.2 }; // land: the foot out (the kick's recording at its pace)
 export const shoveCd = () => SHOVE.cd * (GS.RUN && GS.RUN.hero === 'breacher' ? HERO_TRAIT.riot.cd : 1); // the Deputy's comes back sooner
 // the Gunslinger's roll: the revolver or the SMG in his hands comes out of it loaded
 function rollLoad(P) {
@@ -304,6 +304,25 @@ function rollLoad(P) {
   GS.later.push({ t: 0.16, fn: () => GS.P === P && GS.state === 'play' && sfx.reloadEnd(P) }); // as he comes up out of it
   if (GS.RUN.metrics) GS.RUN.metrics.rollLoads = (GS.RUN.metrics.rollLoads || 0) + 1;
 }
+// the shove is a kick (fig3d.js KICK): pressed, the knee comes up and you tear free of a grab at once; the foot lands
+// when it's out (SHOVE.land later), on whatever is in front of you then. Returns how many are in its reach as you
+// press (the landing says how many it caught: landShove)
+const inShove = (P, a) => {
+  const hit = [];
+  for (const e of GS.enemies) {
+    if (e.dead) continue;
+    const dx = e.x - P.x,
+      dy = e.y - P.y,
+      d = Math.hypot(dx, dy);
+    if (
+      d > SHOVE.reach + (e.r || 14 * GK) ||
+      (d > 24 * GK && Math.abs(angDiff(a, Math.atan2(dy, dx))) > SHOVE.half) // (one right on you is caught whichever side it's on)
+    )
+      continue;
+    hit.push([e, dx || Math.cos(a), dy || Math.sin(a), d]);
+  }
+  return hit;
+};
 export function tryShove() {
   const P = GS.P;
   if (GS.state !== 'play' || !P || P.ride || !(P.hp > 0) || P.dashT > 0 || (P.shoveCd || 0) > 0) return -1;
@@ -311,32 +330,32 @@ export function tryShove() {
   P.shoveCd = shoveCd();
   P.shoveT = SHOVE.hold;
   P.kickT0 = GS.time; // (the kick: fig3d.js)
-  const a = P.aimA,
-    hit = [],
-    rk = 1;
+  P.kickA = P.aimA;
+  P.kickPend = SHOVE.land;
+  sfx.grunt(P.x, P.y);
+  return inShove(P, P.aimA).length;
+}
+// the foot lands (update.js, SHOVE.land after the press): the nearest one that never saw it coming, or one that is
+// down, is finished; the rest are thrown back
+export function landShove() {
+  const P = GS.P;
+  if (!P || !(P.kickPend > 0)) return 0;
+  P.kickPend = 0;
+  if (GS.state !== 'play' || !(P.hp > 0)) return 0;
+  const a = P.kickA ?? P.aimA,
+    hit = inShove(P, a);
   let n = 0,
     fin = null,
     fd = 1e9;
-  for (const e of GS.enemies) {
-    if (e.dead) continue;
-    const dx = e.x - P.x,
-      dy = e.y - P.y,
-      d = Math.hypot(dx, dy);
-    if (
-      d > SHOVE.reach * rk + (e.r || 14 * GK) ||
-      (d > 24 * GK && Math.abs(angDiff(a, Math.atan2(dy, dx))) > SHOVE.half * rk) // (one right on you is caught whichever side it's on)
-    )
-      continue;
-    hit.push([e, dx || Math.cos(a), dy || Math.sin(a)]);
+  for (const [e, , , d] of hit)
     if (quietTarget(e) && d < fd) {
       fd = d;
       fin = e;
     }
-  }
   for (const [e, dx, dy] of hit) {
     if (e === fin) {
       const l = Math.hypot(dx, dy) || 1,
-        how = quietKill(e, dx / l, dy / l); // the nearest one that never saw it coming, or is down: finished
+        how = quietKill(e, dx / l, dy / l);
       n++;
       if (how === 'quiet') {
         floatText(e.x, e.y - 30, 'Quiet kill', '#cfd6d9', 13);
@@ -351,7 +370,6 @@ export function tryShove() {
     } else if (shoveEnemy(e, dx, dy)) n++;
   }
   sfx.thump(P.x, P.y);
-  sfx.grunt(P.x, P.y);
   shake(n ? 0.14 : 0.06);
   for (const k of [-0.6, 0, 0.6])
     dust(P.x + Math.cos(a + k) * SHOVE.reach * 0.8, P.y + Math.sin(a + k) * SHOVE.reach * 0.8, 2, 30, 0.6, 0.5);

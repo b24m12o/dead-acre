@@ -37,7 +37,7 @@ export async function run(b) {
     P = start('breacher');
     out.cd = shoveCd() / SHOVE.cd;
     const e = makeEnemy('skitter', P.x + 40 * GK, P.y); e.emerge = 1; e.hp = e.maxHp = 500; e.aw = 9; e.shield = null; e.trait = null;
-    P.aimA = 0; P.shoveCd = 0; tryShove();
+    P.aimA = 0; P.shoveCd = 0; tryShove(); landShove();
     out.shoveDmg = 500 - e.hp; out.cdSet = P.shoveCd;
     out.noBrace = braced();
     out.poolD = upgradePool().filter(u => u.hero).map(u => u.id).sort().join();

@@ -124,7 +124,7 @@ export function spawnNear(minD = 420, maxD = 620) {
       ty = Math.floor(y / TILE);
     let ok = true;
     for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (isWall(tx + i, ty + j)) ok = false;
-    if (ok && reachPt(x, y) && flow[ty * MW + tx] <= (r / TILE) * 1.6 + 3) return [x, y];
+    if (ok && reachPt(x, y) && flow[ty * MW + tx] <= (r / TILE) * (1.6 + k / 40) + 3) return [x, y]; // (fussier first)
   }
   return ringAt(lo, maxD * GK);
 }

@@ -79,6 +79,7 @@ import { tickJourney } from '../game/journey.js';
 import { leaveStop } from '../game/night-flow.js';
 import { hatchFor, openHatch, tickHatches } from '../world/sewers.js';
 import { makePinned } from '../actors/idle.js';
+import { landShove } from '../game/abilities.js';
 // Bodies shove each other apart, the lighter giving way. A fine grid of its own (cells as wide as two walkers) in flat
 // arrays: a horde of 400 packed round you is ~30 neighbours each to check, not ~120 through a callback
 const SEP = 40 * GK,
@@ -155,6 +156,7 @@ export function update(dt) {
   p.inv = Math.max(0, p.inv - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.shoveCd = Math.max(0, (p.shoveCd || 0) - dt);
+  if (p.kickPend > 0 && (p.kickPend -= dt) <= 0) landShove(); // the kick's foot lands (abilities.js)
   p.shoveT = Math.max(0, (p.shoveT || 0) - dt);
   if (!(GS.meta.tips && GS.meta.tips.shove) && GS.state === 'play' && !GS.RUN.tut && !p.ride && p.hp > 0) {
     let n = 0;
