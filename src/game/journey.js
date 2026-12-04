@@ -51,7 +51,7 @@ export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
 
 // the ladder up the box truck's back doors (its mesh: tools/mesh/vehicles.mjs): where it is on the truck, how far back
 // you stand from it, the roof's height, and how long the climb takes and the step over the top
-const LADDER = { u: -62.6, v: 11, off: 9, roof: 54.5, up: 1.5, over: 0.5 };
+const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.6 };
 const smooth = x => x * x * (3 - 2 * x),
   carTop0 = T => carTop(T, -40, 0) || 30; // (the height fig3d.js lifts a climber by, at _climbZ 1)
 const BOARD = 0.5, // seconds at the tailgate before you climb in
@@ -567,26 +567,27 @@ function tickTruck(dt) {
       P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
       P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
     } else if (w < 1) {
-      // a rung at a time: each one a pull and a push, quick then slow, not a glide
-      const n = L.roof / 6,
+      // a rung at a time, up to his feet on the top one: each a push up off the lower foot, quick then slow
+      const n = L.top / 6,
         q = w * n,
         e = Math.floor(q) + smooth(q - Math.floor(q));
       P.x = lerp(fx, lx, Math.min(1, w * 4));
       P.y = lerp(fy, ly, Math.min(1, w * 4));
-      P._climbZ = (e / n) * (L.roof / carTop0(T));
-      P._lad = { dz: (e / n) * L.roof, u: L.u, v: L.v, T };
+      P._climbZ = ((e / n) * L.top) / carTop0(T);
+      P._lad = { dz: (e / n) * L.top, u: L.u, v: L.v, T };
       if (Math.floor(q) !== C.rung) {
         C.rung = Math.floor(q);
         noise(0.05, 0.05, 900 + C.rung * 40, 300, 'bandpass'); // a boot on a rung
       }
     } else {
-      // over the top: a knee onto the roof's edge, and up onto it
-      const e = smooth(o);
-      P._lad = o < 0.55 ? { dz: L.roof, u: L.u, v: L.v, T, over: o / 0.55 } : null;
+      // over the top: hands on the roof's edge, a step up off the top rung and onto it
+      const e = smooth(o),
+        dz = lerp(L.top, L.roof, smooth(Math.min(1, o / 0.5)));
+      P._lad = o < 0.55 ? { dz, u: L.u, v: L.v, T, over: o / 0.55 } : null;
       P.x = lerp(lx, tx, e);
       P.y = lerp(ly, ty, e);
       P._climbV = [((tx - lx) / L.over) * 0.6, ((ty - ly) / L.over) * 0.6];
-      P._climbZ = L.roof / carTop0(T);
+      P._climbZ = dz / carTop0(T);
     }
     if (o >= 1) {
       P._climbZ = 0;

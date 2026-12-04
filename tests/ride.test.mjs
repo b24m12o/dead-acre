@@ -38,7 +38,7 @@ const RIDE = String.raw`(() => {
   g.drvGo = !!T.driver.said.go && T.driver.in; // he said so, and was in the cab before it moved
   if (!T.parked) return { err: 'it never pulled out', g };
   GS.P.x = T.x - Math.cos(T.a) * 90; GS.P.y = T.y - Math.sin(T.a) * 90; GS.enemies.length = 0;
-  for (let i = 0; i < 300 && !GS.P.ride; i++) fr();
+  for (let i = 0; i < 480 && !GS.P.ride; i++) fr(); // (the climb up the ladder at its back takes a few seconds)
   if (GS.P.ride !== 'truck') return { err: 'never climbed aboard' };
   GS.P.hp = 70; GS.xp = GS.xpNeed * 3; mouse.down = false;
   const o = { minHp: GS.P.hp, maxCl: 0, cards: false, over: false, block: !!T.ride.block, t: 0, g, gap: 0 };

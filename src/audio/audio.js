@@ -10,49 +10,41 @@ import { RD_MUS } from './radio.js';
 /* =====================================================================
    Audio: effects + adaptive soundtrack
    ===================================================================== */
-// rain, made once: not a hiss but what rain is, thousands of drops. A soft wash (the far-off rain, darker than white
-// noise), and over it the near drops one by one: a tick each on the asphalt, the roofs and the cars, some louder,
-// most faint, and now and then the plink of one landing in a puddle (a bubble ringing up in pitch). Stereo, each side
-// its own drops, six seconds that loop without a seam (a drop over the end comes round to the start)
-export const RAIN_V = 0.11;
+// rain, made once. What makes rain sound like rain and not running water: the drops have no pitch (each one a
+// click of broadband noise a fraction of a millisecond long, not a little tone: a crowd of tiny tones bubbles like
+// a brook), there are no bubbles ringing up in pitch (that is a stream), and the wash of the rain further off is
+// bright, a hiss from a few hundred Hz up, not a dark rumble (that is a river). So: a bright far-off hiss, and over
+// it the near drops, one by one, on asphalt, roofs and cars: crackle, some louder, most faint, a few duller ones on
+// softer ground. Stereo, each side its own drops, six seconds that loop without a seam
+export const RAIN_V = 0.14;
 function rainBuf(ac) {
   const sr = ac.sampleRate,
     n = Math.floor(sr * 6),
     B = ac.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = B.getChannelData(ch);
-    let b0 = 0,
-      b1 = 0,
-      lo = 0;
+    let lp = 0,
+      hp = 0;
     for (let i = 0; i < n; i++) {
-      const w = Math.random() * 2 - 1;
-      b0 = 0.75 * b0 + 0.25 * w; // (a soft wash: the top rolled off above 2 kHz or so)
-      b1 = 0.97 * b1 + 0.03 * w;
-      lo += (b0 - lo) * 0.03; // (and nothing under 200 Hz: rain doesn't rumble)
-      d[i] = (b0 - lo) * 0.03 + b1 * 0.02;
-    }
-    const drop = (t0, f, tau, a, rise) => {
-      const len = Math.floor(sr * tau * 6);
-      let ph = 0;
+      lp += (Math.random() * 2 - 1 - lp) * 0.55; // (rolled off above ~6 kHz)
+      hp += (lp - hp) * 0.05; // (and below ~400 Hz)
+      d[i] = (lp - hp) * 0.012;
+    } // the rain further off: a soft bright hiss
+    const drop = (t0, tau, a, bright) => {
+      const len = Math.floor(sr * tau * 7);
+      let f = 0;
       for (let k = 0; k < len; k++) {
-        const t = k / sr,
-          env = Math.exp(-t / tau);
-        ph += (2 * Math.PI * f * (1 + rise * (t / tau))) / sr;
-        d[(t0 + k) % n] += a * env * (Math.sin(ph) * 0.7 + (Math.random() * 2 - 1) * 0.3 * Math.exp(-t / (tau * 0.3)));
+        f += (Math.random() * 2 - 1 - f) * bright; // (a duller one on soft ground, a sharp one on metal)
+        d[(t0 + k) % n] += a * f * Math.exp(-k / (sr * tau));
       }
     };
-    for (let k = 0, m = 6 * 420; k < m; k++) {
-      const a = 0.04 * Math.pow(Math.random(), 2.6) + 0.004; // (most faint, a few close and loud)
-      drop(Math.floor(Math.random() * n), 2200 + Math.random() * 5200, 0.0012 + Math.random() * 0.0025, a, 0);
-    } // ticks
-    for (let k = 0, m = 6 * 9; k < m; k++)
+    for (let k = 0, m = 6 * 230; k < m; k++)
       drop(
         Math.floor(Math.random() * n),
-        900 + Math.random() * 1600,
-        0.012 + Math.random() * 0.016,
-        0.012 + Math.random() * 0.02,
-        0.5
-      ); // plinks in the puddles
+        0.00025 + Math.random() * 0.0006,
+        0.3 * Math.pow(Math.random(), 3.2) + 0.006, // (most faint, a few close and loud)
+        Math.random() < 0.2 ? 0.25 + Math.random() * 0.25 : 0.6 + Math.random() * 0.4
+      );
     let ss = 0;
     for (let i = 0; i < n; i++) ss += d[i] * d[i];
     const k = 0.15 / Math.sqrt(ss / n);

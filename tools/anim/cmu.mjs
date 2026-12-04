@@ -55,7 +55,7 @@ const CLIPS = [
   ['bstep', '076/76_11.bvh', 0.6, 2.9], // quick large steps backwards (the dodge, backing off)
   ['run', '016/16_45.bvh', 0.05, 1.12], // run/jog: a natural run at about the hero's pace
   ['broll', '090/90_01.bvh', 2.3, 5.25, 0, 1], // a backward somersault (the dodge, backing off): sit back, over, up
-  ['kick', '074/74_04.bvh', 1.2, 1.75, 0, 1], // kick: a front kick off the right foot, out at the hip and back (the shove)
+  ['kick', '086/86_01.bvh', 32.3, 33.55, 0, 1], // kick: a front kick off the right foot, knee up, out at the belly and back down (the shove)
 ];
 // a bone's other-side twin (mirrored clips take it)
 const TWIN = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];

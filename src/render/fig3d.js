@@ -2361,6 +2361,7 @@ function heroArms(p, D, o, C) {
     const sp = at([4.9, 0, 15.6]);
     p._spout = [sp[0], sp[1], sp[2]];
   }
+  if (C.rh) GH = C.rh; // (the right hand on the ladder too: the gun's on his back)
   const [uR, fR, uL, fL] = C.arms,
     // (with hands of their own, the forearm reaches the wrist: the hand on in line with it to the grip)
     wristTo = (sh, tg) => {
@@ -2522,9 +2523,9 @@ function fkAlign(MM) {
 }
 // the kick's length (its recording played a little quicker than it was done), and its turn off the aim (the recording
 // kicks a little across its own front)
-export const KICK = { dur: 0.4, yaw: 0 };
+export const KICK = { dur: 0.65, yaw: 0 };
 function poseHeroFK(p, D, o) {
-  if (!p._lad) p._ladF = p._ladH = undefined; // (off the truck's ladder: its holds forgotten)
+  if (!p._lad) p._ladS = undefined; // (off the truck's ladder: its holds forgotten)
   poolReset();
   p._kits = null;
   const MM = FIG.models.hero;
@@ -2769,14 +2770,15 @@ function poseHeroFK(p, D, o) {
       for (const b of [1, 2, 3, 4, 5]) fkMix(FKQ, FK2, b, w);
     }
   }
-  // the shove: a front kick off the right foot, as recorded (CMU 74_04: up, out at the hip, back down), squared up
+  // the shove: a front kick off the right foot, as recorded (CMU 86_01: the knee up, the foot driven out at the belly,
+  // drawn back and set down), squared up
   // to the aim, the gun held on the target through it (the arms keep to it: heroArms)
   const kU = (t - (p.kickT0 ?? -9)) / KICK.dur,
     kK = kU >= 0 && kU < 1 && allK === 0 ? Math.min(1, kU / 0.1, (1 - kU) / 0.2) : 0;
   if (kK > 0) {
     fkSnap(FK2, FKR2, X.kick, Math.min(kU, 0.999) * X.kick.dur, false);
     for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, kK);
-    for (const b of [1, 2]) fkMix(FKQ, FK2, b, kK * 0.5);
+    for (const b of [1, 2]) fkMix(FKQ, FK2, b, kK * 0.7); // (the trunk back a touch over the support leg, as recorded)
   }
   const yawR =
     rollK > 0
@@ -2958,8 +2960,9 @@ function poseHeroFK(p, D, o) {
     gm,
     kick,
     rl,
-    sw: p._lad && !p._lad.over ? 1 : sw, // (the gun down in one hand on the ladder)
-    lh: p._lad && !p._lad.over ? ladHand(p, dt) : null,
+    sw,
+    lh: p._lad ? ladHand(p, 0, J[11], dt) : null, // (both hands on the ladder: ladHand)
+    rh: p._lad ? ladHand(p, 1, J[7], dt) : null,
     shv,
     t,
     id,
@@ -2973,33 +2976,42 @@ function poseHeroFK(p, D, o) {
     hands: [9, 13],
   });
 }
-// up the truck's ladder (journey.js: P._lad, its height dz): each foot on a rung under him, the lead one a rung up,
-// stepped up as he rises (out off the rung, up, and in onto the next); the free hand on a rung above his head. In the
-// street's frame before the lift (onBed adds dz to all of him)
-const RUNGS = [0, 8, 12, 18, 24, 30, 36, 42, 48, 54.5];
+// up the truck's ladder (journey.js: P._lad, how high he is, dz). As people climb one: the feet take turns, each
+// going up past the other to the rung above it (the right to 12, the left to 18, the right to 24...), and with each
+// foot the opposite hand goes up a rung too, so he always holds on with two limbs on opposite sides. The gun is on
+// its sling across his back (drawHero3D). Each hand and foot is lifted off its rung, up, and in onto the next, not
+// slid. In the street's frame before the lift (onBed adds dz to all of him)
 const ladAt = (L, u, v, z) => {
   const c = Math.cos(L.T.a),
     s = Math.sin(L.T.a);
   return [L.T.x + u * c - v * s, L.T.y + u * s + v * c, z - L.dz];
 };
-const rungBelow = z => RUNGS.reduce((a, r) => (r <= z ? r : a), 0);
+const ladV = (L, j) => -(j[0] - L.T.x) * Math.sin(L.T.a) + (j[1] - L.T.y) * Math.cos(L.T.a); // (across the truck)
+// the k-th step up: its rung, and which foot takes it (even k the right, odd the left)
+const stepRung = k => 12 + 6 * k;
+function ladLevel(L, odd, ahead, top) {
+  let lv = 0;
+  for (let k = odd; stepRung(k) <= L.dz + ahead; k += 2) lv = stepRung(k);
+  return Math.min(lv, top);
+}
+function ladLimb(p, key, want, dt, sp) {
+  const H = p._ladS || (p._ladS = {}),
+    cur = (H[key] = H[key] ?? want);
+  H[key] += clamp(want - cur, -sp * dt, sp * dt);
+  return [H[key], Math.abs(want - H[key]) > 0.5];
+}
 function ladFoot(p, i, hip, dt) {
   const L = p._lad,
-    want = rungBelow(L.dz + (i === 0 ? 9 : 3)),
-    F = p._ladF || (p._ladF = [0, 0]);
-  F[i] += clamp(want - F[i], -110 * dt, 110 * dt); // (stepped up, not slid)
-  const moving = Math.abs(want - F[i]) > 0.5,
-    c = Math.cos(L.T.a),
-    s = Math.sin(L.T.a),
-    hv = -(hip[0] - L.T.x) * s + (hip[1] - L.T.y) * c; // (each foot on its own side of the ladder)
-  return ladAt(L, L.u - 2.2 - (moving ? 3.5 : 0), clamp(hv, L.v - 3.4, L.v + 3.4), F[i] + 2.4);
+    [z, moving] = ladLimb(p, 'f' + i, ladLevel(L, i, 12, 48), dt, 70);
+  return ladAt(L, L.u - 2.2 - (moving ? 3.5 : 0), clamp(ladV(L, hip), L.v - 3.4, L.v + 3.4), z + 2.4);
 }
-function ladHand(p, dt) {
-  const L = p._lad,
-    want = Math.min(54.5, rungBelow(L.dz + 38)),
-    H = (p._ladH = p._ladH ?? want);
-  p._ladH += clamp(want - H, -130 * dt, 130 * dt);
-  return ladAt(L, L.u - 1.6 - (Math.abs(want - p._ladH) > 0.5 ? 3 : 0), L.v + 3.6, p._ladH + 0.6);
+function ladHand(p, side, sh, dt) {
+  // (the left hand goes with the right foot, the right hand with the left)
+  const L = p._lad;
+  if (L.over) return ladAt(L, L.u + 4, clamp(ladV(L, sh), L.v - 6, L.v + 6), 55.5); // (on the roof's edge, pushing up)
+  const lv = ladLevel(L, side, 12, 48),
+    [z, moving] = ladLimb(p, 'h' + side, Math.min(54.5, (lv || 6) + 30), dt, 90);
+  return ladAt(L, L.u - 1.4 - (moving ? 3 : 0), clamp(ladV(L, sh), L.v - 4.6, L.v + 4.6), z + 0.6);
 }
 // the colours you and they wear: skin, jacket, trousers, hair
 const HERO_LOOK = [
@@ -4040,6 +4052,7 @@ export function drawHero3D(p) {
   p._pT = p.throwT;
   if (!drawFig3D(p)) return false;
   // (pouring fuel: the can in his hands, not the gun: heroArms)
+  if (p._lad) return true; // (up the truck's ladder: the gun is slung, both hands on the rungs)
   if (p.pour && p._can) {
     const cE = p._canE || (p._canE = { id: p.id + 3 });
     drawPick3D(cE, 'jerry', p._can.R, p._can.c[0], p._can.c[1], p._can.c[2], p._can.s, p._can.s, 1, 99, [0, 0, 7.2]);
