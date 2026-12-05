@@ -413,7 +413,7 @@ function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8, turn = false) {
   return e;
 }
 const toYou = (x, y) => Math.atan2(GS.P.y - y, GS.P.x - x);
-const CAB_DROP = 22; // (how high the Fire Chief steps down from, out of Engine 4's cab)
+const CAB_DROP = 12; // (how high the Fire Chief steps down from, out of Engine 4's cab)
 const WALK_TRIES = 40,
   GRAVE_OUT = 110, // (how far out of its crypt's door the Gravekeeper walks before it turns on you)
   PZ_OUT = 150; // (and Patient Zero, out of the hospital's)
@@ -580,13 +580,20 @@ function engineIn(bt) {
   // the driver's door, by the cab on its left: it climbs down out of the cab (from in it, under its roof: out of the
   // dark of the cab), steps clear of it and turns on you, dragging the axe. The engine isn't solid till it's out
   // (it joins the street's cars then: a car you stand in shoves you out of it)
-  const seat = [x + c * 30 + s * 6, y + s * 30 - c * 6],
-    door = [x + c * 30 + s * (25 + 30), y + s * 30 - c * (25 + 30)],
+  // (out of the cab door on your side of it, never over the engine: he starts in its doorway, beside the cab, not
+  // inside the truck, where he was drawn standing on top of it; steps down and out, clear of it, and on at you)
+  const cabX = x + c * 30,
+    cabY = y + s * 30,
+    sd = (GS.P.x - cabX) * s - (GS.P.y - cabY) * c >= 0 ? 1 : -1, // (its left side: s, -c)
+    lx = s * sd,
+    ly = -c * sd,
+    seat = [cabX + lx * (25 + 14), cabY + ly * (25 + 14)],
+    door = [cabX + lx * (25 + 50), cabY + ly * (25 + 50)],
     tR = DRV + 0.45,
     toY = toYou(door[0], door[1]),
-    on = [door[0] + Math.cos(toY) * 130, door[1] + Math.sin(toY) * 130],
+    on = [door[0] + Math.cos(toY) * 110, door[1] + Math.sin(toY) * 110],
     SPC = 62,
-    tOut = (Math.hypot(door[0] - seat[0], door[1] - seat[1]) + 130) / SPC;
+    tOut = (Math.hypot(door[0] - seat[0], door[1] - seat[1]) + 110) / SPC;
   steps.push([DRV + 0.25, () => noise(0.14, 0.09, 420, 140, 'lowpass')]); // the cab door
   steps.push([tR + 0.25, () => (sfx.thump(door[0], door[1]), dust(door[0], door[1], 4, 40, 0.8, 0.8))]); // his boots on the street
   let scr = 0;

@@ -13,20 +13,35 @@ export async function run(b) {
     const out = {};
     // it comes in its engine
     GS.wave = 9; GS.queue = []; GS.enemies.length = 0; GS.interT = 99; startWave();
-    for (let i = 0; i < 1500 && !GS.boss; i++) st(1);
+    // (stepped by hand till it's out of the cab: it must start beside the engine, not in it or on top of it)
+    let q0 = null;
+    for (let i = 0; i < 1500 && !q0; i++) {
+      if (GS.state === 'cine') { update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); } else st(1);
+      q0 = GS.enemies.find(e => e.type === 'queen');
+    }
+    { const T = (GS.vehIn && GS.vehIn[0]) || engineOf(); if (T && q0) out.side = Math.round(Math.abs(-(q0.x - T.x) * Math.sin(T.a) + (q0.y - T.y) * Math.cos(T.a))); }
+    for (let i = 0; i < 1500 && (!GS.boss || GS.state === 'cine'); i++) st(1);
     out.engine = !!engineOf();
     const q = GS.boss; if (!q || q.btype !== 'chief') return { err: 'no Chief: ' + (q && q.btype) };
     for (const e of GS.enemies) if (e !== q) e.dead = true;
     // you in a house, it outside: through the wall
-    const H = houses.find(o => !o.open && o.w >= 5 && o.h >= 5 && o.style !== 'crypt' && o.x > 6 && o.y > 6 && o.x + o.w < MW - 6 && o.y + o.h < MH - 6 &&
-      !blockPt((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE) && freeAround((o.x + o.w / 2) * TILE, o.y * TILE - 2.6 * TILE, 30));
+    // a closed house, and open street 2.6 blocks out from one of its sides for it to stand in
+    let H = null, at = null;
+    for (const o of houses) {
+      if (o.open || o.w < 4 || o.h < 4 || o.style === 'crypt' || o.x < 6 || o.y < 6 || o.x + o.w > MW - 6 || o.y + o.h > MH - 6) continue;
+      const cx = (o.x + o.w / 2) * TILE, cy = (o.y + o.h / 2) * TILE;
+      if (blockPt(cx, cy)) continue;
+      at = [[cx, o.y * TILE - 2.6 * TILE], [cx, (o.y + o.h) * TILE + 2.6 * TILE], [o.x * TILE - 2.6 * TILE, cy], [(o.x + o.w) * TILE + 2.6 * TILE, cy]].find(([x, y]) => freeAround(x, y, 30));
+      if (at) { H = o; break; }
+    }
     if (!H) return { err: 'no house to hide in' };
     GS.P.x = (H.x + H.w / 2) * TILE; GS.P.y = (H.y + H.h / 2) * TILE;
-    q.x = GS.P.x; q.y = H.y * TILE - 2.6 * TILE; q.st = 'move'; q.busyT = q.recT = 0;
+    q.x = at[0]; q.y = at[1]; q.st = 'move'; q.busyT = q.recT = 0;
     const walls = () => ttype.filter(t => t === 5).length, w0 = walls();
     let t = 0;
     for (; t < 60 * 20 && walls() === w0; t++) { st(1); for (const e of GS.enemies) if (e !== q && !e.dead) e.dead = true; }
     out.broke = w0 - walls(); out.breakT = +(t / 60).toFixed(1);
+    out.at = [Math.round(q.x / TILE), Math.round(q.y / TILE), H.x, H.y, H.w, H.h, q.st, !!q.br, Math.round(GS.P.x / TILE), Math.round(GS.P.y / TILE)].join(',');
     // its first turn: the engine burns, the blaze creeps
     q.hp = q.maxHp * 0.6; st(60 * 12);
     const T = engineOf();
@@ -37,7 +52,14 @@ export async function run(b) {
   await pg.close();
   check(!o.err, o.err);
   check(o.engine, 'it should come in Engine 4');
-  check(o.broke >= 2, `hidden in a house, it should take the wall down: ${o.broke} wall blocks down in ${o.breakT} s`);
+  check(
+    o.side >= 32,
+    `it should step out beside the engine's cab, not in or on top of it: ${o.side} px from its middle line`
+  );
+  check(
+    o.broke >= 2,
+    `hidden in a house, it should take the wall down: ${o.broke} wall blocks down in ${o.breakT} s (it at, the house, you: ${o.at})`
+  );
   check(
     o.burns && o.blaze >= 3,
     `at its first turn Engine 4 should burn and the blaze spread: burning ${o.burns}, ${o.blaze} patches`

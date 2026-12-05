@@ -53,8 +53,20 @@ function breakable(i) {
 }
 // the way through to you, if there's one worth taking: the wall tile in the way and where to stand to swing at it
 function plan(e) {
-  const P = GS.P,
-    hit = firstSolid(e.x, e.y, P.x, P.y, 8);
+  const P = GS.P;
+  if (!firstSolid(e.x, e.y, P.x, P.y, 8)) return null; // (nothing in the way)
+  // the first wall along the way to you (past a tree, a car or a post in the street: he goes round those)
+  let hit = null;
+  const L = Math.hypot(P.x - e.x, P.y - e.y);
+  for (let d = 8; d < L; d += 8) {
+    const x = e.x + ((P.x - e.x) * d) / L,
+      y = e.y + ((P.y - e.y) * d) / L,
+      t = ttype[Math.floor(y / TILE) * MW + Math.floor(x / TILE)];
+    if (t === 5 || t === 9 || t === 1) {
+      hit = { x, y };
+      break;
+    }
+  }
   if (!hit) return null;
   const tx = Math.floor(hit.x / TILE),
     ty = Math.floor(hit.y / TILE),
@@ -130,11 +142,21 @@ export function chiefChopWall(e) {
     ty = (i / MW) | 0,
     c = Math.abs(Math.cos(e.ga)),
     s = Math.abs(Math.sin(e.ga)),
-    along = c > s ? [0, 1] : [1, 0]; // (the wall runs across his swing)
-  for (const k of [0, -1, 1]) {
-    const j = (ty + along[1] * k) * MW + tx + along[0] * k;
-    if (k === 0 || breakable(j)) breakTile(j);
+    wl = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && (ttype[y * MW + x] === 5 || ttype[y * MW + x] === 9),
+    h = wl(tx - 1, ty) || wl(tx + 1, ty),
+    v = wl(tx, ty - 1) || wl(tx, ty + 1),
+    along = h && !v ? [1, 0] : v && !h ? [0, 1] : c > s ? [0, 1] : [1, 0]; // (the way the wall runs: across his swing)
+  // three blocks: the one it hit and its neighbours along the wall, or, at a corner, the next on the other side
+  // (one block is narrower than he is)
+  const at = k => (ty + along[1] * k) * MW + tx + along[0] * k;
+  let lo = 0,
+    hi = 0;
+  while (hi - lo < 2) {
+    if (breakable(at(lo - 1)) && (lo - 1 >= -2 || !breakable(at(hi + 1)))) lo--;
+    else if (breakable(at(hi + 1))) hi++;
+    else break;
   }
+  for (let k = lo; k <= hi; k++) breakTile(at(k));
   sparks((tx + 0.5) * TILE, (ty + 0.5) * TILE, [1, 0.85, 0.55], 16, 280);
   shake(0.3);
   return true;
