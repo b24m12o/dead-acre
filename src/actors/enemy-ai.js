@@ -4,7 +4,7 @@ import { GK, strideLen } from '../core/scale.js';
 import { PILE, pileAt } from '../world/piles.js';
 import { seenFrom } from '../world/lights.js';
 import { GS } from '../core/gs.js';
-import { TAU, angDiff, clamp, d2, damp, rand, randi } from '../core/util.js';
+import { TAU, angDiff, orNum, clamp, d2, damp, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
@@ -215,10 +215,439 @@ export function updateEnemy(e, dt, p) {
           ? steer(e, fd[0], fd[1], null, true)
           : steer(e, p.x, p.y),
     em = e.emerge >= 1;
+  const M = moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist, em);
+  if (M.gone) return;
+  let tvx = M.tvx,
+    tvy = M.tvy,
+    face = M.face,
+    rate = M.rate;
+  if (!aware && !lure && !ot && e.st !== 'leap' && e.st !== 'charge') {
+    const w = Math.sin(GS.time * 0.5 + e.id * 1.7) * 0.6,
+      c = Math.cos(w),
+      sn = Math.sin(w),
+      nx = tvx * c - tvy * sn,
+      ny = tvx * sn + tvy * c;
+    tvx = nx * 0.7;
+    tvy = ny * 0.7;
+  } // shambling, not hunting
+  if (fd === 'eat' || idleFace(fd) !== undefined || e.riseT > 0) {
+    if (e.riseT > 0) e.riseT -= dt;
+    tvx = tvy = 0;
+    if (fd === 'eat') face = e.feedA;
+    else if (idleFace(fd) !== undefined) face = idleFace(fd);
+  } // on its knees at a body, feeding; or getting up off them; or standing where it is, at a window or swaying
+  if (e.slowT > 0) {
+    e.slowT -= dt;
+    tvx *= 0.45;
+    tvy *= 0.45;
+    if (Math.random() < dt * 8)
+      part({
+        k: 0,
+        x: e.x + rand(-e.r, e.r),
+        y: e.y - e.z + rand(-e.r, e.r),
+        vx: 0,
+        vy: -30,
+        life: 0.5,
+        max: 0.5,
+        size: 0.3,
+        c: [0.5, 0.85, 1],
+        drag: 1,
+      });
+  }
+  if (e.wakeT > 0) {
+    e.wakeT -= dt;
+    tvx *= 0.1;
+    tvy *= 0.1;
+  }
+  if (e.frenzy > 0) {
+    e.frenzy -= dt;
+    tvx *= 1.35;
+    tvy *= 1.35;
+  }
+  if (e.lunge > 0) e.lunge -= dt;
+  if (e.crawl) {
+    if (e.cfall > 0) {
+      e.cfall -= dt;
+      tvx = tvy = 0;
+      lyMove(e, lyState(e).g);
+      if (e.cfall <= 0) lyThud(e);
+    } else e.fallA = e.a;
+    tvx *= 0.36;
+    tvy *= 0.36;
+    if (Math.random() < dt * 3)
+      decal(
+        R['splat' + randi(0, 3)],
+        e.x - Math.cos(e.a) * 16 * GK,
+        e.y - Math.sin(e.a) * 16 * GK,
+        rand(0.12, 0.2),
+        [BLOOD[0] * 0.8, BLOOD[1], BLOOD[2], 0.7],
+        [0, 0, 0],
+        25
+      );
+  }
+  if (e.wbT > 0) e.wbT -= dt;
+  if (e.down > 0) {
+    const pe = downEl(e);
+    e.down -= dt;
+    tvx = tvy = 0;
+    rate = 10;
+    if (e.down > 0) {
+      lyMove(e, lyState(e).g);
+      if (pe < 0.3 && downEl(e) >= 0.3) lyThud(e);
+      const el2 = downEl(e);
+      if (el2 > 0.95 && e.fallA !== undefined) {
+        if (el2 < 1.26) {
+          e.a = e.fallA + (e.sup ? Math.PI : 0);
+          e.hl = el2 < 1.12 ? e.a : e.hl;
+        } else {
+          const tg = Math.atan2(p.y - e.y, p.x - e.x);
+          e.a += clamp(angDiff(e.a, tg), -2.2 * dt, 2.2 * dt);
+        }
+      } // up on its knees it starts to turn toward you, the head first, before it is even standing
+    } else {
+      e.lyG = 0;
+      e.stag = Math.max(e.stag || 0, 0.45);
+      e.wbT = 0.75;
+    } // back up, facing the way its head lay, then a few unsteady steps
+  } else if (e.stag > 0) {
+    e.stag -= dt;
+    tvx *= 0.2;
+    tvy *= 0.2;
+  }
+  if (e.drip > 0) {
+    e.drip -= dt;
+    e.dripT = (e.dripT || 0) - dt * Math.min(1, Math.hypot(e.vx, e.vy) / (40 * GK));
+    if (e.dripT <= 0) {
+      e.dripT = rand(0.22, 0.45);
+      pool(e.x + rand(-5, 5) * GK, e.y + rand(-5, 5) * GK, rand(0.07, 0.13), bloodOf(e), 25);
+    }
+  } // a leg wound leaves a trail
+  if (HUMAN[e.type] && e.type !== 'beetle' && !e.crawl && !e.fly && !(e.down > 0) && !(e.z > 2) && (tvx || tvy)) {
+    const n = pileAt(e.x, e.y);
+    if (n) {
+      const k = PILE.dead[Math.min(3, n)];
+      tvx *= k;
+      tvy *= k;
+      if (n >= 3 && !e.lurk && e.vx * e.vx + e.vy * e.vy > (45 * GK) ** 2 && Math.random() < PILE.trip * dt)
+        tripOver(e);
+    }
+  } // wading through the dead (piles.js): slower, and over three or more a walker can go down
+  if (e.wbT > 0 && !(e.down > 0) && (tvx || tvy)) {
+    const al = Math.cos(angDiff(e.a, Math.atan2(tvy, tvx)));
+    tvx *= clamp(al, 0.15, 1);
+    tvy *= clamp(al, 0.15, 1);
+  } // just up, it turns to face you before it really walks
+  if (e.burn > 0 && e.type !== 'queen') {
+    const w = Math.sin(GS.time * 9 + e.id) * 0.6,
+      c = Math.cos(w),
+      s2 = Math.sin(w);
+    const nx = tvx * c - tvy * s2,
+      ny = tvx * s2 + tvy * c;
+    tvx = nx * 1.3;
+    tvy = ny * 1.3;
+  }
+  if ((tvx || tvy) && !e.big && !sieging(e) && e.type !== 'queen' && e.type !== 'egg' && !e.lure) {
+    const k = dirPace(e, pd2);
+    tvx *= k;
+    tvy *= k;
+  } // the director's pace for the far crowd (director.js)
+  // a body on the move can't turn on the spot: its heading comes round at its own rate (a hound's quick, a brute's
+  // slow), and it slows into a sharp turn rather than reversing in a stride. Standing, it can turn where it is
+  if (
+    (tvx || tvy) &&
+    rate &&
+    em &&
+    !e.lure &&
+    !(e.down > 0) &&
+    e.type !== 'queen' &&
+    e.type !== 'wasp' &&
+    e.type !== 'egg'
+  ) {
+    const ts = Math.hypot(tvx, tvy),
+      cs = Math.hypot(e.vx, e.vy),
+      want = Math.atan2(tvy, tvx);
+    if (cs > 14 * GK) {
+      const cur = orNum(e.mh, Math.atan2(e.vy, e.vx)),
+        wMax = turnRate(e),
+        d = angDiff(cur, want),
+        nh = cur + clamp(d, -wMax * dt, wMax * dt),
+        slow = Math.max(0.35, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
+      e.mh = nh;
+      tvx = Math.cos(nh) * ts * slow;
+      tvy = Math.sin(nh) * ts * slow;
+    } else e.mh = want;
+  }
+  if (rate) {
+    const k = damp(rate, dt);
+    e.vx += (tvx - e.vx) * k;
+    e.vy += (tvy - e.vy) * k;
+  }
+  if (!em) {
+    e.vx *= 0.2;
+    e.vy *= 0.2;
+  }
+  const fa =
+    Math.hypot(e.vx, e.vy) > 15 * GK &&
+    e.type !== 'wasp' &&
+    e.type !== 'queen' &&
+    e.type !== 'flower' &&
+    e.st !== 'rear' &&
+    e.st !== 'crouch'
+      ? Math.atan2(e.vy, e.vx)
+      : face;
+  if (e.shield && shieldUp(e) && e.emerge >= 1) e.a += clamp(angDiff(e.a, face), -SHIELD_TURN * dt, SHIELD_TURN * dt);
+  else if (e.type === 'queen' && !(e.down > 0)) {
+    // a boss is heavy: it winds up into a turn and slows out of it, and a turn has a top speed, lower when it's spent or
+    // mid-swing, higher in a charge. That's when you get round its back
+    const slow =
+        e.recT > 0 ||
+        e.stunT > 0 ||
+        e.turnT > 0 ||
+        e.st === 'chop' ||
+        e.st === 'gslam' ||
+        e.st === 'roar' ||
+        e.st === 'pswing' ||
+        e.st === 'inhale' ||
+        e.st === 'brace',
+      fast = e.st === 'charge' || e.st === 'leap' || e.st === 'rush' || e.st === 'sprint',
+      wMax = fast ? 4.5 : slow ? 0.6 : 1.9,
+      want = clamp(angDiff(e.a, fa) * 3, -wMax, wMax);
+    e.av = (e.av || 0) + (want - (e.av || 0)) * damp(fast ? 9 : 3.5, dt);
+    e.a += e.av * dt;
+  } else if (!(e.down > 0))
+    e.a +=
+      angDiff(e.a, fa) *
+      damp(
+        e.stag > 0 || e.wbT > 0
+          ? 2.6
+          : e.type === 'queen'
+            ? e.st === 'charge' || e.st === 'leap' || e.st === 'rush'
+              ? 8
+              : e.recT > 0 ||
+                  e.stunT > 0 ||
+                  e.turnT > 0 ||
+                  e.st === 'chop' ||
+                  e.st === 'gslam' ||
+                  e.st === 'roar' ||
+                  e.st === 'pswing' ||
+                  e.st === 'inhale' ||
+                  e.st === 'brace'
+                ? 0.45
+                : 1.15
+            : 10,
+        dt
+      ); // a boss that's recovering turns slowly: that's when you get round its back
+  if (e.type !== 'queen' && !(e.down > 0) && !(e.shield && shieldUp(e))) {
+    // ... and no faster than a body can come round (the change above, held to it)
+    const wF = turnRate(e) * 1.6 * dt,
+      pa = orNum(e.__pa, e.a),
+      dd = angDiff(pa, e.a);
+    if (Math.abs(dd) > wF) e.a = pa + Math.sign(dd) * wF;
+  }
+  e.__pa = e.a;
+  if (HUMAN[e.type] && !(e.down > 0 && downEl(e) < 1.12)) {
+    const tg = aware || e.down > 0 ? Math.atan2(p.y - e.y, p.x - e.x) : e.a + Math.sin(GS.time * 0.7 + e.id) * 0.7;
+    e.hl = orNum(e.hl, e.a) + angDiff(orNum(e.hl, e.a), tg) * damp(e.down > 0 ? 4 : 7, dt);
+  }
+  if (e.flT > 0) e.flT -= dt;
+  const ox0 = e.x,
+    oy0 = e.y;
+  {
+    const kl = Math.hypot(e.kx, e.ky),
+      km = (e.type === 'queen' ? 2000 : 900) * GK;
+    if (kl > km) {
+      e.kx *= km / kl;
+      e.ky *= km / kl;
+    }
+  } // a blast shoves hard, but never fast enough to tunnel through a wall
+  if (e.big && e.unw) {
+    const dx = e.unw.x - e.x,
+      dy = e.unw.y - e.y,
+      d = Math.hypot(dx, dy) || 1,
+      sp = Math.max(90, (ET[e.type].sp || 84) * 1.2) * GK;
+    e.vx = (dx / d) * sp;
+    e.vy = (dy / d) * sp;
+    e.kx = e.ky = 0;
+    e.a += angDiff(e.a, Math.atan2(dy, dx)) * Math.min(1, dt * 6);
+    if ((e.unw.t -= dt) <= 0 || d < 14 * GK) e.unw = null;
+  } // wedged in a building: it shoulders its way back out to open street, then the fight goes on
+  e.x += (e.vx + e.kx) * dt;
+  e.y += (e.vy + e.ky) * dt;
+  const kd = Math.pow(0.015, dt);
+  e.kx *= kd;
+  e.ky *= kd;
+  let hitWall = false;
+  if (!e.fly && !e.big && e.st !== 'jump') {
+    hitWall = collide(e);
+    e.x = clamp(e.x, 2.5 * TILE, WW - 2.5 * TILE);
+    e.y = clamp(e.y, 2.5 * TILE, WH - 2.5 * TILE);
+  } else {
+    if (e.big && !e.fly && e.st !== 'jump' && !e.unw) hitWall = collide(e, 30, GIANT_STOP); // a giant shoulders through fences and hedges, but not through a building
+    if (e.big && !e.fly && !e.unw && gblk) giantWedge(e, dt);
+    e.x = clamp(e.x, 3 * TILE + e.r * (e.big ? 0.6 : 0), WW - 3 * TILE - e.r * (e.big ? 0.6 : 0));
+    e.y = clamp(e.y, 3 * TILE + e.r * (e.big ? 0.6 : 0), WH - 3 * TILE - e.r * (e.big ? 0.6 : 0));
+  }
+  if (em && !e.dormant && e.type !== 'queen' && e.type !== 'egg' && !(e.down > 0)) {
+    e.progT = (e.progT || 0) + dt;
+    if (e.progT >= 1) {
+      e.progT = 0;
+      const d = Math.sqrt(pd2);
+      const busy = sieging(e) || GS.time - (e.boardT ?? -9) < 2; // at the siege house, or pounding on a door or a board: where it means to be
+      e.noProg =
+        !busy && !dirRelax() && (d > 260 * GK || !e.los) && d > (e.lastPD ?? 1e9) - 25 ? (e.noProg || 0) + 1 : 0; // far off, or near but walled off from you (two were left 240 px away behind a wall all night)
+      e.lastPD = d;
+      // one of the last few, out of sight and not coming: nobody hunts the last of them round the map
+      const seen =
+        e.x > cam.x - 60 * GK &&
+        e.x < cam.x + viewW + 60 * GK &&
+        e.y > cam.y - 60 * GK &&
+        e.y < cam.y + viewH + 60 * GK;
+      e.offN = !busy && !seen && !e.lurk && lastFew() && GS.nightLive && !GS.nightDone ? (e.offN || 0) + 1 : 0;
+      if ((e.noProg >= 12 || e.offN >= 3) && !GS.queue.length && GS.nightLive) {
+        // stuck where it can't reach you once the night's last wave is out, or one of the last few hanging back out of
+        // sight: it comes round again just out of sight of you, however many are left
+        comeRound(e);
+      }
+    }
+  } // the last stragglers that can't find a way to you (stuck behind something, lost in a corner) climb back out of the dark nearer you, so a night always ends
+  if (!e.fly && !e.big && e.st === 'move' && em) {
+    const moved = Math.hypot(e.x - ox0, e.y - oy0),
+      want = Math.hypot(tvx, tvy) * dt;
+    if (GS.time - (e.boardT ?? -9) < 0.3)
+      e.stk = 0; // pounding on a board: held there on purpose (boards.js)
+    else if (want > 0.5 && moved < want * 0.25) e.stk = (e.stk || 0) + dt;
+    else e.stk = Math.max(0, (e.stk || 0) - dt);
+    if (e.stk > 0.5 && e.los) {
+      e.flowT = GS.time + 1.2;
+      e.stk = 0;
+    } // can see you but can't get through: take the long way round for a while
+    if (e.stk > 0.5) {
+      const a = Math.atan2(tvy, tvx) + (Math.random() < 0.5 ? 1.6 : -1.6);
+      e.kx += Math.cos(a) * 220 * GK;
+      e.ky += Math.sin(a) * 220 * GK;
+      e.stk = 0;
+    }
+  }
+  if (
+    (e.type === 'beetle' || e.type === 'queen') &&
+    (e.st === 'charge' || (e.type === 'queen' && e.st === 'leap' && (e.z || 0) < 30 * GK))
+  ) {
+    const ca = Math.atan2(e.vy, e.vx),
+      tx = Math.floor((e.x + Math.cos(ca) * (e.r * 0.8 + 8)) / TILE),
+      ty = Math.floor((e.y + Math.sin(ca) * (e.r * 0.8 + 8)) / TILE);
+    if (tx > 2 && ty > 2 && tx < MW - 3 && ty < MH - 3 && ttype[ty * MW + tx] === 9) {
+      breakTile(ty * MW + tx);
+      shake(0.15);
+    }
+  } // a charge goes straight through chain-link
+  if ((e.type === 'beetle' || e.type === 'queen') && Math.hypot(e.vx, e.vy) > 140 * GK) {
+    const sp = Math.hypot(e.vx, e.vy),
+      ux2 = e.vx / sp,
+      uy2 = e.vy / sp;
+    for (const c of GS.corpses) {
+      if (d2(c.x, c.y, e.x, e.y) > (e.r + 16 * GK) ** 2) continue;
+      const m = corpseMass(c);
+      if (m < Infinity) ragKick(c, ux2, uy2, Math.min(420 * GK, sp * 0.8) / m, sp > 400 * GK);
+    }
+  } // bodies in its path get kicked aside
+  if (e.type === 'beetle' && e.st === 'charge' && hitWall) {
+    {
+      const tx = Math.floor((e.x + e.lx * (e.r + 10 * GK)) / TILE),
+        ty = Math.floor((e.y + e.ly * (e.r + 10 * GK)) / TILE),
+        i = ty * MW + tx;
+      if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && ttype[i] === 6) {
+        const car = cars[carAt[i]];
+        if (car && !car.dead) {
+          car.jvx = (car.jvx || 0) + e.lx * 90;
+          car.jvy = (car.jvy || 0) + e.ly * 90;
+          car.jva = (car.jva || 0) + rand(-0.12, 0.12);
+          damageCar(car, 40);
+          chips(e.x + e.lx * e.r, e.y + e.ly * e.r, 8, [0.75, 0.85, 0.9], 3, 260);
+        }
+      }
+    }
+    e.st = 'stun';
+    e.stT = 1.4;
+    shake(0.25);
+    sparks(e.x + e.lx * e.r, e.y + e.ly * e.r, [1, 0.9, 0.5], 18, 340);
+    dust(e.x, e.y, 6, 50);
+    distort(e.x, e.y, 0.015, 0.6, 0.4);
+    sfx.crunch(e.x, e.y);
+  }
+  if (e.legs) updateLegs(e, dt);
+  burnTick(e, dt);
+  e.stride =
+    (e.stride || 0) +
+    ((Math.hypot(e.vx, e.vy) * dt) / strideLen(e)) * (e.type === 'skitter' && !e.run ? e.cad || 1 : 1); // its own cadence
+  if (
+    e.type === 'skitter' &&
+    !e.run &&
+    !e.crawl &&
+    !(e.down > 0) &&
+    !(e.stag > 0) &&
+    !(e.wbT > 0) &&
+    e.emerge >= 1 &&
+    e.vx * e.vx + e.vy * e.vy > (30 * GK) ** 2 &&
+    Math.random() < dt * 0.06
+  ) {
+    const sa = Math.atan2(e.vy, e.vx) + (Math.random() < 0.5 ? 1.5 : -1.5);
+    e.kx += Math.cos(sa) * 55 * GK;
+    e.ky += Math.sin(sa) * 55 * GK;
+    e.wbT = 0.4;
+  } // now and then a foot goes wrong: a sideways step, a lurch to keep its feet
+  if (e.crawl && !e.dead && e.vx * e.vx + e.vy * e.vy > (15 * GK) ** 2 && Math.random() < dt * 2.2)
+    pool(e.x + rand(-6, 6) * GK, e.y + rand(-6, 6) * GK, rand(0.08, 0.15), bloodOf(e), 25); // a crawler drags a smear behind it
+  if (e.hp < e.maxHp * 0.5 && Math.random() < dt * 2.5)
+    bleed(e.x, e.y, 12, rand(-1, 1), rand(-1, 1), 1, bloodOf(e), 30, 0.8);
+  if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0)) {
+    const rr2 = e.r + p.r;
+    if (!(e.lunge > 0) && d2(e.x, e.y, p.x, p.y) < (rr2 + 22 * GK) ** 2) e.lunge = 0.42;
+    if (d2(e.x, e.y, p.x, p.y) < rr2 * rr2) {
+      if (e.st === 'bash') {
+        const dx = p.x - e.x,
+          dy = p.y - e.y,
+          dl = Math.hypot(dx, dy) || 1;
+        p.vx += (dx / dl) * 520 * GK;
+        p.vy += (dy / dl) * 520 * GK;
+        e.st = 'move';
+        e.stT = 1.6;
+      }
+      hurtPlayer(
+        e.dmg *
+          (e.st === 'charge' ? 1.5 : e.shield ? 1.3 : 1) *
+          (e.lost && e.lost[0] && e.lost[1] ? 0.5 : e.lost && (e.lost[0] || e.lost[1]) ? 0.8 : 1),
+        e.x,
+        e.y,
+        undefined,
+        e.type === 'queen' && (e.st === 'move' || e.st === 'roar') // a boss walking into you: a bump, not an attack
+      );
+      if (e.type !== 'queen') {
+        const dx = e.x - p.x,
+          dy = e.y - p.y,
+          dl = Math.hypot(dx, dy) || 1;
+        e.kx += (dx / dl) * 300 * GK;
+        e.ky += (dy / dl) * 300 * GK;
+      }
+      if ((e.st === 'leap' && e.type !== 'queen') || e.st === 'charge') {
+        e.st = 'move';
+        e.stT = 1.2;
+      }
+    }
+  }
+}
+
+// the dead's own moves, by kind (updateEnemy): where each wants to go (tvx, tvy), which way it faces and how quickly it
+// turns. A function of its own because updateEnemy whole was too long for the engine to compile: V8 leaves a function
+// past about 60 KB of bytecode to its interpreter, where every number worked out is a fresh object on the heap. In a
+// horde that was over a hundred MB a second, and the collector's pauses to clear it were the stutters. MV: what it
+// hands back (one object, kept: nothing new each call); gone: it's dead (a bloater that burst)
+const MV = { tvx: 0, tvy: 0, face: 0, rate: 6, gone: false };
+function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist, em) {
   let tvx = 0,
     tvy = 0,
     face = Math.atan2(uy, ux),
     rate = 6;
+  MV.gone = false;
   if (e.rout > 0 && em && e.type !== 'flower') {
     e.rout -= dt;
     const fa = Math.atan2(e.y - p.y, e.x - p.x) + Math.sin(GS.time * 1.7 + e.id) * 0.5;
@@ -489,7 +918,10 @@ export function updateEnemy(e, dt, p) {
           if (Math.random() < dt * 20) bleed(e.x, e.y, 20, rand(-1, 1), rand(-1, 1), 1, BILE, 80);
           if (e.swell >= 1) {
             killEnemy(e, 0, 'self');
-            return;
+            {
+              MV.gone = true;
+              return MV;
+            }
           }
         } else {
           tvx = ux * e.sp;
@@ -709,417 +1141,9 @@ export function updateEnemy(e, dt, p) {
         rate = 3;
         break;
     }
-  if (!aware && !lure && !ot && e.st !== 'leap' && e.st !== 'charge') {
-    const w = Math.sin(GS.time * 0.5 + e.id * 1.7) * 0.6,
-      c = Math.cos(w),
-      sn = Math.sin(w),
-      nx = tvx * c - tvy * sn,
-      ny = tvx * sn + tvy * c;
-    tvx = nx * 0.7;
-    tvy = ny * 0.7;
-  } // shambling, not hunting
-  if (fd === 'eat' || idleFace(fd) !== undefined || e.riseT > 0) {
-    if (e.riseT > 0) e.riseT -= dt;
-    tvx = tvy = 0;
-    if (fd === 'eat') face = e.feedA;
-    else if (idleFace(fd) !== undefined) face = idleFace(fd);
-  } // on its knees at a body, feeding; or getting up off them; or standing where it is, at a window or swaying
-  if (e.slowT > 0) {
-    e.slowT -= dt;
-    tvx *= 0.45;
-    tvy *= 0.45;
-    if (Math.random() < dt * 8)
-      part({
-        k: 0,
-        x: e.x + rand(-e.r, e.r),
-        y: e.y - e.z + rand(-e.r, e.r),
-        vx: 0,
-        vy: -30,
-        life: 0.5,
-        max: 0.5,
-        size: 0.3,
-        c: [0.5, 0.85, 1],
-        drag: 1,
-      });
-  }
-  if (e.wakeT > 0) {
-    e.wakeT -= dt;
-    tvx *= 0.1;
-    tvy *= 0.1;
-  }
-  if (e.frenzy > 0) {
-    e.frenzy -= dt;
-    tvx *= 1.35;
-    tvy *= 1.35;
-  }
-  if (e.lunge > 0) e.lunge -= dt;
-  if (e.crawl) {
-    if (e.cfall > 0) {
-      e.cfall -= dt;
-      tvx = tvy = 0;
-      lyMove(e, lyState(e).g);
-      if (e.cfall <= 0) lyThud(e);
-    } else e.fallA = e.a;
-    tvx *= 0.36;
-    tvy *= 0.36;
-    if (Math.random() < dt * 3)
-      decal(
-        R['splat' + randi(0, 3)],
-        e.x - Math.cos(e.a) * 16 * GK,
-        e.y - Math.sin(e.a) * 16 * GK,
-        rand(0.12, 0.2),
-        [BLOOD[0] * 0.8, BLOOD[1], BLOOD[2], 0.7],
-        [0, 0, 0],
-        25
-      );
-  }
-  if (e.wbT > 0) e.wbT -= dt;
-  if (e.down > 0) {
-    const pe = downEl(e);
-    e.down -= dt;
-    tvx = tvy = 0;
-    rate = 10;
-    if (e.down > 0) {
-      lyMove(e, lyState(e).g);
-      if (pe < 0.3 && downEl(e) >= 0.3) lyThud(e);
-      const el2 = downEl(e);
-      if (el2 > 0.95 && e.fallA !== undefined) {
-        if (el2 < 1.26) {
-          e.a = e.fallA + (e.sup ? Math.PI : 0);
-          e.hl = el2 < 1.12 ? e.a : e.hl;
-        } else {
-          const tg = Math.atan2(p.y - e.y, p.x - e.x);
-          e.a += clamp(angDiff(e.a, tg), -2.2 * dt, 2.2 * dt);
-        }
-      } // up on its knees it starts to turn toward you, the head first, before it is even standing
-    } else {
-      e.lyG = 0;
-      e.stag = Math.max(e.stag || 0, 0.45);
-      e.wbT = 0.75;
-    } // back up, facing the way its head lay, then a few unsteady steps
-  } else if (e.stag > 0) {
-    e.stag -= dt;
-    tvx *= 0.2;
-    tvy *= 0.2;
-  }
-  if (e.drip > 0) {
-    e.drip -= dt;
-    e.dripT = (e.dripT || 0) - dt * Math.min(1, Math.hypot(e.vx, e.vy) / (40 * GK));
-    if (e.dripT <= 0) {
-      e.dripT = rand(0.22, 0.45);
-      pool(e.x + rand(-5, 5) * GK, e.y + rand(-5, 5) * GK, rand(0.07, 0.13), bloodOf(e), 25);
-    }
-  } // a leg wound leaves a trail
-  if (HUMAN[e.type] && e.type !== 'beetle' && !e.crawl && !e.fly && !(e.down > 0) && !(e.z > 2) && (tvx || tvy)) {
-    const n = pileAt(e.x, e.y);
-    if (n) {
-      const k = PILE.dead[Math.min(3, n)];
-      tvx *= k;
-      tvy *= k;
-      if (n >= 3 && !e.lurk && e.vx * e.vx + e.vy * e.vy > (45 * GK) ** 2 && Math.random() < PILE.trip * dt)
-        tripOver(e);
-    }
-  } // wading through the dead (piles.js): slower, and over three or more a walker can go down
-  if (e.wbT > 0 && !(e.down > 0) && (tvx || tvy)) {
-    const al = Math.cos(angDiff(e.a, Math.atan2(tvy, tvx)));
-    tvx *= clamp(al, 0.15, 1);
-    tvy *= clamp(al, 0.15, 1);
-  } // just up, it turns to face you before it really walks
-  if (e.burn > 0 && e.type !== 'queen') {
-    const w = Math.sin(GS.time * 9 + e.id) * 0.6,
-      c = Math.cos(w),
-      s2 = Math.sin(w);
-    const nx = tvx * c - tvy * s2,
-      ny = tvx * s2 + tvy * c;
-    tvx = nx * 1.3;
-    tvy = ny * 1.3;
-  }
-  if ((tvx || tvy) && !e.big && !sieging(e) && e.type !== 'queen' && e.type !== 'egg' && !e.lure) {
-    const k = dirPace(e, pd2);
-    tvx *= k;
-    tvy *= k;
-  } // the director's pace for the far crowd (director.js)
-  // a body on the move can't turn on the spot: its heading comes round at its own rate (a hound's quick, a brute's
-  // slow), and it slows into a sharp turn rather than reversing in a stride. Standing, it can turn where it is
-  if (
-    (tvx || tvy) &&
-    rate &&
-    em &&
-    !e.lure &&
-    !(e.down > 0) &&
-    e.type !== 'queen' &&
-    e.type !== 'wasp' &&
-    e.type !== 'egg'
-  ) {
-    const ts = Math.hypot(tvx, tvy),
-      cs = Math.hypot(e.vx, e.vy),
-      want = Math.atan2(tvy, tvx);
-    if (cs > 14 * GK) {
-      const cur = e.mh ?? Math.atan2(e.vy, e.vx),
-        wMax = turnRate(e),
-        d = angDiff(cur, want),
-        nh = cur + clamp(d, -wMax * dt, wMax * dt),
-        slow = Math.max(0.35, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
-      e.mh = nh;
-      tvx = Math.cos(nh) * ts * slow;
-      tvy = Math.sin(nh) * ts * slow;
-    } else e.mh = want;
-  }
-  if (rate) {
-    const k = damp(rate, dt);
-    e.vx += (tvx - e.vx) * k;
-    e.vy += (tvy - e.vy) * k;
-  }
-  if (!em) {
-    e.vx *= 0.2;
-    e.vy *= 0.2;
-  }
-  const fa =
-    Math.hypot(e.vx, e.vy) > 15 * GK &&
-    e.type !== 'wasp' &&
-    e.type !== 'queen' &&
-    e.type !== 'flower' &&
-    e.st !== 'rear' &&
-    e.st !== 'crouch'
-      ? Math.atan2(e.vy, e.vx)
-      : face;
-  if (e.shield && shieldUp(e) && e.emerge >= 1) e.a += clamp(angDiff(e.a, face), -SHIELD_TURN * dt, SHIELD_TURN * dt);
-  else if (e.type === 'queen' && !(e.down > 0)) {
-    // a boss is heavy: it winds up into a turn and slows out of it, and a turn has a top speed, lower when it's spent or
-    // mid-swing, higher in a charge. That's when you get round its back
-    const slow =
-        e.recT > 0 ||
-        e.stunT > 0 ||
-        e.turnT > 0 ||
-        e.st === 'chop' ||
-        e.st === 'gslam' ||
-        e.st === 'roar' ||
-        e.st === 'pswing' ||
-        e.st === 'inhale' ||
-        e.st === 'brace',
-      fast = e.st === 'charge' || e.st === 'leap' || e.st === 'rush' || e.st === 'sprint',
-      wMax = fast ? 4.5 : slow ? 0.6 : 1.9,
-      want = clamp(angDiff(e.a, fa) * 3, -wMax, wMax);
-    e.av = (e.av || 0) + (want - (e.av || 0)) * damp(fast ? 9 : 3.5, dt);
-    e.a += e.av * dt;
-  } else if (!(e.down > 0))
-    e.a +=
-      angDiff(e.a, fa) *
-      damp(
-        e.stag > 0 || e.wbT > 0
-          ? 2.6
-          : e.type === 'queen'
-            ? e.st === 'charge' || e.st === 'leap' || e.st === 'rush'
-              ? 8
-              : e.recT > 0 ||
-                  e.stunT > 0 ||
-                  e.turnT > 0 ||
-                  e.st === 'chop' ||
-                  e.st === 'gslam' ||
-                  e.st === 'roar' ||
-                  e.st === 'pswing' ||
-                  e.st === 'inhale' ||
-                  e.st === 'brace'
-                ? 0.45
-                : 1.15
-            : 10,
-        dt
-      ); // a boss that's recovering turns slowly: that's when you get round its back
-  if (e.type !== 'queen' && !(e.down > 0) && !(e.shield && shieldUp(e))) {
-    // ... and no faster than a body can come round (the change above, held to it)
-    const wF = turnRate(e) * 1.6 * dt,
-      pa = e.__pa ?? e.a,
-      dd = angDiff(pa, e.a);
-    if (Math.abs(dd) > wF) e.a = pa + Math.sign(dd) * wF;
-  }
-  e.__pa = e.a;
-  if (HUMAN[e.type] && !(e.down > 0 && downEl(e) < 1.12)) {
-    const tg = aware || e.down > 0 ? Math.atan2(p.y - e.y, p.x - e.x) : e.a + Math.sin(GS.time * 0.7 + e.id) * 0.7;
-    e.hl = (e.hl ?? e.a) + angDiff(e.hl ?? e.a, tg) * damp(e.down > 0 ? 4 : 7, dt);
-  }
-  if (e.flT > 0) e.flT -= dt;
-  const ox0 = e.x,
-    oy0 = e.y;
-  {
-    const kl = Math.hypot(e.kx, e.ky),
-      km = (e.type === 'queen' ? 2000 : 900) * GK;
-    if (kl > km) {
-      e.kx *= km / kl;
-      e.ky *= km / kl;
-    }
-  } // a blast shoves hard, but never fast enough to tunnel through a wall
-  if (e.big && e.unw) {
-    const dx = e.unw.x - e.x,
-      dy = e.unw.y - e.y,
-      d = Math.hypot(dx, dy) || 1,
-      sp = Math.max(90, (ET[e.type].sp || 84) * 1.2) * GK;
-    e.vx = (dx / d) * sp;
-    e.vy = (dy / d) * sp;
-    e.kx = e.ky = 0;
-    e.a += angDiff(e.a, Math.atan2(dy, dx)) * Math.min(1, dt * 6);
-    if ((e.unw.t -= dt) <= 0 || d < 14 * GK) e.unw = null;
-  } // wedged in a building: it shoulders its way back out to open street, then the fight goes on
-  e.x += (e.vx + e.kx) * dt;
-  e.y += (e.vy + e.ky) * dt;
-  const kd = Math.pow(0.015, dt);
-  e.kx *= kd;
-  e.ky *= kd;
-  let hitWall = false;
-  if (!e.fly && !e.big && e.st !== 'jump') {
-    hitWall = collide(e);
-    e.x = clamp(e.x, 2.5 * TILE, WW - 2.5 * TILE);
-    e.y = clamp(e.y, 2.5 * TILE, WH - 2.5 * TILE);
-  } else {
-    if (e.big && !e.fly && e.st !== 'jump' && !e.unw) hitWall = collide(e, 30, GIANT_STOP); // a giant shoulders through fences and hedges, but not through a building
-    if (e.big && !e.fly && !e.unw && gblk) giantWedge(e, dt);
-    e.x = clamp(e.x, 3 * TILE + e.r * (e.big ? 0.6 : 0), WW - 3 * TILE - e.r * (e.big ? 0.6 : 0));
-    e.y = clamp(e.y, 3 * TILE + e.r * (e.big ? 0.6 : 0), WH - 3 * TILE - e.r * (e.big ? 0.6 : 0));
-  }
-  if (em && !e.dormant && e.type !== 'queen' && e.type !== 'egg' && !(e.down > 0)) {
-    e.progT = (e.progT || 0) + dt;
-    if (e.progT >= 1) {
-      e.progT = 0;
-      const d = Math.sqrt(pd2);
-      const busy = sieging(e) || GS.time - (e.boardT ?? -9) < 2; // at the siege house, or pounding on a door or a board: where it means to be
-      e.noProg =
-        !busy && !dirRelax() && (d > 260 * GK || !e.los) && d > (e.lastPD ?? 1e9) - 25 ? (e.noProg || 0) + 1 : 0; // far off, or near but walled off from you (two were left 240 px away behind a wall all night)
-      e.lastPD = d;
-      // one of the last few, out of sight and not coming: nobody hunts the last of them round the map
-      const seen =
-        e.x > cam.x - 60 * GK &&
-        e.x < cam.x + viewW + 60 * GK &&
-        e.y > cam.y - 60 * GK &&
-        e.y < cam.y + viewH + 60 * GK;
-      e.offN = !busy && !seen && !e.lurk && lastFew() && GS.nightLive && !GS.nightDone ? (e.offN || 0) + 1 : 0;
-      if ((e.noProg >= 12 || e.offN >= 3) && !GS.queue.length && GS.nightLive) {
-        // stuck where it can't reach you once the night's last wave is out, or one of the last few hanging back out of
-        // sight: it comes round again just out of sight of you, however many are left
-        comeRound(e);
-      }
-    }
-  } // the last stragglers that can't find a way to you (stuck behind something, lost in a corner) climb back out of the dark nearer you, so a night always ends
-  if (!e.fly && !e.big && e.st === 'move' && em) {
-    const moved = Math.hypot(e.x - ox0, e.y - oy0),
-      want = Math.hypot(tvx, tvy) * dt;
-    if (GS.time - (e.boardT ?? -9) < 0.3)
-      e.stk = 0; // pounding on a board: held there on purpose (boards.js)
-    else if (want > 0.5 && moved < want * 0.25) e.stk = (e.stk || 0) + dt;
-    else e.stk = Math.max(0, (e.stk || 0) - dt);
-    if (e.stk > 0.5 && e.los) {
-      e.flowT = GS.time + 1.2;
-      e.stk = 0;
-    } // can see you but can't get through: take the long way round for a while
-    if (e.stk > 0.5) {
-      const a = Math.atan2(tvy, tvx) + (Math.random() < 0.5 ? 1.6 : -1.6);
-      e.kx += Math.cos(a) * 220 * GK;
-      e.ky += Math.sin(a) * 220 * GK;
-      e.stk = 0;
-    }
-  }
-  if (
-    (e.type === 'beetle' || e.type === 'queen') &&
-    (e.st === 'charge' || (e.type === 'queen' && e.st === 'leap' && (e.z || 0) < 30 * GK))
-  ) {
-    const ca = Math.atan2(e.vy, e.vx),
-      tx = Math.floor((e.x + Math.cos(ca) * (e.r * 0.8 + 8)) / TILE),
-      ty = Math.floor((e.y + Math.sin(ca) * (e.r * 0.8 + 8)) / TILE);
-    if (tx > 2 && ty > 2 && tx < MW - 3 && ty < MH - 3 && ttype[ty * MW + tx] === 9) {
-      breakTile(ty * MW + tx);
-      shake(0.15);
-    }
-  } // a charge goes straight through chain-link
-  if ((e.type === 'beetle' || e.type === 'queen') && Math.hypot(e.vx, e.vy) > 140 * GK) {
-    const sp = Math.hypot(e.vx, e.vy),
-      ux2 = e.vx / sp,
-      uy2 = e.vy / sp;
-    for (const c of GS.corpses) {
-      if (d2(c.x, c.y, e.x, e.y) > (e.r + 16 * GK) ** 2) continue;
-      const m = corpseMass(c);
-      if (m < Infinity) ragKick(c, ux2, uy2, Math.min(420 * GK, sp * 0.8) / m, sp > 400 * GK);
-    }
-  } // bodies in its path get kicked aside
-  if (e.type === 'beetle' && e.st === 'charge' && hitWall) {
-    {
-      const tx = Math.floor((e.x + e.lx * (e.r + 10 * GK)) / TILE),
-        ty = Math.floor((e.y + e.ly * (e.r + 10 * GK)) / TILE),
-        i = ty * MW + tx;
-      if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && ttype[i] === 6) {
-        const car = cars[carAt[i]];
-        if (car && !car.dead) {
-          car.jvx = (car.jvx || 0) + e.lx * 90;
-          car.jvy = (car.jvy || 0) + e.ly * 90;
-          car.jva = (car.jva || 0) + rand(-0.12, 0.12);
-          damageCar(car, 40);
-          chips(e.x + e.lx * e.r, e.y + e.ly * e.r, 8, [0.75, 0.85, 0.9], 3, 260);
-        }
-      }
-    }
-    e.st = 'stun';
-    e.stT = 1.4;
-    shake(0.25);
-    sparks(e.x + e.lx * e.r, e.y + e.ly * e.r, [1, 0.9, 0.5], 18, 340);
-    dust(e.x, e.y, 6, 50);
-    distort(e.x, e.y, 0.015, 0.6, 0.4);
-    sfx.crunch(e.x, e.y);
-  }
-  if (e.legs) updateLegs(e, dt);
-  burnTick(e, dt);
-  e.stride =
-    (e.stride || 0) +
-    ((Math.hypot(e.vx, e.vy) * dt) / strideLen(e)) * (e.type === 'skitter' && !e.run ? e.cad || 1 : 1); // its own cadence
-  if (
-    e.type === 'skitter' &&
-    !e.run &&
-    !e.crawl &&
-    !(e.down > 0) &&
-    !(e.stag > 0) &&
-    !(e.wbT > 0) &&
-    e.emerge >= 1 &&
-    e.vx * e.vx + e.vy * e.vy > (30 * GK) ** 2 &&
-    Math.random() < dt * 0.06
-  ) {
-    const sa = Math.atan2(e.vy, e.vx) + (Math.random() < 0.5 ? 1.5 : -1.5);
-    e.kx += Math.cos(sa) * 55 * GK;
-    e.ky += Math.sin(sa) * 55 * GK;
-    e.wbT = 0.4;
-  } // now and then a foot goes wrong: a sideways step, a lurch to keep its feet
-  if (e.crawl && !e.dead && e.vx * e.vx + e.vy * e.vy > (15 * GK) ** 2 && Math.random() < dt * 2.2)
-    pool(e.x + rand(-6, 6) * GK, e.y + rand(-6, 6) * GK, rand(0.08, 0.15), bloodOf(e), 25); // a crawler drags a smear behind it
-  if (e.hp < e.maxHp * 0.5 && Math.random() < dt * 2.5)
-    bleed(e.x, e.y, 12, rand(-1, 1), rand(-1, 1), 1, bloodOf(e), 30, 0.8);
-  if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0)) {
-    const rr2 = e.r + p.r;
-    if (!(e.lunge > 0) && d2(e.x, e.y, p.x, p.y) < (rr2 + 22 * GK) ** 2) e.lunge = 0.42;
-    if (d2(e.x, e.y, p.x, p.y) < rr2 * rr2) {
-      if (e.st === 'bash') {
-        const dx = p.x - e.x,
-          dy = p.y - e.y,
-          dl = Math.hypot(dx, dy) || 1;
-        p.vx += (dx / dl) * 520 * GK;
-        p.vy += (dy / dl) * 520 * GK;
-        e.st = 'move';
-        e.stT = 1.6;
-      }
-      hurtPlayer(
-        e.dmg *
-          (e.st === 'charge' ? 1.5 : e.shield ? 1.3 : 1) *
-          (e.lost && e.lost[0] && e.lost[1] ? 0.5 : e.lost && (e.lost[0] || e.lost[1]) ? 0.8 : 1),
-        e.x,
-        e.y,
-        undefined,
-        e.type === 'queen' && (e.st === 'move' || e.st === 'roar') // a boss walking into you: a bump, not an attack
-      );
-      if (e.type !== 'queen') {
-        const dx = e.x - p.x,
-          dy = e.y - p.y,
-          dl = Math.hypot(dx, dy) || 1;
-        e.kx += (dx / dl) * 300 * GK;
-        e.ky += (dy / dl) * 300 * GK;
-      }
-      if ((e.st === 'leap' && e.type !== 'queen') || e.st === 'charge') {
-        e.st = 'move';
-        e.stT = 1.2;
-      }
-    }
-  }
+  MV.tvx = tvx;
+  MV.tvy = tvy;
+  MV.face = face;
+  MV.rate = rate;
+  return MV;
 }

@@ -105,6 +105,31 @@ function stragglers(J, dt) {
   e.aw = 6;
 }
 
+// ---- the fuel run: the place hasn't gone quiet. While you hunt the cans down the dead keep coming, in knots of a few
+// from somewhere out of sight, sooner and more of them the longer it takes; and a can picked up clanks (fuelRun),
+// which brings a knot your way. FUEL_DEAD: the first after (s), the gap between them going from and to (s, over the
+// first dozen), how many in each, how many in all (a clanking can brings its knot whatever the count); after night 8, now and then a brute among them
+export const FUEL_DEAD = { first: 4, gap: [6, 2.8], group: [2, 4], max: 34 };
+function fuelDead(T, dt) {
+  T.fdN = T.fdN || 0;
+  T.fdT = (T.fdT ?? FUEL_DEAD.first) - dt;
+  if (T.fdT > 0 || T.fdN >= FUEL_DEAD.max) return;
+  T.fdT = lerp(FUEL_DEAD.gap[0], FUEL_DEAD.gap[1], Math.min(1, T.fdN / 12)) * rand(0.8, 1.2);
+  fuelKnot(T, 560, 860);
+}
+function fuelKnot(T, d0, d1, cap = FUEL_DEAD.max) {
+  const [x, y] = freeSpot(d0, d1, true),
+    n = FUEL_DEAD.group[0] + Math.floor(Math.random() * (FUEL_DEAD.group[1] - FUEL_DEAD.group[0] + 1));
+  for (let i = 0; i < n && T.fdN < cap; i++) {
+    const r = Math.random(),
+      kind = GS.wave >= 8 && r < 0.08 ? 'beetle' : r < 0.2 ? 'hound' : r < 0.35 ? 'mini' : 'skitter',
+      e = makeEnemy(kind, x + rand(-30, 30) * GK, y + rand(-30, 30) * GK);
+    e.emerge = 1;
+    e.aw = 7;
+    T.fdN++;
+  }
+}
+
 // ---- on foot: the road out, marked at the east edge ----
 // the way out on foot: a stretch of the road at the east edge, marked out on the ground (ui/markers.js), walked into
 export const ROAD_OUT = { w: 120, h: 155 }; // its half width and half length, before GK
@@ -328,6 +353,7 @@ function fuelRun(T, P, dt) {
       c.got = true;
       T.fuel++;
       sfx.ammo();
+      if (T.fuel < T.cans.length) fuelKnot(T, 480, 760, Infinity); // (the clank of it carries: a knot of them comes to see)
       floatText(c.x, c.y - 30, `Fuel ${T.fuel} / ${T.cans.length}`, '#ffd08a', 16);
       if (T.fuel >= T.cans.length)
         showStreak('That should do it', G.open ? 'Pour it into the truck' : 'Take it to the garage', true);
@@ -538,6 +564,7 @@ function tickTruck(dt) {
     P.vx = P.vy = 0;
     P.aimA = P.bodyA = T.a;
     P._climbV = null;
+    C.stage = tU < 0 ? 'walk' : w < 1 ? 'ladder' : 'over'; // (draw-props.js: over the truck only once he's on its roof)
     if (tU < 0) {
       // (from beside it: back past its corner first, not through it)
       if (!C.way) {
@@ -621,7 +648,8 @@ function tickTruck(dt) {
       honk(0.55);
     }
   }
-  if (T.parked || T.dry || T.crank > 0 || T.drive) stragglers(T, dt);
+  if (T.dry) fuelDead(T, dt);
+  else if (T.parked || T.crank > 0 || T.drive) stragglers(T, dt);
 }
 
 // ---- the ride: the truck drives on across the map and out, and you're on the gun in the back ----

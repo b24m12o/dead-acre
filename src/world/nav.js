@@ -66,15 +66,26 @@ const carHalf = c => (c.truck ? [59, 22] : [39, 19]);
 let CM = null,
   CMfor = null,
   CMn = -1,
+  CMb = 0,
   CMl = null;
+// the roadblock's wrecks are cars too: solid by their boxes as drawn, where they stand now (rammed, they move). They
+// weren't in the street's cars, so the tiles under them fell back to the round post every other prop is, 20 px round
+// each tile's middle, standing out past the wrecks into the road and onto the kerb where nothing is drawn
+const blockSig = () => {
+  let s = 1;
+  for (const c of GS.blockade.cars) s += (c.x | 0) * 7 + (c.y | 0) * 13 + ((c.a * 100) | 0) * 31;
+  return s;
+};
 // (which tiles a car's box reaches into: the cars near each, looked up by tile)
 function carsNear(tx, ty) {
-  if (CMfor !== cars || CMn !== cars.length || !CM) {
+  const sig = GS.blockade && GS.blockade.cars ? blockSig() : 0;
+  if (CMfor !== cars || CMn !== cars.length || CMb !== sig || !CM) {
     CMfor = cars;
     CMn = cars.length;
+    CMb = sig;
     CM = new Int32Array(MW * MH).fill(-1);
     CMl = [];
-    for (const c of cars) {
+    for (const c of sig ? cars.concat(GS.blockade.cars) : cars) {
       const [hl, hw] = carHalf(c),
         R = Math.hypot(hl, hw) + 2;
       for (let y = Math.floor((c.y - R) / TILE); y <= Math.floor((c.y + R) / TILE); y++)

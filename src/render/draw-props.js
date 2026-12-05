@@ -439,8 +439,8 @@ export function drawCasters() {
     } // the moon's shadows: in a big crowd, the ones further off cast a soft blob, not every limb
     for (const e of L) push(e.y + (e.type === 'queen' ? 240 : 0), drawEnemy, e); // bosses tower over the cars and clutter they wade through
   }
-  if (GS.P && GS.truck && GS.truck.climb && !GS.P.ride && !GS.NOHERO)
-    push(carKey(GS.truck) + 1, drawRanger, GS.P); // climbing in over its tailgate: over the truck, as he will ride
+  if (GS.P && GS.truck && GS.truck.climb && GS.truck.climb.stage === 'over' && !GS.P.ride && !GS.NOHERO)
+    push(carKey(GS.truck) + 1, drawRanger, GS.P); // on its roof: over the truck, as he will ride. (Walking round to the ladder and up it, he's where he stands: behind the truck when it's between you and him, not drawn through it)
   else if (GS.P && (GS.state !== 'over' || GS.P.down > 0) && !GS.NOHERO && !GS.P.ride) push(GS.P.y, drawRanger, GS.P);
   else if (GS.P && GS.P.ride === 'truck' && GS.truck && !GS.NOHERO) push(carKey(GS.truck) + 1, drawRanger, GS.P); // standing in the truck bed, on the gun // aboard the chopper, you're up in its door; dead, you lie where you fell
   for (const s of rideCiv()) push(s.y, drawRanger, s);

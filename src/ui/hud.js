@@ -13,7 +13,6 @@ import { S, hasAmmo, magSize } from '../game/state.js';
 import { placeStreak } from './callouts.js';
 import { underBoss } from '../game/waves.js';
 import { AB, abCd, shoveCd } from '../game/abilities.js';
-import { bossHint } from '../actors/bosses.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { GARAGE } from '../world/map.js';
 import { TRAITS } from '../actors/backups.js';
@@ -482,7 +481,7 @@ export function updateHud() {
       $('tankWrap').hidden = $('tankLbl').hidden = !ct;
     }
     if (ct) setB('bossTank', GS.boss.tank / (GS.boss.maxHp * 0.1));
-    const ht = bossHint(GS.boss);
+    const ht = ''; // (no how-to under its bar: the fight is to be read, not told)
     if ($('banner').classList.contains('show')) underBoss($('banner'));
     if (hc.bhint !== ht) {
       hc.bhint = ht;

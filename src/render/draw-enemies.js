@@ -1,6 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
-import { TAU, angDiff, clamp, lerp, rand } from '../core/util.js';
+import { TAU, angDiff, orNum, clamp, lerp, rand } from '../core/util.js';
 import { RIM, figTilt, lineQ, quad, scaled, setH, setRim } from './sprites.js';
 import { figK } from '../core/scale.js';
 import { R } from './atlas.js';
@@ -344,7 +344,7 @@ function drawEnemy0(e) {
           const q = W(lx, ly + sway);
           return [q[0] + fwx, q[1] + fwy];
         },
-        look = dead ? 0 : clamp(angDiff(ta, e.hl ?? ta), -0.9, 0.9);
+        look = dead ? 0 : clamp(angDiff(ta, orNum(e.hl, ta)), -0.9, 0.9);
       // feet
       setH(2);
       const stepL = ((run ? 15 : 9) * K * mv) / (run ? 1 : e.cad || 1),

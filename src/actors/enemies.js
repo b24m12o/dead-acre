@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { blankEnemy } from './enemy-shape.js';
 import { placeId } from '../world/places.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -40,7 +41,7 @@ export function makeEnemy(type, x, y) {
       ? (1 + 0.65 * Math.max(0, GS.wave / 5 - 1)) * (INF(6) ? 1.3 : 1)
       : 1 + 0.135 * (GS.wave - 1) + 0.01 * (GS.wave - 1) ** 2;
   const m = waveHp * DIFF().hp * (INF(1) ? 1.15 : 1);
-  const e = {
+  const e = Object.assign(blankEnemy(), {
     id: GS.nid++,
     type,
     x,
@@ -70,7 +71,7 @@ export function makeEnemy(type, x, y) {
     fireT: rand(1.2, 2.6),
     dead: false,
     wob: 0,
-  };
+  }); // one shape for all of them (enemy-shape.js)
   if (type !== 'queen') e.cr = Math.min(e.r, (type === 'beetle' ? 19 : type === 'hopper' ? 18 : 15) * figK({ type })); // against walls: the big ones keep more of their bulk out of them, and still fit a one-tile gap
 
   if (INF(5)) e.sp *= 1.1;

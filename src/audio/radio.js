@@ -495,6 +495,7 @@ const KEYED_TIP = /\b(Press|Tap|Hold) [A-Z]\w*\b/;
 export function tip(id) {
   const T = TIPS[id];
   if (!T || GS.RUN.practice || !GS.meta || GS.state !== 'play') return; // never spent on the menu's background scene
+  if (GS.boss && !GS.boss.dead) return; // nor in a boss fight: no reading while it's on (and it keeps for later)
   GS.meta.tips = GS.meta.tips || {};
   if (GS.meta.tips['t_' + id]) return;
   GS.meta.tips['t_' + id] = true;

@@ -9,7 +9,7 @@ import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { CLING } from '../game/truck-dims.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
-import { angDiff, clamp, lerp } from '../core/util.js';
+import { angDiff, orNum, clamp, lerp } from '../core/util.js';
 import { gl, progFinish } from './gl.js';
 import { SUNV, flush, inking, lampNow, viewH, viewW } from './sprites.js';
 import { DOWN_T, downEl, downReal, lyState, pantsOf, supOK } from './draw-bodies.js';
@@ -1189,7 +1189,7 @@ function poseZombie(e, D, o) {
   bone(D, o, 1, mul3(Rs, kS), Js, r[1]);
   bone(D, o, 2, mul3(Rc, kS), Jc, r[2]);
   // the head: hanging forward, lolling, turned toward what it looks at; lifted as it pushes up off the ground
-  const look = dead || ground ? 0 : clamp(angDiff(yaw, e.hl ?? yaw), -0.9, 0.9),
+  const look = dead || ground ? 0 : clamp(angDiff(yaw, orNum(e.hl, yaw)), -0.9, 0.9),
     droop =
       (0.25 + (hsh(id, 5) - 0.5) * 0.3 + hu * 0.3) * U +
       headUp +
@@ -1741,7 +1741,7 @@ function poseDog(e, D, o) {
   D3(1, Rb, Jb);
   D3(2, Rc, Jc);
   // the head: low and thrust forward at a run or crouched to spring, snapping; turned toward what it hunts
-  const look = dead ? 0 : clamp(angDiff(yaw, e.hl ?? yaw), -0.8, 0.8),
+  const look = dead ? 0 : clamp(angDiff(yaw, orNum(e.hl, yaw)), -0.8, 0.8),
     Rh = mm(
       Rc,
       mm(Rz(look * 0.7), Ryb(0.15 * mvv + crouch * 0.35 - leap * 0.2 + Math.sin(t * 9 + id) * 0.05 + fl * 0.4))

@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU, angDiff, d2, damp, rand } from '../core/util.js';
+import { TAU, angDiff, orNum, d2, damp, rand } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { GUNS, PERKS } from '../game/arsenal.js';
 import { DIFF } from '../core/profile.js';
@@ -503,7 +503,7 @@ export function menuUpdate(dt) {
     if (mv > 6) e.a += angDiff(e.a, Math.atan2(e.vy, e.vx)) * damp(3, dt);
     if (HUMAN[e.type]) {
       const tg = e.a + Math.sin(GS.time * 0.7 + e.id) * 0.7;
-      e.hl = (e.hl ?? e.a) + angDiff(e.hl ?? e.a, tg) * damp(3, dt);
+      e.hl = orNum(e.hl, e.a) + angDiff(orNum(e.hl, e.a), tg) * damp(3, dt);
     }
     if (e.legs) updateLegs(e, dt);
   }

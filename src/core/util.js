@@ -19,6 +19,8 @@ export function keepIf(arr, pred) {
   arr.length = j;
   return arr;
 } // drops finished items in place: no new array every frame
+// a number, or d where it's not yet set (undefined, or NaN: see actors/enemy-shape.js)
+export const orNum = (v, d) => (v === v && v !== undefined ? v : d);
 export const angDiff = (a, b) => {
   let d = b - a;
   if (d > Math.PI || d < -Math.PI) d -= TAU * Math.floor((d + Math.PI) / TAU);

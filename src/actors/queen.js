@@ -20,7 +20,6 @@ import {
   bossChop,
   bossGrave,
   bossLeap,
-  bossPhaseText,
   bossPz,
   bossRoadkill,
   bossRoadkillChase,
@@ -56,7 +55,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
     bt = e.btype;
   if (ph !== e.ph) {
     if (e.ph >= 0) {
-      banner(ph === 1 ? `${bossName()} is hurt` : `${bossName()} is frenzied`, bossPhaseText(e, ph), true);
+      banner(ph === 1 ? `${bossName()} is hurt` : `${bossName()} is frenzied`, '', true); // (no how-to in the fight)
       sfx.roar(e.x, e.y);
       shake(0.4);
       interruptBoss(e);
