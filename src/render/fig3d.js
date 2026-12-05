@@ -166,17 +166,17 @@ void main(){
   float w=aW.x; vec3 W=mix(w1,w0,w); vN=normalize(mix(n1,n0,w)); vO=p; vZ=W.z; vAO=aW.w;
   vec4 E=T(${NB * 3},r); // its eye (x, y), how solid it is, the flare of a hit
   vK=vec4(E.z,E.w,T(${NB * 3 + 7},r).w,T(${NB * 3 + 6},r).w);
-  vec2 g;
+  vec2 g; float shf=0.0;
   if(uMode==0){ g=W.xy-vec2(0.0,W.z*uTilt); } // seen from a camera tilted toward the top of the screen: each unit of height a little way up it
   else if(uMode==1){ g=W.xy+uSun*max(W.z,0.0); } // the moon's shadow
   else { vec2 d=W.xy-uLight.xy; float l=max(length(d),1.0); // a lamp's (uMode 2) or your flashlight's (3), thrown away from it
     float hz=max(W.z,0.0), off=uMode==2?min(uLight.w,hz*l/max(34.0,uLight.z-hz)):min(hz*${SH3}*(0.55+l/${(150 * GK).toFixed(2)}),hz*${SH3}+${(30 * GK).toFixed(2)}); /* the torch's: as long as the pictured figures' (sprites.js), never a ghost down the beam */
-    g=W.xy+d/l*off; }
+    g=W.xy+d/l*off; if(uMode==2) shf=off/max(uLight.w,1.0); }
   vec2 s=(g-uCam.xy)/uCam.zw;
   gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen
   ${
     shadow
-      ? 'vC=vec3(0.0); vS=0.0; vPat=0.0; vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0); vSty=0.0;'
+      ? 'vC=vec3(0.0); vS=shf; vPat=0.0; vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0); vSty=0.0;'
       : `// its colour: what this corner is (region), in this figure's own skin, shirt, trousers, hair and shoes
   int reg=int(aW.y*255.0+0.5); float u=aW.z;
   vec4 SK=T(${NB * 3 + 1},r), SH=T(${NB * 3 + 2},r), PA=T(${NB * 3 + 3},r), HA=T(${NB * 3 + 4},r), TI=T(${NB * 3 + 5},r), X6=T(${NB * 3 + 6},r), X7=T(${NB * 3 + 7},r);
@@ -345,7 +345,7 @@ void main(){
   float a=vK.x;
   ${
     shadow
-      ? 'o0=vec4(uShA*a);'
+      ? 'o0=vec4(uShA*a*(1.0-0.7*smoothstep(0.2,1.0,vS)));' // (a lamp's shadow pales as it runs out from the figure: the lamp's head isn't a point, and a long one is mostly penumbra. Hard to its tip, every body in a crowd under a lamp threw a long dark spoke, and the street between them came up as bands of light)
       : `if(uInk==1){ float s=a*uShA; o0=vec4(0.0,0.0,0.0,s); o1=vec4(0.0); o2=vec4(0.5*s,0.5*s,0.1*s,s); return; }
   vec3 n=normalize(vN); float nz=max(n.z,0.0), seed=vK.z*61.0;
   vec3 c=vC;

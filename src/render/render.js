@@ -1369,7 +1369,9 @@ export function render() {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, GS.lnL);
     gl.bindVertexArray(emptyVAO);
     gl.useProgram(P_LSH.p);
-    gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
+    // (the shadows darken the light on the ground, not the wet street's sheen: that's the lamp seen in the water, and
+    // cut by every body in a crowd round you it came up as long bands of light across the street in the rain)
+    gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE);
     gl.bindTexture(gl.TEXTURE_2D, rtLampSh.texs[0]);
     gl.uniform1i(P_LSH.u.uSrc, 0);
     gl.uniform2f(P_LSH.u.uTexel, 1.4 / rtLampSh.w, 1.4 / rtLampSh.h);
