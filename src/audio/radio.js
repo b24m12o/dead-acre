@@ -121,6 +121,9 @@ export const RADIO = {
   evacDown: 'Coming in to land. Keep that landing zone clear!',
   evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
   evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
+  inPharm:
+    'Nine, before you head out. The pharmacy on Main has been locked up since the first night, so whatever got shut in there is still in there. Clear it room by room. Quietly, if you can.',
+  inPharmDone: 'Pharmacy is clear? Good. Take what is on the shelves, then the road east.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
   alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',
 };

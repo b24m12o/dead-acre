@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { INSIDE } from '../world/buildings.js';
 import { GS } from '../core/gs.js';
 import { lineQ, quad, setH } from './sprites.js';
 import { R } from './atlas.js';
@@ -59,11 +60,17 @@ export function prepBlocks() {
         faceShown = below < 0 || !(isBlock(ttype[below]) && WHT[below] >= WHT[i]);
       const st = WSTN[WST[i]],
         r = hsh(tx + 7, ty + 3);
-      if (st === 'brick' && faceShown && WHT[i] >= 26) {
+      if (
+        st === 'brick' &&
+        faceShown &&
+        WHT[i] >= 26 &&
+        !(INSIDE && tx >= INSIDE.x && tx < INSIDE.x + INSIDE.w && ty >= INSIDE.y && ty < INSIDE.y + INSIDE.h)
+      ) {
         WVAR[i] = r < 0.07 ? 1 : r < 0.12 ? 2 : r < 0.18 ? 3 : r < 0.26 ? 4 : 0;
         if (WVAR[i] === 1) windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, i });
       }
-      if (st === 'conc' && faceShown && r < 0.35) {
+      const shut = INSIDE && tx >= INSIDE.x && tx < INSIDE.x + INSIDE.w && ty >= INSIDE.y && ty < INSIDE.y + INSIDE.h; // the building with a dawn of its own: its power is out, no window lit
+      if (st === 'conc' && faceShown && r < 0.35 && !shut) {
         WVAR[i] = 1;
         windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, cool: true, i });
       }

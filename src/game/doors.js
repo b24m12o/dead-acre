@@ -7,6 +7,7 @@
 // pile up at it, and your rounds go through. Ruins with gaps in their walls have no doors; nor do garages and
 // crypts, or a doorway already boarded for a siege night.
 // A door is a board with door: true and open: 0 shut .. 1 wide open, so the same code holds the dead at it.
+import { INSIDE } from '../world/buildings.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { d2 } from '../core/util.js';
@@ -84,6 +85,16 @@ export function buildDoors() {
       });
     }
   }
+  // the building with a dawn of its own (world/buildings.js): its doors are its, and the street door is locked
+  // until its dawn (game/inside.js unlocks it)
+  if (INSIDE)
+    for (const b of GS.doors) {
+      const tx = Math.floor(b.x / TILE),
+        ty = Math.floor(b.y / TILE);
+      if (tx < INSIDE.x || tx >= INSIDE.x + INSIDE.w || ty < INSIDE.y || ty >= INSIDE.y + INSIDE.h) continue;
+      b.inside = true;
+      b.locked = INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty);
+    }
 }
 // a shut door between (x0, y0) and (x1, y1): what the dead spit or throw stops at it (your own rounds go through:
 // above). The door, or null
@@ -124,7 +135,9 @@ export function tickDoors(dt) {
   for (const b of GS.doors) {
     b.off = boarded(b);
     if (b.broken || b.off) continue;
-    const want = (P && P.hp > 0 && !P.ride && near(P, b, DOOR.reach)) || GS.buddies.some(s => near(s, b, DOOR.reach));
+    const want =
+      !b.locked &&
+      ((P && P.hp > 0 && !P.ride && near(P, b, DOOR.reach)) || GS.buddies.some(s => near(s, b, DOOR.reach)));
     if (want) {
       if (b.open < 0.05 && P && d2(P.x, P.y, b.x, b.y) < (400 * GK) ** 2) sfx.doorOpen(b.x, b.y);
       b.open = Math.min(1, b.open + dt * DOOR.swing);

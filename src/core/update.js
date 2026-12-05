@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { tickInside } from '../game/inside.js';
 import { cineTick } from '../game/cine.js';
 import { GK, gaitOfSpeed } from '../core/scale.js';
 import { DAWN_IDLE, dawnBusy } from '../game/night-flow.js';
@@ -818,6 +819,7 @@ export function update(dt) {
   }
   updateObjective(dt);
   tickJourney(dt, leaveStop);
+  tickInside(); // a building's dawn (game/inside.js)
   if (GS.evac) updateEvac(dt);
   if (GS.RUN.tut) tutTick(dt);
   heliVolume();

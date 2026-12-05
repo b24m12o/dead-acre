@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
 import { GK, strideLen } from '../core/scale.js';
 import { PILE, pileAt } from '../world/piles.js';
@@ -135,10 +136,11 @@ export function updateEnemy(e, dt, p) {
   if (e.losT <= 0) {
     e.losT = 0.25;
     e.los = e.fly || e.big ? true : los(e.x, e.y, p.x, p.y);
+    if (e.room && e.los && shutDoorAcross(e.x, e.y, p.x, p.y)) e.los = false; // in a building's room: not through its shut door (game/inside.js)
   }
   // awareness: they see you, hear you, or get hit; otherwise they amble
   const pd2 = d2(e.x, e.y, p.x, p.y),
-    allAw = e.big || e.fly || e.type === 'wasp' || e.type === 'flower' || !!GS.evac || e.hunt || lastFew();
+    allAw = e.big || e.fly || e.type === 'wasp' || e.type === 'flower' || !!GS.evac || e.hunt || (lastFew() && !e.room); // (a building's dead keep to their rooms till they see or hear you)
   const sr = seenFrom(); // further when you stand in lamplight (lights.js)
   // they see what is in front of them: behind one that hasn't noticed you, you can come almost within arm's reach
   const sees =

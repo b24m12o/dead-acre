@@ -111,6 +111,7 @@ export function newRun(forMenu = false) {
   GS.firePools = [];
   GS.emerg = [];
   GS.lying = [];
+  GS.inside = null;
   GS.molos = [];
   GS.wrecks = [];
   GS.bangs = [];

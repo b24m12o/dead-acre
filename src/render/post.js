@@ -3,6 +3,8 @@ export const COMP_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uAlb; uniform sampler2D uEmi; uniform sampler2D uLight; uniform sampler2D uNrm; uniform sampler2D uShadow;
 uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uL; uniform float uCav;
+// indoors (world/buildings.js): the moon and the sky's fill don't reach under a roof; lamps, fires and your flashlight do
+uniform sampler2D uIn; uniform vec4 uInC; uniform vec2 uInW; uniform float uInK;
 in vec2 vUv; out vec4 o;
 vec3 unpackN(vec4 q){ vec2 xy=q.a>0.004?(q.rg/q.a)*2.0-1.0:vec2(0.0); return vec3(xy,sqrt(max(0.0,1.0-dot(xy,xy)))); }
 void main(){
@@ -24,12 +26,14 @@ void main(){
   float rim=pow(1.0-clamp(N.z,0.0,1.0),2.6)*0.30;
   float fresnel=pow(1.0-clamp(N.z,0.0,1.0),5.0)*0.12;
   float ls=texture(uLight,vUv).a; vec3 lc=l/max(max(l.r,max(l.g,l.b)),0.25);
-  vec3 ambient=uSky*(0.58+0.42*clamp(N.z,0.0,1.0))*(1.0-cavity);
-  vec3 diffuse=uSun*ndl*lit;
-  vec3 c=a*(ambient+diffuse+uSky*(rim+fresnel)+l*0.82)*(1.0-cavity*0.5)+uSun*spec*1.48+lc*ls*0.92+e;
-  c+=uSky*smoothstep(0.86,0.97,sp)*0.55; // standing water holds a little of the night sky
+  float ind=uInK>0.0?texture(uIn,(uInC.xy+vec2(vUv.x,1.0-vUv.y)*uInC.zw)/uInW).r*uInK:0.0;
+  vec3 sky=uSky*(1.0-0.9*ind), sun=uSun*(1.0-0.96*ind);
+  vec3 ambient=sky*(0.58+0.42*clamp(N.z,0.0,1.0))*(1.0-cavity);
+  vec3 diffuse=sun*ndl*lit;
+  vec3 c=a*(ambient+diffuse+sky*(rim+fresnel)+l*0.82)*(1.0-cavity*0.5)+sun*spec*1.48+lc*ls*0.92+e;
+  c+=sky*smoothstep(0.86,0.97,sp)*0.55; // standing water holds a little of the night sky
   float moon=pow(clamp(dot(N.xy,vec2(-0.53,-0.85)),0.0,1.0),1.4)*(1.0-0.7*N.z);
-  c+=uSky*moon*0.9; // the moon behind: a cold edge on whatever stands up off the ground, so a dark figure still has an outline
+  c+=sky*moon*0.9; // the moon behind: a cold edge on whatever stands up off the ground, so a dark figure still has an outline
   o=vec4(c,1.0);
 }`;
 // the street lamps' shadows, taken out of the lamps' light: drawn over the light buffer once the lamps are in it and

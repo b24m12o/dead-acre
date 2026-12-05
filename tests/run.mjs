@@ -42,6 +42,7 @@ const ALL = [
   'entrances',
   'chief',
   'pz',
+  'inside',
   'hang',
   'boss3d',
   'boons',

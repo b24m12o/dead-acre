@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideDue, startInside } from './inside.js';
 import { restoreRun, runData, saveRun } from './save.js';
 import { kitOffer } from './kits.js';
 import { MUS } from '../audio/audio.js';
@@ -326,6 +327,8 @@ function legDawn(how) {
     fn: () => {
       if (!GS.nightDone || GS.RUN.moveOut !== how || truckLive() || roadOutLive()) return;
       if (how === 'truck') callTruck();
+      else if (insideDue())
+        startInside(markRoadOut); // a building to clear first (game/inside.js)
       else markRoadOut();
     },
   });
