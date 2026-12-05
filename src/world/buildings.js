@@ -28,8 +28,9 @@ function walls(k, x, y, w, h, gaps) {
 
 // Main Street's pharmacy: a shop floor across the front, its double door on the street, and three rooms behind it,
 // the stockroom, the manager's office and the back room with the door to the alley. 11 × 9 tiles in one of the four
-// blocks round the crossroads, facing the street across the middle of town. Laid out with its door on the south
-// side; in the blocks south of that street it's the same building turned round
+// blocks round the crossroads, its door on the south side, onto a street (every block has one there): the rooms
+// behind the shop are north of it, so from the shop floor you see their walls' faces and doors (turned round, their
+// roofs hid them)
 const PH = {
   w: 11,
   h: 9,
@@ -68,8 +69,8 @@ export function pharmacy(k) {
   const spots = [
     [16, 17, false],
     [34, 17, false],
-    [16, 34, true],
-    [34, 34, true],
+    [16, 34, false],
+    [34, 34, false],
   ].filter(([x, y]) => x + PH.w < MW - 3 && y + PH.h < MH - 3);
   const [x0, y0, flip] = spots[Math.floor(Math.random() * spots.length)];
   const rooms = [];

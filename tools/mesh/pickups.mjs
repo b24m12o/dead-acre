@@ -31,6 +31,14 @@ const SIZE = {
   bn_gear: [32, 26],
   bn_drum: [44, 22],
   pouch: [22, 20],
+  key: [24, 16],
+  fuse: [26, 10],
+  cutters: [36, 10],
+  insulin: [18, 14],
+  fusebox: [24, 10],
+  alarmbox: [14, 8],
+  shutter: [42, 4],
+  shutbox: [44, 8],
 };
 const model = (k, [w, h], z) => ({
   BONES,

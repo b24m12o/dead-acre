@@ -40,6 +40,8 @@ export const blankEnemy = () => ({
   dead: false,
   wob: 0,
   room: undefined,
+  keys: undefined,
+  jT: undefined,
   cr: undefined,
   v: 0,
   hv: 0,

@@ -7,7 +7,7 @@
 // mounted gun east across the map while the dead come at it. The dead that heard the
 // night's fight drift in while you make your way out. The whole run goes with you: gear, guns, ammo, traps, your
 // people and your level.
-import { insideGoal } from './inside.js';
+import { INSIDES, insideGoal } from './inside.js';
 import { GS } from '../core/gs.js';
 import { GK, TILT } from '../core/scale.js';
 import { $ } from '../core/errors.js';
@@ -1525,7 +1525,16 @@ export function wayOut() {
   } // the nearest can, then the garage door to pour them in at
   {
     const g = insideGoal();
-    if (g) return { x: g.x, y: g.y, label: 'CLEAR', short: 'CLEAR', board: 0, room: g.room };
+    if (g)
+      return {
+        x: g.x,
+        y: g.y,
+        label: INSIDES[GS.inside.id].name.replace(/^The /, '').toUpperCase(),
+        board: 0,
+        hide: g.hide,
+        round: g.round,
+        why: g.why,
+      };
   } // a building to clear first (game/inside.js)
   if (roadOutLive()) return { x: GS.roadOut.x, y: GS.roadOut.y, label: 'ROAD OUT', board: 0 };
   return null;

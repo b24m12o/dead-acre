@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideLive, insideText } from './inside.js';
 import { chaseOn } from './chase.js';
 import { laterRescue } from './routes.js';
 import { GK } from '../core/scale.js';
@@ -34,6 +35,7 @@ export const OBJ_NAME = {
   siege: 'Hold the house',
 };
 export function objText() {
+  if (insideLive()) return insideText(); // a building's dawn (inside.js)
   if (chaseOn()) {
     const T = GS.truck,
       k = Math.round((100 * Math.max(0, T.hp)) / (T.max || 1));

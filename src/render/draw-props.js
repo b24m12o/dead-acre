@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideProps } from '../game/inside.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
@@ -281,6 +282,41 @@ function drawDoor(b) {
       quad(R.pixel, x0 + c * (len - 6), y0 + sn * (len - 6) - H * 0.45, 0, 0.6, 0.6, 0.7, 0.64, 0.46, thin, 0, 0, 0, 0); // the handle
   }
 }
+// a building's things (game/inside.js), in 3D: lying where they were left, turned their own way, a shine running over
+// them now and then so they're found by the flashlight; the cabinet and the panel standing against their walls, faces
+// to you; the steel shutter in the stockroom's doorway, its slats rolling up into the housing over it as it lifts
+const UPRIGHT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+function drawLoose(o) {
+  if (!pick3dOn(o.k)) {
+    if (!GS.SHMODE) quad(R.glow, o.x, o.y, 0, 0.5, 0.5, 1, 0.9, 0.6, 0.6, 0.3, 0.25, 0.1, 0);
+    return;
+  }
+  const c = Math.cos(o.a),
+    s = Math.sin(o.a),
+    sw = ((GS.time * 34 + o.a * 40) % 90) - 25;
+  drawPick3D(o.E, o.k, [c, -s, 0, s, c, 0, 0, 0, 1], o.x, o.y, 0.5, 1.25, 1.25, 1, sw);
+}
+function drawFixture([G, m, at]) {
+  const E = G[m + 'E'] || (G[m + 'E'] = {});
+  if (!pick3dOn(m)) {
+    if (!GS.SHMODE) quad(R.pixel, at[0], at[1] - 18, 0, 10, 16, 0.42, 0.44, 0.45, 1, 0, 0, 0, 0);
+    return;
+  }
+  drawPick3D(E, m, UPRIGHT, at[0], at[1], 0, 1, 1, 1, 99);
+}
+function drawShutter(b) {
+  const hz = b.side === 0 || b.side === 2,
+    Rm = hz ? UPRIGHT : [0, -1, 0, 1, 0, 0, 0, 0, 1],
+    lift = b.lift || 0;
+  if (!pick3dOn('shutter')) {
+    if (!GS.SHMODE)
+      quad(R.pixel, b.x, b.y - 14 - lift * 14, 0, hz ? 20 : 2, 14 * (1 - lift) + 1, 0.5, 0.53, 0.55, 1, 0, 0, 0, 0);
+    return;
+  }
+  const E = b.E3 || (b.E3 = { a: {}, b: {} });
+  if (lift < 0.97) drawPick3D(E.a, 'shutter', Rm, b.x, b.y, lift * 28, 1, Math.max(0.03, 1 - lift), 1, 99);
+  drawPick3D(E.b, 'shutbox', Rm, b.x, b.y, 0, 1, 1, 1, 99);
+}
 function drawGen() {
   return scaled(GS.obj.x, GS.obj.y, GEN, drawGen0);
 }
@@ -449,7 +485,15 @@ export function drawCasters() {
     if (!GS.obj.done) for (const b of GS.obj.bars) if (vis(b.x, b.y)) push(b.y + 18, drawBoards, b); // at dawn the boards come down
     if (!GS.NOHERO || GS.SHMODE === 1) for (const s of GS.obj.civ) push(s.y, drawRanger, s);
   }
-  for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, drawDoor, b);
+  for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
+  {
+    const G = insideProps();
+    if (G) {
+      for (const o of G.loose) if (vis(o.x, o.y)) push(o.y - 6, drawLoose, o);
+      if (vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
+      if (vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]);
+    }
+  } // a building's dawn (game/inside.js): what's lying about to pick up, the breaker cabinet, the alarm panel
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   if (GS.obj && GS.obj.type === 'fuel') for (const c of GS.obj.cans) if (!c.got) push(c.y, drawCan, c);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage

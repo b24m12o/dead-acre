@@ -819,7 +819,7 @@ export function update(dt) {
   }
   updateObjective(dt);
   tickJourney(dt, leaveStop);
-  tickInside(); // a building's dawn (game/inside.js)
+  tickInside(dt); // a building's dawn (game/inside.js)
   if (GS.evac) updateEvac(dt);
   if (GS.RUN.tut) tutTick(dt);
   heliVolume();

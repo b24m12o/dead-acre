@@ -94,6 +94,20 @@ export function buildDoors() {
       if (tx < INSIDE.x || tx >= INSIDE.x + INSIDE.w || ty < INSIDE.y || ty >= INSIDE.y + INSIDE.h) continue;
       b.inside = true;
       b.locked = INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty);
+      const on = id => {
+        const r = INSIDE.rooms.find(o => o.id === id);
+        return (
+          !!r &&
+          tx >= r.x &&
+          tx < r.x + r.w &&
+          ty >= r.y &&
+          ty < r.y + r.h &&
+          (tx === r.x || tx === r.x + r.w - 1 || ty === r.y || ty === r.y + r.h - 1)
+        );
+      };
+      if (on('stock'))
+        Object.assign(b, { steel: true, locked: true, hp: 1e9, max: 1e9, lift: 0 }); // a steel roller shutter, on the power (game/inside.js)
+      else if (on('office')) Object.assign(b, { locked: true, key: 'key' }); // the manager's office: locked, and the key is on the pharmacist
     }
 }
 // a shut door between (x0, y0) and (x1, y1): what the dead spit or throw stops at it (your own rounds go through:
@@ -135,6 +149,12 @@ export function tickDoors(dt) {
   for (const b of GS.doors) {
     b.off = boarded(b);
     if (b.broken || b.off) continue;
+    if (b.steel) {
+      b.open = b.lift;
+      if (b.open < DOOR.shut) shut.push(b);
+      continue;
+    } // a roller shutter goes up on its motor or a crowbar, not for you walking up (game/inside.js)
+    if (b.locked && b.key && GS.inside && GS.inside.have[b.key]) b.locked = false; // you have its key
     const want =
       !b.locked &&
       ((P && P.hp > 0 && !P.ride && near(P, b, DOOR.reach)) || GS.buddies.some(s => near(s, b, DOOR.reach)));

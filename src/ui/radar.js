@@ -117,7 +117,7 @@ export function drawRadar() {
   }
   {
     const W = wayOut();
-    if (W) {
+    if (W && !W.hide) {
       ui.fillStyle = '#d8e4a8';
       ui.strokeStyle = '#14181d';
       ui.lineWidth = 1;

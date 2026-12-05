@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideKill } from './inside.js';
 import { pouchDrop } from './pockets.js';
 import { BOX, CRATE, GK } from '../core/scale.js';
 import { boonDrop, gearK } from './boons.js';
@@ -709,6 +710,7 @@ const heavyHit = (e, src) => {
   );
 };
 export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
+  if (e.keys) insideKill(e); // the pharmacist's keys fall out of her coat (game/inside.js)
   if (GS.P && opt.gore && e.type !== 'queen' && d2(e.x, e.y, GS.P.x, GS.P.y) < (70 * GK) ** 2) {
     GS.P.stains = GS.P.stains || [];
     for (let i = 0; i < (src === 'boom' ? 3 : 1); i++) {

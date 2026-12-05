@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideLights } from '../game/inside.js';
 import { BARREL, BOSS, CRATE, GK, PEOPLE, TILT, WCASE, figK } from '../core/scale.js';
 import { boonBlink } from '../game/boons.js';
 import { GS } from '../core/gs.js';
@@ -1253,6 +1254,7 @@ export function render() {
   for (const r of roofs) if (GS.ev !== 'blackout') addLight(r.x, r.y, 380, 0.9, 0.92, 0.95);
   objectiveLights();
   journeyLights();
+  insideLights(addLight); // a building's: its strip lights once the power is on, the alarm's red lamp
   decorLights();
   atmosLights();
   for (const f of fires) {

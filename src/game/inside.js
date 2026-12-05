@@ -2,37 +2,68 @@
 // A building's dawn: the last dawn at some places you leave on foot, before the road out is marked (route.js: a
 // stop's inside; the building is world/buildings.js). Its street door has been locked since the first night, so the
 // dead shut in with it are still in there, one room's worth behind each door, standing about in the dark or lying
-// among the bodies. You clear it room by room: a room is clear once you have been in it and nothing of theirs is
-// left standing in it. They keep to their rooms till they see or hear you (a shut door between: they don't see
-// you; a gunshot: the whole building does). When every room is clear, the road out is marked.
+// among the bodies. They keep to their rooms till they see or hear you (a shut door between: they don't see you; a
+// gunshot: the whole building does).
+// Each building has something to get out of it, and a small knot of things in the way, all of them things you can
+// see and pick up or stand at; nothing is written up for you. Main Street's pharmacy: the convoy's driver is out of
+// insulin, and the insulin is in the stockroom, behind a steel roller shutter that runs on the power, and the power
+// is out: the breaker cabinet in the back room has blown its fuse. The spare fuses are in the manager's office, and
+// the office is locked; the pharmacist, still in her white coat on the shop floor, has the keys (they jingle). And
+// the power brings the store's alarm back on with it, unless its wire was cut first (bolt cutters, in the back room).
+// Or the loud ways: shoot the office door in, or put a crowbar to the shutter (slow, loud, and the alarm goes off
+// anyway). A ringing alarm calls the street's dead to the building.
+// Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
+// out is marked then.
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
-import { pick, rand } from '../core/util.js';
-import { TILE } from '../world/map.js';
+import { TAU, d2, pick, rand } from '../core/util.js';
+import { MW, TILE, grid } from '../world/map.js';
 import { INSIDE } from '../world/buildings.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { makeLurker } from './combat.js';
 import { dropAmmo } from './state.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { sfx } from '../audio/sfx.js';
-import { floatText } from '../render/effects.js';
+import { chips, floatText, sparks } from '../render/effects.js';
 import { showStreak } from '../ui/callouts.js';
 import { STOPS, stopAt } from './route.js';
+import { startFlare } from './gadgets.js';
+import { makeNoise } from './noise.js';
+import { freeSpot } from '../actors/backups.js';
 
+// what each thing is called when you pick it up
+export const ITEM_NAME = { key: 'Keys', fuse: 'Fuse', cutters: 'Bolt cutters', insulin: 'Insulin' };
 // each building's rooms: what's in them (kinds of the dead and how many, lying: of them, playing dead), what's left
-// on the shelves, and what it's called on the way past
+// on the shelves (meds, ammo, and the building's own things), and what it's called on the way past
 export const INSIDES = {
   pharmacy: {
     name: 'The pharmacy',
+    goal: 'insulin',
     rooms: {
-      shop: { name: 'Shop floor', dead: [4, 5], lying: 1 },
-      stock: { name: 'Stockroom', dead: [2, 3], lying: 0, meds: 2, ammo: 1 },
-      office: { name: 'Office', dead: [1, 1], lying: 0, meds: 1 },
-      back: { name: 'Back room', dead: [2, 2], lying: 1, ammo: 1 },
+      shop: { name: 'Shop floor', dead: [4, 5], lying: 1, keys: true },
+      stock: { name: 'Stockroom', dead: [2, 3], lying: 0, meds: 2, items: ['insulin'] },
+      office: { name: 'Office', dead: [1, 1], lying: 0, meds: 1, items: ['fuse'] },
+      back: { name: 'Back room', dead: [2, 2], lying: 1, ammo: 1, items: ['cutters'] },
     },
     start: 'inPharm',
     done: 'inPharmDone',
   },
+};
+// how long you stand at a thing to do it (s); the crowbar's noise, every so often, and how far it carries (before GK,
+// as noise.js takes it: the whole building); how near you stand to a fixture, to the shutter, and walk over a thing
+// to pick it up (px); how long the alarm rings, and the dead it calls from the street: a knot every gap s, of so many
+export const FIX = {
+  fuse: 1.4,
+  cut: 1.2,
+  pry: 7,
+  pryNoise: 0.8,
+  pryR: 900,
+  reach: 34,
+  reachShut: 52,
+  grab: 24,
+  ring: 40,
+  gap: 4.5,
+  knot: [2, 4],
 };
 
 // this dawn is a building's: the last at a stop that has one, and it isn't done yet
@@ -46,34 +77,124 @@ export function insideDue() {
     !(GS.inside && GS.inside.id === S.inside && GS.inside.done)
   );
 }
+const room = id => INSIDE.rooms.find(o => o.id === id);
 const inRect = (r, x, y, m = 0) =>
   x > r.x * TILE + m && x < (r.x + r.w) * TILE - m && y > r.y * TILE + m && y < (r.y + r.h) * TILE - m;
+export const inBuilding = (x, y) => !!INSIDE && INSIDE.rooms.some(r => inRect(r, x, y));
 // a spot on a room's floor, clear of its walls
 function floorSpot(r) {
   return [(r.x + 1 + Math.random() * (r.w - 2)) * TILE, (r.y + 1 + Math.random() * (r.h - 2)) * TILE];
+}
+// a spot against a room's back (top) wall, in front of a stretch of wall (not a doorway): where a cabinet stands or a
+// panel hangs, its face toward you. The column nearest tile x near, if given
+function wallSpot(r, near) {
+  const cols = [];
+  for (let tx = r.x + 1; tx < r.x + r.w - 1; tx++) if (grid[r.y * MW + tx] && !grid[(r.y + 1) * MW + tx]) cols.push(tx);
+  if (!cols.length) return [(r.x + r.w / 2) * TILE, (r.y + 1) * TILE + 6];
+  const tx =
+    near === undefined
+      ? pick(cols)
+      : cols.reduce((a, c) => (Math.abs(c + 0.5 - near) < Math.abs(a + 0.5 - near) ? c : a));
+  return [(tx + 0.5) * TILE, (r.y + 1) * TILE + 6];
+}
+// just in at the street door
+function frontStep() {
+  const [[fx, fy]] = INSIDE.front;
+  return [(fx + 1) * TILE, (fy + 0.5 - INSIDE.out[1] * 1.4) * TILE];
 }
 
 export function startInside(onDone) {
   const I = INSIDE,
     B = INSIDES[I.id];
-  GS.inside = { id: I.id, done: false, onDone, rooms: I.rooms.map(r => ({ id: r.id, seen: false, clear: false })) };
-  for (const b of GS.doors) if (b.inside) b.locked = false; // the street door: the convoy's crowbar, before you get there
+  GS.inside = {
+    id: I.id,
+    done: false,
+    onDone,
+    rooms: I.rooms.map(r => ({ id: r.id, seen: false, clear: false })),
+    have: {},
+    loose: [],
+    power: false,
+    cut: false,
+    ring: 0,
+    knotT: 0,
+    act: null,
+    told: {},
+    shutter: GS.doors.find(b => b.inside && b.steel) || null,
+    box: wallSpot(room('back')),
+    alarm: wallSpot(room('shop'), I.front[0][0] + 1),
+  };
+  for (const b of GS.doors) if (b.inside && !b.steel && !b.key) b.locked = false; // the street door: the convoy's crowbar, before you got there
   for (const r of I.rooms) {
     const R = B.rooms[r.id];
     if (!R) continue;
     const n = R.dead[0] + Math.floor(Math.random() * (R.dead[1] - R.dead[0] + 1));
     for (let i = 0; i < n; i++) {
       const [x, y] = floorSpot(r),
-        e = i < R.lying ? makeLurker(x, y) : makeEnemy(pick(['skitter', 'skitter', 'skitter', 'mini']), x, y);
+        ph = R.keys && i === R.lying,
+        e =
+          i < R.lying
+            ? makeLurker(x, y)
+            : makeEnemy(ph ? 'skitter' : pick(['skitter', 'skitter', 'skitter', 'mini']), x, y);
       e.emerge = 1;
       e.room = r.id;
       e.run = false;
       e.aw = 0;
-      if (!e.lurk) e.a = rand(0, Math.PI * 2);
+      if (!e.lurk) e.a = rand(0, TAU);
+      if (ph) {
+        e.keys = true;
+        e.v = e.hv = 4; // the pharmacist: in her white coat still
+      }
     }
   }
   radio(RADIO[B.start], null, 2);
-  showStreak(B.name, 'Clear it room by room', true);
+  showStreak(B.name, 'The insulin is in the stockroom', true);
+}
+
+export const insideLive = () => !!(GS.inside && !GS.inside.done);
+
+// the bot's next step (tests/bot, by way of journey.js's wayOut): what a player works out, in order. Inside, hidden
+// from the markers: nothing points the way
+export function insideGoal() {
+  if (!insideLive() || !INSIDE) return null;
+  const G = GS.inside,
+    P = GS.P,
+    at = (x, y, why) => ({ x, y, why, hide: true, round: true });
+  if (!inBuilding(P.x, P.y) && !G.told.inside) {
+    const [fx, fy] = frontStep();
+    return { x: fx, y: fy, why: 'door', hide: false };
+  }
+  const item = k => G.loose.find(o => o.k === k),
+    mid = id => {
+      const r = room(id);
+      return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE];
+    };
+  if (G.shutter && G.shutter.lift > 0.3) {
+    const it = item('insulin');
+    return it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock');
+  }
+  if (G.have.fuse) return at(G.box[0], G.box[1] + 26, 'fusebox');
+  const od = GS.doors.find(b => b.inside && b.key);
+  if (!od || !od.locked || od.broken || G.have.key) {
+    const it = item('fuse');
+    return it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office');
+  }
+  const k = item('key');
+  if (k) return at(k.x, k.y, 'key');
+  const ph = GS.enemies.find(e => !e.dead && e.keys);
+  if (ph) return at(ph.x, ph.y, 'pharmacist');
+  return at(...mid('shop'), 'shop');
+}
+
+// what you have, for the objective line (objective-flow.js)
+export function insideText() {
+  const G = GS.inside,
+    B = INSIDES[G.id],
+    h = Object.keys(ITEM_NAME).filter(k => G.have[k] && k !== B.goal);
+  return (
+    `${B.name} · get the ${ITEM_NAME[B.goal].toLowerCase()}` +
+    (h.length ? ' · ' + h.map(k => ITEM_NAME[k].toLowerCase()).join(', ') : '') +
+    (G.ring > 0 ? ' · the alarm is ringing' : '')
+  );
 }
 
 // what's left on a room's shelves, put out when you first step in (it would show through the roof before)
@@ -84,36 +205,78 @@ function shelves(r, R) {
     GS.pickups.push({ k: 'hp', v: 25, x, y, vx: 0, vy: 0, t: 0 });
   }
   for (let i = 0; i < (R.ammo || 0); i++) dropAmmo(...floorSpot(r), 1, 0);
-}
-export const insideLive = () => !!(GS.inside && !GS.inside.done);
-
-// the room you're to clear next: the nearest one not yet clear, rooms you haven't been in first
-export function insideGoal() {
-  if (!insideLive() || !INSIDE) return null;
-  const P = GS.P;
-  let best = null,
-    bd = 1e18;
-  for (const s of GS.inside.rooms) {
-    if (s.clear) continue;
-    const r = INSIDE.rooms.find(o => o.id === s.id),
-      x = (r.x + r.w / 2) * TILE,
-      y = (r.y + r.h / 2) * TILE,
-      d = (x - P.x) ** 2 + (y - P.y) ** 2 + (s.seen ? 1e7 : 0);
-    if (d < bd) {
-      bd = d;
-      best = { x, y, room: s.id };
-    }
+  for (const k of R.items || []) {
+    const [x, y] = floorSpot(r);
+    GS.inside.loose.push({ k, x, y, a: rand(0, TAU), E: {} });
   }
-  return best;
+}
+// the dead one with the keys goes down: they fall out of her coat
+export function insideKill(e) {
+  if (!e.keys || !GS.inside) return;
+  e.keys = false;
+  GS.inside.loose.push({ k: 'key', x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), a: rand(0, TAU), E: {} });
+  sfx.rattle(e.x, e.y);
+}
+// one of your rounds against a locked door of the building: it takes the damage (the loud way into the office);
+// the shutter only sparks. True if the round stops there
+export function shotDoor(x0, y0, x1, y1, dmg) {
+  if (!insideLive()) return false;
+  for (const b of GS.doors) {
+    if (!b.inside || b.broken || !(b.steel ? b.lift < 0.3 : b.locked)) continue;
+    const s0 = (x0 - b.x) * b.nx + (y0 - b.y) * b.ny,
+      s1 = (x1 - b.x) * b.nx + (y1 - b.y) * b.ny;
+    if (s0 > 0 === s1 > 0) continue;
+    const k = s0 / (s0 - s1),
+      cx = x0 + (x1 - x0) * k,
+      cy = y0 + (y1 - y0) * k;
+    if (Math.abs(-(cx - b.x) * b.ny + (cy - b.y) * b.nx) > (b.w * TILE) / 2 + 4) continue;
+    if (b.steel) {
+      sparks(cx, cy, [1, 0.85, 0.5], 4, 200);
+      sfx.tink();
+      return true;
+    }
+    b.hp -= dmg;
+    b.hitT = 0.2;
+    chips(cx, cy, 4, [0.36, 0.25, 0.15], 3, 180);
+    if (b.hp <= 0) {
+      b.broken = true;
+      b.locked = false;
+      chips(b.x, b.y, 14, [0.36, 0.25, 0.15], 4, 240);
+      sfx.doorBreak(b.x, b.y);
+    }
+    return true;
+  }
+  return false;
 }
 
-export function tickInside() {
+// the alarm: the bell on the shop wall, ringing till it's cut or runs down, and the street's dead coming to it
+function trip() {
+  const G = GS.inside;
+  if (G.cut || G.ring > 0) return;
+  G.ring = FIX.ring;
+  G.knotT = 1.5;
+  startFlare(G.alarm[0], G.alarm[1], false, true);
+  for (const e of GS.enemies) if (!e.dead && e.room) e.aw = 9; // the whole building hears it
+  radio(RADIO.inAlarm, null, 2);
+}
+function knot() {
+  const [x, y] = freeSpot(520, 820, true),
+    n = FIX.knot[0] + Math.floor(Math.random() * (FIX.knot[1] - FIX.knot[0] + 1));
+  for (let i = 0; i < n; i++) {
+    const e = makeEnemy(Math.random() < 0.2 ? 'hound' : 'skitter', x + rand(-30, 30) * GK, y + rand(-30, 30) * GK);
+    e.emerge = 1;
+    e.aw = 6;
+  }
+}
+
+export function tickInside(dt) {
   if (!insideLive() || !INSIDE || !GS.P) return;
   const P = GS.P,
+    G = GS.inside,
     B = INSIDES[INSIDE.id];
-  let left = 0;
-  for (const s of GS.inside.rooms) {
-    const r = INSIDE.rooms.find(o => o.id === s.id);
+  if (inBuilding(P.x, P.y)) G.told.inside = true;
+  for (const s of G.rooms) {
+    const r = room(s.id);
     if (!s.seen && inRect(r, P.x, P.y, 12)) {
       s.seen = true;
       shelves(r, B.rooms[s.id]);
@@ -124,15 +287,128 @@ export function tickInside() {
       s.clear = true;
       const name = B.rooms[s.id] ? B.rooms[s.id].name : s.id;
       floatText((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE - 20 * GK, name + ' clear', '#cfe7c4', 16);
-      sfx.ting();
     } else if (s.clear && n) s.clear = false; // one of them wandered back in
-    if (!s.clear) left++;
   }
-  if (!left) {
-    GS.inside.done = true;
-    radio(RADIO[B.done], null, 2);
-    showStreak(B.name + ' cleared', '', true);
-    const f = GS.inside.onDone;
-    GS.later.push({ t: 2.5, fn: () => f && f() });
+  // the keys on the pharmacist jingle as she moves
+  for (const e of GS.enemies)
+    if (!e.dead && e.keys && (e.jT = (e.jT || 0) - dt) <= 0 && Math.hypot(e.vx, e.vy) > 8) {
+      e.jT = rand(0.7, 1.4);
+      if (d2(e.x, e.y, P.x, P.y) < (420 * GK) ** 2) sfx.rattle(e.x, e.y);
+    }
+  // picking things up: walk onto them
+  for (let i = G.loose.length - 1; i >= 0; i--) {
+    const o = G.loose[i];
+    if (d2(o.x, o.y, P.x, P.y) > FIX.grab ** 2) continue;
+    G.loose.splice(i, 1);
+    G.have[o.k] = true;
+    floatText(o.x, o.y - 24, ITEM_NAME[o.k], '#ffe6a8', 16);
+    sfx.ammo();
+    if (o.k === 'cutters' && !G.cut && !G.power) radio(RADIO.inCutters, null, 2); // what they're for
+    if (o.k === B.goal) {
+      G.done = true;
+      G.act = null;
+      radio(RADIO[B.done], null, 2);
+      showStreak(ITEM_NAME[o.k], 'Now the road out', true);
+      const f = G.onDone;
+      GS.later.push({ t: 2.5, fn: () => f && f() });
+      return;
+    }
+  }
+  // standing at things: the breaker cabinet, the alarm panel, the shutter
+  const sh = G.shutter,
+    near = (x, y, r = FIX.reach) => d2(x, y, P.x, P.y) < r * r;
+  let act = null;
+  if (!G.power && near(G.box[0], G.box[1] + 14)) {
+    if (G.have.fuse) act = { k: 'fuse', x: G.box[0], y: G.box[1], dur: FIX.fuse };
+    else if (!G.told.box) {
+      G.told.box = true;
+      sparks(G.box[0], G.box[1] - 30, [1, 0.8, 0.4], 8, 220);
+      sfx.zap();
+      radio(RADIO.inFuse, null, 2);
+    } // blown: it spits at you, and the convoy knows what that means
+  }
+  if (!act && !G.cut && G.have.cutters && near(G.alarm[0], G.alarm[1] + 14))
+    act = { k: 'cut', x: G.alarm[0], y: G.alarm[1], dur: FIX.cut };
+  if (!act && sh && sh.lift < 0.3 && !G.power && !sh.liftTo && near(sh.x, sh.y, FIX.reachShut)) {
+    act = { k: 'pry', x: sh.x, y: sh.y, dur: FIX.pry };
+    if (!G.told.shut) {
+      G.told.shut = true;
+      radio(RADIO.inShut, null, 2);
+    }
+  }
+  {
+    const od = GS.doors.find(b => b.inside && b.key);
+    if (od && od.locked && !od.broken && !G.told.office && near(od.x, od.y, 44)) {
+      G.told.office = true;
+      sfx.rattle(od.x, od.y);
+      radio(RADIO.inOffice, null, 2);
+    } // the office door won't give: whose keys
+  }
+  if (act && G.act && G.act.k === act.k) act.f = G.act.f;
+  if (act) {
+    act.f = (act.f || 0) + dt / act.dur;
+    if (act.k === 'pry' && (G.pryT = (G.pryT || 0) - dt) <= 0) {
+      G.pryT = FIX.pryNoise;
+      sfx.scrape(sh.x, sh.y);
+      makeNoise(sh.x, sh.y, FIX.pryR, false);
+    } // a crowbar on a steel shutter: every one of them in the building hears it
+    if (act.f >= 1) {
+      if (act.k === 'fuse') {
+        G.power = true;
+        G.powT = 0;
+        G.have.fuse = false;
+        sfx.zap();
+        if (sh) sh.liftTo = 1;
+        trip();
+      } else if (act.k === 'cut') {
+        G.cut = true;
+        G.ring = 0;
+        G.have.cutters = false;
+        for (const f of GS.flares) if (f.bell && d2(f.x, f.y, G.alarm[0], G.alarm[1]) < 40 * 40) f.alarm = 0;
+        sfx.crunch(G.alarm[0], G.alarm[1]);
+        floatText(G.alarm[0], G.alarm[1] - 40, 'Alarm cut', '#cfe7c4', 14);
+      } else if (act.k === 'pry') {
+        sh.liftTo = 0.55; // up far enough to get under
+        trip();
+      }
+      act = null;
+    }
+  }
+  G.act = act;
+  if (G.power) G.powT += dt;
+  if (sh && sh.liftTo !== undefined && sh.lift < sh.liftTo) {
+    const was = sh.lift;
+    sh.lift = Math.min(sh.liftTo, sh.lift + dt / (G.power ? 2.2 : 1.2));
+    if (Math.floor(was * 6) !== Math.floor(sh.lift * 6)) sfx.rattle(sh.x, sh.y);
+  }
+  if (G.ring > 0) {
+    G.ring -= dt;
+    if ((G.knotT -= dt) <= 0) {
+      G.knotT = FIX.gap;
+      knot();
+    }
+    for (const f of GS.flares)
+      if (f.bell && d2(f.x, f.y, G.alarm[0], G.alarm[1]) < 40 * 40) f.alarm = Math.max(f.alarm, 3); // it rings on
   }
 }
+
+// the lights of it: once the power's on, the strip lights in every room (stuttering on); the alarm panel's red lamp
+// blinking while its wire is whole; the blown cabinet's spit now and then
+export function insideLights(addLight) {
+  if (!GS.inside || !INSIDE || GS.inside.id !== INSIDE.id) return;
+  const G = GS.inside;
+  if (G.power) {
+    const t = G.powT || 9,
+      on = t > 1.4 || Math.sin(t * 37) * Math.sin(t * 13) > 0.2;
+    if (on)
+      for (const r of INSIDE.rooms)
+        addLight((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE, Math.max(r.w, r.h) * TILE * 0.62, 0.42, 0.48, 0.46);
+  }
+  if (!G.cut && !G.done && Math.sin(GS.time * (G.ring > 0 ? 14 : 3)) > 0.3)
+    addLight(G.alarm[0], G.alarm[1] - 18, 44, 0.9, 0.06, 0.05);
+  if (!G.power && !G.done && Math.sin(GS.time * 23) * Math.sin(GS.time * 7.3) > 0.85)
+    addLight(G.box[0], G.box[1] - 24, 60, 0.9, 0.75, 0.45);
+}
+
+// what to draw of it (draw-props.js): what's lying about, the cabinet, the alarm panel, the shutter
+export const insideProps = () => (GS.inside && INSIDE && GS.inside.id === INSIDE.id ? GS.inside : null);

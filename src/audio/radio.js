@@ -122,8 +122,14 @@ export const RADIO = {
   evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
   evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
   inPharm:
-    'Nine, before you head out. The pharmacy on Main has been locked up since the first night, so whatever got shut in there is still in there. Clear it room by room. Quietly, if you can.',
-  inPharmDone: 'Pharmacy is clear? Good. Take what is on the shelves, then the road east.',
+    'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom. That place has been locked since the first night, so whatever got shut in there is still in there.',
+  inFuse: 'That is a blown breaker. It needs a new fuse. Stores keep the spares in the manager office.',
+  inShut: 'That shutter is electric, nine. Get the power back on, or you are prying it up the hard way.',
+  inOffice: 'Locked. The pharmacist would have had the keys on her. Look for the white coat.',
+  inCutters:
+    'Bolt cutters. That alarm box on the shop wall comes back with the power. Cut its wire before you throw the breaker.',
+  inAlarm: 'That is the store alarm! Everything on Main heard that. Grab the insulin and move.',
+  inPharmDone: 'You got it? Tell me you got it. Okay. Road east, nine, and thank you.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
   alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',
 };

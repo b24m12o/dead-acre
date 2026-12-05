@@ -82,6 +82,42 @@ export function shapePickups() {
       d=smin(d,sdBox(p,vec3(0.0,-2.0,4.9),vec3(7.6,4.4,0.35),0.6),0.6);
       d=min(d,sdSph(p,vec3(0.0,-5.4,5.6),1.0));
     }
+    else if(k==15){ /* a key ring: two brass keys, a steel ring, a red plastic tag with its paper label */
+      d=length(vec2(length(p.xy-vec2(-6.0,0.0))-3.2,p.z-0.7))-0.6;
+      d=min(d,sdBox(p,vec3(-1.6,0.6,0.6),vec3(1.8,1.6,0.35),0.4)); d=min(d,sdBox(p,vec3(3.6,0.9,0.6),vec3(3.8,0.6,0.3),0.15));
+      d=min(d,sdBox(p,vec3(-1.4,-2.4,0.6),vec3(1.6,1.4,0.35),0.4)); d=min(d,sdBox(p,vec3(3.2,-3.4,0.6),vec3(3.6,0.55,0.3),0.15));
+      d=min(d,sdBox(p,vec3(-8.2,-5.6,0.5),vec3(2.0,3.0,0.35),0.6));
+    }
+    else if(k==16){ /* a cartridge fuse, the big kind from a breaker cabinet: white ceramic, brass caps, a red band */
+      d=sdCap(p,vec3(-6.0,0.0,2.8),vec3(6.0,0.0,2.8),2.6,2.6);
+      d=min(d,sdCap(p,vec3(-9.2,0.0,2.8),vec3(-6.4,0.0,2.8),3.0,3.0)); d=min(d,sdCap(p,vec3(6.4,0.0,2.8),vec3(9.2,0.0,2.8),3.0,3.0));
+      d=min(d,sdBox(p,vec3(-11.0,0.0,2.8),vec3(1.4,1.6,0.5),0.2)); d=min(d,sdBox(p,vec3(11.0,0.0,2.8),vec3(1.4,1.6,0.5),0.2));
+    }
+    else if(k==17){ /* bolt cutters: long steel handles, red rubber grips, the short heavy jaw */
+      d=1e3; for(int s=-1;s<=1;s+=2){ float y=float(s); d=min(d,sdCap(p,vec3(-15.0,y*2.6,1.2),vec3(5.0,y*0.8,1.2),0.8,0.8)); d=min(d,sdCap(p,vec3(-15.0,y*2.6,1.2),vec3(-6.0,y*1.9,1.2),1.35,1.35)); }
+      d=min(d,sdBox(p,vec3(8.0,0.0,1.3),vec3(3.6,1.7,0.9),0.5)); d=min(d,sdSph(p,vec3(4.6,0.0,1.4),1.5));
+    }
+    else if(k==18){ /* insulin, as a pharmacy keeps it: a small white cooler with a blue lid and a strap */
+      d=sdBox(p,vec3(0.0,0.0,3.4),vec3(7.0,5.0,3.2),1.0); d=smin(d,sdBox(p,vec3(0.0,0.0,7.0),vec3(7.2,5.2,0.7),0.6),0.5);
+      d=min(d,sdCap(p,vec3(-4.0,0.0,8.2),vec3(4.0,0.0,8.2),0.6,0.6));
+    }
+    else if(k==19){ /* the breaker cabinet: grey sheet steel, its door's seam and handle, a vent, a hazard sticker; front to +y */
+      d=sdBox(p,vec3(0.0,0.0,17.0),vec3(11.0,4.0,17.0),0.8);
+      d=min(d,sdBox(p,vec3(8.2,4.4,17.0),vec3(0.6,0.8,3.0),0.3));
+      d+=0.25*step(3.6,p.y)*step(abs(p.x+0.5),0.25);
+      for(int i=0;i<4;i++) d+=0.2*step(3.6,p.y)*step(abs(p.z-27.0+float(i)*1.6),0.35)*step(abs(p.x+5.0),3.0);
+    }
+    else if(k==20){ /* the alarm panel on its wall: a box with a keypad, a red bell on top */
+      d=sdBox(p,vec3(0.0,0.0,17.0),vec3(6.0,2.2,7.0),0.6); d=min(d,sdCap(p,vec3(0.0,0.4,25.0),vec3(0.0,1.6,25.0),3.2,3.2));
+      d=min(d,sdBox(p,vec3(0.0,-1.0,4.5),vec3(1.0,1.0,4.5),0.3));
+    }
+    else if(k==21){ /* a steel roller shutter's slats, down across a doorway, dented */
+      d=sdBox(p,vec3(0.0,0.0,14.0),vec3(20.0,1.0,14.0),0.3); d-=0.35*smoothstep(0.6,1.0,abs(fract(p.z/2.2)*2.0-1.0)); d+=0.3*fbm(p.xz*0.25);
+      d=min(d,sdBox(p,vec3(0.0,1.4,1.2),vec3(19.0,0.8,1.2),0.3));
+    }
+    else if(k==22){ /* the shutter's housing over the doorway, the slats rolled up inside it */
+      d=sdBox(p,vec3(0.0,0.0,31.0),vec3(21.0,3.2,3.0),1.4); for(int s=-1;s<=1;s+=2) d=min(d,sdBox(p,vec3(float(s)*20.5,0.0,15.0),vec3(0.8,1.6,15.0),0.2));
+    }
     else { /* a military rifle case: olive-drab moulded shell, ribbed lid round a flat label panel, four black latches, two handles, a pressure valve */
       d=sdBox(p,vec3(0.0,0.0,3.8),vec3(29.0,9.8,3.5),1.8);
       float rib=smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))*step(6.0,p.z)*step(13.0,abs(p.x)); d-=0.32*rib;
@@ -118,6 +154,16 @@ export function shapePickups() {
       return c; }
     if(k==13){ c=hx(0x1e1f22)*(0.85+0.25*fbm(p.xy*1.4)); if(p.x>6.2&&abs(p.y-2.2)<1.2) c=hx(0x3a3c40); float r=length(p.xy-vec2(1.0,-4.4)); if(r<5.4&&p.y<-0.6){ c=hx(0x2a2c2a)*(0.9+0.15*fbm(p.xy*2.0)); if(fract(r*0.55)>0.86) c*=0.6; if(r<1.3) c=hx(0x4a4c4e); } return c; }
     if(k==14){ c=hx(0x6a4a30)*(0.78+0.32*fbm(p.xy*0.9)); if(p.z>4.4&&p.y<2.6) c=hx(0x5a3e28)*(0.8+0.3*fbm(p.xy*1.1)); if(abs(p.y-2.3)<0.3&&p.z>4.2) c=hx(0xb89a70); if(length(p.xy-vec2(0.0,-5.4))<1.1&&p.z>5.0) c=hx(0xc8a050); c=mix(c,hx(0x2a1a10),clamp((fbm(p.xy*0.5+3.0)-0.6)*1.5,0.0,0.4)); return c; }
+    if(k==15){ c=hx(0xc8a24a)*(0.85+0.25*fbm(p.xy*2.0)); if(length(p.xy-vec2(-6.0,0.0))<4.2&&length(p.xy-vec2(-6.0,0.0))>2.2) c=hx(0x9a9c9e); if(p.x<-6.0&&p.y<-2.4){ c=hx(0xb0302a); if(abs(p.x+8.2)<1.3&&abs(p.y+5.4)<1.8) c=hx(0xe8e2d0); } return c; }
+    if(k==16){ c=hx(0xe8e2d0)*(0.9+0.12*fbm(p.xy*1.5)); if(abs(p.x)>6.0) c=hx(0xb88a4a)*(0.85+0.25*fbm(p.xy*2.0)); if(abs(p.x)<1.2) c=hx(0xb0302a); return c; }
+    if(k==17){ c=hx(0x5a5e62)*(0.85+0.25*fbm(p.xy*1.2)); if(p.x<-5.8) c=hx(0xa8282a)*(0.85+0.2*fbm(p.xy*1.6)); if(p.x>4.0) c=hx(0x3a3c3e); return c; }
+    if(k==18){ c=hx(0xeeeee8)*(0.9+0.1*fbm(p.xy*1.0)); if(p.z>6.2) c=hx(0x2a62b8)*(0.9+0.15*fbm(p.xy*1.4)); if(p.z>7.8) c=hx(0x1a1c20); if(p.z<6.0&&p.y<-4.6&&abs(p.x)<4.4&&p.z>2.0) c=hx(0x2a62b8); return c; }
+    if(k==19){ c=hx(0x7a7e80)*(0.82+0.22*fbm(p.xz*0.4)); c=mix(c,hx(0x5a4632),clamp((fbm(p.xz*0.3+2.0)-0.6)*1.4,0.0,0.35)); if(p.y>3.6&&abs(p.x+5.0)<3.0&&p.z>21.0&&p.z<28.0) c*=0.6;
+      if(p.y>3.6){ vec2 q=vec2(p.x-3.0,p.z-11.0); if(q.y>-2.4&&q.y<2.4-0.0&&abs(q.x)<2.6-0.0*(q.y+2.4)) { if(abs(q.x)<(2.4-q.y)*0.55) c=hx(0xe6c024); } }
+      if(p.x>7.4&&p.y>4.0) c=hx(0x2a2c2e); return c; }
+    if(k==20){ c=hx(0xd8d4c8)*(0.85+0.15*fbm(p.xz*0.8)); if(p.z>22.0) c=hx(0xb0201c)*(0.8+0.25*fbm(p.xz*1.2)); if(p.z<10.5) c=hx(0x3a3c3e); if(p.y>1.6&&abs(p.x)<3.4&&abs(p.z-15.0)<3.4){ c=hx(0x2a2c30); if(fract(p.x*0.7)<0.5&&fract(p.z*0.7)<0.5) c=hx(0x8a8c90); } return c; }
+    if(k==21){ c=hx(0x8a9094)*(0.8+0.25*fbm(p.xz*0.3)); c=mix(c,hx(0x6a4a2a),clamp((fbm(p.xz*0.2+5.0)-0.55)*1.6,0.0,0.55)); if(abs(fract(p.z/2.2)*2.0-1.0)>0.75) c*=0.72; if(p.z<2.6) c=hx(0x3a3c3e); return c; }
+    if(k==22){ c=hx(0x6a7074)*(0.8+0.25*fbm(p.xz*0.4)); c=mix(c,hx(0x5a3e22),clamp((fbm(p.xz*0.3+1.0)-0.55)*1.6,0.0,0.5)); return c; }
     c=hx(0x5a6438)*(0.86+0.2*fbm(p.xy*0.6)); c=mix(c,hx(0x3e4628),clamp((fbm(p.xy*0.25+4.0)-0.55)*1.5,0.0,0.45)); /* olive-drab polymer, scuffed */
     if(abs(p.y)>9.7||p.z<1.6) c*=0.78; if(smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))>0.5&&abs(p.x)>13.0&&p.z>6.0) c*=1.12;
     if(p.y>9.4&&abs(fract((p.x+21.0)/14.0+0.5)-0.5)*14.0<2.2) c=hx(0x1c1c1a); if(p.y<-9.6&&abs(abs(p.x)-13.0)<3.6) c=hx(0x202020); if(length(p.xy-vec2(25.0,-6.0))<1.4&&p.z>6.6) c=hx(0x2a2a28);
@@ -143,6 +189,14 @@ export function shapePickups() {
     ['bn_gear', 9],
     ['bn_drum', 6],
     ['pouch', 7],
+    ['key', 3],
+    ['fuse', 6],
+    ['cutters', 3],
+    ['insulin', 9],
+    ['fusebox', 35],
+    ['alarmbox', 29],
+    ['shutter', 29],
+    ['shutbox', 35],
   ].forEach(([n, z], i) => {
     bakePart(n, 'pk', i, z, 90 + i * 2.7, true);
     BAKE.parts[n].sl = true;

@@ -247,7 +247,7 @@ export function markerList() {
   {
     const W = wayOut();
     for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL', low: true }); // every can still out there
-    if (W && !W.can) m.push({ x: W.x, y: W.y, col: '#d8e4a8', label: W.label });
+    if (W && !W.can && !W.hide) m.push({ x: W.x, y: W.y, col: '#d8e4a8', label: W.label });
   } // the way on to the next place: the fuel for the truck, the garage, the truck, or the road out
   if (GS.RUN.lz && !GS.evac && !GS.RUN.hm && GS.wave >= FINAL_NIGHT - 1)
     m.push({ x: GS.RUN.lz[0], y: GS.RUN.lz[1], col: '#8ef0a0', label: 'LANDING ZONE' }); // named at the last dawn
@@ -500,6 +500,24 @@ export function drawMarkersUI(toS) {
       ui.stroke();
     }
   } // climbing aboard: how far along
+  {
+    const A = GS.inside && GS.inside.act;
+    if (A && A.f > 0.02 && GS.state === 'play') {
+      const k = TS(),
+        x = (A.x - cam.x) * ZOOM,
+        y = (A.y - 16 - cam.y) * ZOOM,
+        R0 = 30 * GK * ZOOM;
+      ui.lineWidth = 4 * k;
+      ui.strokeStyle = 'rgba(20,24,29,0.7)';
+      ui.beginPath();
+      ui.arc(x, y, R0, 0, TAU);
+      ui.stroke();
+      ui.strokeStyle = A.k === 'pry' ? '#ffb07a' : '#d8e4a8';
+      ui.beginPath();
+      ui.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(A.f, 0, 1));
+      ui.stroke();
+    }
+  } // at a building's breaker cabinet, alarm panel or shutter (game/inside.js): how far along
   const gunR = GS.evac && GS.evac.ride ? GS.evac.ride : riding() ? GS.truck.ride : null;
   if (gunR && GS.state === 'play') {
     const r = gunR,

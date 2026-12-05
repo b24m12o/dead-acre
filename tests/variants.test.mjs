@@ -32,7 +32,7 @@ const CONTINUE = `function (N) {
 const SIDEARM = `function (N) {
   const X = (window.__extra = window.__extra || { bad: [] });
   if (GS.crates.some(c => c.gun || c.kit) && !X.bad.length) X.bad.push('a weapon case dropped on night ' + GS.wave);
-  if (GS.P.owned.some(g => g !== 'pistol') && !X.bad.some(b => b.startsWith('owns'))) X.bad.push('owns ' + GS.P.owned.join());
+  if (GS.P.owned.some(g => g !== 'pistol' && g !== GS.P.temp) && !X.bad.some(b => b.startsWith('owns'))) X.bad.push('owns ' + GS.P.owned.join());
 }`;
 const GZ = `function (N) {
   const X = (window.__extra = window.__extra || { bosses: 0, seen: [] });
