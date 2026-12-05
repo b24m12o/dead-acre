@@ -43,6 +43,7 @@ export const STOPS = [
     map: 'highway',
     to: 8,
     leave: 'foot',
+    inside: 'motel', // its last dawn: someone knocking in one of the rooms (game/inside.js)
     desc: 'A roadside motel across from a burnt-out fire station.',
   },
   {

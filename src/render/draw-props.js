@@ -510,8 +510,8 @@ export function drawCasters() {
     if (G) {
       for (const o of G.glass) if (vis(o.x, o.y)) push(o.y - 18, drawShard, o);
       for (const o of G.loose) if (vis(o.x, o.y)) push(o.y - 6, drawLoose, o);
-      if (vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
-      if (vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]);
+      if (G.box && vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
+      if (G.box && vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]); // (the pharmacy's)
     }
   } // a building's dawn (game/inside.js): what's lying about to pick up, the breaker cabinet, the alarm panel
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);

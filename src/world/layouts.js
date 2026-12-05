@@ -6,6 +6,8 @@
 // Every one keeps an east-west road across the middle (row 30) where it has a road at all, so the way in from the
 // last place and the way on to the next line up, and leaves room for the open ruin a siege is fought in.
 // k: the map builder's own tools (set, free, the arrays, bigRuin, lampAt), passed in by generateMap.
+import { GS } from '../core/gs.js';
+import { motel } from './buildings.js';
 import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
 
@@ -351,7 +353,11 @@ export const LAYOUTS = {
     highway();
     paint(7, 15, 39, 24, 3);
     paint(40, 17, 47, 24, 3); // the car park, up to the rooms' doors and round the office
-    for (let i = 0; i < 8; i++) room(k, 8 + i * 4, 9, 5, 6, { doors: [[2, 2, 1]] });
+    const mr = [];
+    for (let i = 0; i < 8; i++) {
+      room(k, 8 + i * 4, 9, 5, 6, { doors: [[2, 2, 1]] });
+      mr.push(k.houses[k.houses.length - 1]);
+    }
     room(k, 40, 9, 7, 8, {
       style: 'store',
       doors: [
@@ -359,6 +365,7 @@ export const LAYOUTS = {
         [3, 3, 1],
       ],
     }); // the office
+    if (GS.RUN && GS.RUN.journey) motel(k, mr, k.houses[k.houses.length - 1]); // its dawn's building (world/buildings.js, game/inside.js)
     for (let i = 0; i < 8; i++) if (Math.random() < 0.65) car(k, 9 + i * 4, 16, { vert: true, flip: true });
     for (let i = 0; i < 6; i++) if (Math.random() < 0.45) car(k, 10 + i * 6, 21, { vert: true });
     paint(29, 35, 43, 36, 3); // the fire station apron

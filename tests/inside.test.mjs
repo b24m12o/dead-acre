@@ -144,5 +144,67 @@ export async function run(b) {
     `pried up, the alarm rings and calls the street: ${JSON.stringify(l)}`
   );
   check(l.insulin && l.done && l.road, `the loud way ends the same: ${JSON.stringify(l)}`);
-  return `quiet: keys, fuse, wire cut, power, insulin, no alarm; loud: the office door in ${l.shots} rounds, the shutter pried, ${l.came} came to the alarm`;
+  // the Starlite Motel: its office locked through its nights; its dawn, a knocker in one of the eight rooms, the
+  // master key on the clerk behind the front desk; found, they follow you, the rescue's done, and they join you
+  ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
+  await ev(BOT);
+  const m = await ev(`(() => { const out = {}; try {
+    initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
+    GS.RUN.stop = 2; GS.wave = 7; leaveStop('foot'); travelStep(); { const t = performance.now(); while (performance.now() - t < 650); } (document.querySelector('#route .way[data-i="0"]') || $('routeGo')).click();
+    const I = INSIDE; if (!I || I.id !== 'motel') return { err: 'no motel building: ' + (I && I.id) + ' at ' + GS.RUN.layout };
+    const P = GS.P, fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
+    const room = id => I.rooms.find(r => r.id === id), mid = id => { const r = room(id); return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE]; };
+    const go = (x, y, n = 20) => { P.x = x; P.y = y; fr(n); };
+    const kill = e => { e.hp = 0; killEnemy(e, 0, 'test'); };
+    out.rooms = I.rooms.length; out.furn = I.furn.length;
+    out.keyed = GS.doors.filter(d => d.inside && d.key === 'master' && d.locked).length;
+    const off = GS.doors.find(d => d.inside && d.locked && !d.key);
+    GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
+    if (off) { go(off.x + off.nx * 70, off.y + off.ny * 70, 10); for (let i = 0; i < 60 * 3; i++) { __pad.lx = 0; __pad.ly = -Math.sign(off.ny || 1); __pad.fire = false; __kmApply(); fr(1); } __pad.ly = 0; __kmApply(); out.offShut = off.locked && off.open < 0.05; }
+    GS.wave = 8; GS.nightLive = true; GS.nightDone = false; GS.queue = []; nightCleared();
+    for (let i = 0; i < 60 * 6 && !GS.inside; i++) { fr(1); GS.queue = []; }
+    const G = GS.inside; if (!G) return Object.assign(out, { err: 'the dawn never opened the motel' });
+    out.knock = G.knock; out.surv = !!(GS.obj && GS.obj.type === 'rescue' && GS.obj.inside);
+    out.offOpen = !off.locked; out.stillKeyed = GS.doors.filter(d => d.inside && d.key === 'master' && d.locked).length;
+    out.clerk = GS.enemies.filter(e => !e.dead && e.keys && e.lurk).length;
+    out.dead = GS.enemies.filter(e => !e.dead && e.room).length;
+    // the knocks: from the knocker's room, now and then
+    { let kn = 0, last = G.knT; go(...mid(G.knock).map((v, i) => v + (i ? 160 : 0)), 2); for (let i = 0; i < 60 * 11; i++) { fr(1); if (G.knT > last + 1) kn++; last = G.knT; } out.knocks = kn; }
+    // a room's door won't give without the key, and the dead in the rooms stay in them
+    const kd = GS.doors.find(d => d.inside && d.room === G.knock);
+    go(kd.x + kd.nx * 40 * Math.sign(kd.ny || 1), kd.y + 40 * Math.sign(kd.ny || 1), 30); out.heldShut = kd.open < 0.05;
+    // the clerk behind the desk: down, the master key out of his vest
+    for (const e of GS.enemies.filter(e => !e.dead && !e.keys)) kill(e);
+    const cl = GS.enemies.find(e => !e.dead && e.keys); if (cl) kill(cl);
+    const k = G.loose.find(o => o.k === 'master'); if (k) go(k.x, k.y, 6); out.master = !!G.have.master;
+    fr(10); out.unlocked = GS.doors.filter(d => d.inside && d.key === 'master' && !d.locked).length;
+    // to the knocker's door and in: they get up and follow
+    const b0 = GS.buddies.length;
+    go(kd.x, kd.y + 40, 30); go(kd.x, kd.y + 10, 30); out.doorOpen = kd.open > 0.5;
+    const s = GS.obj.s; go(s.x, s.y + 20, 40);
+    out.follow = GS.obj.state === 'follow'; out.done = G.done; out.ok = GS.obj.done && !GS.obj.failed;
+    fr(60 * 6); out.road = !!GS.roadOut; out.joined = GS.buddies.length - b0;
+    return out; } catch (e) { return { err: String(e.stack).slice(0, 400) }; } })()`);
+  check(!m.err, (m.err || '') + ' ' + JSON.stringify(m));
+  check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
+  await pg.close();
+  check(
+    m.rooms === 9 && m.furn >= 20 && m.keyed === 9,
+    `the motel: eight rooms and the office, furnished, the rooms on the master key (room 8 has two doors): ${JSON.stringify(m)}`
+  );
+  check(m.offShut, `the motel office stays locked through its nights: ${JSON.stringify(m)}`);
+  check(
+    m.knock && m.surv && m.offOpen && m.stillKeyed === 9 && m.clerk === 1 && m.dead >= 6,
+    `its dawn: the office open, the rooms still locked, the knocker, the clerk, the dead in the rooms: ${JSON.stringify(m)}`
+  );
+  check(m.knocks >= 2, `the knocker should knock, now and then: ${JSON.stringify(m)}`);
+  check(
+    m.heldShut && m.master && m.unlocked === 9 && m.doorOpen,
+    `a room holds without the master key, opens with it: ${JSON.stringify(m)}`
+  );
+  check(
+    m.follow && m.done && m.ok && m.road && m.joined === 1,
+    `found, they follow, the rescue is done, they join you, then the road out: ${JSON.stringify(m)}`
+  );
+  return `pharmacy: quiet: keys, fuse, wire cut, power, insulin, no alarm; loud: the office door in ${l.shots} rounds, the shutter pried, ${l.came} came to the alarm. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
 }

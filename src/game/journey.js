@@ -1533,6 +1533,7 @@ export function wayOut() {
         board: 0,
         hide: g.hide,
         round: g.round,
+        stop: g.stop,
         why: g.why,
       };
   } // a building to clear first (game/inside.js)

@@ -97,7 +97,7 @@ export function buildDoors() {
       b.inside = true;
       b.locked =
         INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty) ||
-        (INSIDE.back[0] === tx && INSIDE.back[1] === ty); // the street door and the alley door
+        (!!INSIDE.back && INSIDE.back[0] === tx && INSIDE.back[1] === ty); // its way in from outside (the pharmacy's street door and alley door; the motel office's)
       const on = id => {
         const r = INSIDE.rooms.find(o => o.id === id);
         return (
@@ -109,11 +109,12 @@ export function buildDoors() {
           (tx === r.x || tx === r.x + r.w - 1 || ty === r.y || ty === r.y + r.h - 1)
         );
       };
-      if (on('stock'))
+      const keyed = INSIDE.keyed && Object.keys(INSIDE.keyed).find(on);
+      if (INSIDE.steel && on(INSIDE.steel))
         Object.assign(b, { steel: true, locked: true, hp: 1e9, max: 1e9, lift: 0 }); // a steel roller shutter, on the power (game/inside.js)
-      else if (on('office'))
-        Object.assign(b, { locked: true, key: 'key' }); // the manager's office: locked, and the key is on the pharmacist
-      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // the street and alley doors: nothing breaks them down before its dawn
+      else if (keyed)
+        Object.assign(b, { locked: true, key: INSIDE.keyed[keyed], room: keyed }); // on a key: the pharmacy's office (the pharmacist's), the motel's rooms (the master)
+      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // its ways in: nothing breaks them down before its dawn
       sealDoor(b);
     }
 }

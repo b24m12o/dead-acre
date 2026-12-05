@@ -17,6 +17,8 @@ export async function run(b) {
     const P = GS.P;
     const fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
     const wallAt = (x, y) => !!grid[Math.floor(y / TILE) * MW + Math.floor(x / TILE)];
+    for (const d of GS.doors) if (d.inside) d.locked = false; // (its rooms are locked till its dawn, game/inside.js: as after it, the master key in hand)
+    fr(2);
     out.n = GS.doors.length;
     // every door sits in a gap: open ground under it, wall at both ends, open on both sides
     out.bad = GS.doors.filter(d => {

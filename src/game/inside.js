@@ -14,6 +14,7 @@
 // the alarm goes off anyway). A ringing alarm calls the street's dead to the building.
 // Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
 // out is marked then.
+import { finishObjective } from './objective-flow.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, d2, pick, rand } from '../core/util.js';
@@ -29,10 +30,16 @@ import { showStreak } from '../ui/callouts.js';
 import { STOPS, stopAt } from './route.js';
 import { startFlare } from './gadgets.js';
 import { makeNoise } from './noise.js';
-import { freeSpot } from '../actors/backups.js';
+import { freeSpot, makeSurvivor } from '../actors/backups.js';
 
 // what each thing is called when you pick it up
-export const ITEM_NAME = { key: 'Keys', fuse: 'Fuse', cutters: 'Bolt cutters', insulin: 'Insulin' };
+export const ITEM_NAME = {
+  key: 'Keys',
+  fuse: 'Fuse',
+  cutters: 'Bolt cutters',
+  insulin: 'Insulin',
+  master: 'Master key',
+};
 // each building's rooms: who's in them, where they'd have been when it locked (in the building's own tiles from its
 // corner: [how, x, y, chance]; how: stand, lying (playing dead), keys (the one carrying them)), what's left on the
 // shelves (meds, ammo: anywhere clear on the floor), the building's own things and just where ([kind, x, y]), and what
@@ -78,8 +85,62 @@ export const INSIDES = {
     },
     start: 'inPharm',
     done: 'inPharmDone',
+    sub: 'The insulin is in the stockroom',
+    keyItem: 'key',
+  },
+  // The Starlite Motel: someone has been knocking on a wall since the first night, three and three, from one of the
+  // eight rooms. The rooms are locked and the master key is on the night clerk, lying behind the front desk in his
+  // vest. What's in each room is dealt out new each time (motelRooms): the knocker, guests still in their beds, ones
+  // on their feet, a nest of them, and rooms with nothing in them but what was left on the dresser. Every position in
+  // a room's own tiles (local)
+  motel: {
+    name: 'The Starlite Motel',
+    goal: 'survivor',
+    local: true,
+    rooms: {
+      office: {
+        name: 'Office',
+        dead: [
+          ['keyslying', 2.1, 1.9],
+          ['stand', 4.3, 2.2, 0.6],
+          ['stand', 3.4, 6.0, 0.5],
+        ],
+        meds: 1,
+      },
+    },
+    start: 'inMotel',
+    done: 'inMotelDone',
+    sub: 'Find who is knocking',
+    keyItem: 'master',
   },
 };
+// what's behind each motel room's door this time: one knocker, and the rest dealt from the guests that never left
+function motelRooms(B) {
+  const deal = ['survivor', 'guest', 'guest', 'standing', 'standing', 'nest', 'empty', 'empty'].sort(
+      () => Math.random() - 0.5
+    ),
+    kinds = {
+      survivor: { dead: [] },
+      guest: { dead: [['lying', 1.6, 3.3]], meds: 1 },
+      standing: {
+        dead: [
+          ['stand', 2.5, 3.0],
+          ['stand', 1.7, 3.8, 0.5],
+        ],
+      },
+      nest: {
+        dead: [
+          ['stand', 2.0, 3.0],
+          ['stand', 3.0, 3.6],
+          ['lying', 1.5, 3.9],
+        ],
+        ammo: 1,
+      },
+      empty: { dead: [], meds: Math.random() < 0.5 ? 1 : 0, ammo: 1 },
+    };
+  for (let i = 0; i < 8; i++) B.rooms['r' + (i + 1)] = { name: 'Room ' + (i + 1), what: deal[i], ...kinds[deal[i]] };
+  return deal.indexOf('survivor');
+}
 // how long you stand at a thing to do it (s); how many shoves pry the shutter up (each one a clang, and how far it
 // carries, before GK, as noise.js takes it: the whole building); how near you stand to a fixture, to the shutter, and
 // walk over a thing to pick it up (px); how long the alarm rings, and the dead it calls from the street: a knot every
@@ -138,13 +199,16 @@ function wallSpot(r, near) {
 }
 // just in at the street door
 function frontStep() {
-  const [[fx, fy]] = INSIDE.front;
-  return [(fx + 1) * TILE, (fy + 0.5 - INSIDE.out[1] * 1.4) * TILE];
+  const F = INSIDE.front,
+    fx = F.reduce((a, [x]) => a + x, 0) / F.length,
+    fy = F[0][1];
+  return [(fx + 0.5) * TILE, (fy + 0.5 - INSIDE.out[1] * 1.4) * TILE];
 }
 
 export function startInside(onDone) {
   const I = INSIDE,
-    B = INSIDES[I.id];
+    B = INSIDES[I.id],
+    knock = I.id === 'motel' ? motelRooms(B) : -1;
   GS.inside = {
     id: I.id,
     done: false,
@@ -159,16 +223,25 @@ export function startInside(onDone) {
     act: null,
     told: {},
     shutter: GS.doors.find(b => b.inside && b.steel) || null,
-    box: wallSpot(room('back')),
-    alarm: wallSpot(room('shop'), I.front[0][0] + 1),
+    box: I.id === 'pharmacy' ? wallSpot(room('back')) : null,
+    alarm: I.id === 'pharmacy' ? wallSpot(room('shop'), I.front[0][0] + 1) : [0, 0],
     glass: [],
     thT: 2,
     crT: 0,
+    knock: knock >= 0 ? 'r' + (knock + 1) : null,
+    knT: 3,
   };
   // the street door's glass, smashed in long ago: in on the floor inside it
-  for (let i = 0; i < 26; i++) {
-    const [x, y] = atB(5 + rand(0.1, 1.9), 8 - rand(0.2, 1.3));
-    GS.inside.glass.push({ x, y, a: rand(0, TAU), s: rand(0.45, 1.1) });
+  if (I.id === 'pharmacy')
+    for (let i = 0; i < 26; i++) {
+      const [x, y] = atB(5 + rand(0.1, 1.9), 8 - rand(0.2, 1.3));
+      GS.inside.glass.push({ x, y, a: rand(0, TAU), s: rand(0.45, 1.1) });
+    }
+  // the knocker: crouched between the bed and the door, waiting; one of yours once you get to them (a rescue's
+  // survivor, objective-update.js: they follow you, and finding them is a rescue done: they join your backup)
+  if (GS.inside.knock) {
+    const r = room(GS.inside.knock);
+    GS.obj = { type: 'rescue', s: makeSurvivor((r.x + 2.5) * TILE, (r.y + 2.9) * TILE), state: 'wait', inside: true };
   }
   for (const b of GS.doors)
     if (b.inside && !b.steel && !b.key && b.locked) Object.assign(b, { locked: false, hp: 45, max: 45 }); // the street door: the convoy's crowbar, before you got there
@@ -177,9 +250,11 @@ export function startInside(onDone) {
     if (!R) continue;
     for (const [how, lx, ly, ch] of R.dead) {
       if (ch !== undefined && Math.random() > ch) continue;
-      const [x, y] = atB(lx + rand(-0.12, 0.12), ly + rand(-0.12, 0.12)),
+      const [x, y] = B.local
+          ? [(r.x + lx + rand(-0.12, 0.12)) * TILE, (r.y + ly + rand(-0.12, 0.12)) * TILE]
+          : atB(lx + rand(-0.12, 0.12), ly + rand(-0.12, 0.12)),
         e =
-          how === 'lying'
+          how === 'lying' || how === 'keyslying'
             ? makeLurker(x, y)
             : makeEnemy(how === 'keys' ? 'skitter' : pick(['skitter', 'skitter', 'skitter', 'mini']), x, y);
       e.emerge = 1;
@@ -187,14 +262,14 @@ export function startInside(onDone) {
       e.run = false;
       e.aw = 0;
       if (!e.lurk) e.a = rand(0, TAU);
-      if (how === 'keys') {
+      if (how === 'keys' || how === 'keyslying') {
         e.keys = true;
-        e.v = e.hv = 4; // the pharmacist: in her white coat still
+        if (how === 'keys') e.v = e.hv = 4; // the pharmacist: in her white coat still
       }
     }
   }
   radio(RADIO[B.start], null, 2);
-  showStreak(B.name, 'The insulin is in the stockroom', true);
+  showStreak(B.name, B.sub, true);
 }
 
 export const insideLive = () => !!(GS.inside && !GS.inside.done);
@@ -205,7 +280,7 @@ export function insideGoal() {
   if (!insideLive() || !INSIDE) return null;
   const G = GS.inside,
     P = GS.P,
-    at = (x, y, why) => ({ x, y, why, hide: true, round: true });
+    at = (x, y, why, stop = FIX.grab - 8) => ({ x, y, why, hide: true, stop }); // (stop: near enough to pick it up or work it, not one exact spot: a body lying on that spot would keep a bot off it for good)
   if (!inBuilding(P.x, P.y) && !G.told.inside) {
     const [fx, fy] = frontStep();
     return { x: fx, y: fy, why: 'door', hide: false };
@@ -215,21 +290,32 @@ export function insideGoal() {
       const r = room(id);
       return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE];
     };
+  if (G.id === 'motel') {
+    // the master key off the clerk, then the knocker's room (a bot knows which; you listen)
+    if (!G.have.master) {
+      const k = item('master');
+      if (k) return at(k.x, k.y, 'key');
+      const cl = GS.enemies.find(e => !e.dead && e.keys);
+      return cl ? at(cl.x, cl.y, 'clerk') : at(...mid('office'), 'office', 30);
+    }
+    const s = GS.obj && GS.obj.inside ? GS.obj.s : null;
+    return s ? at(s.x, s.y + 6, 'knocker', 20) : at(...mid(G.knock), 'room', 30);
+  }
   if (G.shutter && G.shutter.lift > 0.3) {
     const it = item('insulin');
-    return it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock');
+    return it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock', 30);
   }
-  if (G.have.fuse) return at(G.box[0], G.box[1] + 26, 'fusebox');
+  if (G.have.fuse) return at(G.box[0], G.box[1] + 14, 'fusebox', FIX.reach - 8);
   const od = GS.doors.find(b => b.inside && b.key);
   if (!od || !od.locked || od.broken || G.have.key) {
     const it = item('fuse');
-    return it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office');
+    return it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office', 30);
   }
   const k = item('key');
   if (k) return at(k.x, k.y, 'key');
   const ph = GS.enemies.find(e => !e.dead && e.keys);
   if (ph) return at(ph.x, ph.y, 'pharmacist');
-  return at(...mid('shop'), 'shop');
+  return at(...mid('shop'), 'shop', 30);
 }
 
 // what you have, for the objective line (objective-flow.js)
@@ -238,7 +324,7 @@ export function insideText() {
     B = INSIDES[G.id],
     h = Object.keys(ITEM_NAME).filter(k => G.have[k] && k !== B.goal);
   return (
-    `${B.name} · get the ${ITEM_NAME[B.goal].toLowerCase()}` +
+    `${B.name} · ${ITEM_NAME[B.goal] ? 'get the ' + ITEM_NAME[B.goal].toLowerCase() : B.sub.toLowerCase()}` +
     (h.length ? ' · ' + h.map(k => ITEM_NAME[k].toLowerCase()).join(', ') : '') +
     (G.ring > 0 ? ' · the alarm is ringing' : '')
   );
@@ -253,7 +339,7 @@ function shelves(r, R) {
   }
   for (let i = 0; i < (R.ammo || 0); i++) dropAmmo(...floorSpot(r), 1, 0);
   for (const [k, lx, ly] of R.items || []) {
-    const [x, y] = atB(lx, ly);
+    const [x, y] = INSIDES[INSIDE.id].local ? [(r.x + lx) * TILE, (r.y + ly) * TILE] : atB(lx, ly);
     GS.inside.loose.push({ k, x, y, a: rand(0, TAU), E: {} });
   }
 }
@@ -261,7 +347,13 @@ function shelves(r, R) {
 export function insideKill(e) {
   if (!e.keys || !GS.inside) return;
   e.keys = false;
-  GS.inside.loose.push({ k: 'key', x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), a: rand(0, TAU), E: {} });
+  GS.inside.loose.push({
+    k: INSIDES[GS.inside.id].keyItem,
+    x: e.x + rand(-10, 10),
+    y: e.y + rand(-10, 10),
+    a: rand(0, TAU),
+    E: {},
+  });
   sfx.rattle(e.x, e.y);
 }
 // one of your rounds against a locked door of the building: it takes the damage (the loud way into the office);
@@ -358,6 +450,36 @@ export function tickInside(dt) {
       floatText((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE - 20 * GK, name + ' clear', '#cfe7c4', 16);
     } else if (s.clear && n) s.clear = false; // one of them wandered back in
   }
+  // the motel's knocker: three knocks on the wall now and then, carried as far as a knock carries; at their door, a
+  // voice through it. Got to (they follow you): a rescue done, and one of yours. Dead first: it's over, the hard way
+  if (G.knock) {
+    const o = GS.obj,
+      s = o && o.type === 'rescue' && o.inside ? o.s : null;
+    if (s && o.state === 'wait' && s.hp > 0) {
+      if ((G.knT -= dt) <= 0) {
+        G.knT = rand(3.2, 5.2);
+        if (d2(s.x, s.y, P.x, P.y) < 900 ** 2)
+          for (let k = 0; k < 3; k++) GS.later.push({ t: k * 0.24, fn: () => sfx.thump(s.x, s.y - 34) });
+      }
+      const r = room(G.knock),
+        dx = (r.x + 2.5) * TILE,
+        dy = (r.y + r.h) * TILE;
+      if (!G.told.voice && d2(dx, dy, P.x, P.y) < 90 ** 2) {
+        G.told.voice = true;
+        floatText(dx, dy - 44, 'Hello? Is somebody out there?', '#bff4ff', 14);
+      }
+    }
+    if (s && (o.state === 'follow' || s.hp <= 0) && !G.done) {
+      const ok = s.hp > 0;
+      G.done = true;
+      finishObjective(ok, 'They didn’t make it');
+      radio(RADIO[ok ? B.done : 'inMotelLost'], null, 2);
+      showStreak(ok ? 'Found them' : 'Too late', 'Now the road out', true);
+      const f = G.onDone;
+      GS.later.push({ t: 2.5, fn: () => f && f() });
+      return;
+    }
+  }
   // the staff shut in the stockroom, at its shutter while it's down: a fist or a shoulder on the steel now and then,
   // the shutter rattling in its runners; when it goes up they come straight out at whoever's there
   const sh0 = G.shutter;
@@ -417,7 +539,7 @@ export function tickInside(dt) {
   const sh = G.shutter,
     near = (x, y, r = FIX.reach) => d2(x, y, P.x, P.y) < r * r;
   let act = null;
-  if (!G.power && near(G.box[0], G.box[1] + 14)) {
+  if (G.box && !G.power && near(G.box[0], G.box[1] + 14)) {
     if (G.have.fuse) act = { k: 'fuse', x: G.box[0], y: G.box[1], dur: FIX.fuse };
     else if (!G.told.box) {
       G.told.box = true;
@@ -486,7 +608,7 @@ export function tickInside(dt) {
 // the lights of it: once the power's on, the strip lights in every room (stuttering on); the alarm panel's red lamp
 // blinking while its wire is whole; the blown cabinet's spit now and then
 export function insideLights(addLight) {
-  if (!GS.inside || !INSIDE || GS.inside.id !== INSIDE.id) return;
+  if (!GS.inside || !INSIDE || GS.inside.id !== INSIDE.id || INSIDE.id !== 'pharmacy') return;
   const G = GS.inside;
   if (G.power) {
     const t = G.powT || 9,

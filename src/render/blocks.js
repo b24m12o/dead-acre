@@ -80,7 +80,9 @@ export function prepBlocks() {
   if (GARAGE) for (const i of GARAGE.door) WVAR[i] = 0; // no window in a roller door
   WINAT = new Map(windows.map(w => [w.i, w]));
   for (const o of houses)
-    (o.roof = !o.open && (o.style === 'crypt' || o.style === 'store' || (o.style !== 'chapel' && hsh(o.x, o.y) < 0.5))),
+    (o.roof =
+      !o.open &&
+      (!!o.inside || o.style === 'crypt' || o.style === 'store' || (o.style !== 'chapel' && hsh(o.x, o.y) < 0.5))),
       (o.fade = 1);
   for (const c of cars) {
     c.tint = hexTint(c.col || '#a0a0a0');

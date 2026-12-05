@@ -130,6 +130,10 @@ export const RADIO = {
   inCutters:
     'Bolt cutters. That alarm box on the shop wall comes back with the power. Cut its wire before you throw the breaker.',
   inAlarm: 'That is the store alarm! Everything on Main heard that. Grab the insulin and move.',
+  inMotel:
+    'Nine, one more thing before you go. Somebody has been knocking on a wall at the Starlite since the first night. Three and three, steady. One of the rooms. They are alive in there. The night clerk had the master key.',
+  inMotelDone: 'You found them? Good. Bring them along, nine. Road out is marked.',
+  inMotelLost: 'They stopped knocking. I am sorry, nine. Road out is marked.',
   inPharmDone: 'You got it? Tell me you got it. Okay. Road east, nine, and thank you.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
   alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',

@@ -544,6 +544,10 @@ export function init() {
     rack: [40, 40],
     desk: [76, 40],
     till: [14, 16],
+    bed: [36, 80],
+    dresser: [36, 40],
+    vending: [34, 56],
+    sofa: [32, 80],
   };
   BAKE_SIZES.heli = [272, 112];
   Object.assign(BAKE_SIZES, O_SIZES, RF_SIZES, WB_SIZES);

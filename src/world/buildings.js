@@ -129,6 +129,64 @@ export function pharmacy(k) {
     ],
     back: [x0 + 9, y0],
     out: [0, 1],
+    steel: 'stock', // the stockroom's doorway: a roller shutter
+    keyed: { office: 'key' }, // the office: on the pharmacist's keys
+  };
+  return INSIDE;
+}
+
+// The Starlite Motel's row: eight rooms side by side (sharing their walls), each its door onto the car park, and the
+// office at the end with its double door; from layouts.js's motel, which builds the walls. Each room: the bed against
+// its back wall, the dresser with its TV in the far corner. The office: the front desk across it, the key rack on the
+// wall behind (the master key's hook empty), a vending machine, a sofa by the door; clear of the office's side door
+// into room 8 (a doorway with furniture against it gets no door, nor do its rooms). Every room roofed (some of the
+// motel's weren't) so each is dark till you're in it. Shut through its nights: the office's door locked till its dawn,
+// the rooms' doors locked till you have the master key
+const MOTEL_ROOM_FURN = [
+  ['bed', 1, 1, 1, 2, 0],
+  ['dresser', 3, 1, 1, 1, 0],
+];
+const MOTEL_OFFICE_FURN = [
+  ['counter', 2, 3, 1, 1, 0],
+  ['counter', 3, 3, 1, 1, 0],
+  ['counter', 4, 3, 1, 1, 0],
+  ['vending', 5, 1, 1, 1, 1],
+  ['sofa', 5, 4, 1, 2, 0],
+];
+export function motel(k, rooms, office) {
+  const R = [],
+    furn = [],
+    put = (base, list, ox, oy) => {
+      for (const [m, fx, fy, w, h, tall] of list) {
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) k.set(ox + fx + i, oy + fy + j, tall ? 13 : 14);
+        furn.push({ m, x: (ox + fx + w / 2) * TILE, y: (oy + fy + h / 2) * TILE, rot: 0, z: 0, E: {}, room: base });
+      }
+    };
+  rooms.forEach((o, i) => {
+    o.inside = 'motel';
+    R.push({ id: 'r' + (i + 1), x: o.x, y: o.y, w: o.w, h: o.h, house: o, door: [o.x + 2, o.y + o.h - 1] });
+    put('r' + (i + 1), MOTEL_ROOM_FURN, o.x, o.y);
+  });
+  office.inside = 'motel';
+  R.push({ id: 'office', x: office.x, y: office.y, w: office.w, h: office.h, house: office });
+  put('office', MOTEL_OFFICE_FURN, office.x, office.y);
+  const x0 = Math.min(...R.map(r => r.x)),
+    y0 = Math.min(...R.map(r => r.y)),
+    x1 = Math.max(...R.map(r => r.x + r.w)),
+    y1 = Math.max(...R.map(r => r.y + r.h));
+  INSIDE = {
+    id: 'motel',
+    x: x0,
+    y: y0,
+    w: x1 - x0,
+    h: y1 - y0,
+    rooms: R,
+    furn,
+    // the office's door onto the car park, locked till its dawn; the rooms' doors, each on the master key (room 8's
+    // two: the car park's and the one through to the office)
+    front: [[office.x + 3, office.y + office.h - 1]],
+    keyed: Object.fromEntries(R.filter(r => r.id !== 'office').map(r => [r.id, 'master'])),
+    out: [0, 1],
   };
   return INSIDE;
 }

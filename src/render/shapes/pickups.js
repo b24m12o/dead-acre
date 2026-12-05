@@ -148,6 +148,24 @@ export function shapePickups() {
     else if(k==28){ /* a cash register, on the checkout counter */
       d=sdBox(p,vec3(0.0,0.0,2.6),vec3(5.6,5.0,2.6),0.6); d=min(d,sdBox(p,vec3(0.0,-3.0,6.4),vec3(3.6,1.0,1.6),0.4));
     }
+    else if(k==29){ /* a motel bed, two tiles long: the headboard to the back wall (-y), the mattress, the blanket rucked, a pillow */
+      d=sdBox(p,vec3(0.0,1.0,4.2),vec3(16.0,34.0,4.2),1.2); d=min(d,sdBox(p,vec3(0.0,-35.0,8.0),vec3(17.0,1.4,8.0),0.6));
+      d=min(d,sdEll(p,vec3(-6.0,-28.0,9.4),vec3(6.0,3.6,1.6))); d=min(d,sdEll(p,vec3(6.0,-28.0,9.2),vec3(6.0,3.6,1.5)));
+      d=smin(d,sdBox(p,vec3(0.0,8.0,8.6),vec3(16.4,22.0,0.8),0.6)+0.6*fbm(p.xy*0.12),1.0);
+    }
+    else if(k==30){ /* the dresser and its TV, an old set, its back to the wall */
+      d=sdBox(p,vec3(0.0,0.0,6.0),vec3(17.0,9.0,6.0),0.5); d=min(d,sdBox(p,vec3(-3.0,-1.0,17.0),vec3(8.0,6.5,5.0),1.0));
+      d=min(d,sdBox(p,vec3(9.0,2.0,12.6),vec3(3.0,2.0,0.6),0.3));
+    }
+    else if(k==31){ /* a vending machine, dead: its dark glass front to you, the rows of cans behind it */
+      d=sdBox(p,vec3(0.0,0.0,17.0),vec3(16.0,13.0,17.0),1.0); d=max(d,-sdBox(p,vec3(-3.0,13.0,19.0),vec3(10.5,0.8,12.0),0.3));
+      d=min(d,sdBox(p,vec3(-3.0,10.0,19.0),vec3(10.0,2.0,11.5),0.2)); d=min(d,sdBox(p,vec3(11.5,13.4,22.0),vec3(2.0,0.6,4.0),0.3));
+    }
+    else if(k==32){ /* the office sofa, two tiles long, its back to the wall (+x), worn */
+      d=sdBox(p,vec3(-1.0,0.0,4.0),vec3(14.0,34.0,4.0),2.0); d=min(d,sdBox(p,vec3(11.0,0.0,9.0),vec3(4.0,34.0,9.0),2.0));
+      for(int s=-1;s<=1;s+=2) d=min(d,sdBox(p,vec3(-1.0,float(s)*32.0,8.0),vec3(14.0,3.0,8.0),2.0));
+      d+=0.4*fbm(p.xy*0.2);
+    }
     else { /* a military rifle case: olive-drab moulded shell, ribbed lid round a flat label panel, four black latches, two handles, a pressure valve */
       d=sdBox(p,vec3(0.0,0.0,3.8),vec3(29.0,9.8,3.5),1.8);
       float rib=smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))*step(6.0,p.z)*step(13.0,abs(p.x)); d-=0.32*rib;
@@ -203,6 +221,10 @@ export function shapePickups() {
     if(k==26){ c=hx(0x4a5a6a)*(0.85+0.2*fbm(p.xz*0.5)); if(abs(p.x)<18.0&&abs(p.y)<10.8&&fract((p.z-1.2)/8.6)>0.12) { c=hx(0xa8875a)*(0.8+0.25*fbm(p.xz*0.7)); if(abs(fract(p.x*0.08)-0.5)<0.03) c=hx(0xd8c8a0); } return c; }
     if(k==27){ c=hx(0x6a4a32)*(0.8+0.25*fbm(p.xy*0.3)); if(p.z<10.0) c=hx(0x6a6e72)*(0.85+0.15*fbm(p.xz*0.5)); if(p.z>11.2){ c=hx(0x1c1e20); if(p.y>-4.0&&p.z<12.4) c=hx(0x2a2c30); if(p.x<-10.0) c=hx(0xe8e6de); } if(p.z>12.0&&p.y<-3.9&&abs(p.x-4.0)<7.0&&p.z>12.4&&p.z<22.5) c=hx(0x0e1418); return c; }
     if(k==28){ c=hx(0x3a3c40)*(0.85+0.2*fbm(p.xy*0.8)); if(p.z>4.6&&p.y>0.0) c=hx(0xd8d4c8); if(p.z>5.0&&p.y<-2.0) c=hx(0x2a4a3a); return c; }
+    if(k==29){ c=hx(0xdedad0)*(0.88+0.12*fbm(p.xy*0.3)); if(p.z>7.6&&p.y>-14.0) c=hx(0x7a3a34)*(0.8+0.25*fbm(p.xy*0.15)); if(p.y<-33.0) c=hx(0x5a3a26)*(0.85+0.2*fbm(p.xz*0.3)); c=mix(c,hx(0x5a4632),clamp((fbm(p.xy*0.08+3.0)-0.62)*1.5,0.0,0.4)); return c; }
+    if(k==30){ c=hx(0x6a4a32)*(0.8+0.25*fbm(p.xy*0.25)); if(p.z>12.0){ c=hx(0x2a2a2c); if(p.y>4.8&&abs(p.x+3.0)<6.0&&abs(p.z-17.0)<3.6) c=hx(0x10161a); } if(p.z<12.0&&abs(fract(p.z/4.0)-0.5)<0.06&&p.y>8.0) c*=0.6; return c; }
+    if(k==31){ c=hx(0xb02a24)*(0.8+0.2*fbm(p.xz*0.3)); if(p.y>9.0&&abs(p.x+3.0)<10.5&&abs(p.z-19.0)<12.0){ c=hx(0x14181c); if(fract((p.z-7.0)/4.0)<0.55&&fract(p.x*0.4)<0.6) c=fract(p.x*0.13+floor((p.z-7.0)/4.0)*0.37)<0.5?hx(0x8a2a24):hx(0x2a4a8a); } if(p.x>9.0&&p.y>12.0) c=hx(0x8a8c90); return c; }
+    if(k==32){ c=hx(0x5a6a4a)*(0.78+0.25*fbm(p.xy*0.15)); c=mix(c,hx(0x3a3226),clamp((fbm(p.xy*0.1+7.0)-0.6)*1.4,0.0,0.4)); return c; }
     c=hx(0x5a6438)*(0.86+0.2*fbm(p.xy*0.6)); c=mix(c,hx(0x3e4628),clamp((fbm(p.xy*0.25+4.0)-0.55)*1.5,0.0,0.45)); /* olive-drab polymer, scuffed */
     if(abs(p.y)>9.7||p.z<1.6) c*=0.78; if(smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))>0.5&&abs(p.x)>13.0&&p.z>6.0) c*=1.12;
     if(p.y>9.4&&abs(fract((p.x+21.0)/14.0+0.5)-0.5)*14.0<2.2) c=hx(0x1c1c1a); if(p.y<-9.6&&abs(abs(p.x)-13.0)<3.6) c=hx(0x202020); if(length(p.xy-vec2(25.0,-6.0))<1.4&&p.z>6.6) c=hx(0x2a2a28);
@@ -242,6 +264,10 @@ export function shapePickups() {
     ['rack', 30],
     ['desk', 24],
     ['till', 9],
+    ['bed', 12],
+    ['dresser', 24],
+    ['vending', 37],
+    ['sofa', 19],
   ].forEach(([n, z], i) => {
     bakePart(n, 'pk', i, z, 90 + i * 2.7, true);
     BAKE.parts[n].sl = true;
