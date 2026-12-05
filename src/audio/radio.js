@@ -124,7 +124,8 @@ export const RADIO = {
   inPharm:
     'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom. That place has been locked since the first night, so whatever got shut in there is still in there.',
   inFuse: 'That is a blown breaker. It needs a new fuse. Stores keep the spares in the manager office.',
-  inShut: 'That shutter is electric, nine. Get the power back on, or you are prying it up the hard way.',
+  inShut:
+    'That shutter is electric, nine. Get the power back on, or put your shoulder into it and shove it up the hard way.',
   inOffice: 'Locked. The pharmacist would have had the keys on her. Look for the white coat.',
   inCutters:
     'Bolt cutters. That alarm box on the shop wall comes back with the power. Cut its wire before you throw the breaker.',

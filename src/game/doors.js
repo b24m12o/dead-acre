@@ -95,7 +95,9 @@ export function buildDoors() {
         ty = Math.floor(b.y / TILE);
       if (tx < INSIDE.x || tx >= INSIDE.x + INSIDE.w || ty < INSIDE.y || ty >= INSIDE.y + INSIDE.h) continue;
       b.inside = true;
-      b.locked = INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty);
+      b.locked =
+        INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty) ||
+        (INSIDE.back[0] === tx && INSIDE.back[1] === ty); // the street door and the alley door
       const on = id => {
         const r = INSIDE.rooms.find(o => o.id === id);
         return (
@@ -111,7 +113,7 @@ export function buildDoors() {
         Object.assign(b, { steel: true, locked: true, hp: 1e9, max: 1e9, lift: 0 }); // a steel roller shutter, on the power (game/inside.js)
       else if (on('office'))
         Object.assign(b, { locked: true, key: 'key' }); // the manager's office: locked, and the key is on the pharmacist
-      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // the street door: nothing breaks it down before its dawn
+      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // the street and alley doors: nothing breaks them down before its dawn
       sealDoor(b);
     }
 }

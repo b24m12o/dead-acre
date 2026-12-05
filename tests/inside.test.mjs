@@ -3,7 +3,7 @@
 // Its last dawn unlocks it with the dead shut in its rooms, who keep to them and don't see you through a shut door.
 // The insulin is behind the stockroom's shutter, which runs on the power; the breaker needs the fuse in the locked
 // office, and the pharmacist has the office keys. Played the quiet way (her keys, the fuse, the alarm's wire cut, the
-// power on: no alarm) and the loud way (the office door shot in, the shutter pried up: the alarm rings and calls the
+// power on: no alarm) and the loud way (the office door shot in, the shutter shoved up: the alarm rings and calls the
 // street's dead). Either way the insulin ends it, and the road out is marked.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,13 +24,18 @@ const SETUP = String.raw`
   const grab = k => { const o = GS.inside.loose.find(o => o.k === k); if (o) go(o.x, o.y, 6); return !!GS.inside.have[k] || GS.inside.done; };
   const stand = (x, y, s) => { for (let i = 0; i < 60 * s; i++) { P.x = x; P.y = y; P.vx = P.vy = 0; fr(1); } };
   out.doors = GS.doors.filter(d => d.inside).length;
-  const front = GS.doors.find(d => d.inside && d.locked && !d.key && !d.steel);
+  // through its nights: its street door and its alley door locked, nothing breaks them, and walking into either one
+  // (as long as you like) doesn't get you in
+  const outer = GS.doors.filter(d => d.inside && d.locked && !d.key && !d.steel);
   GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
-  if (front) {
-    go(front.x + front.nx * 70, front.y + front.ny * 70, 10);
-    for (let i = 0; i < 60 * 3; i++) { __pad.lx = 0; __pad.ly = -front.ny; __pad.fire = false; __kmApply(); fr(1); } // walking into it
+  out.outer = outer.length; out.walkedIn = 0; out.stayedShut = true;
+  for (const d of outer) {
+    const s0 = inBuilding(d.x + d.nx * 70, d.y + d.ny * 70) ? -1 : 1; // which side is out
+    go(d.x + s0 * d.nx * 70, d.y + s0 * d.ny * 70, 10);
+    for (let i = 0; i < 60 * 4; i++) { __pad.lx = -s0 * d.nx; __pad.ly = -s0 * d.ny; __pad.fire = false; __kmApply(); fr(1); }
     __pad.lx = __pad.ly = 0; __kmApply();
-    out.stayedShut = front.open < 0.05 && !front.broken; out.walkedIn = (P.x - front.x) * front.nx + (P.y - front.y) * front.ny < -24; // past the doorway, on the shop floor out.atDoor = Math.round(Math.hypot(P.x - front.x, P.y - front.y));
+    if (!(d.open < 0.05 && !d.broken && d.locked)) out.stayedShut = false;
+    if (((P.x - d.x) * d.nx + (P.y - d.y) * d.ny) * s0 < -24) out.walkedIn++; // past the doorway, inside
   }
   GS.wave = 2; GS.nightLive = true; GS.nightDone = false; GS.queue = []; nightCleared();
   for (let i = 0; i < 60 * 6 && !GS.inside; i++) { fr(1); GS.queue = []; }
@@ -76,11 +81,13 @@ export async function run(b) {
     let shots = 0; while (!od.broken && shots < 40) { shots++; shotDoor(od.x + sgn * od.nx * 50, od.y + sgn * od.ny * 50, od.x - sgn * od.nx * 20, od.y - sgn * od.ny * 20, 12); }
     out.shots = shots; out.broken = od.broken;
     // the shutter pried up without the power: slow, loud, and the alarm goes off
-    const n0 = GS.enemies.filter(e => !e.dead).length;
+    const id0 = GS.nid;
     const sy = sh.y + (inR('stock', sh.x, sh.y - 60) ? 34 : -34);
-    stand(sh.x, sy, 3); out.prying = G.act && G.act.k === 'pry' ? +G.act.f.toFixed(2) : -1; out.liftMid = sh.lift;
-    stand(sh.x, sy, 6); out.pried = +sh.lift.toFixed(2); out.ring = +G.ring.toFixed(1);
-    fr(60 * 10); out.came = GS.enemies.filter(e => !e.dead).length - n0;
+    stand(sh.x, sy, 9); out.standLift = sh.lift; out.standRing = G.ring; // standing at it does nothing
+    const shove = () => { P.x = sh.x; P.y = sy; P.kickPend = 1; P.kickA = Math.atan2(sh.y - sy, sh.x - P.x); landShove(); fr(30); };
+    shove(); shove(); out.prying = G.act && G.act.k === 'pry' ? +G.act.f.toFixed(2) : -1; out.liftMid = sh.lift;
+    shove(); shove(); shove(); fr(90); out.pried = +sh.lift.toFixed(2); out.ring = +G.ring.toFixed(1);
+    fr(60 * 10); out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (new ones, off the street)
     go(...mid('stock')); out.insulin = grab('insulin'); fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
     return out; })()`);
   check(!l.err, (l.err || '') + ' ' + JSON.stringify(l));
@@ -88,8 +95,8 @@ export async function run(b) {
   await pg.close();
   check(q.doors >= 5, `the pharmacy's doors: ${q.doors}`);
   check(
-    q.stayedShut && q.walkedIn === false,
-    `its street door should stay locked through its nights, and you can't walk in: ${JSON.stringify(q)}`
+    q.outer === 2 && q.stayedShut && q.walkedIn === 0,
+    `its street and alley doors should stay locked through its nights, and you can't walk in: ${JSON.stringify(q)}`
   );
   check(
     q.n >= 7 && q.inRooms && q.pharm === 1,
@@ -111,7 +118,8 @@ export async function run(b) {
   );
   check(q.insulin && q.done && q.road, `the insulin ends it, and the road out is marked: ${JSON.stringify(q)}`);
   check(l.broken && l.shots > 1, `the office door shot in: ${JSON.stringify(l)}`);
-  check(l.prying > 0 && l.liftMid === 0, `prying takes a while: ${JSON.stringify(l)}`);
+  check(l.standLift === 0 && !(l.standRing > 0), `standing at the shutter shouldn't pry it: ${JSON.stringify(l)}`);
+  check(l.prying > 0.3 && l.liftMid === 0, `prying takes shoves: ${JSON.stringify(l)}`);
   check(
     l.pried > 0.3 && l.ring > 0 && l.came > 0,
     `pried up, the alarm rings and calls the street: ${JSON.stringify(l)}`

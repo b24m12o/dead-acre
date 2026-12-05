@@ -10,8 +10,8 @@
 // is out: the breaker cabinet in the back room has blown its fuse. The spare fuses are in the manager's office, and
 // the office is locked; the pharmacist, still in her white coat on the shop floor, has the keys (they jingle). And
 // the power brings the store's alarm back on with it, unless its wire was cut first (bolt cutters, in the back room).
-// Or the loud ways: shoot the office door in, or put a crowbar to the shutter (slow, loud, and the alarm goes off
-// anyway). A ringing alarm calls the street's dead to the building.
+// Or the loud ways: shoot the office door in, or shove the shutter up the hard way (a clang each, five of them, and
+// the alarm goes off anyway). A ringing alarm calls the street's dead to the building.
 // Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
 // out is marked then.
 import { GS } from '../core/gs.js';
@@ -49,14 +49,14 @@ export const INSIDES = {
     done: 'inPharmDone',
   },
 };
-// how long you stand at a thing to do it (s); the crowbar's noise, every so often, and how far it carries (before GK,
-// as noise.js takes it: the whole building); how near you stand to a fixture, to the shutter, and walk over a thing
-// to pick it up (px); how long the alarm rings, and the dead it calls from the street: a knot every gap s, of so many
+// how long you stand at a thing to do it (s); how many shoves pry the shutter up (each one a clang, and how far it
+// carries, before GK, as noise.js takes it: the whole building); how near you stand to a fixture, to the shutter, and
+// walk over a thing to pick it up (px); how long the alarm rings, and the dead it calls from the street: a knot every
+// gap s, of so many
 export const FIX = {
   fuse: 1.4,
   cut: 1.2,
-  pry: 7,
-  pryNoise: 0.8,
+  pryShoves: 5,
   pryR: 900,
   reach: 34,
   reachShut: 52,
@@ -250,6 +250,28 @@ export function shotDoor(x0, y0, x1, y1, dmg) {
   return false;
 }
 
+// a shove (abilities.js's landShove) into the shutter while it's down and the power's off: the hard way up. Facing it,
+// near enough; each one a clang the whole building hears, and so many of them get it up far enough to get under, and
+// set the alarm off
+export function insideShove(P, a) {
+  if (!insideLive()) return;
+  const G = GS.inside,
+    sh = G.shutter;
+  if (!sh || sh.lift >= 0.3 || G.power || sh.liftTo) return;
+  const dx = sh.x - P.x,
+    dy = sh.y - P.y;
+  if (dx * dx + dy * dy > (FIX.reachShut + 10) ** 2) return;
+  if (Math.cos(Math.atan2(dy, dx) - a) < 0.35) return;
+  G.pry = (G.pry || 0) + 1 / FIX.pryShoves;
+  sparks(sh.x - dx * 0.3, sh.y - dy * 0.3, [1, 0.85, 0.5], 5, 200);
+  sfx.doorBreak(sh.x, sh.y);
+  makeNoise(sh.x, sh.y, FIX.pryR, false);
+  if (G.pry >= 0.999) {
+    sh.liftTo = 0.55; // up far enough to get under
+    trip();
+  }
+}
+
 // the alarm: the bell on the shop wall, ringing till it's cut or runs down, and the street's dead coming to it
 function trip() {
   const G = GS.inside;
@@ -331,7 +353,7 @@ export function tickInside(dt) {
   if (!act && !G.cut && G.have.cutters && near(G.alarm[0], G.alarm[1] + 14))
     act = { k: 'cut', x: G.alarm[0], y: G.alarm[1], dur: FIX.cut };
   if (!act && sh && sh.lift < 0.3 && !G.power && !sh.liftTo && near(sh.x, sh.y, FIX.reachShut)) {
-    act = { k: 'pry', x: sh.x, y: sh.y, dur: FIX.pry };
+    if (G.pry > 0) act = { k: 'pry', x: sh.x, y: sh.y, f: G.pry, show: true }; // how far your shoves have it (insideShove)
     if (!G.told.shut) {
       G.told.shut = true;
       radio(RADIO.inShut, null, 2);
@@ -345,14 +367,9 @@ export function tickInside(dt) {
       radio(RADIO.inOffice, null, 2);
     } // the office door won't give: whose keys
   }
-  if (act && G.act && G.act.k === act.k) act.f = G.act.f;
-  if (act) {
+  if (act && !act.show && G.act && G.act.k === act.k) act.f = G.act.f;
+  if (act && !act.show) {
     act.f = (act.f || 0) + dt / act.dur;
-    if (act.k === 'pry' && (G.pryT = (G.pryT || 0) - dt) <= 0) {
-      G.pryT = FIX.pryNoise;
-      sfx.scrape(sh.x, sh.y);
-      makeNoise(sh.x, sh.y, FIX.pryR, false);
-    } // a crowbar on a steel shutter: every one of them in the building hears it
     if (act.f >= 1) {
       if (act.k === 'fuse') {
         G.power = true;
@@ -368,9 +385,6 @@ export function tickInside(dt) {
         for (const f of GS.flares) if (f.bell && d2(f.x, f.y, G.alarm[0], G.alarm[1]) < 40 * 40) f.alarm = 0;
         sfx.crunch(G.alarm[0], G.alarm[1]);
         floatText(G.alarm[0], G.alarm[1] - 40, 'Alarm cut', '#cfe7c4', 14);
-      } else if (act.k === 'pry') {
-        sh.liftTo = 0.55; // up far enough to get under
-        trip();
       }
       act = null;
     }

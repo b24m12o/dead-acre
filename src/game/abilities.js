@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { insideShove } from './inside.js';
 import { roofStop } from '../world/roofs.js';
 import { GK } from '../core/scale.js';
 import { heroSay } from '../audio/barks.js';
@@ -344,6 +345,7 @@ export function landShove() {
   if (GS.state !== 'play' || !(P.hp > 0)) return 0;
   const a = P.kickA ?? P.aimA,
     hit = inShove(P, a);
+  insideShove(P, a); // into a building's shutter: the hard way up (game/inside.js)
   let n = 0,
     fin = null,
     fd = 1e9;
