@@ -14,9 +14,11 @@ import { RD_MUS } from './radio.js';
 // click of broadband noise a fraction of a millisecond long, not a little tone: a crowd of tiny tones bubbles like
 // a brook), there are no bubbles ringing up in pitch (that is a stream), and the wash of the rain further off is
 // bright, a hiss from a few hundred Hz up, not a dark rumble (that is a river). So: a bright far-off hiss, and over
-// it the near drops, one by one, on asphalt, roofs and cars: crackle, some louder, most faint, a few duller ones on
-// softer ground. Stereo, each side its own drops, six seconds that loop without a seam
-export const RAIN_V = 0.14;
+// it the near drops, one by one, on asphalt, roofs and cars, some louder, most faint, a few duller ones on softer
+// ground. Stereo, each side its own drops, six seconds that loop without a seam.
+// Kept soft: drops a millisecond or two long and dull, not sub-millisecond clicks (those were a crisp crackle that
+// tired the ear in a long storm), few of them close, more of it in the wash, and the top rolled off near 5 kHz
+export const RAIN_V = 0.11;
 function rainBuf(ac) {
   const sr = ac.sampleRate,
     n = Math.floor(sr * 6),
@@ -26,9 +28,9 @@ function rainBuf(ac) {
     let lp = 0,
       hp = 0;
     for (let i = 0; i < n; i++) {
-      lp += (Math.random() * 2 - 1 - lp) * 0.55; // (rolled off above ~6 kHz)
-      hp += (lp - hp) * 0.05; // (and below ~400 Hz)
-      d[i] = (lp - hp) * 0.012;
+      lp += (Math.random() * 2 - 1 - lp) * 0.38; // (rolled off above ~3.5 kHz)
+      hp += (lp - hp) * 0.03; // (and below ~250 Hz)
+      d[i] = (lp - hp) * 0.03;
     } // the rain further off: a soft bright hiss
     const drop = (t0, tau, a, bright) => {
       const len = Math.floor(sr * tau * 7);
@@ -38,12 +40,12 @@ function rainBuf(ac) {
         d[(t0 + k) % n] += a * f * Math.exp(-k / (sr * tau));
       }
     };
-    for (let k = 0, m = 6 * 230; k < m; k++)
+    for (let k = 0, m = 6 * 260; k < m; k++)
       drop(
         Math.floor(Math.random() * n),
-        0.00025 + Math.random() * 0.0006,
-        0.3 * Math.pow(Math.random(), 3.2) + 0.006, // (most faint, a few close and loud)
-        Math.random() < 0.2 ? 0.25 + Math.random() * 0.25 : 0.6 + Math.random() * 0.4
+        0.0007 + Math.random() * 0.0016,
+        0.12 * Math.pow(Math.random(), 3.6) + 0.005, // (most faint, a few close)
+        Math.random() < 0.35 ? 0.12 + Math.random() * 0.12 : 0.25 + Math.random() * 0.25
       );
     let ss = 0;
     for (let i = 0; i < n; i++) ss += d[i] * d[i];
@@ -229,7 +231,7 @@ export function initAudio() {
       hp.frequency.value = 90;
       const lp = AC.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 9000;
+      lp.frequency.value = 4800;
       const gust = AC.createGain();
       gust.gain.value = 0.8;
       const lfo = AC.createOscillator(),

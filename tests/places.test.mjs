@@ -24,7 +24,7 @@ const PLACES = String.raw`(() => {
       for (let i = 0; i < 60; i++) { const [x, y] = spawnPoint(460, false); at('spawn', x, y); }
       if (HELIPAD) at('helipad', HELIPAD[0], HELIPAD[1]);
       for (const o of houses) {
-        if (o.open || o.garage) continue; // the garage is shut on purpose, till the dawn you bring its truck fuel
+        if (o.open || o.garage || o.inside) continue; // the garage is shut on purpose, till the dawn you bring its truck fuel; so are a building's locked rooms, till its dawn (game/inside.js)
         let floor = 0, inn = 0;
         for (let y = o.y + 1; y < o.y + o.h - 1; y++) for (let x = o.x + 1; x < o.x + o.w - 1; x++) if (!isWall(x, y)) { floor++; if (flow[y * MW + x] < 65535) inn++; }
         if (floor > 2 && !inn) bad.push('sealed room at ' + o.x + ',' + o.y);

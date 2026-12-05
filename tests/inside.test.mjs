@@ -5,7 +5,11 @@
 // office, and the pharmacist has the office keys. Played the quiet way (her keys, the fuse, the alarm's wire cut, the
 // power on: no alarm) and the loud way (the office door shot in, the shutter pried up: the alarm rings and calls the
 // street's dead). Either way the insulin ends it, and the road out is marked.
-import { openGame, check } from './lib/harness.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { openGame, check, ROOT } from './lib/harness.mjs';
+
+const BOT = readFileSync(join(ROOT, 'tests/bot/bot.js'), 'utf8') + ';0'; // (its stick: __pad, __kmApply)
 
 export const name = 'inside: the pharmacy, its keys, fuse, alarm and shutter, the quiet way and the loud';
 const SETUP = String.raw`
@@ -22,7 +26,12 @@ const SETUP = String.raw`
   out.doors = GS.doors.filter(d => d.inside).length;
   const front = GS.doors.find(d => d.inside && d.locked && !d.key && !d.steel);
   GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
-  if (front) { go(front.x + front.nx * 40, front.y + front.ny * 40, 40); out.stayedShut = front.open < 0.05; }
+  if (front) {
+    go(front.x + front.nx * 70, front.y + front.ny * 70, 10);
+    for (let i = 0; i < 60 * 3; i++) { __pad.lx = 0; __pad.ly = -front.ny; __pad.fire = false; __kmApply(); fr(1); } // walking into it
+    __pad.lx = __pad.ly = 0; __kmApply();
+    out.stayedShut = front.open < 0.05 && !front.broken; out.walkedIn = (P.x - front.x) * front.nx + (P.y - front.y) * front.ny < -24; // past the doorway, on the shop floor out.atDoor = Math.round(Math.hypot(P.x - front.x, P.y - front.y));
+  }
   GS.wave = 2; GS.nightLive = true; GS.nightDone = false; GS.queue = []; nightCleared();
   for (let i = 0; i < 60 * 6 && !GS.inside; i++) { fr(1); GS.queue = []; }
   if (!GS.inside) return Object.assign(out, { err: 'the dawn never opened the pharmacy' });
@@ -36,7 +45,8 @@ const SETUP = String.raw`
 export async function run(b) {
   // the quiet way
   let { pg, errs, ev } = await openGame(b, { noFrames: true });
-  const q = await ev(`(() => { const out = {}; ${SETUP}
+  await ev(BOT);
+  const q = await ev(`(() => { const out = {}; try { ${SETUP}
     // one in the office, you on the shop floor past its locked door: it doesn't see you
     const z = dead().find(e => e.room === 'office');
     if (z) { z.x = od.x - sgn * od.nx * 60; z.y = od.y - sgn * od.ny * 60; z.vx = z.vy = 0; z.aw = 0; P.x = od.x + sgn * od.nx * 140; P.y = od.y + sgn * od.ny * 140; z.losT = 0; fr(2); out.seesThrough = !!z.los || z.aw > 0; }
@@ -53,12 +63,13 @@ export async function run(b) {
     fr(60 * 3); out.lift = +sh.lift.toFixed(2); out.ring = G.ring;
     go(...mid('stock')); for (const e of dead()) kill(e); out.insulin = grab('insulin');
     fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
-    return out; })()`);
+    return out; } catch (e) { return { err: String(e.stack).slice(0, 400) }; } })()`);
   check(!q.err, (q.err || '') + ' ' + JSON.stringify(q));
   check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await pg.close();
   // the loud way
   ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
+  await ev(BOT);
   const l = await ev(`(() => { const out = {}; ${SETUP}
     for (const e of dead()) kill(e);
     // the office door shot in: round after round into it from the shop floor
@@ -76,7 +87,10 @@ export async function run(b) {
   check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await pg.close();
   check(q.doors >= 5, `the pharmacy's doors: ${q.doors}`);
-  check(q.stayedShut, `its street door should stay locked through its nights: ${JSON.stringify(q)}`);
+  check(
+    q.stayedShut && q.walkedIn === false,
+    `its street door should stay locked through its nights, and you can't walk in: ${JSON.stringify(q)}`
+  );
   check(
     q.n >= 7 && q.inRooms && q.pharm === 1,
     `the dead shut in its rooms, the pharmacist among them: ${JSON.stringify(q)}`

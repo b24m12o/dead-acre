@@ -16,7 +16,7 @@ import { MH, MW, TILE, grid, houses } from '../world/map.js';
 import { sfx } from '../audio/sfx.js';
 import { chips, floatText } from '../render/effects.js';
 import { showStreak } from '../ui/callouts.js';
-import { tickBoards } from './boards.js';
+import { postsOf, tickBoards } from './boards.js';
 
 export const DOOR = {
   hp: 45, // one walker is through in about four seconds, three in under two
@@ -32,6 +32,8 @@ const wallT = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || !!grid[ty 
 
 // after the map is built: a door for each doorway of each house that is still whole
 export function buildDoors() {
+  for (const b of GS.doors || [])
+    if (b.sealed) for (const [x, y] of postsOf(b)) grid[Math.floor(y / TILE) * MW + Math.floor(x / TILE)] = 0; // (built again on the same map: its doorways open first)
   GS.doors = [];
   const seen = new Set();
   for (const h of houses) {
@@ -107,8 +109,22 @@ export function buildDoors() {
       };
       if (on('stock'))
         Object.assign(b, { steel: true, locked: true, hp: 1e9, max: 1e9, lift: 0 }); // a steel roller shutter, on the power (game/inside.js)
-      else if (on('office')) Object.assign(b, { locked: true, key: 'key' }); // the manager's office: locked, and the key is on the pharmacist
+      else if (on('office'))
+        Object.assign(b, { locked: true, key: 'key' }); // the manager's office: locked, and the key is on the pharmacist
+      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // the street door: nothing breaks it down before its dawn
+      sealDoor(b);
     }
+}
+// a locked door, or a shutter still down, is a wall: you don't walk through it as you would a door (a door is a board
+// you pass, doors.js's top), the dead don't take their way through it, and rounds stop at it (game/inside.js has the
+// office's taken first). Solid tiles of no kind: nothing is drawn for them but the door. Undone as it unlocks, breaks,
+// or goes up
+function sealDoor(b) {
+  const want = !b.broken && (b.steel ? (b.lift || 0) < 0.45 : !!b.locked);
+  if (want === !!b.sealed) return;
+  b.sealed = want;
+  for (const [x, y] of postsOf(b)) grid[Math.floor(y / TILE) * MW + Math.floor(x / TILE)] = want ? 1 : 0;
+  GS.flowTile = -1; // the dead's ways round it are worked out again
 }
 // a shut door between (x0, y0) and (x1, y1): what the dead spit or throw stops at it (your own rounds go through:
 // above). The door, or null
@@ -148,6 +164,7 @@ export function tickDoors(dt) {
     shut = [];
   for (const b of GS.doors) {
     b.off = boarded(b);
+    if (b.inside) sealDoor(b);
     if (b.broken || b.off) continue;
     if (b.steel) {
       b.open = b.lift;

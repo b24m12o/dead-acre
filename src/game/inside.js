@@ -123,7 +123,8 @@ export function startInside(onDone) {
     box: wallSpot(room('back')),
     alarm: wallSpot(room('shop'), I.front[0][0] + 1),
   };
-  for (const b of GS.doors) if (b.inside && !b.steel && !b.key) b.locked = false; // the street door: the convoy's crowbar, before you got there
+  for (const b of GS.doors)
+    if (b.inside && !b.steel && !b.key && b.locked) Object.assign(b, { locked: false, hp: 45, max: 45 }); // the street door: the convoy's crowbar, before you got there
   for (const r of I.rooms) {
     const R = B.rooms[r.id];
     if (!R) continue;
