@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { chiefChopWall, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
@@ -200,7 +201,7 @@ const BOSS_HINT = {
   abom: 'Chitin in front · buckshot up close, or get round and shoot its tail',
   roadkill: 'The sign stops bullets · rifles punch through · enough fire knocks it loose · alarms bait it',
   grave: 'Spade guards the front · flank to the lantern on its left hip · roll out of the hook',
-  chief: 'Fireproof · rifles, not buckshot · air tank on its back',
+  chief: 'Fireproof · rifles, not buckshot · air tank on its back · walls won’t stop it · blow Engine 4 beside it',
   pz: 'Shoot it as it breathes in · break line of sight · roll late when it bolts',
 };
 export function bossHint(e) {
@@ -1049,6 +1050,8 @@ export function bossGrave(dist, dt, e, lead, ph) {
   return;
 }
 export function bossChief(dist, dt, e, lead, ph) {
+  chiefTick(e, dt, ph);
+  if (e.br) return; // (on his way through a wall to you: chief-moves.js)
   if ((e.rushT -= dt) <= 0 && e.los && dist > 170 * GK && dist < 520 * GK) {
     e.rushT = [4.2, 3.2, 2.4][ph];
     e.st = 'brace';
@@ -1133,7 +1136,19 @@ export function bossChief(dist, dt, e, lead, ph) {
         if (e.dead || GS.state !== 'play' || e.stunT > 0) return;
         for (let i = 0; i < n; i++) {
           const [tx, ty] = lead(0.7, (i ? 110 : 20) * GK);
-          GS.mortars.push({ x0: e.x, y0: e.y - 40 * GK, tx, ty, t: 0, dur: 0.75, x: e.x, y: e.y, z: 0, flare: true });
+          GS.mortars.push({
+            x0: e.x,
+            y0: e.y - 40 * GK,
+            tx,
+            ty,
+            t: 0,
+            dur: 0.75,
+            x: e.x,
+            y: e.y,
+            z: 0,
+            flare: true,
+            chief: true,
+          });
           bossWarn({ x: tx, y: ty, r: 46, dur: 0.75, k: 'rock' });
         }
         sfx.thump(e.x, e.y);
@@ -1479,6 +1494,7 @@ export function bossChop(dt, e, ph) {
     e.st = 'move';
     e.recT = 1.4;
     e.stuckT = 1.1;
+    if (e.btype === 'chief') chiefChopWall(e); // (through the wall it was swung at, or whatever wall the blade meets)
     const c = Math.cos(e.ga),
       s2 = Math.sin(e.ga),
       L = 300 * GK;

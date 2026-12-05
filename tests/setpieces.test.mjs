@@ -1,6 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each place's own moment has to happen where and when it should: the quarry's dead come up out of the pit, the
-// bridge's horde comes from both ends of Route 9, the Fire Chief walks out of the motel's fire station, and on the
+// bridge's horde comes from both ends of Route 9, the Fire Chief pulls up at the motel's fire station in Engine 4, and on the
 // last night the hospital's wards empty and Patient Zero comes out of the front door.
 import { openGame, check } from './lib/harness.mjs';
 

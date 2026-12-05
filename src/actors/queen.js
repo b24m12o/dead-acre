@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { chiefBreach } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, rand, randi } from '../core/util.js';
@@ -460,10 +461,12 @@ export function updateQueen(e, dt, ux, uy, dist) {
         chips(fg.x, fg.y, 6, [0.4, 0.3, 0.2], 4, 200);
         sfx.dig(fg.x, fg.y);
       } // a hand out of a fresh grave
-  const k = dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
+  const br = bt === 'chief' ? chiefBreach(e, dt) : null; // the Fire Chief: straight at the wall you're behind, and through it
+  if (br) [ux, uy] = br;
+  const k = br ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
     slow = e.recT > 0 ? 0.25 : 1;
-  e.tvx = (ux * k - uy * 0.3) * e.sp * spMul * slow;
-  e.tvy = (uy * k + ux * 0.3) * e.sp * spMul * slow;
+  e.tvx = (ux * k - uy * (br ? 0 : 0.3)) * e.sp * spMul * slow;
+  e.tvy = (uy * k + ux * (br ? 0 : 0.3)) * e.sp * spMul * slow;
   if (e.emerge < 1) return;
   // close-range swing: no circle on the ground; the arm (or spade, or sign) is drawn back first
   const sweep = bt === 'grave' || bt === 'chief',

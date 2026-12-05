@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { engineBlast } from '../actors/chief-moves.js';
 import { roofStop } from './roofs.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
@@ -267,6 +268,7 @@ const CAR_FLAME = 0.75;
 // the screen across, and they went down out of sight)
 export const carBlastR = c => (c.truck ? 120 : 100) * (c.tanker ? 1.6 : c.rig ? 1.3 : 1);
 function blowCar(c) {
+  engineBlast(c); // (Engine 4 going up beside the Fire Chief: chief-moves.js)
   c.dead = true;
   c.burnt = true; // (what's left stands where it stood, as solid as it was: the burnt-out shell, in 3D)
   c.fire = 0;
@@ -399,12 +401,12 @@ export function updateFire(dt) {
     if (c.dead) continue;
     const near = Math.abs(c.x - cam.x - viewW / 2) < viewW && Math.abs(c.y - cam.y - viewH / 2) < viewH;
     if (c.smoulder && near) smoulder(c, dt);
-    if (c.hp < c.max * 0.6 && near && Math.random() < dt * (c.fire ? 15 : 3))
+    if (c.hp < c.max * 0.6 && near && Math.random() < dt * (c.fire ? (c.burnK ? 5 : 15) : 3))
       smoke(c.x + Math.cos(c.a) * 22 + rand(-8, 8), c.y + Math.sin(c.a) * 22, 1, c.fire ? 85 : 50, !!c.fire); // a burning car pours out thick black smoke
     if (c.fire) {
       if (near)
         for (const [u, , k] of hotSpots(c, 2))
-          if (Math.random() < dt * 36 * k) {
+          if (Math.random() < dt * (c.burnK ? 14 : 36) * k) {
             const d = (u - 0.5) * 60 + rand(-10, 10);
             flame(
               c.x + Math.cos(c.a) * d,
@@ -415,7 +417,7 @@ export function updateFire(dt) {
             );
           } // many tongues a metre or two high licking out of the car (a car is the street's size: core/scale.js)
       if (GS.state === 'play') {
-        c.hp -= dt * c.max * 0.12;
+        c.hp -= dt * c.max * (c.burnK || 0.12); // (burnK: a slower burn, Engine 4's)
         if (c.hp <= 0) blowCar(c);
       }
     }

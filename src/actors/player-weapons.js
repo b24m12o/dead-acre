@@ -861,7 +861,8 @@ export function updateMortar(m, dt, p) {
   } // the body hits, and gets back up
   if (t >= 1 && m.flare) {
     m.done = true;
-    firePool(m.tx, m.ty, 46, 4.5);
+    firePool(m.tx, m.ty, 46, m.chief ? 9 : 4.5);
+    if (m.chief) GS.firePools[GS.firePools.length - 1].chief = true; // (the Fire Chief's: it spreads, chief-moves.js)
     grassIgnite(m.tx, m.ty, 50 * GK, 0.8);
     sparks(m.tx, m.ty, [1, 0.5, 0.3], 10, 200);
     noise(0.5, 0.1, 3000, 800, 'bandpass', 0, spat(m.tx, m.ty));

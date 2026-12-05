@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { CHIEF, chiefFire, engineOf } from '../actors/chief-moves.js';
 import { CINE, cinePlay } from './cine.js';
 import { GK } from '../core/scale.js';
 import { clawOut } from '../actors/legs.js';
@@ -19,7 +20,19 @@ import { S, cam, dropAmmo } from './state.js';
 import { showStreak } from '../ui/callouts.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { banner, lastNight, spawnPoint } from './waves.js';
-import { bleed, chips, decal, dust, flashLight, part, pool, ring, shake, sparks } from '../render/effects.js';
+import {
+  bleed,
+  chips,
+  decal,
+  dust,
+  flashLight,
+  floatText,
+  part,
+  pool,
+  ring,
+  shake,
+  sparks,
+} from '../render/effects.js';
 import { dropCrate } from './combat.js';
 import { bossDeathSfx } from '../actors/bosses.js';
 import { BILE } from '../render/draw-enemies.js';
@@ -400,6 +413,7 @@ function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8, turn = false) {
   return e;
 }
 const toYou = (x, y) => Math.atan2(GS.P.y - y, GS.P.x - x);
+const CAB_DROP = 22; // (how high the Fire Chief steps down from, out of Engine 4's cab)
 const WALK_TRIES = 40,
   GRAVE_OUT = 110, // (how far out of its crypt's door the Gravekeeper walks before it turns on you)
   PZ_OUT = 150; // (and Patient Zero, out of the hospital's)
@@ -498,7 +512,7 @@ function rkStop(c, h) {
 }
 // the Fire Chief's engine: a stopping place in sight, and a clear straight run of road up to it (across the screen
 // if it can: you see it come), long enough for it to come out of the dark; null if there's none
-function engineRoute() {
+function engineRoute(home) {
   const P = GS.P,
     HL = 62,
     HW = 25,
@@ -512,7 +526,9 @@ function engineRoute() {
     };
   let best = null;
   for (let k = 0; k < 40; k++) {
-    const [x, y] = stageSpot(520, 660);
+    // (home: his own station, at the motel: it pulls up outside it, near as it can get)
+    const [x, y] = home && k < 30 ? [home[0] + rand(-2, 2) * TILE, home[1] + rand(-2, 2) * TILE] : stageSpot(520, 660);
+    if (home && k < 30 && !framed(x, y)) continue;
     if (Math.hypot(x - P.x, y - P.y) < 150 * GK) continue;
     for (let j = 0; j < 8; j++) {
       const a = (j / 8) * TAU + rand(-0.15, 0.15),
@@ -530,7 +546,7 @@ function engineRoute() {
   return best;
 }
 function engineIn(bt) {
-  const R0 = engineRoute();
+  const R0 = engineRoute(placeStage('chief'));
   if (!R0) return false;
   const { x, y, a, L } = R0,
     c = Math.cos(a),
@@ -561,21 +577,40 @@ function engineIn(bt) {
     [0.1, () => sfx.siren(x, y, 2.4)],
     [DRV - 0.35, () => noise(0.5, 0.07, 1400, 500, 'bandpass')], // the brakes
   ];
-  // the driver's door, by the cab on its left: it steps down out of it
-  const door = [x + c * 30 + s * (25 + 18), y + s * 30 - c * (25 + 18)],
-    tR = DRV + 0.45;
+  // the driver's door, by the cab on its left: it climbs down out of the cab (from in it, under its roof: out of the
+  // dark of the cab), steps clear of it and turns on you, dragging the axe. The engine isn't solid till it's out
+  // (it joins the street's cars then: a car you stand in shoves you out of it)
+  const seat = [x + c * 30 + s * 6, y + s * 30 - c * 6],
+    door = [x + c * 30 + s * (25 + 30), y + s * 30 - c * (25 + 30)],
+    tR = DRV + 0.45,
+    toY = toYou(door[0], door[1]),
+    on = [door[0] + Math.cos(toY) * 130, door[1] + Math.sin(toY) * 130],
+    SPC = 62,
+    tOut = (Math.hypot(door[0] - seat[0], door[1] - seat[1]) + 130) / SPC;
   steps.push([DRV + 0.25, () => noise(0.14, 0.09, 420, 140, 'lowpass')]); // the cab door
+  steps.push([tR + 0.25, () => (sfx.thump(door[0], door[1]), dust(door[0], door[1], 4, 40, 0.8, 0.8))]); // his boots on the street
   let scr = 0;
+  const solid = () => {
+    if (cars.includes(T)) return;
+    GS.vehIn = [];
+    cars.push(T); // stopped, and he's out: one of the street's cars now, as solid as any (and as able to burn)
+  };
+  steps.push([tR + 1.1, solid]);
   steps.push([
     tR,
-    () =>
+    () => {
+      const e = bossArrive(seat[0], seat[1], true);
+      if (!e) return e;
+      e.st = 'move';
       walkOut(
-        bossArrive(door[0], door[1], true),
-        toYou(door[0], door[1]),
-        2.4,
-        70,
+        e,
+        0,
+        tOut + 0.6,
+        SPC,
         1.2,
         (e, dt) => {
+          e.cabT = (e.cabT || 0) + dt;
+          e.z = Math.max(0, CAB_DROP * (1 - e.cabT / 0.4)); // down off the cab's step onto the street
           const sa = e.a + Math.PI * 0.75,
             ax = e.x + Math.cos(sa) * e.r * 1.1,
             ay = e.y + Math.sin(sa) * e.r * 1.1;
@@ -585,9 +620,13 @@ function engineIn(bt) {
             sfx.scrape(ax, ay);
           }
         },
-        0.2,
-        1.3
-      ),
+        0.05,
+        1.1,
+        true
+      );
+      Object.assign(e.cine, { path: [door, on], i: 0, sp: SPC });
+      return e;
+    },
   ]);
   const place = t => {
     const u = Math.min(1, t / DRV),
@@ -596,8 +635,6 @@ function engineIn(bt) {
     T.y = y - s * L * (1 - k);
     if (u >= 1 && !parked) {
       parked = true;
-      GS.vehIn = [];
-      cars.push(T); // stopped: one of the street's cars now, as solid as any (and as able to burn)
       dust(x - c * 50, y - s * 50, 8, 70, 1.2, 1);
       shake(0.1);
     }
@@ -631,13 +668,21 @@ function engineIn(bt) {
     x: (x + door[0]) / 2,
     y: (y + door[1]) / 2,
     steps,
-    reveal: tR,
-    end: tR + 3.4,
+    reveal: tR + 0.3,
+    end: tR + tOut + 2,
     key: bt,
     name: bossName(),
     sub: SUB[bt] || '',
     onTick: tick,
-    onEnd: () => place(99),
+    onEnd: () => {
+      place(99);
+      solid();
+      const e = CINE.boss;
+      if (e && !e.dead && Math.hypot(e.x - on[0], e.y - on[1]) > 40) {
+        e.x = on[0];
+        e.y = on[1];
+      } // (skipped: he's out and clear of it)
+    },
   });
   return true;
 }
@@ -1121,7 +1166,8 @@ const ENTRANCE = {
   chief(bt) {
     // away from its station: it comes in its fire engine, siren going and its lights strobing red down the street; the
     // engine brakes, the cab door bangs open and it climbs down and comes for you, the axe dragging (engineIn)
-    if (!placeStage('chief')) return engineIn(bt) || ENTRANCE.walk(bt); // (no road for the engine: on foot)
+    if (engineIn(bt)) return; // always in Engine 4, the station at the motel too
+    if (!placeStage('chief')) return ENTRANCE.walk(bt); // (no road for the engine: on foot)
     // at the Starlite (or with no road for an engine): a siren winds up, the street catches fire in a ring, its radio
     // crackles, and it walks out through the flames dragging its axe on the concrete
     const [x, y] = placeStage('chief'), // at the Starlite, out of the burnt fire station
@@ -1244,9 +1290,26 @@ export function arenaPhase(e, ph, skip) {
     } else lampsOff(lampsNear(GS.P.x, GS.P.y, 1400, 16, true, 240), 0.08, 0, e);
   } // the fog thickens, then every light on the hill goes out but its lantern
   else if (bt === 'chief') {
-    ringFires(GS.P.x, GS.P.y, ph === 1 ? 5 : 8, 300, 480, 25);
+    const T = engineOf();
+    if (ph === 1 && T && !T.fire) {
+      T.fire = 1;
+      T.burnK = CHIEF.engineBurn;
+      flashLight(T.x, T.y, 320, [1.6, 0.7, 0.3], 0.35);
+      sfx.flareLight(T.x, T.y);
+      floatText(T.x, T.y - 50, 'Engine 4 is burning', '#ffb070', 15);
+    } // his engine catches: it burns for half a minute, the blaze spreads off it, and then it goes up
+    const n = ph === 1 ? 3 : 5;
+    for (let k = 0, i = 0; k < n && i < 40; i++) {
+      const a = rand(0, TAU),
+        r = rand(260, 420) * GK,
+        x = GS.P.x + Math.cos(a) * r,
+        y = GS.P.y + Math.sin(a) * r;
+      if (!freeAround(x, y, 12)) continue;
+      const kk = k++;
+      GS.later.push({ t: 0.3 + kk * 0.25, fn: () => GS.state === 'play' && chiefFire(x, y, rand(...CHIEF.blazeLife)) });
+    }
     if (ph === 2) sfx.siren(e.x, e.y, 1);
-  } // the fire spreads down the block
+  } // the fire spreads down the block, and goes on spreading (chief-moves.js)
   else if (bt === 'pz') {
     if (ph === 1) lampsOff(lampsNear(e.x, e.y, 800, 8), 0.2, 0, e);
     else {

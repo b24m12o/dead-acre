@@ -1,0 +1,196 @@
+/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+// The Fire Chief's own fight: what makes it his and nobody else's.
+// - Forcible entry. A giant can't get into a building (nav.js: it goes round them), so a house was somewhere to hide
+//   from every boss. Not from him: put a wall between you and he walks straight at it and takes it down with the axe,
+//   three blocks wide, and comes through. Doors he doesn't even slow for.
+// - The blaze. From his first turn on, the fire he brings creeps: every little while a new patch catches beside one
+//   already burning (his flares', his engine's), so the street closes up around you as the fight goes on. He walks
+//   through it; you can't.
+// - Engine 4. The engine he came in is part of the fight: its lights strobe red the whole time; at his first turn it
+//   catches and burns, slowly; shot (or burnt) through, it goes up, and if he's beside it then it throws him down and
+//   takes a piece of him with it.
+import { GS } from '../core/gs.js';
+import { GK } from '../core/scale.js';
+import { TAU, d2, rand } from '../core/util.js';
+import { MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
+import { GARAGE } from '../world/map.js';
+import { blockPt, firstSolid, flowBig } from '../world/nav.js';
+import { breakTile } from '../world/physics.js';
+import { firePool } from '../world/fire.js';
+import { flashLight, floatText, shake, sparks } from '../render/effects.js';
+import { sfx } from '../audio/sfx.js';
+
+export const CHIEF = {
+  // forcible entry: how much longer than straight at you the way round must be before he goes through instead (in
+  // tiles: x times the straight run, plus), how near the wall must be to bother, and how close he stands to swing
+  detour: 1.6,
+  detourAdd: 5,
+  wallNear: 6,
+  swingAt: 70,
+  look: 0.4, // how often he looks again for a way through, s
+  // the blaze: a new patch every few seconds by his phase, up to how many of his burning at once, how long each burns
+  blazeGap: [99, 3.4, 2.4],
+  blazeMax: [0, 6, 10],
+  blazeLife: [14, 19],
+  blazeR: 42,
+  // Engine 4 burning: the share of its body it loses a second (a parked car on fire goes in a few seconds; this one
+  // burns for half a minute), and what its blast does to him if he's within reach of it
+  engineBurn: 0.03,
+  blastR: 280,
+  blastHurt: 0.08,
+  blastStun: 2.2,
+};
+// a wall he can take down: a building's or a fence, not the map's edge, the garage the truck is kept in, or a crypt
+function breakable(i) {
+  const t = ttype[i],
+    tx = i % MW,
+    ty = (i / MW) | 0;
+  if (t !== 5 && t !== 9) return false;
+  if (tx < 3 || ty < 3 || tx > MW - 4 || ty > MH - 4) return false;
+  if (GARAGE && tx >= GARAGE.x - 1 && tx <= GARAGE.x + GARAGE.w && ty >= GARAGE.y - 1 && ty <= GARAGE.y + GARAGE.h)
+    return false;
+  return !houses.some(o => o.style === 'crypt' && tx >= o.x && tx < o.x + o.w && ty >= o.y && ty < o.y + o.h);
+}
+// the way through to you, if there's one worth taking: the wall tile in the way and where to stand to swing at it
+function plan(e) {
+  const P = GS.P,
+    hit = firstSolid(e.x, e.y, P.x, P.y, 8);
+  if (!hit) return null;
+  const tx = Math.floor(hit.x / TILE),
+    ty = Math.floor(hit.y / TILE),
+    i = ty * MW + tx;
+  if (!breakable(i)) return null;
+  const toWall = Math.hypot(hit.x - e.x, hit.y - e.y),
+    straight = Math.hypot(P.x - e.x, P.y - e.y) / TILE;
+  if (toWall > CHIEF.wallNear * TILE) return null;
+  const here = flowBig ? flowBig[Math.floor(e.y / TILE) * MW + Math.floor(e.x / TILE)] : 65535,
+    round = here >= 65535 ? 1e9 : here / 2; // (the giants' map: two to a tile)
+  if (round < straight * CHIEF.detour + CHIEF.detourAdd) return null; // the way round isn't far: he goes round
+  // one wall's thickness, and open (or you) behind it: not a whole block of buildings
+  const ux = (P.x - e.x) / (straight * TILE),
+    uy = (P.y - e.y) / (straight * TILE);
+  let thin = false;
+  for (let d = 0.6; d <= 1.6; d += 0.25) {
+    const x = hit.x + ux * d * TILE,
+      y = hit.y + uy * d * TILE;
+    if (!blockPt(x, y)) {
+      thin = true;
+      break;
+    }
+  }
+  if (!thin) return null;
+  return { i, x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, ux, uy };
+}
+// called as he walks (queen.js): the way he should go instead of round, or null; starts his swing at the wall when
+// he's there
+export function chiefBreach(e, dt) {
+  if (GS.state !== 'play' || !GS.P) return null;
+  if ((e.brLook = (e.brLook || 0) - dt) <= 0) {
+    e.brLook = CHIEF.look;
+    e.br = plan(e);
+  }
+  const B = e.br;
+  if (!B || !breakable(B.i)) return (e.br = null);
+  const dx = B.x - e.x,
+    dy = B.y - e.y,
+    d = Math.hypot(dx, dy) || 1;
+  if (d < (CHIEF.swingAt + 20) * GK + e.r * 0.6 && !(e.busyT > 0) && !(e.recT > 0)) {
+    e.ga = Math.atan2(dy, dx);
+    e.st = 'chop';
+    e.stT = 0.55;
+    e.busyT = e.stT + 1.2;
+    e.breachI = B.i;
+    e.br = null;
+    sfx.axeRing(e.x, e.y);
+    floatText(e.x, e.y - 90, 'Fire department!', '#ffb070', 14);
+    return null;
+  }
+  return [dx / d, dy / d];
+}
+// the axe comes down (bossChop): through the wall it was swung at, three blocks wide so he fits the hole; and any
+// chop at all takes down the first bit of wall or fence its blade meets, close in
+export function chiefChopWall(e) {
+  let i = e.breachI;
+  e.breachI = null;
+  if (i == null) {
+    const c = Math.cos(e.ga),
+      s = Math.sin(e.ga);
+    for (let d = e.r * 0.6; d < e.r * 0.6 + TILE * 1.4; d += 8) {
+      const tx = Math.floor((e.x + c * d) / TILE),
+        ty = Math.floor((e.y + s * d) / TILE),
+        j = ty * MW + tx;
+      if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && ttype[j] && (ttype[j] === 5 || ttype[j] === 9)) {
+        if (breakable(j)) i = j;
+        break;
+      }
+    }
+  }
+  if (i == null || !breakable(i)) return false;
+  const tx = i % MW,
+    ty = (i / MW) | 0,
+    c = Math.abs(Math.cos(e.ga)),
+    s = Math.abs(Math.sin(e.ga)),
+    along = c > s ? [0, 1] : [1, 0]; // (the wall runs across his swing)
+  for (const k of [0, -1, 1]) {
+    const j = (ty + along[1] * k) * MW + tx + along[0] * k;
+    if (k === 0 || breakable(j)) breakTile(j);
+  }
+  sparks((tx + 0.5) * TILE, (ty + 0.5) * TILE, [1, 0.85, 0.55], 16, 280);
+  shake(0.3);
+  return true;
+}
+// Engine 4, while it stands
+export const engineOf = () => cars.find(c => c.engine && !c.dead) || null;
+let strobeT = 0;
+// every frame of his fight (bossChief): the engine's lights, and the blaze creeping
+export function chiefTick(e, dt, ph) {
+  const T = engineOf();
+  if (T) {
+    strobeT += dt;
+    const on = Math.floor(strobeT * 5) % 2,
+      c = Math.cos(T.a),
+      s = Math.sin(T.a),
+      fx = T.x + c * 40,
+      fy = T.y + s * 40;
+    flashLight(fx + (on ? s : -s) * 16, fy - (on ? c : -c) * 16, 220, [1.5, 0.1, 0.05], 0.06); // its lights, strobing red
+  }
+  if (ph < 1) return;
+  if ((e.blazeT = (e.blazeT ?? 1.5) - dt) > 0) return;
+  e.blazeT = CHIEF.blazeGap[ph] * rand(0.8, 1.2);
+  const mine = GS.firePools.filter(f => f.chief && f.life > 3);
+  if (mine.length >= CHIEF.blazeMax[ph]) return;
+  const from = mine.slice();
+  if (T && T.fire) from.push({ x: T.x, y: T.y, r: 40 * GK });
+  if (!from.length) return;
+  for (let k = 0; k < 12; k++) {
+    const f = from[(Math.random() * from.length) | 0],
+      a = rand(0, TAU),
+      r = f.r * 1.6 + rand(0, 20) * GK,
+      x = f.x + Math.cos(a) * r,
+      y = f.y + Math.sin(a) * r;
+    if (blockPt(x, y) || d2(x, y, GS.P.x, GS.P.y) < (70 * GK) ** 2) continue;
+    if (mine.some(m => d2(m.x, m.y, x, y) < (CHIEF.blazeR * GK * 1.1) ** 2)) continue;
+    chiefFire(x, y, rand(...CHIEF.blazeLife));
+    return;
+  }
+}
+// a patch of his fire: it counts toward the blaze
+export function chiefFire(x, y, life, r = CHIEF.blazeR) {
+  firePool(x, y, r, life);
+  GS.firePools[GS.firePools.length - 1].chief = true;
+  flashLight(x, y, 160, [1.4, 0.7, 0.3], 0.2);
+}
+// Engine 4 goes up: if he's beside it, it throws him down and takes a piece of him with it
+export function engineBlast(c) {
+  if (!c.engine) return;
+  for (const e of GS.enemies) {
+    if (e.dead || e.type !== 'queen' || e.btype !== 'chief') continue;
+    if (d2(e.x, e.y, c.x, c.y) > (CHIEF.blastR * GK) ** 2) continue;
+    e.hp -= e.maxHp * CHIEF.blastHurt;
+    e.stunT = Math.max(e.stunT || 0, CHIEF.blastStun);
+    e.st = 'move';
+    e.busyT = 0;
+    floatText(e.x, e.y - 100, 'Engine 4 takes him down!', '#ffd27a', 18);
+    shake(0.6);
+  }
+}

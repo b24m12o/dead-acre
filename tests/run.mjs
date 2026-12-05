@@ -40,6 +40,7 @@ const ALL = [
   'pace',
   'entrance',
   'entrances',
+  'chief',
   'hang',
   'boss3d',
   'boons',
