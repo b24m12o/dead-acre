@@ -141,11 +141,24 @@ export function updateQueen(e, dt, ux, uy, dist) {
     const c = e.cine;
     if (c && c.t > 0) {
       c.t -= dt;
+      if (c.path) {
+        const w = c.path[c.i],
+          dx = w[0] - e.x,
+          dy = w[1] - e.y,
+          d = Math.hypot(dx, dy);
+        if (d < Math.max(5, c.sp * dt * 1.5)) {
+          if (++c.i >= c.path.length) c.t = 0;
+        } else {
+          c.vx = (dx / d) * c.sp;
+          c.vy = (dy / d) * c.sp;
+        }
+      } // (along a way round things, point by point: boss-flow.js flowWay)
       e.tvx = c.vx;
       e.tvy = c.vy;
       e.face = e.a = Math.atan2(c.vy, c.vx);
       if (e.st === 'roar' && c.t > 0) e.st = 'move';
       if (c.fn) c.fn(e, dt);
+      if (c.t <= 0 && c.turn) e.face = e.a = Math.atan2(GS.P.y - e.y, GS.P.x - e.x); // (out, it turns on you)
       if (c.t <= 0 && c.roar) {
         e.st = 'roar';
         e.stT = e.busyT = c.roar;

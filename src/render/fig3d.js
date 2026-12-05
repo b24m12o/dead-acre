@@ -3762,6 +3762,9 @@ export function modelOf(e) {
 // from one to the next on springs: a carry is loose, a blow stiff. His hands and what he carries follow them, so they
 // always agree with each other and nothing jumps (all in his own units, scaled by his build)
 const AXP = ['f', 's', 'h', 'p', 'az', 'g', 'u', 'two', 'fe', 'fa'];
+// an axe or a spade raised for a two-handed blow down: the fists up above his head (the hands were at his head, and on
+// the way up the arms wrapped round it), the head of it back and up behind
+const OVERHEAD = [0.5, 2, 12.5, 2.05, 0.1, 4];
 function chiefTarget(e, t) {
   const st = e.st,
     stride = (e.stride || 0) * Math.PI * 2,
@@ -3771,7 +3774,7 @@ function chiefTarget(e, t) {
   if (st === 'brace') return T([8, 6, -7, 0.25, -0.95, 14], 110); // down across him, set to go
   if (st === 'rush' || st === 'charge') return T([10, 5, -9, 0.2, -0.35, 13], 120); // out ahead, low, as he comes
   if (st === 'chop') {
-    if (e.stT > 0.15) return T([-1, 3, 7, 2.25, 0.1, 4], 150); // back over his right shoulder
+    if (e.stT > 0.15) return T(OVERHEAD, 150); // up over his head, back over his right shoulder
     return T([14, 1, -12, -0.5, 0, 4], 1100); // and down: into the street ahead of him
   }
   if (e.stuckT > 0) return T([15, 1, -14, -0.55 + Math.sin(t * 15) * 0.04 * (e.stuckT > 0.35 ? 1 : 0), 0, 5], 160); // stuck: he hauls at it
@@ -3801,9 +3804,20 @@ const RK = {
   none: [0.08, 0.1, -0.86, 1.5, Math.PI, 0, 6, 0, 0, 0], // (nothing in his hands: it hangs)
 };
 const rkMix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-// his tyre throw (its timing: roadkill-moves.js): where his left hand goes (from his left shoulder, in arm's lengths:
-// ahead, out, up): back for one, low through, and on after it
-const RK_TY = { ...RK_TIME, back: [-0.35, 0.4, 0.3], low: [0.5, 0.2, -0.82], through: [0.75, 0.05, -0.35] };
+// his tyre throw (its timing: roadkill-moves.js), bowled underarm as a man bowls one: where his left hand goes (from his
+// left shoulder, in arm's lengths: ahead, out, up) and till when in each throw (s): up over his shoulder for one off his
+// back, down and back past his hip with it (the backswing), forward low and let go by his knee as it comes through
+// (at RK_TIME.wind), and on up after it. (It went straight from his shoulder to low ahead: no backswing, nothing to
+// throw it with.)
+const RK_TY = {
+  ...RK_TIME,
+  back: [-0.25, 0.3, 0.35],
+  swing: [-0.5, 0.32, -0.72],
+  low: [0.55, 0.15, -0.8],
+  through: [0.8, 0.05, -0.3],
+  tBack: 0.16,
+  tSwing: 0.33,
+};
 function roadkillTarget(e, t) {
   const st = e.st,
     act = st === 'act' ? e.act : null,
@@ -3817,8 +3831,8 @@ function roadkillTarget(e, t) {
     // again for each (the sign on his shoulder)
     const i = Math.max(0, Math.ceil((tt - RK_TY.wind) / RK_TY.gap - 0.25)),
       s = tt - (RK_TY.wind + RK_TY.gap * i - RK_TY.wind); // (into this one's go: let go at RK_TY.wind)
-    e._lhT = s < 0.28 ? RK_TY.back : s < RK_TY.wind ? RK_TY.low : RK_TY.through;
-    e._held = s > 0.24 && s < RK_TY.wind && i < (e.tyreN || 1);
+    e._lhT = s < RK_TY.tBack ? RK_TY.back : s < RK_TY.tSwing ? RK_TY.swing : s < RK_TY.wind ? RK_TY.low : RK_TY.through;
+    e._held = s > RK_TY.tBack - 0.04 && s < RK_TY.wind && i < (e.tyreN || 1); // (in his hand from his shoulder to the let-go)
     if (e.sign) return T(RK.carry, 90);
   }
   if (!e.sign) return T(RK.none, 60);
@@ -3847,7 +3861,7 @@ function graveTarget(e, t) {
     T = (v, K) => [[...v, 2, 1, 0, 0], K];
   if (e.stunT > 0) return T([7, 6, -20, -0.6, -0.4, 10], 60);
   if (st === 'gslam') {
-    if (e.stT > 0.12) return T([-1, 3, 7, 2.25, 0.1, 4], 150); // back over his right shoulder, the blade up behind him
+    if (e.stT > 0.12) return T(OVERHEAD, 150); // up over his head, the blade up behind him
     return T([14, 1, -12, -0.5, 0, 4], 1100); // and down: into the ground ahead, along the line
   }
   if (st === 'rear' || st === 'roar') return T([2, -1, 14, 0.15, -1.45, 14], 70); // raised over his head, crossways

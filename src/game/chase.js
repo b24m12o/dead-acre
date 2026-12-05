@@ -13,7 +13,7 @@ import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
 import { chips, flashLight, floatText, shake, sparks } from '../render/effects.js';
 import { smoke } from '../world/fire.js';
-import { freeAround, bossArrive, bossName } from './boss-flow.js';
+import { freeAround, chaseEntrance } from './boss-flow.js';
 import { STOPS } from './route.js';
 import { along, stopNow } from './journey.js';
 import { banner } from './waves.js';
@@ -68,26 +68,17 @@ export function tickChase(dt, T, r) {
   // it comes: out of the dark behind, running
   if (!C.came && C.t > C.comeT) {
     C.came = true;
-    const F = [Math.cos(T.a), Math.sin(T.a)];
-    let at = null;
-    for (const d of [460, 400, 520, 340, 600])
-      for (const o of [0, 60, -60, 120, -120]) {
-        const x = T.x - F[0] * d - F[1] * o,
-          y = T.y - F[1] * d + F[0] * o;
-        if (!at && freeAround(x, y, 30)) at = [x, y];
-      }
-    const b = at && bossArrive(at[0], at[1], true);
-    if (b) {
+    C.pend = true; // (its scene: it isn't on the road till the scene puts it there)
+    const ok = chaseEntrance(T, b => {
+      C.pend = false;
       C.bid = b.id;
       b.chase = true;
-      b.st = 'move';
-      b.stT = b.busyT = 0;
-      b.face = b.a = Math.atan2(T.y - b.y, T.x - b.x);
-      showStreak(bossName(), 'It heard the engine · keep it off the truck', true);
-    } else C.came = false;
+    });
+    if (!ok) C.came = C.pend = false;
+    return; // (the ride holds still while it comes on)
   }
   const e = C.came ? GS.enemies.find(z => z.id === C.bid && !z.dead) || null : null; // (by its id: GS.boss is only set once it's on)
-  if (C.came && !e && !C.done) {
+  if (C.came && !e && !C.done && !C.pend) {
     C.done = true; // it's dead: the road is open
     C.hold = false;
     GS.bossDue = false;

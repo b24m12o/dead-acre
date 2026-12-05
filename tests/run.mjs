@@ -39,6 +39,7 @@ const ALL = [
   'stall',
   'pace',
   'entrance',
+  'entrances',
   'hang',
   'boss3d',
   'boons',

@@ -9,8 +9,8 @@ import { $ } from '../core/errors.js';
 import { TAU, d2, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { R } from '../render/atlas.js';
-import { MW, TILE, WH, WW, cars, houses, lamps, roofs } from '../world/map.js';
-import { flow, blockPt, los } from '../world/nav.js';
+import { MH, MW, TILE, WH, WW, cars, houses, lamps, roofs } from '../world/map.js';
+import { flow, blockPt, los, reachPt } from '../world/nav.js';
 import { roofStop } from '../world/roofs.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { MUS, noise, spat } from '../audio/audio.js';
@@ -125,6 +125,11 @@ const roofed = (x, y) =>
       y > o.y * TILE - 24 &&
       y < (o.y + o.h) * TILE + 24
   ) || roofs.some(r => Math.abs(x - r.x) < 150 * (r.s || 1) && Math.abs(y - r.y) < 80 * (r.s || 1));
+// a spot the scene's camera can look straight at: far enough in from the map's edges that the camera (held inside the
+// map) can centre on it, not push it out to the side of the screen
+export const framed = (x, y) =>
+  x > viewW * FRAME_IN && x < WW - viewW * FRAME_IN && y > viewH * FRAME_IN && y < WH - viewH * FRAME_IN;
+const FRAME_IN = 0.36;
 function stageSpot(d0, d1) {
   const P = GS.P;
   for (let k = 0; k < 140; k++) {
@@ -134,7 +139,7 @@ function stageSpot(d0, d1) {
     if (k < 50 && Math.abs(Math.sin(a)) > 0.55) continue; // the screen is wider than tall: arrive from the side where it can be seen
     const x = P.x + Math.cos(a) * r,
       y = P.y + Math.sin(a) * r;
-    if (!freeAround(x, y, 30 * GK) || roofed(x, y)) continue;
+    if (!freeAround(x, y, 30 * GK) || roofed(x, y) || (k < 120 && !framed(x, y))) continue;
     const tx = Math.floor(x / TILE),
       ty = Math.floor(y / TILE);
     if (flow && !(flow[ty * MW + tx] < 65535)) continue;
@@ -235,6 +240,70 @@ function whenPlay(fn) {
   };
   return g;
 } // a card or the pause menu on the same tick must not cancel a boss
+// the chase night's boss (chase.js): a scene of its own, as every boss has. The camera looks back down the road behind
+// the truck; out of the dark beyond the screen it comes running up the road after you, stops short, and roars at the
+// truck; then the ride (held still for it) goes on with it on your tail. got(boss) when it's on the road; false if the
+// road behind has no room for it
+export function chaseEntrance(T, got) {
+  const F = [Math.cos(T.a), Math.sin(T.a)],
+    back = Math.atan2(-F[1], -F[0]);
+  let S = null,
+    w = null;
+  for (const d of [300, 260, 340, 220, 380])
+    for (const o of [0, 40, -40, 80, -80]) {
+      if (w) break;
+      const x = T.x - F[0] * d - F[1] * o,
+        y = T.y - F[1] * d + F[0] * o;
+      if (!freeAround(x, y, 30)) continue;
+      const cx = (T.x + x) / 2,
+        cy = (T.y + y) / 2,
+        ww = wayIn(cx, cy, x, y, back);
+      if (ww) {
+        S = [x, y, cx, cy];
+        w = ww;
+      }
+    }
+  if (!w) return false;
+  const SP = 320 * GK,
+    tS = 0.5,
+    tA = tS + w.len / SP;
+  const steps = [[0.15, () => sfx.thump(w.x, w.y)]];
+  for (let t = tS + 0.2; t < tA - 0.1; t += 0.36) steps.push([t, () => (sfx.thump(S[0], S[1]), shake(0.06))]);
+  steps.push([
+    tS,
+    () => {
+      const e = bossArrive(w.x, w.y, true);
+      if (!e) return e;
+      const late = Math.min(tA - tS - 0.05, Math.max(0, CINE.t - tS)); // (seen before: the scene starts late)
+      e.x = w.x + Math.cos(w.a) * SP * late;
+      e.y = w.y + Math.sin(w.a) * SP * late;
+      e.st = 'move';
+      e.stT = e.busyT = 0;
+      walkOut(e, w.a, tA - tS - late, SP, 1.2, null, 0.35, 0.9, true);
+      got(e);
+      return e;
+    },
+  ]);
+  cinePlay({
+    x: S[2],
+    y: S[3],
+    steps,
+    reveal: tA - 0.3,
+    end: tA + 1.9,
+    key: 'chase',
+    name: bossName(),
+    sub: 'It heard the engine · keep it off the truck',
+    onEnd: () => {
+      const e = CINE.boss;
+      if (e && !e.dead) {
+        e.x = S[0];
+        e.y = S[1];
+        e.face = e.a = Math.atan2(T.y - e.y, T.x - e.x);
+      }
+    },
+  });
+  return true;
+}
 export function bossEntrance(bt, quick) {
   // nothing just digs up any more: each boss announces itself its own way, and the camera leans toward it
   GS.bossDue = true;
@@ -251,9 +320,7 @@ function gzSecond() {
   if (GS.state !== 'play' || GS.evac) return;
   GS.RUN.gzDue = false;
   showStreak('Another one', 'A second Patient Zero is coming');
-  const [x, y] = stageSpot(520, 680),
-    w = wayIn(GS.P.x, GS.P.y, x, y, Math.atan2(y - GS.P.y, x - GS.P.x)); // (from out of sight: it comes for you)
-  bossArrive(w ? w.x : x, w ? w.y : y, true);
+  ENTRANCE.walk('pz'); // (its own scene too: in from out of sight, and it roars)
 }
 function bossArrive_tip() {
   GS.later.push({
@@ -325,19 +392,22 @@ const SUB = {
 };
 // a few steps out into the open (t seconds at sp px/s), then (if roar) it stands and roars. dark: how unlit it starts
 // (0 black, 1 lit), coming into the light over lit seconds
-function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8) {
+function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8, turn = false) {
   if (!e) return e;
-  e.cine = { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t, roar, fn };
+  e.cine = { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t, roar, fn, turn };
   e.rev = dark;
   e.revT = lit;
   return e;
 }
 const toYou = (x, y) => Math.atan2(GS.P.y - y, GS.P.x - x);
+const WALK_TRIES = 40,
+  GRAVE_OUT = 110, // (how far out of its crypt's door the Gravekeeper walks before it turns on you)
+  PZ_OUT = 150; // (and Patient Zero, out of the hospital's)
 // a way on for a boss that comes on foot: from just out of sight of the scene (its camera on cx, cy) in a clear
 // straight run to (x, y), coming from about bearing h (from x, y outward); its start, heading and length, or null
 function wayIn(cx, cy, x, y, h) {
   const m = 70 * GK;
-  for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+  for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
     const a = h + o,
       ca = Math.cos(a),
       sa = Math.sin(a);
@@ -363,7 +433,69 @@ function wayIn(cx, cy, x, y, h) {
   }
   return null;
 }
-const RK_REACH = 56; // (how far from a car Roadkill stands to bring its sign down on the roof)
+// where Roadkill stands to bring its sign down on a car's roof, coming from bearing h: just clear of the car, its own
+// body's width off it (RK_BODY), not stood in its bonnet (a fixed distance from the car's middle was inside a long car
+// end-on); null if there's no standing room
+const RK_BODY = 30;
+// a way on for a boss on foot where there's no straight one (graves, fences, wrecks in the way): from just off the
+// screen of a scene looking at (cx, cy), down the flow field (the way the dead come at you, round what's in the way)
+// till it's well in the shot, in the open; its points and length, or null
+function flowWay(cx, cy) {
+  const P = GS.P,
+    m = 70 * GK,
+    hw = viewW / 2 + m,
+    hh = viewH / 2 + m,
+    inShot = (x, y) => Math.abs(x - cx) < viewW * 0.3 && Math.abs(y - cy) < viewH * 0.28,
+    fl = (tx, ty) => (tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 65535 : flow[ty * MW + tx]);
+  if (!flow) return null;
+  for (let k = 0; k < 60; k++) {
+    const a = Math.atan2(cy - P.y, cx - P.x) + rand(-1.4, 1.4), // (from beyond the scene, away from you, more or less)
+      c = Math.cos(a),
+      s = Math.sin(a),
+      r = Math.min(Math.abs(c) > 1e-3 ? hw / Math.abs(c) : 1e9, Math.abs(s) > 1e-3 ? hh / Math.abs(s) : 1e9) + 20;
+    let tx = Math.floor((cx + c * r) / TILE),
+      ty = Math.floor((cy + s * r) / TILE);
+    if (!(fl(tx, ty) < 65535)) continue;
+    const pts = [[(tx + 0.5) * TILE, (ty + 0.5) * TILE]];
+    if (roofed(pts[0][0], pts[0][1])) continue;
+    let ok = false;
+    for (let i = 0; i < 120; i++) {
+      let bx = tx,
+        by = ty,
+        bf = fl(tx, ty);
+      for (let j = -1; j <= 1; j++)
+        for (let h = -1; h <= 1; h++)
+          if ((j || h) && fl(tx + h, ty + j) < bf && (!h || !j || (fl(tx + h, ty) < 65535 && fl(tx, ty + j) < 65535))) {
+            bf = fl(tx + h, ty + j);
+            bx = tx + h;
+            by = ty + j;
+          } // (downhill; not cutting a corner)
+      if (bx === tx && by === ty) break;
+      tx = bx;
+      ty = by;
+      const x = (tx + 0.5) * TILE,
+        y = (ty + 0.5) * TILE;
+      if (roofed(x, y)) break;
+      pts.push([x, y]);
+      if (inShot(x, y) && freeAround(x, y, 30 * GK) && Math.hypot(x - P.x, y - P.y) > 220 * GK) {
+        ok = true;
+        break;
+      }
+    }
+    if (!ok || pts.length < 3) continue;
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return { pts, len };
+  }
+  return null;
+}
+function rkStop(c, h) {
+  const ch = Math.cos(h),
+    sh = Math.sin(h);
+  for (let d = 24; d <= 150; d += 4)
+    if (freeAround(c.x + ch * d, c.y + sh * d, RK_BODY)) return [c.x + ch * (d + 4), c.y + sh * (d + 4)];
+  return null;
+}
 // the Fire Chief's engine: a stopping place in sight, and a clear straight run of road up to it (across the screen
 // if it can: you see it come), long enough for it to come out of the dark; null if there's none
 function engineRoute() {
@@ -514,15 +646,60 @@ function stage(bt, x, y, steps, reveal, end) {
 }
 const ENTRANCE = {
   walk(bt) {
-    // it comes on foot: in from out of sight, out of the dark, across the open to where you can see it, and roars
-    const [x, y] = stageSpot(520, 680),
+    // it comes on foot: in from out of sight, out of the dark, across the open to where you can see it, and roars.
+    // Never just there: spots are tried till one has a clear way in from off the screen (WALK_TRIES)
+    let x, y, w;
+    for (let i = 0; i < WALK_TRIES && !w; i++) {
+      [x, y] = stageSpot(520, 680);
       w = wayIn(x, y, x, y, Math.atan2(y - GS.P.y, x - GS.P.x));
+    }
     if (!w) {
+      // no straight way in anywhere: it comes the way the dead come at you, round what's in the way
+      const f = flowWay(x, y);
+      if (f) {
+        const SP = 150 * GK,
+          tA = 0.5 + f.len / SP,
+          [ex, ey] = f.pts[f.pts.length - 1];
+        stage(
+          bt,
+          (x + ex) / 2,
+          (y + ey) / 2,
+          [
+            [
+              0.5,
+              () => {
+                const e = bossArrive(f.pts[0][0], f.pts[0][1], true);
+                if (!e) return e;
+                e.st = 'move';
+                walkOut(e, 0, f.len / SP + 3, SP, 1.3, null, 0.35, 1, true);
+                Object.assign(e.cine, { path: f.pts, i: 1, sp: SP });
+                return e;
+              },
+            ],
+          ],
+          tA - 0.6,
+          tA + 2.2
+        );
+        return;
+      }
       stage(
         bt,
         x,
         y,
-        [[0.9, () => walkOut(bossArrive(x, y, true), toYou(x, y), 1.2, 50, 1.3, null, 0.2, 1)]],
+        [
+          [
+            0.9,
+            () => {
+              const e = bossArrive(x, y, false); // (no way in from off the screen anywhere: it claws up out of the ground)
+              CINE.dug = true; // (entrances.test.mjs: never, in practice)
+              if (e) {
+                e.rev = 0.3;
+                e.revT = 1.2;
+              }
+              return e;
+            },
+          ],
+        ],
         0.9,
         3.6
       );
@@ -763,14 +940,14 @@ const ENTRANCE = {
     let car = null,
       run = null;
     for (const c of cars
-      .filter(c => !c.dead && !c.burnt && dd(c) > 300 * GK && dd(c) < 820 * GK)
+      .filter(c => !c.dead && !c.burnt && dd(c) > 300 * GK && dd(c) < 820 * GK && framed(c.x, c.y))
       .sort((a, b) => Math.abs(dd(a) - 520 * GK) - Math.abs(dd(b) - 520 * GK))) {
       const a = Math.atan2(c.y - GS.P.y, c.x - GS.P.x); // (it comes from beyond the car, away from you)
       for (const o of [0, 0.6, -0.6, 1.2, -1.2]) {
         const h = a + o,
-          sx = c.x + Math.cos(h) * RK_REACH,
-          sy = c.y + Math.sin(h) * RK_REACH; // where it stops: the car just within its sign's reach
-        if (!freeAround(sx, sy, 26 * GK)) continue;
+          st = rkStop(c, h); // where it stops: the car just within its sign's reach
+        if (!st) continue;
+        const [sx, sy] = st;
         const w = wayIn(c.x, c.y, sx, sy, h);
         if (w) {
           run = { ...w, stop: [sx, sy] };
@@ -903,48 +1080,43 @@ const ENTRANCE = {
   grave(bt) {
     // fog rolls up the hill, the bell tolls three times, a crypt door grinds open, its lantern swings out of the
     // dark, and it walks out into the open
+    // A crypt's one door is the gap in the middle of its south wall (map.js): it comes out of that, out of the dark
+    // inside, straight down the steps and on out far enough that the crypt doesn't hide it (GRAVE_OUT px), then turns on
+    // you. The scene looks at where it ends up
     let best = null,
-      bs = 1e9,
-      door = null;
+      bs = 1e9;
     for (const o of houses)
       if (o.style === 'crypt') {
-        const cx = (o.x + o.w / 2) * TILE,
-          cy = (o.y + o.h / 2) * TILE;
-        for (const [x, y] of [
-          [cx, (o.y + o.h) * TILE + 34],
-          [cx, o.y * TILE - 34],
-          [o.x * TILE - 34, cy],
-          [(o.x + o.w) * TILE + 34, cy],
-        ]) {
-          if (!freeAround(x, y, 22)) continue;
-          const d = Math.hypot(x - GS.P.x, y - GS.P.y);
-          if (d < 420 * GK || d > 950 * GK) continue;
-          const sc = Math.abs(d - 600 * GK) + Math.abs(y - GS.P.y) * 0.6;
-          if (sc < bs) {
-            bs = sc;
-            best = [x, y];
-            door = [cx, cy];
-          }
+        const x = (o.x + (o.w >> 1) + 0.5) * TILE,
+          y = (o.y + o.h - 0.5) * TILE, // (in the doorway)
+          ey = y + GRAVE_OUT;
+        if (!freeAround(x, ey, 22 * GK) || !freeAround(x, (o.y + o.h) * TILE + 20, 14 * GK)) continue;
+        const d = Math.hypot(x - GS.P.x, ey - GS.P.y);
+        if (d < 300 * GK || d > 950 * GK || !reachPt(x, ey) || !framed(x, ey)) continue;
+        const sc = Math.abs(d - 600 * GK);
+        if (sc < bs) {
+          bs = sc;
+          best = [x, y];
         }
       }
     if (!best) return ENTRANCE.walk(bt); // (no crypt near enough: it comes on foot)
     const [x, y] = best,
-      out = door ? Math.atan2(y - door[1], x - door[0]) : toYou(x, y),
       steps = [[0, () => (GS.FOGBT = Math.max(GS.FOGBT, 0.75))]];
     for (let i = 0; i < 3; i++) steps.push([0.3 + i * 0.7, () => sfx.bell(x, y)]);
     steps.push([2.2, () => sfx.creak(x, y)]);
     steps.push([2.25, () => dust(x, y, 8, 50, 1, 1)]);
     for (let i = 0; i < 4; i++)
       steps.push([2.5 + i * 0.12, () => flashLight(x, y, 120 + i * 30, [1.2, 0.8, 0.4], 0.35)]); // the lantern, swinging out
-    const tR = 2.95;
+    const tR = 2.95,
+      tW = GRAVE_OUT / 55;
     steps.push([
       tR,
       () => {
-        dust(x, y, 10, 70, 1.2, 1);
-        return walkOut(bossArrive(x, y, true), out, 1.3, 45, 1.3, null, 0, 1.1); // out of the dark of the crypt
+        dust(x, y + TILE * 0.6, 10, 70, 1.2, 1);
+        return walkOut(bossArrive(x, y, true), Math.PI / 2, tW, 55, 1.3, null, 0, 1.4, true); // out of the dark of the crypt
       },
     ]);
-    stage(bt, x, y, steps, tR, tR + 2.8);
+    stage(bt, x, y + GRAVE_OUT * 0.75, steps, tR + 0.6, tR + tW + 2);
   },
   chief(bt) {
     // away from its station: it comes in its fire engine, siren going and its lights strobing red down the street; the
@@ -1019,10 +1191,10 @@ const ENTRANCE = {
         chips(x, y, 12, null, 3, 260);
         dust(x, y, 12, 90, 1.3, 1.1);
         shake(0.45);
-        return walkOut(bossArrive(x, y, true), toYou(x, y), 0.9, 150, 1.4, null, 0, 0.5); // out of the dark of the doorway
+        return walkOut(bossArrive(x, y, true), Math.PI / 2, PZ_OUT / 150, 150, 1.4, null, 0, 0.5, true); // out of the dark of the doorway, straight out between the ambulances, and round on you
       },
     ]);
-    stage(bt, x, y, steps, tR, tR + 2.7);
+    stage(bt, x, y + PZ_OUT * 0.6, steps, tR, tR + 2.7);
   },
 };
 

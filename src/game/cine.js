@@ -11,6 +11,7 @@ import { physTick } from '../world/physics.js';
 import { updateEnemy } from '../actors/enemy-ai.js';
 import { saveMeta } from '../core/settings.js';
 
+const CINE_FOLLOW = 0.5;
 export const CINE = { t: 0, end: 0, steps: [], boss: null, card: null, cardAt: 0, prev: 'play' };
 
 function el() {
@@ -35,6 +36,9 @@ export function cinePlay({ x, y, steps, reveal, end, name, sub, key, onTick = nu
   CINE.t = seen ? Math.max(0, reveal - 0.45) : 0; // seen before: straight to the moment it comes out
   CINE.end = seen ? reveal + 1.5 : end;
   CINE.cardAt = reveal + (seen ? 0.15 : 0.55);
+  CINE.rev = reveal;
+  CINE.sx = x;
+  CINE.sy = y;
   CINE.boss = null;
   CINE.onTick = onTick; // every frame of it (a clip that poses the boss)
   CINE.onEnd = onEnd; // when it's over, played out or skipped
@@ -68,6 +72,10 @@ export function cineTick(dt) {
   if (CINE.onTick) CINE.onTick(CINE.t);
   const e = CINE.boss;
   if (e && !e.dead) updateEnemy(e, dt, GS.P);
+  if (e && !e.dead && CINE.t >= CINE.rev && cam.cine) {
+    cam.cine.x = CINE.sx + (e.x - CINE.sx) * CINE_FOLLOW;
+    cam.cine.y = CINE.sy + (e.y - CINE.sy) * CINE_FOLLOW;
+  } // out, the eye goes with it a way as it walks on, so it doesn't walk out of the shot
   if (CINE.card && CINE.t >= CINE.cardAt) {
     el().classList.add('show');
     CINE.card = null;
