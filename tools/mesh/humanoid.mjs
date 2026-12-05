@@ -684,4 +684,24 @@ export const MODELS = {
     scale: 1.62,
     mres: 1.35,
   }),
+  // Patient Zero changed (its last stage, after it tears the IV out): what was in it coming out. Bigger again, the
+  // back and shoulders thrown up into a hump, the arms grown long and heavy to the knuckles, the legs short under it,
+  // the head sunk between its shoulders, the jaw hanging, boils over all of it; the gown in rags on it
+  pz2: humanoid({
+    tw: 1.6,
+    td: 1.52,
+    sw: 1.72,
+    lt: 1.78,
+    al: 1.42,
+    ll: 0.88,
+    hs: 0.86,
+    neck: 0.62,
+    hulk: 1,
+    bumps: 1,
+    jaw: 0.7,
+    dress: 1,
+    grip: 0.5,
+    scale: 1.86,
+    mres: 1.4,
+  }),
 };

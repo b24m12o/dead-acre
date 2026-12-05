@@ -11,7 +11,7 @@ import { drawRanger, lampHot } from './draw-player.js';
 import { drawEnemy } from './draw-enemies.js';
 import { crows, drawCrow, drawFlies, drawRat, drawSheet, lying, rats, sheets } from '../world/life.js';
 import { victims } from '../actors/feeding.js';
-import { FIG, drawCar3D, drawHero3D, drawPick3D, figFlush, pick3dOn, pickTurn } from './fig3d.js';
+import { FIG, FIGK, drawCar3D, drawHero3D, drawPick3D, figFlush, pick3dOn, pickTurn } from './fig3d.js';
 import { drawCrate3D, drawPickup, pickup3D } from './pickups3d.js';
 import { boonBlink } from '../game/boons.js';
 import { drawBlock } from './blocks.js';
@@ -453,6 +453,7 @@ export function drawCasters() {
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   if (GS.obj && GS.obj.type === 'fuel') for (const c of GS.obj.cans) if (!c.got) push(c.y, drawCan, c);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
+  for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
   if (GS.obj && GS.obj.type === 'box') for (const q of GS.obj.piles) if (vis(q.x, q.y)) push(q.y - 30, drawPile, q);
   DQ.sort((a, b) => a.y - b.y);
   for (const q of DQ) {
@@ -808,6 +809,16 @@ export function drawCasters() {
 }
 // on the ride out the gun shows by what it does, not by a drawing of it: the flash at the right-hand door and the
 // brass falling from it to the street (the tracers, hits and heat ring are drawn with the other effects)
+// a boss's thing left lying in the road: in 3D, on its side (its length along the ground, what stood up from it now
+// standing out sideways), its own size at the boss's scale
+function drawLying(o) {
+  if (!pick3dOn(o.m)) return;
+  const c = Math.cos(o.a),
+    s = Math.sin(o.a),
+    k = FIGK * 1.62,
+    E = o.E || (o.E = { id: 16000 + Math.floor(Math.random() * 900) });
+  drawPick3D(E, o.m, [c, 0, s, s, 0, -c, 0, 1, 0], o.x, o.y, 5 * k, k, k, 1, 99);
+}
 // the helicopter: in 3D when its mesh is in (nose along its heading; its height drawn as the picture's was, a third
 // of it up the screen, and a little bigger the higher it is), else its picture
 // In the air it leans as a helicopter flies: into its turns (BANK per radian a second of turn), nose down as it

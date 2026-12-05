@@ -10,7 +10,7 @@ import { $ } from '../core/errors.js';
 import { TAU, d2, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { R } from '../render/atlas.js';
-import { MH, MW, TILE, WH, WW, cars, houses, lamps, roofs } from '../world/map.js';
+import { LAYOUT, MH, MW, TILE, WH, WW, cars, houses, lamps, roofs, trees, ttype } from '../world/map.js';
 import { flow, blockPt, los, reachPt } from '../world/nav.js';
 import { roofStop } from '../world/roofs.js';
 import { viewH, viewW } from '../render/sprites.js';
@@ -35,7 +35,7 @@ import {
 } from '../render/effects.js';
 import { dropCrate } from './combat.js';
 import { bossDeathSfx } from '../actors/bosses.js';
-import { BILE } from '../render/draw-enemies.js';
+import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { LAMPV } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { startAlarm } from './noise.js';
@@ -143,7 +143,21 @@ const roofed = (x, y) =>
 export const framed = (x, y) =>
   x > viewW * FRAME_IN && x < WW - viewW * FRAME_IN && y > viewH * FRAME_IN && y < WH - viewH * FRAME_IN;
 const FRAME_IN = 0.36;
-function stageSpot(d0, d1) {
+// open ground round where a giant stands, and up the screen from it as far as it's drawn (a wall or a tree there would
+// be drawn over it): OPEN_W either side, OPEN_UP up the screen, a little below
+// (the Abomination wider all round: its legs and blades reach out from it and it climbs about as it comes up: OPEN_ABOM)
+const OPEN_W = 70,
+  OPEN_UP = 150,
+  OPEN_ABOM = [160, 210, 110];
+function openUp(x, y, [W, UP, DN] = [OPEN_W, OPEN_UP, 30]) {
+  for (let dy = -UP; dy <= DN; dy += 20)
+    for (let dx = -W; dx <= W; dx += 20) {
+      const t = ttype[Math.floor((y + dy) / TILE) * MW + Math.floor((x + dx) / TILE)];
+      if (t === 1 || t === 5) return false;
+    }
+  return !trees.some(t => Math.abs(t.x - x) < 70 * t.s + W * 0.5 && t.y - y < 60 && y - t.y < UP + 60);
+}
+function stageSpot(d0, d1, room) {
   const P = GS.P;
   for (let k = 0; k < 140; k++) {
     const strict = k < 100,
@@ -153,6 +167,7 @@ function stageSpot(d0, d1) {
     const x = P.x + Math.cos(a) * r,
       y = P.y + Math.sin(a) * r;
     if (!freeAround(x, y, 30 * GK) || roofed(x, y) || (k < 120 && !framed(x, y))) continue;
+    if (strict && !openUp(x, y, room)) continue; // (room round it for all of it: walls and trees don't cut into it)
     const tx = Math.floor(x / TILE),
       ty = Math.floor(y / TILE);
     if (flow && !(flow[ty * MW + tx] < 65535)) continue;
@@ -191,7 +206,105 @@ function lampsNear(x, y, r, max, far, keep = 0) {
       .slice(0, max);
   return far ? l.reverse() : l;
 } // the nearest ones; 'far' plays them from the outside in
+// Patient Zero's first turn: the power goes. Every light for blocks round goes out, from the nearest outward, and
+// only the emergency lights are left: one lamp in two comes back as a dull red pulse (render.js), the hospital's
+// fronts too. They stay till it's dead
+function pzPowerOut(e) {
+  const L = lampsNear(GS.P.x, GS.P.y, PZ_DARK, 60);
+  GS.emerg = [];
+  noise(1.4, 0.1, 260, 40, 'lowpass');
+  L.forEach((l, i) =>
+    GS.later.push({
+      t: 0.2 + i * 0.05,
+      fn: () => {
+        if (GS.state !== 'play' || e.dead) return;
+        lampOff(l, i % 3 !== 0);
+        if (i % 2 === 0) l.emerg = GS.time + 0.6; // (a beat dark, then the red)
+      },
+    })
+  );
+  if (LAYOUT === 'hospital')
+    for (const x of [18, 29.5, 41]) GS.emerg.push({ x: x * TILE, y: 22.6 * TILE, t: GS.time + 0.8 + L.length * 0.05 }); // over the hospital's doors
+  GS.later.push({
+    t: 0.6,
+    fn: () => GS.state === 'play' && showStreak('The power’s gone', 'Only the emergency lights are left', true),
+  });
+}
+const PZ_DARK = 1700; // (how far round you the power goes)
+// Patient Zero's last turn, a scene of its own as its coming on is (the fight holds still): it rears and the monitor
+// flatlines, it tears the IV out of itself and the pole goes down in the road, and what was in it comes out: it
+// bursts, and it isn't the same shape any more (fig3d.js pz2: hunched, long in the arm, no pole), and it roars. A
+// skipped scene still leaves it changed
+function pzChange(e) {
+  const done = () => {
+    if (e.mut) return;
+    e.mut = true;
+    e.r *= 1.12;
+    e.sp *= 1.12;
+    e._ax = null; // (its arms are its own now: fig3d.js)
+    for (let i = 0; i < 10; i++) {
+      const a = rand(0, TAU);
+      bleed(e.x, e.y, 18, Math.cos(a), Math.sin(a), 30, i % 3 ? BILE : BLOOD, 380);
+    }
+    ring(e.x, e.y, 14, 140, 0.45, [0.5, 1.2, 0.4], 0.8);
+    flashLight(e.x, e.y, 380, [0.5, 1.4, 0.4], 0.4);
+    dust(e.x, e.y, 10, 90, 1.3, 1.2);
+    shake(0.6);
+    sfx.retch(e.x, e.y);
+    sfx.gib(e.x, e.y);
+  };
+  const steps = [
+    [
+      0,
+      () => {
+        e.st = 'roar';
+        e.stT = e.busyT = 1.4;
+        e.cine = null;
+        sfx.flatline(e.x, e.y);
+        return e;
+      },
+    ],
+    [0.5, () => shake(0.15)],
+    [
+      0.95,
+      () => {
+        const a = (e.a || 0) + 1.9;
+        (GS.lying = GS.lying || []).push({
+          m: 'ivpole',
+          x: e.x + Math.cos(a) * 46 * GK,
+          y: e.y + Math.sin(a) * 46 * GK,
+          a: a + 1.2,
+        });
+        sfx.signClang(e.x, e.y);
+        bleed(e.x, e.y, 8, Math.cos(a), Math.sin(a), 18, BLOOD, 240); // the line torn out of its arm
+      },
+    ],
+    [1.45, done],
+    [
+      1.8,
+      () => {
+        e.st = 'roar';
+        e.stT = e.busyT = 1.6;
+        sfx.roar(e.x, e.y, 'pz');
+        shake(0.45);
+      },
+    ],
+  ];
+  cinePlay({
+    x: e.x,
+    y: e.y,
+    steps,
+    reveal: 1.45,
+    end: 3.7,
+    key: 'pzchange',
+    name: bossName(),
+    sub: 'It’s changing · nothing human left in it',
+    onEnd: done,
+  });
+}
 function lampsBack() {
+  GS.emerg = [];
+  for (const L of lamps) L.emerg = 0;
   let i = 0;
   for (const L of lamps) if (L.bflick) L.broken = L.bflick = false;
   for (const L of lamps)
@@ -278,7 +391,7 @@ export function chaseEntrance(T, got) {
     }
   if (!w) return false;
   const SP = 320 * GK,
-    tS = 0.5,
+    tS = CAM_IN, // (once the camera's there: set off before, it was on the screen as it panned)
     tA = tS + w.len / SP;
   const steps = [[0.15, () => sfx.thump(w.x, w.y)]];
   for (let t = tS + 0.2; t < tA - 0.1; t += 0.36) steps.push([t, () => (sfx.thump(S[0], S[1]), shake(0.06))]);
@@ -413,7 +526,11 @@ function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8, turn = false) {
   return e;
 }
 const toYou = (x, y) => Math.atan2(GS.P.y - y, GS.P.x - x);
+const CAM_IN = 1.25; // (how long the scene's camera takes to get there: a boss off the screen of where it looks is on the screen on the way)
 const CAB_DROP = 12; // (how high the Fire Chief steps down from, out of Engine 4's cab)
+// (below the screen a giant has to start further out: it's drawn up the screen from its feet, its head and shoulders
+// would show over the bottom edge)
+const BELOW = 120;
 const WALK_TRIES = 40,
   GRAVE_OUT = 110, // (how far out of its crypt's door the Gravekeeper walks before it turns on you)
   PZ_OUT = 150; // (and Patient Zero, out of the hospital's)
@@ -437,7 +554,7 @@ function wayIn(cx, cy, x, y, h) {
         ok = false;
         break;
       }
-      if (Math.abs(sx - cx) > viewW / 2 + m || sy - cy > viewH / 2 + m + 40 || cy - sy > viewH / 2 + m) break;
+      if (Math.abs(sx - cx) > viewW / 2 + m || sy - cy > viewH / 2 + m + BELOW || cy - sy > viewH / 2 + m) break;
     }
     if (!ok || k >= 1400 * GK) continue;
     const tx = Math.floor(sx / TILE),
@@ -466,7 +583,11 @@ function flowWay(cx, cy) {
     const a = Math.atan2(cy - P.y, cx - P.x) + rand(-1.4, 1.4), // (from beyond the scene, away from you, more or less)
       c = Math.cos(a),
       s = Math.sin(a),
-      r = Math.min(Math.abs(c) > 1e-3 ? hw / Math.abs(c) : 1e9, Math.abs(s) > 1e-3 ? hh / Math.abs(s) : 1e9) + 20;
+      r =
+        Math.min(
+          Math.abs(c) > 1e-3 ? hw / Math.abs(c) : 1e9,
+          Math.abs(s) > 1e-3 ? (hh + (s > 0 ? BELOW : 0)) / Math.abs(s) : 1e9
+        ) + 20;
     let tx = Math.floor((cx + c * r) / TILE),
       ty = Math.floor((cy + s * r) / TILE);
     if (!(fl(tx, ty) < 65535)) continue;
@@ -743,7 +864,7 @@ const ENTRANCE = {
             0.9,
             () => {
               const e = bossArrive(x, y, false); // (no way in from off the screen anywhere: it claws up out of the ground)
-              CINE.dug = true; // (entrances.test.mjs: never, in practice)
+              CINE.dug = bt !== 'grave'; // (entrances.test.mjs: never, in practice; but the Gravekeeper, up out of a grave, is at home)
               if (e) {
                 e.rev = 0.3;
                 e.revT = 1.2;
@@ -758,7 +879,7 @@ const ENTRANCE = {
       return;
     }
     const SP = 170 * GK,
-      tS = 0.5,
+      tS = CAM_IN,
       tA = tS + w.len / SP;
     stage(
       bt,
@@ -788,7 +909,7 @@ const ENTRANCE = {
     // breaks the surface, it hauls itself up on them, its legs come over the rim one by one and grip, it stands, its
     // tail slides out after it, it roars. The clip poses it; at the end (played out or skipped) the fight takes it over
     // where the clip left it
-    const [x, y] = stageSpot(500, 640),
+    const [x, y] = stageSpot(500, 640, OPEN_ABOM),
       steps = [],
       L = lampsNear(x, y, 430, 5),
       t0 = 0.5,
@@ -917,7 +1038,7 @@ const ENTRANCE = {
     if (boss3dOn()) return ENTRANCE.abom3d(bt);
     // the lights round where it will surface die one after another, the street shakes and splits, it clicks, and it
     // tears up out of the asphalt
-    const [x, y] = stageSpot(500, 640),
+    const [x, y] = stageSpot(500, 640, OPEN_ABOM),
       steps = [],
       L = lampsNear(x, y, 430, 5),
       t0 = 0.8;
@@ -1013,7 +1134,7 @@ const ENTRANCE = {
     }
     if (!car) return ENTRANCE.walk(bt);
     const SP = 320 * GK, // (running)
-      tS = 0.9, // it sets off, out of sight
+      tS = CAM_IN, // it sets off, out of sight
       tA = tS + run.len / SP, // there
       tH = tA + 0.5, // the sign comes down
       tT = tA + 1.15, // it turns on you
@@ -1169,6 +1290,7 @@ const ENTRANCE = {
       },
     ]);
     stage(bt, x, y + GRAVE_OUT * 0.75, steps, tR + 0.6, tR + tW + 2);
+    CINE.via = 'crypt'; // (entrances.test.mjs: out of which door)
   },
   chief(bt) {
     // away from its station: it comes in its fire engine, siren going and its lights strobing red down the street; the
@@ -1318,8 +1440,9 @@ export function arenaPhase(e, ph, skip) {
     if (ph === 2) sfx.siren(e.x, e.y, 1);
   } // the fire spreads down the block, and goes on spreading (chief-moves.js)
   else if (bt === 'pz') {
-    if (ph === 1) lampsOff(lampsNear(e.x, e.y, 800, 8), 0.2, 0, e);
+    if (ph === 1) pzPowerOut(e);
     else {
+      pzChange(e);
       sfx.siren(GS.P.x - 900, GS.P.y, 3, true);
       for (let i = 0; i < 20; i++) noise(0.08, 0.035, 220, 80, 'lowpass', 1.5 + i * 0.12);
     }

@@ -764,6 +764,19 @@ function lookOf(e, name, id) {
       sty: 1, // (grey stubble)
       hat: 7 + 16 * 7, // the groundskeeper's green cap
     });
+  if (name === 'pz2')
+    return (e._lk = {
+      m: name,
+      kits: null,
+      pat: 30, // the gown, in rags on it
+      slv: 0,
+      pa: [0.46, 0.52, 0.5],
+      paw: 0.4,
+      ha: [0.16, 0.14, 0.13],
+      bald: true,
+      sty: 0,
+      hat: 0,
+    });
   if (name === 'pz')
     return (e._lk = {
       m: name,
@@ -882,7 +895,7 @@ function eyeGlow(e, out) {
 const EYE = [0, 0, 0];
 // life size in the street (core/scale.js: 20 units to the metre, and a touch over): the models are a grown man 55
 // tall, so 0.64 of that is 1.75 m; a big dog 1.1 m from nose to tail; the brute a little bigger again
-const FIGK = ((1.75 * PER_M) / 55) * HEROIC,
+export const FIGK = ((1.75 * PER_M) / 55) * HEROIC,
   DOGK = 0.45 * HEROIC;
 FIG.figk = FIGK;
 // how this one walks, its own from the start (a hash of who it is): how much it rolls from side to side, how far it
@@ -933,6 +946,7 @@ function poseZombie(e, D, o) {
     kl = k[1] * F.bl,
     kh = k[1] * F.bh,
     brute = name === 'brute',
+    hulking = brute || name === 'pz2', // (Patient Zero changed carries itself as a brute does: hunched, knuckles low)
     hop = name === 'hopper',
     fat = hop || name === 'bloat',
     spit = name === 'spitter',
@@ -1088,9 +1102,9 @@ function poseZombie(e, D, o) {
     // the spitter hunched to spit; the screamer drawing breath and screaming, head back and arms out; the riot cop
     // shoving with its shield; the climber on all fours
     live = !dead && !ground,
-    rear = eased(e, 'rear', live && brute && e.st === 'rear' ? Math.min(1, (0.7 - (e.stT || 0)) / 0.3) : 0),
-    chg = eased(e, 'chg', live && brute && e.st === 'charge' ? 1 : 0),
-    stun = eased(e, 'stun', live && brute && e.st === 'stun' ? 1 : 0),
+    rear = eased(e, 'rear', live && hulking && e.st === 'rear' ? Math.min(1, (0.7 - (e.stT || 0)) / 0.3) : 0),
+    chg = eased(e, 'chg', live && hulking && e.st === 'charge' ? 1 : 0),
+    stun = eased(e, 'stun', live && hulking && e.st === 'stun' ? 1 : 0),
     swl = live && hop && e.st === 'swell' ? clamp(e.swell || 0, 0, 1) : 0,
     spt = eased(e, 'spt', live && spit && e.charging > 0 ? 1 : 0),
     scrm = live
@@ -1103,9 +1117,9 @@ function poseZombie(e, D, o) {
     bash = eased(e, 'bash', live && riot && e.st === 'bash' ? 1 : live && riot && e.st === 'bashW' ? -0.5 : 0, 16),
     climb = live && e.kind === 'climb',
     clg = live && e.cling && GS.truck && !GS.truck.gone ? GS.truck : null, // hanging off the side of the truck (journey.js)
-    hu = run ? 0 : brute ? 0.55 + stun * 0.4 : (e.hunch || 0) + spt * 0.6 + (name === 'drag' ? 0.5 : 0),
+    hu = run ? 0 : hulking ? 0.55 + stun * 0.4 : (e.hunch || 0) + spt * 0.6 + (name === 'drag' ? 0.5 : 0),
     sway =
-      ((run ? 0.8 : limp ? 2.8 : fat ? 3.2 : brute ? 2.2 : 1.6) *
+      ((run ? 0.8 : limp ? 2.8 : fat ? 3.2 : hulking ? 2.2 : 1.6) *
         Math.sin(ph) *
         mvv *
         (run ? 1 : (e.swK || 1) * G.sway) +
@@ -1211,7 +1225,7 @@ function poseZombie(e, D, o) {
   e._ft = t;
   const SF =
     !feet && em >= 1 && !crouch && !climb && !clg && !(e.wbT > 0 && mvv < 0.1)
-      ? stepFeet(e, dtz, yaw, 4.3 * kp * (brute || fat ? 1.25 : 1) * (run ? 1 : G.stance), 0, r[8][2] * k[1], {
+      ? stepFeet(e, dtz, yaw, 4.3 * kp * (hulking || fat ? 1.25 : 1) * (run ? 1 : G.stance), 0, r[8][2] * k[1], {
           L: (strideLen(e) * (chg ? 1.15 : 1)) / (run || chg ? 1 : e.cad || 1),
           ph: e.stride || 0,
           runK: run || chg ? 1 : 0,
@@ -1238,7 +1252,7 @@ function poseZombie(e, D, o) {
         lift = Math.max(0, Math.cos(ph + (sd > 0 ? Math.PI : 0))) * (run ? 6 : bad ? 0.6 : 2.6 * G.lift) * mvv;
       foot = W(
         f * k[0] * 0.9 + (crouch ? -3 : 0) + (climb ? -2 : 0),
-        sd * 4.3 * kp * (brute || fat ? 1.25 : 1) * (run ? 1 : G.stance) + (bad ? 1.2 : 0),
+        sd * 4.3 * kp * (hulking || fat ? 1.25 : 1) * (run ? 1 : G.stance) + (bad ? 1.2 : 0),
         r[ti + 2][2] * k[1] + lift - (1 - em) * 30
       );
       if (em < 1) foot = W(-3 * k[0], sd * 6 * k[0], Jp[2] - 18 * k[1]); // still under the street, hanging below it
@@ -1298,10 +1312,10 @@ function poseZombie(e, D, o) {
         lerp(h[1], (i ? 1 : -1) * 11, nr),
       ]);
   }
-  if (hu && !brute) hd2 = hd2.map(h => [h[0] * (1 - 0.3 * hu) - 3 * hu, h[1] * (1 - 0.12 * hu)]);
+  if (hu && !hulking) hd2 = hd2.map(h => [h[0] * (1 - 0.3 * hu) - 3 * hu, h[1] * (1 - 0.12 * hu)]);
   if (lk) hd2 = hd2.map(h => [h[0] + 15 * lk, h[1] * (1 - 0.45 * lk)]);
   let raise = 0; // hands up above the shoulders, by this much
-  if (brute)
+  if (hulking)
     hd2 = [
       [lerp(12 + sw * 9 * mvv, -4, chg), -lerp(21, 20, chg)],
       [lerp(12 - sw * 9 * mvv, -4, chg), lerp(21, 20, chg)],
@@ -1326,7 +1340,7 @@ function poseZombie(e, D, o) {
   // the 3D giants: both hands on what they carry (their shoulders and arms' reach, for keeping the hands where an arm
   // can put them)
   const CH =
-    e.c3d && !ground
+    e.c3d && !ground && GIANT3D[giantKey(e)] && GIANT3D[giantKey(e)].prop
       ? chiefArms(
           e,
           Jc,
@@ -1372,7 +1386,7 @@ function poseZombie(e, D, o) {
     if (climb) hand[2] = 1.4 * k[0] + Math.max(0, Math.sin(ph + (sd > 0 ? Math.PI : 0))) * 3; // on the ground
     // running, the arms pump, bent at the elbow, at its sides; walking, a brute's knuckles hang by its thighs
     if (run && !ground) hand = W(h2[0] * 0.65 * ka, h2[1] * 0.55 * kw, Jc[2] - 9 * ka + Math.max(0, h2[0]) * 0.3 * ka);
-    if (brute && !ground) {
+    if (hulking && !ground) {
       // (by its thighs as it walks, eased toward the reach of a rear or a charge as it goes into one)
       const hw = W(h2[0] * 0.5 * ka, h2[1] * 0.68 * kw, Jp[2] - 6 * k[1]),
         f = 1 - Math.max(chg, rear);
@@ -1424,7 +1438,7 @@ function poseZombie(e, D, o) {
       D3(7, R, M);
     } else {
       let [R2, wr, elb] = limb(D, o, ub, ub + 1, Rc, sh, hand, pole, k);
-      const GG = CH && GIANT3D[e.btype],
+      const GG = CH && GIANT3D[giantKey(e)],
         XA = e._ax && e._ax.X;
       if (GG && GG.grip && XA && (sd > 0 ? e._ax.prop : e._ax.two > 0.5)) {
         // a giant's fist closed round the haft: the forearm turned about its length till the fist's hole lies along
@@ -1488,11 +1502,13 @@ function poseZombie(e, D, o) {
                   ? [0.62, 0.62, 0.57] // grey, bloodless: a long time out in the cold
                   : name === 'pz'
                     ? [0.7, 0.66, 0.56] // sallow, broken out in lesions
-                    : brute
-                      ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
-                      : hop
-                        ? [0.7, 0.68, 0.48] // sickly, stretched tight
-                        : SKINS[e.sk || 0] || SKINS[0],
+                    : name === 'pz2'
+                      ? [0.56, 0.5, 0.44] // changed: livid, mottled, split
+                      : brute
+                        ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
+                        : hop
+                          ? [0.7, 0.68, 0.48] // sickly, stretched tight
+                          : SKINS[e.sk || 0] || SKINS[0],
     shc = (
       spit
         ? [0.4, 0.42, 0.34]
@@ -1504,7 +1520,7 @@ function poseZombie(e, D, o) {
               ? [0.78, 0.64, 0.38] // tan turnout cloth, sooted
               : name === 'grave'
                 ? [0.38, 0.36, 0.27] // drab coveralls, earth-stained
-                : name === 'pz'
+                : name === 'pz' || name === 'pz2'
                   ? [0.58, 0.7, 0.7] // the ward's washed-out green
                   : name === 'roadkill'
                     ? RK_SKIN.map(x => (x * 0.86) / 0.72) // (no shirt: skin)
@@ -3912,6 +3928,7 @@ export const GIANT3D = {
     lantern: [1.0, -9.6, 30.0], // (on his belt at his left hip, in his rest: what lights him; gone when it's shot off)
   },
   pz: { model: 'pz', prop: 'ivpole', k: 1.62, tgt: pzTarget, grip: 1.3 },
+  pz2: { model: 'pz2', prop: null, k: 1.86 }, // (changed: nothing in its hands; its own arms, the claws)
   roadkill: {
     model: 'roadkill',
     prop: 'stopsign',
@@ -3972,7 +3989,7 @@ function fitHand(hand, sh, L, Jc, F, Rt, sd) {
 }
 function chiefArms(e, Jc, yaw, k, SH) {
   const A = e._ax,
-    G = GIANT3D[e.btype],
+    G = GIANT3D[giantKey(e)],
     [Tg, K] = G.tgt(e, GS.time);
   if (!A.v) {
     A.v = Tg.slice();
@@ -4079,8 +4096,10 @@ function faceOf(X, fe, fb) {
 // a giant in 3D (GIANT3D): his body posed as the street's dead are (poseZombie), his hands and what he carries by
 // chiefArms. False if he can't be: his picture draws
 export const giant3DOn = bt => fig3dOn() && !!FIG.models && !!GIANT3D[bt] && !!FIG.models[GIANT3D[bt].model];
+// which of the giants' bodies it is in: Patient Zero has a second, its last stage (e.mut: bosses.js pzChange)
+export const giantKey = e => (e.btype === 'pz' && e.mut ? 'pz2' : e.btype);
 export function drawGiant3D(e) {
-  const G = GIANT3D[e.btype];
+  const G = GIANT3D[giantKey(e)];
   if (!G || !giant3DOn(e.btype)) return false;
   e.c3d = G.model;
   if (e.id === undefined) e.id = 12000 + Math.floor(Math.random() * 999);

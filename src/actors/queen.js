@@ -470,7 +470,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
   if (e.emerge < 1) return;
   // close-range swing: no circle on the ground; the arm (or spade, or sign) is drawn back first
   const sweep = bt === 'grave' || bt === 'chief',
-    reach = (bt === 'grave' ? 165 : bt === 'roadkill' || bt === 'chief' ? 150 : 130) * GK,
+    reach = (bt === 'grave' ? 165 : bt === 'roadkill' || bt === 'chief' ? 150 : bt === 'pz' && e.mut ? 175 : 130) * GK, // (changed, Patient Zero's arms reach to its knees)
     swingR = (bt === 'grave' ? 150 : bt === 'chief' ? 140 : 95) * GK;
   e.stuckT = Math.max(0, (e.stuckT || 0) - dt);
   if (dist < reach + 30 * GK && e.clawT <= 0 && e.recT <= 0 && GS.time > (e.swingCd || 0)) {

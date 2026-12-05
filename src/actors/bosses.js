@@ -210,6 +210,8 @@ export function bossHint(e) {
     return e.sign
       ? 'It throws the sign at the truck · rifles punch through it · shoot it loose and it stumbles'
       : 'No sign · it pulls another off the verge in a moment · pour it on now';
+  if (e.btype === 'pz' && e.mut)
+    return 'Changed · no pole now · it throws itself at where you’re going · roll as it lands';
   if (e.btype === 'roadkill' && !e.sign)
     return e.signAt
       ? 'Sign stuck in the road · shoot it apart before it gets it back, or hit its back as it pulls'
@@ -1167,7 +1169,20 @@ export function bossPz(dist, dt, e, lead, ph) {
     sfx.inhale(e.x, e.y);
     return;
   }
-  if (e.swT <= 0 && dist < 230 * GK) {
+  if (e.mut && (e.pnT = (e.pnT ?? 1.5) - dt) <= 0 && dist > 140 * GK && dist < 560 * GK && e.los) {
+    e.pnT = PZ2.pounce * rand(0.85, 1.15);
+    const [tx, ty] = lead(0.55);
+    e.tx = clamp(tx, 3 * TILE + 40 * GK, WW - 3 * TILE - 40 * GK);
+    e.ty = clamp(ty, 3 * TILE + 40 * GK, WH - 3 * TILE - 40 * GK);
+    e.st = 'crouch';
+    e.stT = PZ2.crouch;
+    e.ldur = PZ2.leap;
+    e.busyT = PZ2.crouch + PZ2.leap + 1.1;
+    bossWarn({ x: e.tx, y: e.ty, r: PZ2.r, dur: PZ2.crouch + PZ2.leap, k: 'dust', owner: e });
+    sfx.inhale(e.x, e.y);
+    return;
+  } // changed: it drops onto its knuckles and throws itself at where you'll be (a ring shows where it lands)
+  if (!e.mut && e.swT <= 0 && dist < 230 * GK) {
     e.swT = [6.5, 5, 4][ph];
     e.st = 'pswing';
     e.stT = 0.65;
@@ -1176,7 +1191,7 @@ export function bossPz(dist, dt, e, lead, ph) {
     sfx.poleWhoosh(e.x, e.y);
     return;
   }
-  if (ph >= 1 && e.swT <= 0 && dist >= 230 * GK && dist < 330 * GK) {
+  if (!e.mut && ph >= 1 && e.swT <= 0 && dist >= 230 * GK && dist < 330 * GK) {
     e.swT = [6.5, 5, 4][ph];
     const base = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
     bossWarn({ lane: true, x: e.x, y: e.y, a: base, len: 290, w: 40, dur: 0.6, k: 'slam' }); // the IV pole as a spear
@@ -1431,6 +1446,9 @@ export function bossCharge(G, bt, dt, e, ph) {
   crushCrystals(e.x, e.y, e.r);
   return;
 }
+// Patient Zero changed: its pounce (bossPz) and the landing (bossLeap): how often, how long it crouches and how long it's
+// in the air, how wide the ring it lands in (unscaled), and the infection it splashes out round where it lands
+export const PZ2 = { pounce: 4.4, crouch: 0.55, leap: 0.6, r: 120, splash: 6 };
 export function bossLeap(dist, dt, e, ph) {
   e.stT -= dt;
   const t = 1 - Math.max(0, e.stT) / e.ldur,
@@ -1441,8 +1459,30 @@ export function bossLeap(dist, dt, e, ph) {
   e.tvy = (ny - e.y) / Math.max(dt, 1e-4);
   e.vx = e.tvx;
   e.vy = e.tvy;
-  e.z = Math.sin(t * Math.PI) * 170 * GK;
+  e.z = Math.sin(t * Math.PI) * (e.btype === 'pz' ? 90 : 170) * GK;
   e.face = Math.atan2(e.ty - e.sy, e.tx - e.sx);
+  if (e.stT <= 0 && e.btype === 'pz') {
+    e.z = 0;
+    e.st = 'move';
+    e.vx = e.vy = e.tvx = e.tvy = 0;
+    bossSlam(e);
+    e.recT = 1.1;
+    for (let i = 0; i < PZ2.splash && GS.pools.length < 50; i++) {
+      const a = (i / PZ2.splash) * TAU + rand(-0.3, 0.3),
+        d = rand(70, 120) * GK;
+      GS.pools.push({
+        x: e.x + Math.cos(a) * d,
+        y: e.y + Math.sin(a) * d,
+        r: 30 * GK,
+        life: 4,
+        max: 4,
+        dmg: 6 * (1 + 0.04 * GS.wave),
+        rot: rand(0, TAU),
+        v: randi(0, 3),
+      });
+    }
+    return;
+  } // Patient Zero changed comes down in a splash of its own infection
   if (e.stT <= 0) {
     e.z = 0;
     e.st = 'move';

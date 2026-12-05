@@ -159,6 +159,9 @@ export function youRing(p, f = 1) {
     0
   );
 }
+// an emergency light's pulse (0..1): slow, each a little out of step with the next, coming up when it came on
+const emergPulse = (t0, x) =>
+  Math.min(1, (GS.time - t0) * 2) * (0.35 + 0.65 * Math.max(0, Math.sin(GS.time * 2.4 + x * 0.013)) ** 2);
 export function render() {
   fig3dFrame(); // a fresh row of the bone texture for each 3D figure this frame
   const [sx, sy] = shakeOff();
@@ -718,6 +721,10 @@ export function render() {
     if (L.down) continue;
     const k = lampK(L),
       lh = LAMPV(L);
+    if (L.emerg && GS.time > L.emerg) {
+      const p = emergPulse(L.emerg, L.bx);
+      quad(R.glow, L.hx, L.hy - lh, 0, 0.42, 0.42, 0, 0, 0, 1, 1.8 * p, 0.12 * p, 0.06 * p, 0);
+    } // the power's out: an emergency light, a slow red pulse (game/boss-flow.js pzPowerOut)
     if (!L.lantern) {
       streetLampHead(L, lh, k);
       continue;
@@ -1299,6 +1306,16 @@ export function render() {
         addLight(e.x, e.y, 250, 0.13 * k, 0.32 * k, 0.17 * k);
       }
     } // a sick green glow that pulses with the monitor
+  for (const L of lamps)
+    if (L.emerg && !L.down && GS.time > L.emerg) {
+      const p = emergPulse(L.emerg, L.bx);
+      addLight(L.hx, L.hy, 230, 0.75 * p, 0.05 * p, 0.03 * p);
+    }
+  for (const q of GS.emerg || [])
+    if (GS.time > q.t) {
+      const p = emergPulse(q.t, q.x);
+      addLight(q.x, q.y, 200, 0.8 * p, 0.05 * p, 0.03 * p);
+    } // (and over the hospital's doors)
   for (const fp of GS.firePools) {
     const k = Math.min(1, fp.life / 1.5) * (0.85 + Math.sin(GS.time * 19 + fp.x) * 0.15);
     addLight(fp.x, fp.y, fp.r * 3, 0.85 * k, 0.38 * k, 0.1 * k);

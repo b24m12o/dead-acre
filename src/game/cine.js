@@ -37,6 +37,7 @@ export function cinePlay({ x, y, steps, reveal, end, name, sub, key, onTick = nu
   CINE.end = seen ? reveal + 1.5 : end;
   CINE.cardAt = reveal + (seen ? 0.15 : 0.55);
   CINE.rev = reveal;
+  CINE.via = null;
   CINE.sx = x;
   CINE.sy = y;
   CINE.boss = null;

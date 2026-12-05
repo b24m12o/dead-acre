@@ -57,7 +57,7 @@ export async function run(b) {
         const o = { dug: !!CINE.dug };
         // out of a crypt: out of its door (the gap in the middle of its south wall), not out of a wall
         const cr = houses.find(c => c.style === 'crypt' && Math.abs(q.x - (c.x + c.w / 2) * TILE) < (c.w / 2 + 2) * TILE && Math.abs(q.y - (c.y + c.h / 2) * TILE) < (c.h / 2 + 2) * TILE);
-        if ('${bt}' === 'grave' && cr) o.crypt = Math.floor(q.x / TILE) === cr.x + (cr.w >> 1) && Math.floor(q.y / TILE) === cr.y + cr.h - 1 ? 'door' : 'wall';
+        if ('${bt}' === 'grave' && cr && CINE.via === 'crypt') o.crypt = Math.floor(q.x / TILE) === cr.x + (cr.w >> 1) && Math.floor(q.y / TILE) === cr.y + cr.h - 1 ? 'door' : 'wall';
         const sx = (q.x - cam.x) * ZOOM / innerWidth, sy = (q.y - cam.y) * ZOOM / innerHeight;
         o.bornOn = sx > 0 && sx < 1 && sy > 0 && sy < 1.15; // (its head drawn up the screen from its feet)
         const rv = CINE.cardAt - 0.55, end = CINE.end;
