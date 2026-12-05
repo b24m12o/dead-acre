@@ -60,5 +60,5 @@ export function sightTick(dt) {
 // runs once, in order with every other part's init, when the game starts (see src/index.js)
 export function init() {
   GS.visOn = 0;
-  opaqueT = i => grid[i] === 1 && (ttype[i] === 1 || ttype[i] === 5);
+  opaqueT = i => grid[i] === 1 && (ttype[i] === 1 || ttype[i] === 5 || ttype[i] === 13); // (13: tall furniture)
 }

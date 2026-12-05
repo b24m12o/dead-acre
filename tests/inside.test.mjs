@@ -45,6 +45,10 @@ const SETUP = String.raw`
   out.inRooms = dead().every(e => inR(e.room, e.x, e.y));
   out.pharm = dead().filter(e => e.keys).length;
   out.shut = !!sh && sh.lift === 0 && !!od && od.locked;
+  // furnished: solid, and the tall things block a line through them
+  out.furn = I.furn.length;
+  { let t13 = 0, t14 = 0; for (let j = I.y; j < I.y + I.h; j++) for (let i = I.x; i < I.x + I.w; i++) { const t = ttype[j * MW + i]; if (grid[j * MW + i] && t === 13) t13++; if (grid[j * MW + i] && t === 14) t14++; } out.tall = t13; out.low = t14; }
+  { const f = I.furn.find(o => o.m === 'shelf'); out.shelfStops = !!f && !!firstSolid(f.x - 60, f.y, f.x + 60, f.y); }
   const sgn = od ? (inR('office', od.x + od.nx * 60, od.y + od.ny * 60) ? -1 : 1) : 1; // the way out of the office
 `;
 export async function run(b) {
@@ -55,6 +59,12 @@ export async function run(b) {
     // one in the office, you on the shop floor past its locked door: it doesn't see you
     const z = dead().find(e => e.room === 'office');
     if (z) { z.x = od.x - sgn * od.nx * 60; z.y = od.y - sgn * od.ny * 60; z.vx = z.vy = 0; z.aw = 0; P.x = od.x + sgn * od.nx * 140; P.y = od.y + sgn * od.ny * 140; z.losT = 0; fr(2); out.seesThrough = !!z.los || z.aw > 0; }
+    // the staff shut in the stockroom hit the shutter now and then
+    { let hits = 0; for (let i = 0; i < 60 * 8; i++) { P.x = sh.x + 40; P.y = sh.y + 60; fr(1); if (sh.hitT > 0.2) hits++; } out.thumps = hits; }
+    // the glass inside the street door crunches as you walk over it
+    { const gl = G.glass[0]; let cr = 0; go(gl.x, gl.y - 40, 4);
+      for (let i = 0; i < 60 * 1.2; i++) { __pad.lx = 0; __pad.ly = 1; __pad.fire = false; __kmApply(); fr(1); if (G.crT > 0.28) cr++; }
+      __pad.ly = 0; __kmApply(); out.crunch = cr; }
     // the locked office door stays shut for you without the keys
     go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 30); out.officeHeld = od.open < 0.05;
     for (const e of dead()) if (!e.keys) kill(e);
@@ -76,7 +86,7 @@ export async function run(b) {
   ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
   await ev(BOT);
   const l = await ev(`(() => { const out = {}; ${SETUP}
-    for (const e of dead()) kill(e);
+    for (const e of dead()) if (e.room !== 'stock') kill(e);
     // the office door shot in: round after round into it from the shop floor
     let shots = 0; while (!od.broken && shots < 40) { shots++; shotDoor(od.x + sgn * od.nx * 50, od.y + sgn * od.ny * 50, od.x - sgn * od.nx * 20, od.y - sgn * od.ny * 20, 12); }
     out.shots = shots; out.broken = od.broken;
@@ -87,6 +97,8 @@ export async function run(b) {
     const shove = () => { P.x = sh.x; P.y = sy; P.kickPend = 1; P.kickA = Math.atan2(sh.y - sy, sh.x - P.x); landShove(); fr(30); };
     shove(); shove(); out.prying = G.act && G.act.k === 'pry' ? +G.act.f.toFixed(2) : -1; out.liftMid = sh.lift;
     shove(); shove(); shove(); fr(90); out.pried = +sh.lift.toFixed(2); out.ring = +G.ring.toFixed(1);
+    out.pourOut = dead().filter(e => e.room === 'stock').length > 0 && dead().filter(e => e.room === 'stock').every(e => e.aw > 0); // the staff in there come straight out
+    for (const e of dead()) kill(e);
     fr(60 * 10); out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (new ones, off the street)
     go(...mid('stock')); out.insulin = grab('insulin'); fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
     return out; })()`);
@@ -103,6 +115,13 @@ export async function run(b) {
     `the dead shut in its rooms, the pharmacist among them: ${JSON.stringify(q)}`
   );
   check(q.shut, 'the shutter should be down and the office locked at its dawn');
+  check(
+    q.furn >= 10 && q.tall >= 6 && q.low >= 5 && q.shelfStops,
+    `furnished, solid, the shelves block a line through: ${JSON.stringify(q)}`
+  );
+  check(q.thumps > 0, `the staff shut in the stockroom should hit the shutter: ${JSON.stringify(q)}`);
+  check(q.crunch > 0, `the glass inside the door should crunch underfoot: ${JSON.stringify(q)}`);
+  check(l.pourOut, `when the shutter goes up the staff in the stockroom come out: ${JSON.stringify(l)}`);
   check(q.seesThrough === undefined || !q.seesThrough, `one of them saw you through a shut door: ${JSON.stringify(q)}`);
   check(
     q.officeHeld && q.key && q.officeOpen,

@@ -39,6 +39,12 @@ const SIZE = {
   alarmbox: [14, 8],
   shutter: [42, 4],
   shutbox: [44, 8],
+  shelf: [42, 30],
+  counter: [42, 28],
+  fridge: [36, 28],
+  rack: [40, 26],
+  desk: [76, 28],
+  till: [14, 12],
 };
 const model = (k, [w, h], z) => ({
   BONES,

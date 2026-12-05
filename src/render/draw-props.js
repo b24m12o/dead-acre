@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { INSIDE } from '../world/buildings.js';
 import { insideProps } from '../game/inside.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
@@ -304,6 +305,22 @@ function drawFixture([G, m, at]) {
   }
   drawPick3D(E, m, UPRIGHT, at[0], at[1], 0, 1, 1, 1, 99);
 }
+// its furniture (world/buildings.js): standing where it was put, turned along its aisle
+const QUARTER = [0, -1, 0, 1, 0, 0, 0, 0, 1];
+function drawFurn(f) {
+  if (!pick3dOn(f.m)) {
+    if (!GS.SHMODE)
+      quad(R.pixel, f.x, f.y - 8, f.rot ? 0 : 0, f.rot ? 12 : 19, f.rot ? 19 : 12, 0.5, 0.5, 0.48, 1, 0, 0, 0, 0);
+    return;
+  }
+  drawPick3D(f.E, f.m, f.rot ? QUARTER : UPRIGHT, f.x, f.y, f.z, 1, 1, 1, 99);
+}
+// broken glass on the floor inside the street door: slivers catching what light there is (game/inside.js)
+function drawShard(o) {
+  if (GS.SHMODE) return;
+  const g = 0.7 + 0.3 * Math.max(0, Math.sin(GS.time * 2 + o.a * 9));
+  quad(R.pixel, o.x, o.y, o.a, o.s, o.s * 0.3, 0.82 * g, 0.9 * g, 0.95 * g, 0.9, 0, 0, 0, 0.35 * g);
+}
 function drawShutter(b) {
   const hz = b.side === 0 || b.side === 2,
     Rm = hz ? UPRIGHT : [0, -1, 0, 1, 0, 0, 0, 0, 1],
@@ -314,7 +331,8 @@ function drawShutter(b) {
     return;
   }
   const E = b.E3 || (b.E3 = { a: {}, b: {} });
-  if (lift < 0.97) drawPick3D(E.a, 'shutter', Rm, b.x, b.y, lift * 28, 1, Math.max(0.03, 1 - lift), 1, 99);
+  const sh = b.hitT > 0 ? Math.sin(GS.time * 90) * 1.2 : 0; // (rattling in its runners as they hit it from inside)
+  if (lift < 0.97) drawPick3D(E.a, 'shutter', Rm, b.x + sh, b.y, lift * 28, 1, Math.max(0.03, 1 - lift), 1, 99);
   drawPick3D(E.b, 'shutbox', Rm, b.x, b.y, 0, 1, 1, 1, 99);
 }
 function drawGen() {
@@ -487,8 +505,10 @@ export function drawCasters() {
   }
   for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
   {
+    if (INSIDE) for (const f of INSIDE.furn) if (vis(f.x, f.y)) push(f.y + 12, drawFurn, f);
     const G = insideProps();
     if (G) {
+      for (const o of G.glass) if (vis(o.x, o.y)) push(o.y - 18, drawShard, o);
       for (const o of G.loose) if (vis(o.x, o.y)) push(o.y - 6, drawLoose, o);
       if (vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
       if (vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]);

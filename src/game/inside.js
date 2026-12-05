@@ -33,17 +33,48 @@ import { freeSpot } from '../actors/backups.js';
 
 // what each thing is called when you pick it up
 export const ITEM_NAME = { key: 'Keys', fuse: 'Fuse', cutters: 'Bolt cutters', insulin: 'Insulin' };
-// each building's rooms: what's in them (kinds of the dead and how many, lying: of them, playing dead), what's left
-// on the shelves (meds, ammo, and the building's own things), and what it's called on the way past
+// each building's rooms: who's in them, where they'd have been when it locked (in the building's own tiles from its
+// corner: [how, x, y, chance]; how: stand, lying (playing dead), keys (the one carrying them)), what's left on the
+// shelves (meds, ammo: anywhere clear on the floor), the building's own things and just where ([kind, x, y]), and what
+// it's called on the way past. The pharmacy: the pharmacist behind her dispensing counter, a cashier behind the
+// checkout, two down the aisles, one lying in the broken glass inside the door; the staff who ran into the stockroom
+// and pulled its shutter down after them, at the shutter still; the manager slumped at his desk; one at the alley
+// door. The insulin by the fridge it fell out of, the fuse by the desk, the bolt cutters by the alley door
 export const INSIDES = {
   pharmacy: {
     name: 'The pharmacy',
     goal: 'insulin',
     rooms: {
-      shop: { name: 'Shop floor', dead: [4, 5], lying: 1, keys: true },
-      stock: { name: 'Stockroom', dead: [2, 3], lying: 0, meds: 2, items: ['insulin'] },
-      office: { name: 'Office', dead: [1, 1], lying: 0, meds: 1, items: ['fuse'] },
-      back: { name: 'Back room', dead: [2, 2], lying: 1, ammo: 1, items: ['cutters'] },
+      shop: {
+        name: 'Shop floor',
+        dead: [
+          ['keys', 1.6, 4.4],
+          ['stand', 9.1, 5.4],
+          ['stand', 5.5, 5.6],
+          ['stand', 4.6, 6.7, 0.6],
+          ['lying', 6.6, 7.5],
+        ],
+      },
+      stock: {
+        name: 'Stockroom',
+        dead: [
+          ['stand', 2.4, 2.4],
+          ['stand', 1.6, 2.5],
+          ['stand', 3.4, 2.4, 0.5],
+        ],
+        meds: 2,
+        items: [['insulin', 1.5, 2.3]],
+      },
+      office: { name: 'Office', dead: [['lying', 5.7, 2.4]], meds: 1, items: [['fuse', 6.7, 2.4]] },
+      back: {
+        name: 'Back room',
+        dead: [
+          ['stand', 9.4, 1.6],
+          ['lying', 8.4, 2.5],
+        ],
+        ammo: 1,
+        items: [['cutters', 9.4, 2.6]],
+      },
     },
     start: 'inPharm',
     done: 'inPharmDone',
@@ -58,6 +89,7 @@ export const FIX = {
   cut: 1.2,
   pryShoves: 5,
   pryR: 900,
+  crunchR: 300,
   reach: 34,
   reachShut: 52,
   grab: 24,
@@ -83,8 +115,15 @@ const inRect = (r, x, y, m = 0) =>
 export const inBuilding = (x, y) => !!INSIDE && INSIDE.rooms.some(r => inRect(r, x, y));
 // a spot on a room's floor, clear of its walls
 function floorSpot(r) {
-  return [(r.x + 1 + Math.random() * (r.w - 2)) * TILE, (r.y + 1 + Math.random() * (r.h - 2)) * TILE];
+  for (let k = 0; k < 40; k++) {
+    const tx = r.x + 1 + Math.floor(Math.random() * (r.w - 2)),
+      ty = r.y + 1 + Math.floor(Math.random() * (r.h - 2));
+    if (!grid[ty * MW + tx]) return [(tx + 0.2 + Math.random() * 0.6) * TILE, (ty + 0.2 + Math.random() * 0.6) * TILE];
+  } // (not in the furniture)
+  return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE];
 }
+// a spot in the building's own tiles (INSIDES), to the map
+const atB = (lx, ly) => [(INSIDE.x + lx) * TILE, (INSIDE.y + ly) * TILE];
 // a spot against a room's back (top) wall, in front of a stretch of wall (not a doorway): where a cabinet stands or a
 // panel hangs, its face toward you. The column nearest tile x near, if given
 function wallSpot(r, near) {
@@ -122,26 +161,33 @@ export function startInside(onDone) {
     shutter: GS.doors.find(b => b.inside && b.steel) || null,
     box: wallSpot(room('back')),
     alarm: wallSpot(room('shop'), I.front[0][0] + 1),
+    glass: [],
+    thT: 2,
+    crT: 0,
   };
+  // the street door's glass, smashed in long ago: in on the floor inside it
+  for (let i = 0; i < 26; i++) {
+    const [x, y] = atB(5 + rand(0.1, 1.9), 8 - rand(0.2, 1.3));
+    GS.inside.glass.push({ x, y, a: rand(0, TAU), s: rand(0.45, 1.1) });
+  }
   for (const b of GS.doors)
     if (b.inside && !b.steel && !b.key && b.locked) Object.assign(b, { locked: false, hp: 45, max: 45 }); // the street door: the convoy's crowbar, before you got there
   for (const r of I.rooms) {
     const R = B.rooms[r.id];
     if (!R) continue;
-    const n = R.dead[0] + Math.floor(Math.random() * (R.dead[1] - R.dead[0] + 1));
-    for (let i = 0; i < n; i++) {
-      const [x, y] = floorSpot(r),
-        ph = R.keys && i === R.lying,
+    for (const [how, lx, ly, ch] of R.dead) {
+      if (ch !== undefined && Math.random() > ch) continue;
+      const [x, y] = atB(lx + rand(-0.12, 0.12), ly + rand(-0.12, 0.12)),
         e =
-          i < R.lying
+          how === 'lying'
             ? makeLurker(x, y)
-            : makeEnemy(ph ? 'skitter' : pick(['skitter', 'skitter', 'skitter', 'mini']), x, y);
+            : makeEnemy(how === 'keys' ? 'skitter' : pick(['skitter', 'skitter', 'skitter', 'mini']), x, y);
       e.emerge = 1;
       e.room = r.id;
       e.run = false;
       e.aw = 0;
       if (!e.lurk) e.a = rand(0, TAU);
-      if (ph) {
+      if (how === 'keys') {
         e.keys = true;
         e.v = e.hv = 4; // the pharmacist: in her white coat still
       }
@@ -206,8 +252,8 @@ function shelves(r, R) {
     GS.pickups.push({ k: 'hp', v: 25, x, y, vx: 0, vy: 0, t: 0 });
   }
   for (let i = 0; i < (R.ammo || 0); i++) dropAmmo(...floorSpot(r), 1, 0);
-  for (const k of R.items || []) {
-    const [x, y] = floorSpot(r);
+  for (const [k, lx, ly] of R.items || []) {
+    const [x, y] = atB(lx, ly);
     GS.inside.loose.push({ k, x, y, a: rand(0, TAU), E: {} });
   }
 }
@@ -311,6 +357,36 @@ export function tickInside(dt) {
       const name = B.rooms[s.id] ? B.rooms[s.id].name : s.id;
       floatText((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE - 20 * GK, name + ' clear', '#cfe7c4', 16);
     } else if (s.clear && n) s.clear = false; // one of them wandered back in
+  }
+  // the staff shut in the stockroom, at its shutter while it's down: a fist or a shoulder on the steel now and then,
+  // the shutter rattling in its runners; when it goes up they come straight out at whoever's there
+  const sh0 = G.shutter;
+  if (sh0) {
+    sh0.hitT = Math.max(0, (sh0.hitT || 0) - dt);
+    const shut = GS.enemies.filter(e => !e.dead && e.room === 'stock' && !e.lurk);
+    if (sh0.lift < 0.3 && shut.length && (G.thT -= dt) <= 0) {
+      G.thT = rand(1.3, 3.6);
+      if (d2(sh0.x, sh0.y, P.x, P.y) < 560 ** 2) {
+        sfx.thump(sh0.x, sh0.y);
+        if (Math.random() < 0.35) sfx.signClang(sh0.x, sh0.y);
+        if (Math.random() < 0.3) sfx.groan(sh0.x, sh0.y);
+        sh0.hitT = 0.22;
+      }
+    }
+    if (sh0.lift > 0.15 && !G.out) {
+      G.out = true;
+      for (const e of shut) e.aw = 9;
+    }
+  }
+  // the broken glass inside the street door: it crunches under you, and what's near hears it
+  if (
+    (G.crT -= dt) <= 0 &&
+    Math.hypot(P.vx || 0, P.vy || 0) > 30 &&
+    G.glass.some(o => d2(o.x, o.y, P.x, P.y) < 13 * 13)
+  ) {
+    G.crT = 0.32;
+    sfx.glassCrack(P.x, P.y);
+    makeNoise(P.x, P.y, FIX.crunchR, false);
   }
   // the keys on the pharmacist jingle as she moves
   for (const e of GS.enemies)

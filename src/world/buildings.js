@@ -4,7 +4,7 @@
 // you are in that room (render/decor.js), and in the dark under them (render/post.js: the indoor mask) you see a
 // room when you stand in it, by your flashlight. Shut until their dawn: the front door is locked, and nobody is in
 // them until then (the dead in them are put there when it starts).
-import { MH, MW } from './map.js';
+import { MH, MW, TILE } from './map.js';
 
 // the building on this map, or null: { id, x, y, w, h (tiles), rooms: [{ x, y, w, h, id }], front: [tx, ty] the
 // doorway's tiles, back: the back door's tile, out: [nx, ny] the way out of the front door. A room's house: its
@@ -64,28 +64,57 @@ const PH = {
     ],
   ],
 };
+// what furnishes it, tile by tile, in its own tiles from its corner: [model, x, y, tiles wide, turned (1: a quarter,
+// its length along y), tall]. Tall things (gondolas, the fridge, the rack) stop sight as well as feet: you don't see
+// over a shelf, and whatever is down the next aisle doesn't see you. Counters and the desk you can see across.
+// The shop floor: two gondola aisles, the dispensing counter at the back on the left (the pharmacist's place, behind
+// it), the checkout by the street door on the right with its till; the stockroom: the fridge, a steel rack; the
+// office: the manager's desk. Lanes kept clear along the back and the front of the shop, and to every door
+const PH_FURN = [
+  ['shelf', 3, 5, 1, 1, true],
+  ['shelf', 3, 6, 1, 1, true],
+  ['shelf', 7, 5, 1, 1, true],
+  ['shelf', 7, 6, 1, 1, true],
+  ['counter', 1, 5, 1, 0, false],
+  ['counter', 2, 5, 1, 0, false],
+  ['counter', 8, 6, 1, 0, false],
+  ['counter', 9, 6, 1, 0, false],
+  ['till', 9, 6, 0, 0, false],
+  ['fridge', 1, 1, 1, 0, true],
+  ['rack', 3, 1, 1, 0, true],
+  ['desk', 5, 1, 2, 0, false],
+];
 export function pharmacy(k) {
   // the four blocks round the crossroads (streets at 12, 30, 47 each way, three lanes and a sidewalk either side)
   const spots = [
-    [16, 17, false],
-    [34, 17, false],
-    [16, 34, false],
-    [34, 34, false],
+    [16, 17],
+    [34, 17],
+    [16, 34],
+    [34, 34],
   ].filter(([x, y]) => x + PH.w < MW - 3 && y + PH.h < MH - 3);
-  const [x0, y0, flip] = spots[Math.floor(Math.random() * spots.length)];
+  const [x0, y0] = spots[Math.floor(Math.random() * spots.length)];
   const rooms = [];
   for (const [id, rx, ry, w, h, gaps] of PH.rooms) {
-    const y = flip ? y0 + PH.h - ry - h : y0 + ry,
-      g = flip ? gaps.map(([s, a, wd]) => [s === 0 ? 2 : s === 2 ? 0 : s, a, wd]) : gaps;
-    walls(k, x0 + rx, y, w, h, g);
-    rooms.push({ id, x: x0 + rx, y, w, h });
+    walls(k, x0 + rx, y0 + ry, w, h, gaps);
+    rooms.push({ id, x: x0 + rx, y: y0 + ry, w, h });
   }
   for (const r of rooms)
     k.houses.push((r.house = { x: r.x, y: r.y, w: r.w, h: r.h, style: 'store', inside: 'pharmacy' }));
   // nothing else is put in it, at its doors, or on the step outside them
   for (let j = -1; j <= PH.h; j++) for (let i = -1; i <= PH.w; i++) k.keep(x0 + i, y0 + j);
-  const fy = flip ? y0 : y0 + PH.h - 1,
-    by = flip ? y0 + PH.h - 1 : y0;
+  // its furniture: solid, of a kind (13 tall, 14 low) that's drawn as itself (render/draw-props.js), not as a wall
+  const furn = [];
+  for (const [m, fx, fy, w, rot, tall] of PH_FURN) {
+    for (let i = 0; i < w; i++) k.set(x0 + fx + i, y0 + fy, tall ? 13 : 14);
+    furn.push({
+      m,
+      x: (x0 + fx + Math.max(w, 1) / 2) * TILE,
+      y: (y0 + fy + 0.5) * TILE,
+      rot,
+      z: m === 'till' ? 13.9 : 0,
+      E: {},
+    });
+  }
   INSIDE = {
     id: 'pharmacy',
     x: x0,
@@ -93,12 +122,13 @@ export function pharmacy(k) {
     w: PH.w,
     h: PH.h,
     rooms,
+    furn,
     front: [
-      [x0 + 5, fy],
-      [x0 + 6, fy],
+      [x0 + 5, y0 + PH.h - 1],
+      [x0 + 6, y0 + PH.h - 1],
     ],
-    back: [x0 + 9, by],
-    out: [0, flip ? -1 : 1],
+    back: [x0 + 9, y0],
+    out: [0, 1],
   };
   return INSIDE;
 }

@@ -538,6 +538,12 @@ export function init() {
     alarmbox: [14, 30],
     shutter: [42, 30],
     shutbox: [44, 36],
+    shelf: [42, 44],
+    counter: [42, 36],
+    fridge: [36, 44],
+    rack: [40, 40],
+    desk: [76, 40],
+    till: [14, 16],
   };
   BAKE_SIZES.heli = [272, 112];
   Object.assign(BAKE_SIZES, O_SIZES, RF_SIZES, WB_SIZES);

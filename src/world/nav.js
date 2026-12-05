@@ -61,7 +61,7 @@ const FENCE_W = 4; // half its thickness: posts and wire
 // caught on every joint walking along one, and slipped between two that met corner to corner). A car or a truck is
 // the box that is drawn, turned as it sits (render/cars.js: 78 by 38, a truck 118 by 44), its overhang past its own
 // tiles included; a wreck stays where it burnt.
-export const SQUARE = t => t === 1 || t === 5;
+export const SQUARE = t => t === 1 || t === 5 || t === 13 || t === 14; // (13, 14: a building's furniture, world/buildings.js)
 const carHalf = c => (c.truck ? [59, 22] : [39, 19]);
 let CM = null,
   CMfor = null,
