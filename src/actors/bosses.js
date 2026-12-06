@@ -200,7 +200,8 @@ export function hitsP(x, y, r) {
 const BOSS_HINT = {
   abom: 'Chitin in front · buckshot up close, or get round and shoot its tail',
   roadkill: 'The sign stops bullets · rifles punch through · enough fire knocks it loose · alarms bait it',
-  grave: 'Spade guards the front · flank to the lantern on its left hip · roll out of the hook',
+  grave:
+    'Spade guards the front · smash the lantern on its left hip and it goes blind · it knows its open graves till then',
   chief: 'Fireproof · rifles, not buckshot · air tank on its back · walls won’t stop it · blow Engine 4 beside it',
   pz: 'Shoot it as it breathes in · break line of sight · roll late when it bolts',
 };
@@ -216,7 +217,11 @@ export function bossHint(e) {
     return e.signAt
       ? 'Sign stuck in the road · shoot it apart before it gets it back, or hit its back as it pulls'
       : 'The sign is gone · nothing stops your rounds now · alarms still bait it';
-  if (e.btype === 'grave' && !e.lant) return 'Lantern smashed · it burns now · fire hurts it double';
+  if (e.btype === 'grave' && e.st === 'pit') return 'In the grave · pour it on before he hauls himself out';
+  if (e.btype === 'grave' && !e.lant)
+    return GS.pits && GS.pits.some(p => !p.filled)
+      ? 'Blind · he walks at gunfire · shoot from across an open grave and he walks into it'
+      : 'Lantern smashed · it burns now · fire hurts it double';
   if (e.btype === 'chief' && e.tankGone) return 'Air tank gone · its back is open · the gear is torn';
   return BOSS_HINT[e.btype] || '';
 }
@@ -392,7 +397,12 @@ export function breakLantern(e) {
   sfx.shatter();
   sfx.roar(e.x, e.y);
   shake(0.3);
-  showStreak('Lantern smashed', 'It is blind · it hunts by sound now');
+  showStreak(
+    'Lantern smashed',
+    GS.pits && GS.pits.some(p => !p.filled)
+      ? 'It is blind · it walks at gunfire · fire from across an open grave'
+      : 'It is blind · it hunts by sound now'
+  ); // (the open graves: grave-pits.js)
 }
 export function tankHit(e, dmg, hx, hy) {
   e.tank -= dmg;

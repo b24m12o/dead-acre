@@ -186,6 +186,10 @@ export function shapePickups() {
     else if(k==37){ /* a transistor radio, the bait shop's, its handle up */
       d=sdBox(p,vec3(0.0,0.0,3.6),vec3(7.0,2.6,3.6),0.8); { float hd=length(vec2(length(p.xz-vec2(0.0,7.2))-4.6,p.y))-0.5; d=min(d,max(hd,7.2-p.z)); }
     }
+    else if(k==38){ /* grave spoil: the dirt out of an open grave, heaped along its side, the turf cut off the top laid on it in squares */
+      d=(length(p/vec3(11.0,33.0,10.0))-1.0)*10.0; d=max(d,-p.z); d+=1.1*fbm(p.xy*0.22)-0.5; d-=0.5*fbm(p.xy*0.9);
+      for(int i=0;i<3;i++){ float y=-20.0+float(i)*15.0; d=min(d,sdBox(p-vec3(1.0-float(i)*1.5,y,8.6-abs(y)*0.08),vec3(0.0),vec3(5.0,5.4,1.1),0.5)); }
+    }
     else { /* a military rifle case: olive-drab moulded shell, ribbed lid round a flat label panel, four black latches, two handles, a pressure valve */
       d=sdBox(p,vec3(0.0,0.0,3.8),vec3(29.0,9.8,3.5),1.8);
       float rib=smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))*step(6.0,p.z)*step(13.0,abs(p.x)); d-=0.32*rib;
@@ -249,6 +253,7 @@ export function shapePickups() {
     if(k==34){ c=hx(0x5a6a7a)*(0.8+0.25*fbm(p.xz*0.3)); c=mix(c,hx(0x6a4a2a),clamp((fbm(p.xz*0.15+2.0)-0.6)*1.6,0.0,0.5)); if(p.y>8.5&&p.z>28.0&&p.z<32.0&&fract(p.x*0.5)<0.5) c*=0.5; return c; }
     if(k==35){ c=hx(0xd8a828)*(0.8+0.2*fbm(p.xy*0.2)); c=mix(c,hx(0x5a4632),clamp((fbm(p.xy*0.12+4.0)-0.55)*1.4,0.0,0.45)); if(p.z<3.0) c=hx(0x2a2c2e); if(p.x>4.0&&p.z<18.5) c=hx(0x4a4e52)*(0.85+0.2*fbm(p.xz*0.3)); if(p.z>18.0&&p.x<-0.0&&p.z<22.6) c=hx(0x3a3c3e); if(p.x<-22.0&&p.z>17.0) c=hx(0x2a2622); return c; }
     if(k==36){ c=hx(0x2a4a7a)*(0.8+0.25*fbm(p.xz*0.25)); c=mix(c,hx(0x7a4a26),clamp((fbm(p.xy*0.15+6.0)-0.5)*1.6,0.0,0.6)); if(p.z>23.4) c=hx(0x3a3e42); return c; }
+    if(k==38){ c=hx(0x3e3024)*(0.8+0.3*fbm(p.xy*0.4)); c=mix(c,hx(0x6a5038),clamp((fbm(p.xy*0.25+3.0)-0.55)*1.8,0.0,0.6)); if(p.z>8.2&&n.z>0.6){ c=hx(0x3a4426)*(0.8+0.3*fbm(p.xy*1.2)); } return c; }
     if(k==37){ c=hx(0x8a3a2a)*(0.85+0.2*fbm(p.xz*0.6)); if(p.y<-2.0&&p.x<1.0&&p.z<6.0){ c=hx(0xd8d4c4); if(fract(p.x*0.8)<0.3) c=hx(0x3a3a3a); } if(p.y<-2.0&&p.x>2.0&&p.z<6.6) c=hx(0x2a2a2a); if(p.z>7.0) c=hx(0x2a2c2e); return c; }
     c=hx(0x5a6438)*(0.86+0.2*fbm(p.xy*0.6)); c=mix(c,hx(0x3e4628),clamp((fbm(p.xy*0.25+4.0)-0.55)*1.5,0.0,0.45)); /* olive-drab polymer, scuffed */
     if(abs(p.y)>9.7||p.z<1.6) c*=0.78; if(smoothstep(0.7,1.0,abs(fract((p.x+29.0)/7.25)*2.0-1.0))>0.5&&abs(p.x)>13.0&&p.z>6.0) c*=1.12;
@@ -298,6 +303,7 @@ export function shapePickups() {
     ['genset', 31],
     ['drum', 25],
     ['transistor', 13],
+    ['spoil', 11],
   ].forEach(([n, z], i) => {
     bakePart(n, 'pk', i, z, 90 + i * 2.7, true);
     BAKE.parts[n].sl = true;

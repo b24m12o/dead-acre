@@ -34,6 +34,7 @@ GS.screenBlood = [];
 GS.bangs = [];
 GS.whiteFlash = 0;
 GS.freshGraves = [];
+GS.pits = []; // the Gravekeeper's open graves (actors/grave-pits.js)
 GS.enemies = [];
 GS.corpses = [];
 GS.pbullets = [];

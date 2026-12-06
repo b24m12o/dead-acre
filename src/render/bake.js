@@ -553,6 +553,7 @@ export function init() {
     genset: [74, 40],
     drum: [22, 32],
     transistor: [16, 16],
+    spoil: [26, 76],
   };
   BAKE_SIZES.heli = [272, 112];
   Object.assign(BAKE_SIZES, O_SIZES, RF_SIZES, WB_SIZES);

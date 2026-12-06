@@ -54,6 +54,7 @@ const SIZE = {
   genset: [74, 28],
   drum: [22, 22],
   transistor: [16, 8],
+  spoil: [26, 70],
 };
 const model = (k, [w, h], z) => ({
   BONES,

@@ -151,6 +151,7 @@ export function newRun(forMenu = false) {
   GS.mortars = [];
   GS.gasClouds = [];
   GS.freshGraves = [];
+  GS.pits = [];
   GS.warns = [];
   GS.screenBlood = [];
   GS.barrels = barrelSpots.map(b => ({ x: b.x, y: b.y, r: 14, hp: 20, dead: false }));

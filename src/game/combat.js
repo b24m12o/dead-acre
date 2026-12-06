@@ -62,6 +62,7 @@ import { bossDown, bossName } from './boss-flow.js';
 import { hordeBlast, hordeKilled } from './horde.js';
 import { TRAP, giveTraps } from './traps.js';
 import { dropCarried, sporeBurst } from '../actors/specials.js';
+import { PIT } from '../actors/grave-pits.js';
 import { bark, heroSay, nearestUp } from '../audio/barks.js';
 GS.HITB = null; // the player's bullet being resolved right now (gun family for boss armour)
 const CHOKE_W = { hunter: 4, lever: 3, pistol: 1.6 }; // so every gun can choke Patient Zero in a 1.3 s inhale
@@ -92,7 +93,7 @@ function bossDefense(e, dmg, src, hx, hy) {
   const df = Math.abs(angDiff(e.a, Math.atan2(hy - e.y, hx - e.x))),
     back = df > 1.75,
     front = df < 1.0,
-    open = e.recT > 0 || e.stunT > 0 || e.st === 'roar';
+    open = e.recT > 0 || e.stunT > 0 || e.st === 'roar' || e.st === 'pit';
   let armor = false,
     crit = false,
     tag = null;
@@ -101,6 +102,10 @@ function bossDefense(e, dmg, src, hx, hy) {
     dmg *= 2;
     tag = tag || ['Oil-soaked', '#ffb070'];
   } // the lantern oil on its coat
+  if (e.st === 'pit') {
+    dmg *= PIT.dmg;
+    tag = tag || ['In the grave', '#ffcf3a'];
+  } // down in an open grave to the chest, he can't turn a hit (actors/grave-pits.js)
   if (open) {
     dmg *= 1.3;
     if (gun && back) {

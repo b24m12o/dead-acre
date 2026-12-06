@@ -3876,6 +3876,7 @@ function graveTarget(e, t) {
     stride = (e.stride || 0) * Math.PI * 2,
     T = (v, K) => [[...v, 2, 1, 0, 0], K];
   if (e.stunT > 0) return T([7, 6, -20, -0.6, -0.4, 10], 60);
+  if (st === 'pit') return T([10, 4, 10 + Math.sin(t * 6) * 3, 0.5, Math.sin(t * 2.3) * 0.7, 8], 90); // down in an open grave: the spade up over the edge, clawing at it
   if (st === 'gslam') {
     if (e.stT > 0.12) return T(OVERHEAD, 150); // up over his head, the blade up behind him
     return T([14, 1, -12, -0.5, 0, 4], 1100); // and down: into the ground ahead, along the line

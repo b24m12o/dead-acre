@@ -472,6 +472,7 @@ export function drawCasters() {
   if (!GS.SHMODE) for (const e of victims) if (vis(e.x, e.y, 20)) push(e.y - 17, drawFlies, e); // (the town's dead too)
   for (const r of rats) if (vis(r.x, r.y, 20)) push(r.y, drawRat, r);
   for (const s of sheets) if (vis(s.x, s.y, 30)) push(s.y - 6, drawSheet, s); // (lying flat: under whoever walks over it)
+  if (GS.pits) for (const p of GS.pits) if (vis(p.x, p.y, 70)) push(p.y - 30, drawSpoil, p);
   for (const c of crows) if (vis(c.x, c.y - c.z * 0.5, 60)) push(c.y + (c.z > 30 ? 60 + c.z : 0), drawCrow, c);
   {
     let L = GS.enemies.filter(e => !e.fly && vis(e.x, e.y));
@@ -1009,6 +1010,28 @@ export function heliRotor(e) {
 export const PREG = () => [null, null, null, R.chip, R.rockchip, R.leafbit, R.petalbit, R.brass, R.drop, R.g_meat0];
 GS.PARTREG = null;
 GS.WETV = 0.42;
+// the Gravekeeper's open graves (actors/grave-pits.js), flat in the ground with the street: the trodden lip, the cut
+// sides, the dark at the bottom (the far wall seen more than the near one, as the camera looks down from the south);
+// once he's hauled himself out of one, the caved-in earth in it
+export function drawFlatPits() {
+  if (GS.SHMODE || !GS.pits || !GS.pits.length) return;
+  setH(0);
+  for (const p of GS.pits) {
+    if (Math.abs(p.x - GS.camX - viewW / 2) > viewW || Math.abs(p.y - GS.camY - viewH / 2) > viewH) continue;
+    quad(R.pixel, p.x, p.y, 0, 11, 21, 0.25, 0.19, 0.13, 1, 0, 0, 0, 0); // (R.pixel: 4 px a unit)
+    if (p.filled) {
+      quad(R.pixel, p.x, p.y, 0, 9, 18.5, 0.2, 0.15, 0.1, 1, 0, 0, 0, 0);
+      continue;
+    }
+    quad(R.pixel, p.x, p.y, 0, 9.6, 19.6, 0.13, 0.095, 0.07, 1, 0, 0, 0, 0);
+    quad(R.pixel, p.x, p.y + 4, 0, 7.4, 16.4, 0.03, 0.026, 0.022, 1, 0, 0, 0, 0);
+  }
+}
+// the spoil heaped along an open grave's east side (pickups.js: spoil)
+function drawSpoil(p) {
+  if (!pick3dOn('spoil')) return;
+  drawPick3D(p.E || (p.E = {}), 'spoil', UPRIGHT, p.x + TILE * 0.9, p.y, 0, 1, 1, 1, 99);
+}
 // a manhole: its lid, or once shoved off, the black hole and the lid lying beside it
 function drawHatch(h) {
   return scaled(h.x, h.y, MANHOLE, drawHatch0, h);

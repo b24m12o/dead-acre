@@ -168,6 +168,7 @@ export function generateMap() {
   HELIPAD = null;
   GARAGE = null;
   resetInside();
+  GS.pits = []; // (the Gravekeeper's open graves: actors/grave-pits.js)
   RX = D === 'town' ? [12, 30, 47] : [];
   RY = D === 'town' ? [13, 30, 46] : D === 'highway' ? [30] : [];
   const underRoof = (x, y) =>

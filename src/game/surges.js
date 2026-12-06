@@ -21,6 +21,7 @@ import { nightSetup, objKey, objName } from './objectives.js';
 import { EV_NAME, RADIO, radio, tip } from '../audio/radio.js';
 import { OBJ_TIP } from './objective-flow.js';
 import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
+import { digPits } from '../actors/grave-pits.js';
 import { tutStart, tutWanted } from './tutorial.js';
 import { choiceLights, choiceNight } from './radio-choice.js';
 import { laterNight, viaAmbush, viaNight } from './routes.js';
@@ -158,6 +159,7 @@ export function startWave() {
   if (qb) {
     const bt = bossType();
     banner(last ? `Night ${GS.wave} · the last night` : `Night ${GS.wave}`, BOSS_PRE[bt], true);
+    if (bt === 'grave') digPits(); // the sexton's open graves, dug for the morning (actors/grave-pits.js)
     bossEntrance(bt);
   } else
     banner(

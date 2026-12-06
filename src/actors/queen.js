@@ -37,6 +37,7 @@ import { BILE } from '../render/draw-enemies.js';
 import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
 import { chaseTarget } from '../game/chase.js';
+import { pitStep, tickPit } from './grave-pits.js';
 export function updateQueen(e, dt, ux, uy, dist) {
   GS.curBoss = e;
   bossVoice(e, dt);
@@ -58,10 +59,12 @@ export function updateQueen(e, dt, ux, uy, dist) {
       banner(ph === 1 ? `${bossName()} is hurt` : `${bossName()} is frenzied`, '', true); // (no how-to in the fight)
       sfx.roar(e.x, e.y);
       shake(0.4);
-      interruptBoss(e);
-      e.st = 'roar';
-      e.stT = 1.5;
-      e.busyT = 1.5;
+      if (e.st !== 'pit') {
+        interruptBoss(e);
+        e.st = 'roar';
+        e.stT = 1.5;
+        e.busyT = 1.5;
+      } // (down in an open grave it stays there: grave-pits.js)
       e.summonT = Math.max(e.summonT, 2);
       for (const b of GS.ebullets)
         if (!b.owner || b.owner === e) {
@@ -390,6 +393,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
     return;
   } // hurt, it steps into a second, wider swing: don't walk back in after the first
   if (e.st === 'sprint') return bossSprint(dt, e, ph);
+  if (e.st === 'pit') return tickPit(e, dt); // in an open grave (grave-pits.js)
   if (e.st === 'act') {
     e.stT -= dt;
     if (e.actFace !== undefined) e.face = e.actFace;
@@ -404,6 +408,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
     }
     return;
   }
+  if (bt === 'grave' && pitStep(e, ph)) return; // round an open grave, or blind, into it
   // the Gravekeeper with its lantern smashed: blind, it goes for the last gunshot it heard
   if (bt === 'grave' && e.blindT > 0) {
     e.blindT -= dt;
