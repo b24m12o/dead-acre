@@ -14,6 +14,7 @@ import { crushCrystals, hurtPlayer } from '../game/combat.js';
 import { toWorld } from './projectiles.js';
 import {
   ABOM,
+  GRAVE,
   WIND_ST,
   bossAbom,
   bossCharge,
@@ -469,7 +470,9 @@ export function updateQueen(e, dt, ux, uy, dist) {
   const br = bt === 'chief' ? chiefBreach(e, dt) : null; // the Fire Chief: straight at the wall you're behind, and through it
   if (br) [ux, uy] = br;
   const k = br ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
-    slow = (e.recT > 0 ? 0.25 : 1) * (bt === 'abom' && dist > ABOM.far * GK ? ABOM.farSp : 1); // (kept off, it scuttles)
+    slow =
+      (e.recT > 0 ? 0.25 : 1) *
+      (bt === 'abom' && dist > ABOM.far * GK ? ABOM.farSp : bt === 'grave' && dist > GRAVE.far * GK ? GRAVE.farSp : 1); // (kept off, it scuttles, he strides)
   e.tvx = (ux * k - uy * (br ? 0 : 0.3)) * e.sp * spMul * slow;
   e.tvy = (uy * k + ux * (br ? 0 : 0.3)) * e.sp * spMul * slow;
   if (e.emerge < 1) return;

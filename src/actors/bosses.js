@@ -449,6 +449,9 @@ export const ABOM = {
   far: 600,
   farSp: 1.7,
 };
+// the Gravekeeper kept off: in his first part he only throws headstones at range (throwR, every throwEvery by
+// phase), and he strides after you faster (far, farSp). At the old size of things (core/scale.js)
+export const GRAVE = { throwR: 320, throwEvery: [5.5, 6.5, 5], far: 600, farSp: 1.45 };
 export const WIND_ST = new Set(['act', 'crouch', 'rear', 'brace', 'gslam', 'chop', 'inhale', 'pswing']);
 export function bossAbom(dist, dt, e, lead, ph) {
   if (e.tailLimp > 0) e.tailLimp -= dt;
@@ -1009,8 +1012,8 @@ export function bossGrave(dist, dt, e, lead, ph) {
     );
     return;
   }
-  if (ph >= 1 && e.k2T <= 0 && dist > 140 * GK) {
-    e.k2T = [0, 6.5, 5][ph]; // it rips a headstone out of the ground and throws it: the cover goes as the fight goes on
+  if (e.k2T <= 0 && (ph >= 1 ? dist > 140 * GK : dist > GRAVE.throwR * GK)) {
+    e.k2T = GRAVE.throwEvery[ph]; // it rips a headstone out of the ground and throws it: the cover goes as the fight goes on (kept off, from the first)
     let gi = -1,
       gd = (300 * GK) ** 2;
     for (let ty = Math.floor((e.y - 300 * GK) / TILE); ty <= Math.floor((e.y + 300 * GK) / TILE); ty++)
