@@ -7,7 +7,7 @@
 // last place and the way on to the next line up, and leaves room for the open ruin a siege is fought in.
 // k: the map builder's own tools (set, free, the arrays, bigRuin, lampAt), passed in by generateMap.
 import { GS } from '../core/gs.js';
-import { motel } from './buildings.js';
+import { motel, tender } from './buildings.js';
 import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
 
@@ -466,6 +466,11 @@ export const LAYOUTS = {
     car(k, 28, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed across the bridge
     car(k, 32, 32, { flip: true, burnt: true });
     room(k, 41, 18, 7, 6, { style: 'store', doors: [[2, 2, 1]] }); // the bait shop
+    if (GS.RUN && GS.RUN.journey) {
+      let r = 0;
+      for (let y = 35; y <= 41; y++) r = Math.max(r, riverAt(y + 0.5)[1]);
+      tender(k, Math.ceil(r) + 2, 35);
+    } // the bridge tender's house, at the bridge's east end: its dawn's building (world/buildings.js, game/inside.js)
     houses(k, 3, 3, 3, 22, 24);
     houses(k, 3, 3, 37, 22, 56);
     houses(k, 3, 38, 37, 56, 56);

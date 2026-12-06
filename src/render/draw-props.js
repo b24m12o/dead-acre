@@ -510,6 +510,9 @@ export function drawCasters() {
     if (G) {
       for (const o of G.glass) if (vis(o.x, o.y)) push(o.y - 18, drawShard, o);
       for (const o of G.loose) if (vis(o.x, o.y)) push(o.y - 6, drawLoose, o);
+      if (G.bars) for (const b of G.bars) if (vis(b.x, b.y)) push(b.y + 18, drawBoards, b); // the tender's windows
+      if (G.radioAt && !G.done && vis(G.radioAt[0], G.radioAt[1]))
+        push(G.radioAt[1], drawFixture, [G, 'transistor', G.radioAt]);
       if (G.box && vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
       if (G.box && vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]); // (the pharmacy's)
     }

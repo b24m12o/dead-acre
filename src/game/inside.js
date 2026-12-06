@@ -14,11 +14,12 @@
 // the alarm goes off anyway). A ringing alarm calls the street's dead to the building.
 // Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
 // out is marked then.
+import { reachPt, solidPt } from '../world/nav.js';
 import { finishObjective } from './objective-flow.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, d2, pick, rand } from '../core/util.js';
-import { MW, TILE, grid } from '../world/map.js';
+import { MW, TILE, cars, grid } from '../world/map.js';
 import { INSIDE } from '../world/buildings.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { makeLurker } from './combat.js';
@@ -31,6 +32,8 @@ import { STOPS, stopAt } from './route.js';
 import { startFlare } from './gadgets.js';
 import { makeNoise } from './noise.js';
 import { freeSpot, makeSurvivor } from '../actors/backups.js';
+import { tickBoards } from './boards.js';
+import { breakTile } from '../world/physics.js';
 
 // what each thing is called when you pick it up
 export const ITEM_NAME = {
@@ -39,6 +42,7 @@ export const ITEM_NAME = {
   cutters: 'Bolt cutters',
   insulin: 'Insulin',
   master: 'Master key',
+  diesel: 'Diesel',
 };
 // each building's rooms: who's in them, where they'd have been when it locked (in the building's own tiles from its
 // corner: [how, x, y, chance]; how: stand, lying (playing dead), keys (the one carrying them)), what's left on the
@@ -113,6 +117,36 @@ export const INSIDES = {
     sub: 'Find who is knocking',
     keyItem: 'master',
   },
+  // Mill River's bridge tender's house: the Guard left a radio set in it that reaches County Hospital, and a call
+  // ahead means the evac pilot comes straight in. The set needs the generator; the generator's dry, and the tanker
+  // jack-knifed on the bridge is full of diesel. The generator brings every one of them on both banks to the house,
+  // and the call takes a while to get through: they break the boards over its windows, and you nail them back. The
+  // bait shop's transistor radio, turned up, pulls a crowd away first, if you think of it
+  tender: {
+    name: 'The tender’s house',
+    goal: 'call',
+    local: true,
+    rooms: {
+      radio: {
+        name: 'Radio room',
+        dead: [
+          ['lying', 2.6, 2.4],
+          ['stand', 3.0, 3.6, 0.6],
+        ],
+      },
+      gen: {
+        name: 'Generator room',
+        dead: [
+          ['stand', 2.2, 3.2],
+          ['stand', 3.0, 2.4, 0.5],
+        ],
+        ammo: 1,
+      },
+    },
+    start: 'inBridge',
+    done: 'inBridgeDone',
+    sub: 'Get the radio on the air',
+  },
 };
 // what's behind each motel room's door this time: one knocker, and the rest dealt from the guests that never left
 function motelRooms(B) {
@@ -146,6 +180,14 @@ function motelRooms(B) {
 // walk over a thing to pick it up (px); how long the alarm rings, and the dead it calls from the street: a knot every
 // gap s, of so many
 export const FIX = {
+  siphon: 4,
+  fill: 2,
+  tune: 1,
+  call: 30,
+  genNoise: 2,
+  genR: 1500,
+  genGap: 6,
+  lure: 40,
   fuse: 1.4,
   cut: 1.2,
   pryShoves: 5,
@@ -237,6 +279,49 @@ export function startInside(onDone) {
       const [x, y] = atB(5 + rand(0.1, 1.9), 8 - rand(0.2, 1.3));
       GS.inside.glass.push({ x, y, a: rand(0, TAU), s: rand(0.45, 1.1) });
     }
+  // the tender's house: its windows knocked out and boarded; the tanker on the bridge to siphon; the bait shop's radio
+  if (I.id === 'tender') {
+    const G = GS.inside,
+      NN = [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ],
+      max = 160 + 12 * GS.wave;
+    G.bars = I.windows.map(([tx, ty, side]) => {
+      breakTile(ty * MW + tx, true);
+      return {
+        x: (tx + 0.5) * TILE,
+        y: (ty + 0.5) * TILE,
+        side,
+        nx: NN[side][0],
+        ny: NN[side][1],
+        hp: max,
+        max,
+        broken: false,
+        hitT: 0,
+      };
+    });
+    // the truck jack-knifed on the bridge, and a spot of clear road beside its tank you can get to
+    const mx = (I.x - 6) * TILE,
+      tk =
+        cars.find(c => c.truck && !c.dead) ||
+        cars.filter(c => !c.dead).sort((a, b) => d2(a.x, a.y, mx, 30 * TILE) - d2(b.x, b.y, mx, 30 * TILE))[0];
+    G.tank = tk ? [tk.x, tk.y] : [mx, 30 * TILE];
+    for (let r = 50; r <= 110 && tk; r += 10) {
+      const hit = [0, 1, 2, 3, 4, 5, 6, 7]
+        .map(i => tk.a + Math.PI / 2 + (i * Math.PI) / 4)
+        .map(a => [tk.x + Math.cos(a) * r, tk.y + Math.sin(a) * r])
+        .find(([x, y]) => !solidPt(x, y) && reachPt(x, y));
+      if (hit) {
+        G.tank = hit;
+        break;
+      }
+    }
+    G.radioAt = [44.5 * TILE, 19.4 * TILE];
+    G.callF = 0;
+  }
   // the knocker: crouched between the bed and the door, waiting; one of yours once you get to them (a rescue's
   // survivor, objective-update.js: they follow you, and finding them is a rescue done: they join your backup)
   if (GS.inside.knock) {
@@ -290,6 +375,12 @@ export function insideGoal() {
       const r = room(id);
       return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE];
     };
+  if (G.id === 'tender') {
+    // the diesel off the tanker, into the generator, then the radio (a bot leaves the bait shop's radio be)
+    if (G.genOn) return at(INSIDE.console[0], INSIDE.console[1], 'console', 14);
+    if (G.have.diesel) return at(INSIDE.gen[0], INSIDE.gen[1], 'generator', 14);
+    return at(G.tank[0], G.tank[1], 'tanker', FIX.reach - 8);
+  }
   if (G.id === 'motel') {
     // the master key off the clerk, then the knocker's room (a bot knows which; you listen)
     if (!G.have.master) {
@@ -480,6 +571,10 @@ export function tickInside(dt) {
       return;
     }
   }
+  if (G.id === 'tender') {
+    tickTender(dt, P, G, B);
+    return;
+  } // (the rest is the pharmacy's)
   // the staff shut in the stockroom, at its shutter while it's down: a fist or a shoulder on the steel now and then,
   // the shutter rattling in its runners; when it goes up they come straight out at whoever's there
   const sh0 = G.shutter;
@@ -603,6 +698,92 @@ export function tickInside(dt) {
     for (const f of GS.flares)
       if (f.bell && d2(f.x, f.y, G.alarm[0], G.alarm[1]) < 40 * 40) f.alarm = Math.max(f.alarm, 3); // it rings on
   }
+}
+
+// the tender's house, each frame: the boards over its windows (the dead pound them, you nail them back); standing at
+// the tanker (the diesel), the generator (fuel it: it runs, loud, and brings them), the bait shop's radio (a lure),
+// the radio set (the call, while the generator runs: it keeps where it got to if you step away to a window). True
+// when it's done
+function tickTender(dt, P, G, B) {
+  tickBoards(G.bars, dt, { rate: 0.5 });
+  const near = (x, y, r) => d2(x, y, P.x, P.y) < r * r;
+  let act = null;
+  if (!G.have.diesel && !G.genOn && near(G.tank[0], G.tank[1], FIX.reach + 6))
+    act = { k: 'siphon', x: G.tank[0], y: G.tank[1], dur: FIX.siphon };
+  else if (G.have.diesel && !G.genOn && near(INSIDE.gen[0], INSIDE.gen[1], FIX.reach))
+    act = { k: 'fill', x: INSIDE.gen[0], y: INSIDE.gen[1] - 20, dur: FIX.fill };
+  else if (!G.lured && near(G.radioAt[0], G.radioAt[1], FIX.reach))
+    act = { k: 'tune', x: G.radioAt[0], y: G.radioAt[1], dur: FIX.tune };
+  else if (near(INSIDE.console[0], INSIDE.console[1], FIX.reach)) {
+    if (G.genOn)
+      act = { k: 'call', x: INSIDE.console[0], y: INSIDE.console[1] - 20, f: G.callF, dur: FIX.call, keep: true };
+    else if (!G.told.dead) {
+      G.told.dead = true;
+      sfx.radio(P.x, P.y);
+      radio(RADIO.inSetDead, null, 2);
+    } // no power: the set's dead
+  }
+  if (act && !act.keep && G.act && G.act.k === act.k) act.f = G.act.f;
+  if (act) {
+    act.f = (act.f || 0) + dt / act.dur;
+    if (act.k === 'siphon' && Math.random() < dt * 3) sfx.gurgle(act.x, act.y);
+    if (act.k === 'call') {
+      G.callF = act.f;
+      if (!G.told.call1) {
+        G.told.call1 = true;
+        radio(RADIO.inCall1, null, 2);
+      } else if (act.f > 0.5 && !G.told.call2) {
+        G.told.call2 = true;
+        radio(RADIO.inCall2, null, 2);
+      }
+      if (Math.random() < dt * 0.8) sfx.radio(act.x, act.y);
+    }
+    if (act.f >= 1) {
+      if (act.k === 'siphon') {
+        G.have.diesel = true;
+        floatText(P.x, P.y - 30, ITEM_NAME.diesel, '#ffe6a8', 16);
+        sfx.ammo();
+      } else if (act.k === 'fill') {
+        G.have.diesel = false;
+        G.genOn = true;
+        G.genT = 0;
+        G.knotT = 3;
+        sfx.rumble(INSIDE.gen[0], INSIDE.gen[1]);
+        radio(RADIO.inGen, null, 2);
+      } else if (act.k === 'tune') {
+        G.lured = true;
+        startFlare(G.radioAt[0], G.radioAt[1], true, false);
+        const f = GS.flares[GS.flares.length - 1];
+        if (f) f.alarm = Math.max(f.alarm || 0, FIX.lure); // (a radio plays on longer than a clock ticks)
+        sfx.radio(G.radioAt[0], G.radioAt[1]);
+        floatText(G.radioAt[0], G.radioAt[1] - 30, 'Turned up', '#cfe7c4', 14);
+      } else if (act.k === 'call') {
+        G.done = true;
+        G.genOn = false;
+        GS.RUN.called = true; // evac.js: the pilot comes straight in, and doesn't go round
+        radio(RADIO[B.done], null, 2);
+        showStreak('County heard you', 'Now the road out', true);
+        const f = G.onDone;
+        GS.later.push({ t: 2.5, fn: () => f && f() });
+        G.act = null;
+        return true;
+      }
+      act = null;
+    }
+  }
+  G.act = act;
+  // the generator: running, loud; every one of them on both banks hears it, and more come over the bridge
+  if (G.genOn) {
+    G.genT += dt;
+    if (Math.floor((G.genT - dt) / 0.65) !== Math.floor(G.genT / 0.65)) sfx.rumble(INSIDE.gen[0], INSIDE.gen[1]);
+    if (Math.floor((G.genT - dt) / FIX.genNoise) !== Math.floor(G.genT / FIX.genNoise))
+      makeNoise(INSIDE.gen[0], INSIDE.gen[1], FIX.genR, false);
+    if ((G.knotT -= dt) <= 0) {
+      G.knotT = FIX.genGap;
+      knot();
+    }
+  }
+  return false;
 }
 
 // the lights of it: once the power's on, the strip lights in every room (stuttering on); the alarm panel's red lamp

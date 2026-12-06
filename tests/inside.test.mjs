@@ -206,5 +206,64 @@ export async function run(b) {
     m.follow && m.done && m.ok && m.road && m.joined === 1,
     `found, they follow, the rescue is done, they join you, then the road out: ${JSON.stringify(m)}`
   );
-  return `pharmacy: quiet: keys, fuse, wire cut, power, insulin, no alarm; loud: the office door in ${l.shots} rounds, the shutter pried, ${l.came} came to the alarm. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
+  // the bridge tender's house: locked through its nights, its windows walls; its dawn knocks them out and boards them;
+  // the tanker's diesel into the generator, which brings them; the call at the radio (kept when you step away to a
+  // window); County hears, and the pilot will come straight in
+  ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
+  await ev(BOT);
+  const t = await ev(`(() => { const out = {}; try {
+    initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
+    GS.RUN.stop = 4; GS.wave = 10; leaveStop('foot'); travelStep(); { const t0 = performance.now(); while (performance.now() - t0 < 650); } (document.querySelector('#route .way[data-i="0"]') || $('routeGo')).click();
+    const I = INSIDE; if (!I || I.id !== 'tender') return { err: 'no tender house: ' + (I && I.id) + ' at ' + GS.RUN.layout };
+    const P = GS.P, fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
+    const stand = (x, y, s) => { for (let i = 0; i < 60 * s; i++) { P.x = x; P.y = y; P.vx = P.vy = 0; fr(1); } };
+    const kill = e => { e.hp = 0; killEnemy(e, 0, 'test'); };
+    out.front = GS.doors.filter(d => d.inside && d.locked && !d.key).length;
+    out.winWalls = I.windows.every(([x, y]) => grid[y * MW + x] === 1);
+    GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
+    GS.wave = 12; GS.nightLive = true; GS.nightDone = false; GS.queue = []; nightCleared();
+    for (let i = 0; i < 60 * 6 && !GS.inside; i++) { fr(1); GS.queue = []; }
+    const G = GS.inside; if (!G) return Object.assign(out, { err: 'the dawn never opened the house' });
+    out.unlocked = !GS.doors.some(d => d.inside && d.locked);
+    out.winGaps = I.windows.every(([x, y]) => grid[y * MW + x] === 0); out.bars = (G.bars || []).length;
+    out.dead = GS.enemies.filter(e => !e.dead && e.room).length;
+    for (const e of GS.enemies) if (!e.dead) kill(e);
+    stand(I.console[0], I.console[1], 2); out.setDead = !!G.told.dead && !G.genOn;
+    stand(G.tank[0], G.tank[1], 4.5); out.diesel = !!G.have.diesel;
+    const id0 = GS.nid;
+    stand(I.gen[0], I.gen[1], 2.4); out.genOn = !!G.genOn;
+    stand(I.console[0], I.console[1], 10); out.callA = +G.callF.toFixed(2);
+    // a board, battered: stood beside, nailed back
+    const bd = G.bars[0]; bd.hp = bd.max * 0.3; const ins = (bd.x - bd.nx * 14), iny = (bd.y - bd.ny * 14);
+    for (const e of GS.enemies) if (!e.dead) kill(e);
+    stand(ins, iny, 3); out.nailPos = Math.round(Math.hypot(P.x - bd.x, P.y - bd.y)); out.nailed = +(bd.hp / bd.max).toFixed(2); out.callKept = +G.callF.toFixed(2);
+    stand(I.console[0], I.console[1], 22); out.done = G.done; out.called = !!GS.RUN.called;
+    out.came = GS.nid - id0;
+    fr(60 * 4); out.road = !!GS.roadOut;
+    return out; } catch (e) { return { err: String(e.stack).slice(0, 400) }; } })()`);
+  check(!t.err, (t.err || '') + ' ' + JSON.stringify(t));
+  check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
+  await pg.close();
+  check(
+    t.front === 1 && t.winWalls,
+    `the tender's house: locked, its windows walls, through its nights: ${JSON.stringify(t)}`
+  );
+  check(
+    t.unlocked && t.winGaps && t.bars === 4 && t.dead >= 2,
+    `its dawn: open, the windows knocked out and boarded, the dead in it: ${JSON.stringify(t)}`
+  );
+  check(
+    t.setDead && t.diesel && t.genOn,
+    `the set dead without power; the tanker's diesel; the generator running: ${JSON.stringify(t)}`
+  );
+  check(t.came > 0, `the generator should bring them: ${JSON.stringify(t)}`);
+  check(
+    t.callA > 0.2 && t.callKept === t.callA && t.nailed > 0.6,
+    `the call kept while you nail a board back: ${JSON.stringify(t)}`
+  );
+  check(
+    t.done && t.called && t.road,
+    `County hears, the pilot will come straight in, the road out: ${JSON.stringify(t)}`
+  );
+  return `bridge: diesel, generator (${t.came} came), the call, a board nailed back. pharmacy: quiet: keys, fuse, wire cut, power, insulin, no alarm; loud: the office door in ${l.shots} rounds, the shutter pried, ${l.came} came to the alarm. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
 }

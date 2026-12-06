@@ -65,6 +65,7 @@ export const STOPS = [
     map: 'highway',
     to: 12,
     leave: 'foot',
+    inside: 'tender', // its last dawn: the bridge tender's radio, a call ahead to County (game/inside.js)
     desc: 'The only way over the river for thirty miles.',
   },
   {

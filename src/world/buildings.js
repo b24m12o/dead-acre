@@ -190,3 +190,63 @@ export function motel(k, rooms, office) {
   };
   return INSIDE;
 }
+
+// Mill River's bridge tender's house: on the east bank by the bridge's end, south of the road. Two rooms sharing a wall:
+// the radio room (its door onto the road, the Guard's radio set on its desk, a locker) and the generator room behind it
+// (the generator, a fuel drum), a door between, each clear of every doorway's inside (one blocked gets no door).
+// Its windows are walls through its nights; at its dawn they're
+// knocked out and boarded (game/inside.js): the planks the dead break and you nail back. Its door locked till then
+const TENDER_FURN = [
+  ['console', 1, 3, 1, 2, 0],
+  ['locker', 3, 1, 1, 1, 1],
+  ['genset', 1, 1, 2, 1, 0],
+  ['drum', 3, 4, 1, 1, 1],
+];
+export function tender(k, x0, y0) {
+  const rooms = [
+    { id: 'radio', x: x0, y: y0, w: 5, h: 6 },
+    { id: 'gen', x: x0 + 4, y: y0, w: 5, h: 6 },
+  ];
+  walls(k, x0, y0, 5, 6, [
+    [0, 2, 1],
+    [1, 3, 1],
+  ]);
+  walls(k, x0 + 4, y0, 5, 6, [[3, 3, 1]]);
+  for (const r of rooms)
+    k.houses.push((r.house = { x: r.x, y: r.y, w: r.w, h: r.h, style: 'store', inside: 'tender' }));
+  const furn = [];
+  TENDER_FURN.forEach(([m, fx, fy, w, h, tall], i) => {
+    const ox = i < 2 ? x0 : x0 + 4;
+    for (let j = 0; j < h; j++) for (let q = 0; q < w; q++) k.set(ox + fx + q, y0 + fy + j, tall ? 13 : 14);
+    furn.push({
+      m,
+      x: (ox + fx + w / 2) * TILE,
+      y: (y0 + fy + h / 2) * TILE,
+      rot: 0,
+      z: 0,
+      E: {},
+      room: i < 2 ? 'radio' : 'gen',
+    });
+  });
+  INSIDE = {
+    id: 'tender',
+    x: x0,
+    y: y0,
+    w: 9,
+    h: 6,
+    rooms,
+    furn,
+    front: [[x0 + 2, y0]],
+    out: [0, -1],
+    // the windows, knocked out and boarded at its dawn: [tx, ty, side the outside faces]
+    windows: [
+      [x0, y0 + 2, 3],
+      [x0 + 2, y0 + 5, 2],
+      [x0 + 8, y0 + 2, 1],
+      [x0 + 6, y0 + 5, 2],
+    ],
+    console: [(x0 + 2.25) * TILE, (y0 + 4) * TILE], // where you stand at the radio (east of the desk along the west wall)
+    gen: [(x0 + 6) * TILE, (y0 + 2.45) * TILE], // and at the generator (in front of it)
+  };
+  return INSIDE;
+}

@@ -49,6 +49,11 @@ const SIZE = {
   dresser: [36, 20],
   vending: [34, 28],
   sofa: [32, 74],
+  console: [28, 74],
+  locker: [22, 20],
+  genset: [74, 28],
+  drum: [22, 22],
+  transistor: [16, 8],
 };
 const model = (k, [w, h], z) => ({
   BONES,

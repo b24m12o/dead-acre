@@ -134,6 +134,15 @@ export const RADIO = {
     'Nine, one more thing before you go. Somebody has been knocking on a wall at the Starlite since the first night. Three and three, steady. One of the rooms. They are alive in there. The night clerk had the master key.',
   inMotelDone: 'You found them? Good. Bring them along, nine. Road out is marked.',
   inMotelLost: 'They stopped knocking. I am sorry, nine. Road out is marked.',
+  evacCalled: 'Hawk here. Got your call from Mill River, nine. I am coming straight in, whatever is down there.',
+  inBridge:
+    'Nine. The Guard left a radio set in the bridge tender house, and it reaches County. If we call ahead, the pilot comes straight in for us. The generator out back is dry. That tanker on the bridge is full of diesel.',
+  inSetDead: 'Set is dead without the generator, nine. Diesel first.',
+  inGen: 'That generator is loud. Everything on both banks heard it. Get on that radio and keep the windows up.',
+  inCall1: 'County, County, this is the convoy on Route 9 at Mill River. Do you read? Over.',
+  inCall2: 'They are answering, nine! Static, but they are answering. Keep the set on, almost there.',
+  inBridgeDone:
+    'County has us. The bird will come straight in at the hospital, no circling. Good work, nine. Road out is marked.',
   inPharmDone: 'You got it? Tell me you got it. Okay. Road east, nine, and thank you.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
   alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',
