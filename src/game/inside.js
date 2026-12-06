@@ -5,13 +5,13 @@
 // among the bodies. They keep to their rooms till they see or hear you (a shut door between: they don't see you; a
 // gunshot: the whole building does).
 // Each building has something to get out of it, and a small knot of things in the way, all of them things you can
-// see and pick up or stand at; nothing is written up for you. Main Street's pharmacy: the convoy's driver is out of
-// insulin, and the insulin is in the stockroom, behind a steel roller shutter that runs on the power, and the power
-// is out: the breaker cabinet in the back room has blown its fuse. The spare fuses are in the manager's office, and
-// the office is locked; the pharmacist, still in her white coat on the shop floor, has the keys (they jingle). And
-// the power brings the store's alarm back on with it, unless its wire was cut first (bolt cutters, in the back room).
-// Or the loud ways: shoot the office door in, or shove the shutter up the hard way (a clang each, five of them, and
-// the alarm goes off anyway). A ringing alarm calls the street's dead to the building.
+// see and pick up or stand at. Main Street's pharmacy: the convoy's driver is out of insulin, and the insulin is in
+// the stockroom, behind a steel roller shutter that runs on the power, and the power is out: the breaker cabinet in
+// the back room has blown its fuse. The spare fuses are in the manager's office, and the office is locked; the
+// pharmacist, still in her white coat on the shop floor, has the keys (they jingle; or shoot the office door in).
+// Each step is marked and named on the objective line. The power brings the store's alarm back on with it, and the
+// shutter's motor is slow: you hold the shop while it grinds up and the alarm calls the street's dead in, then duck
+// under it for the insulin.
 // Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
 // out is marked then.
 import { reachPt, solidPt } from '../world/nav.js';
@@ -84,12 +84,11 @@ export const INSIDES = {
           ['lying', 8.4, 2.5],
         ],
         ammo: 1,
-        items: [['cutters', 9.4, 2.6]],
       },
     },
     start: 'inPharm',
     done: 'inPharmDone',
-    sub: 'The insulin is in the stockroom',
+    sub: 'The insulin is behind the stockroom shutter',
     keyItem: 'key',
   },
   // The Starlite Motel: someone has been knocking on a wall since the first night, three and three, from one of the
@@ -199,6 +198,11 @@ export const FIX = {
   ring: 40,
   gap: 4.5,
   knot: [2, 4],
+  // the pharmacy's shutter on the power: how long its motor takes to get it all the way up (s; you can duck under it
+  // once it's past its seal, doors.js: 0.45), the alarm the while and after it (s), and the dead it calls meanwhile
+  raise: 30,
+  pharmRing: 45,
+  pharmGap: 3.6,
 };
 
 // this dawn is a building's: the last at a stop that has one, and it isn't done yet
@@ -359,8 +363,8 @@ export function startInside(onDone) {
 
 export const insideLive = () => !!(GS.inside && !GS.inside.done);
 
-// the bot's next step (tests/bot, by way of journey.js's wayOut): what a player works out, in order. Inside, hidden
-// from the markers: nothing points the way
+// the next step (journey.js's wayOut: the marker, and tests/bot's goal), in order. The motel's and the tender's are
+// hidden from the markers (you listen for the knocking; the radio tells the tender's); the pharmacy's are marked
 export function insideGoal() {
   if (!insideLive() || !INSIDE) return null;
   const G = GS.inside,
@@ -392,28 +396,49 @@ export function insideGoal() {
     const s = GS.obj && GS.obj.inside ? GS.obj.s : null;
     return s ? at(s.x, s.y + 6, 'knocker', 20) : at(...mid(G.knock), 'room', 30);
   }
-  if (G.shutter && G.shutter.lift > 0.3) {
+  // the pharmacy, step by step, each marked: the pharmacist (her keys), the office (the fuse), the breaker cabinet,
+  // the shop to hold while the shutter grinds up, the insulin
+  const show = (g, label) => Object.assign(g, { hide: false, label });
+  const sh = G.shutter;
+  if (sh && G.power && sh.lift < 0.45) return show(at(sh.x, sh.y + 70, 'hold', 60), 'HOLD THE SHOP');
+  if (sh && sh.lift >= 0.45) {
     const it = item('insulin');
-    return it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock', 30);
+    return show(it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock', 30), 'INSULIN');
   }
-  if (G.have.fuse) return at(G.box[0], G.box[1] + 14, 'fusebox', FIX.reach - 8);
+  if (G.have.fuse) return show(at(G.box[0], G.box[1] + 14, 'fusebox', FIX.reach - 8), 'BREAKER BOX');
   const od = GS.doors.find(b => b.inside && b.key);
   if (!od || !od.locked || od.broken || G.have.key) {
     const it = item('fuse');
-    return it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office', 30);
+    return show(it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office', 30), 'FUSE');
   }
   const k = item('key');
-  if (k) return at(k.x, k.y, 'key');
+  if (k) return show(at(k.x, k.y, 'key'), 'KEYS');
   const ph = GS.enemies.find(e => !e.dead && e.keys);
-  if (ph) return at(ph.x, ph.y, 'pharmacist');
-  return at(...mid('shop'), 'shop', 30);
+  if (ph) return show(at(ph.x, ph.y, 'pharmacist'), 'PHARMACIST');
+  return show(at(...mid('shop'), 'shop', 30), 'PHARMACY');
 }
 
 // what you have, for the objective line (objective-flow.js)
+const PH_STEP = {
+  pharmacist: 'the pharmacist has the keys · the white coat',
+  key: 'pick up the keys',
+  office: "the spare fuse · the manager's office",
+  fuse: "the spare fuse · the manager's office",
+  fusebox: 'stand at the breaker box · the back room',
+  hold: 'hold the shop · the shutter is going up',
+  insulin: 'under the shutter · get the insulin',
+  stock: 'under the shutter · get the insulin',
+  shop: 'find the pharmacist',
+  door: 'in at the street door',
+};
 export function insideText() {
   const G = GS.inside,
-    B = INSIDES[G.id],
-    h = Object.keys(ITEM_NAME).filter(k => G.have[k] && k !== B.goal);
+    B = INSIDES[G.id];
+  if (G.id === 'pharmacy') {
+    const g = insideGoal();
+    return `${B.name} · ${(g && PH_STEP[g.why]) || 'get the insulin'}` + (G.ring > 0 ? ' · the alarm is ringing' : '');
+  }
+  const h = Object.keys(ITEM_NAME).filter(k => G.have[k] && k !== B.goal);
   return (
     `${B.name} · ${ITEM_NAME[B.goal] ? 'get the ' + ITEM_NAME[B.goal].toLowerCase() : B.sub.toLowerCase()}` +
     (h.length ? ' · ' + h.map(k => ITEM_NAME[k].toLowerCase()).join(', ') : '') +
@@ -486,7 +511,7 @@ export function insideShove(P, a) {
   if (!insideLive()) return;
   const G = GS.inside,
     sh = G.shutter;
-  if (!sh || sh.lift >= 0.3 || G.power || sh.liftTo) return;
+  if (!sh || G.id === 'pharmacy' || sh.lift >= 0.3 || G.power || sh.liftTo) return; // (the pharmacy's goes up on its power)
   const dx = sh.x - P.x,
     dy = sh.y - P.y;
   if (dx * dx + dy * dy > (FIX.reachShut + 10) ** 2) return;
@@ -505,7 +530,7 @@ export function insideShove(P, a) {
 function trip() {
   const G = GS.inside;
   if (G.cut || G.ring > 0) return;
-  G.ring = FIX.ring;
+  G.ring = G.id === 'pharmacy' ? FIX.pharmRing : FIX.ring;
   G.knotT = 1.5;
   startFlare(G.alarm[0], G.alarm[1], false, true);
   for (const e of GS.enemies) if (!e.dead && e.room) e.aw = 9; // the whole building hears it
@@ -538,7 +563,8 @@ export function tickInside(dt) {
     if (!s.clear && s.seen && !n) {
       s.clear = true;
       const name = B.rooms[s.id] ? B.rooms[s.id].name : s.id;
-      floatText((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE - 20 * GK, name + ' clear', '#cfe7c4', 16);
+      if (!s.said) floatText((r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE - 20 * GK, name + ' clear', '#cfe7c4', 16);
+      s.said = true; // (said once: one pressed in a doorway, in two rooms at once, would say it over and over)
     } else if (s.clear && n) s.clear = false; // one of them wandered back in
   }
   // the motel's knocker: three knocks on the wall now and then, carried as far as a knock carries; at their door, a
@@ -646,7 +672,6 @@ export function tickInside(dt) {
   if (!act && !G.cut && G.have.cutters && near(G.alarm[0], G.alarm[1] + 14))
     act = { k: 'cut', x: G.alarm[0], y: G.alarm[1], dur: FIX.cut };
   if (!act && sh && sh.lift < 0.3 && !G.power && !sh.liftTo && near(sh.x, sh.y, FIX.reachShut)) {
-    if (G.pry > 0) act = { k: 'pry', x: sh.x, y: sh.y, f: G.pry, show: true }; // how far your shoves have it (insideShove)
     if (!G.told.shut) {
       G.told.shut = true;
       radio(RADIO.inShut, null, 2);
@@ -660,6 +685,8 @@ export function tickInside(dt) {
       radio(RADIO.inOffice, null, 2);
     } // the office door won't give: whose keys
   }
+  if (!act && sh && G.power && sh.lift < 0.45)
+    act = { k: 'raise', x: sh.x, y: sh.y - 10, f: sh.lift / 0.45, show: true }; // the shutter grinding up: how far till you can get under it
   if (act && !act.show && G.act && G.act.k === act.k) act.f = G.act.f;
   if (act && !act.show) {
     act.f = (act.f || 0) + dt / act.dur;
@@ -686,13 +713,13 @@ export function tickInside(dt) {
   if (G.power) G.powT += dt;
   if (sh && sh.liftTo !== undefined && sh.lift < sh.liftTo) {
     const was = sh.lift;
-    sh.lift = Math.min(sh.liftTo, sh.lift + dt / (G.power ? 2.2 : 1.2));
+    sh.lift = Math.min(sh.liftTo, sh.lift + dt / (G.power ? FIX.raise : 1.2));
     if (Math.floor(was * 6) !== Math.floor(sh.lift * 6)) sfx.rattle(sh.x, sh.y);
   }
   if (G.ring > 0) {
     G.ring -= dt;
     if ((G.knotT -= dt) <= 0) {
-      G.knotT = FIX.gap;
+      G.knotT = G.id === 'pharmacy' ? FIX.pharmGap : FIX.gap;
       knot();
     }
     for (const f of GS.flares)

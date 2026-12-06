@@ -1529,7 +1529,7 @@ export function wayOut() {
       return {
         x: g.x,
         y: g.y,
-        label: INSIDES[GS.inside.id].name.replace(/^The /, '').toUpperCase(),
+        label: g.label || INSIDES[GS.inside.id].name.replace(/^The /, '').toUpperCase(),
         board: 0,
         hide: g.hide,
         round: g.round,

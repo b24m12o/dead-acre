@@ -11,7 +11,7 @@ import { openGame, check, ROOT } from './lib/harness.mjs';
 
 const BOT = readFileSync(join(ROOT, 'tests/bot/bot.js'), 'utf8') + ';0'; // (its stick: __pad, __kmApply)
 
-export const name = 'inside: the pharmacy, its keys, fuse, alarm and shutter, the quiet way and the loud';
+export const name = 'inside: the pharmacy, its keys, fuse, power and the hold while the shutter goes up';
 const SETUP = String.raw`
   initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
   const I = INSIDE; if (!I) return { err: 'no pharmacy on Main Street' };
@@ -67,15 +67,23 @@ export async function run(b) {
       __pad.ly = 0; __kmApply(); out.crunch = cr; }
     // the locked office door stays shut for you without the keys
     go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 30); out.officeHeld = od.open < 0.05;
-    for (const e of dead()) if (!e.keys) kill(e);
+    for (const e of dead()) if (!e.keys && e.room !== 'stock') kill(e);
+    // each step marked, and named on the objective line
+    const mk = () => { const W = wayOut(); return W && !W.hide ? W.label : '-'; }, steps = [];
+    go(...mid('shop'), 4); steps.push(mk());
     const ph = dead().find(e => e.keys); if (ph) { go(ph.x + 30, ph.y); kill(ph); }
-    out.key = grab('key');
+    go(...mid('shop'), 2); steps.push(mk()); out.text1 = objText();
+    out.key = grab('key'); steps.push(mk());
     go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 40); out.officeOpen = od.open > 0.5;
-    go(...mid('office')); out.fuse = grab('fuse');
-    go(...mid('back')); out.cutters = grab('cutters');
-    stand(G.alarm[0], G.alarm[1] + 24, 1.6); out.cut = G.cut;
-    stand(G.box[0], G.box[1] + 24, 2); out.power = G.power;
-    fr(60 * 3); out.lift = +sh.lift.toFixed(2); out.ring = G.ring;
+    go(...mid('office')); out.fuse = grab('fuse'); steps.push(mk()); out.text2 = objText();
+    out.cutters = G.loose.some(o => o.k === 'cutters');
+    stand(G.box[0], G.box[1] + 24, 2); out.power = G.power; steps.push(mk()); out.text3 = objText();
+    const id0 = GS.nid;
+    fr(60 * 3); out.lift3 = +sh.lift.toFixed(2); out.ring = G.ring > 0; out.raising = !!(G.act && G.act.k === 'raise');
+    { let t = 3; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; } out.under = t; }
+    out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (off the street, to the alarm)
+    out.pourOut = dead().filter(e => e.room === 'stock').length > 0 && dead().filter(e => e.room === 'stock').every(e => e.aw > 0);
+    steps.push(mk()); out.steps = steps.join(' > ');
     go(...mid('stock')); for (const e of dead()) kill(e); out.insulin = grab('insulin');
     fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
     return out; } catch (e) { return { err: String(e.stack).slice(0, 400) }; } })()`);
@@ -90,16 +98,13 @@ export async function run(b) {
     // the office door shot in: round after round into it from the shop floor
     let shots = 0; while (!od.broken && shots < 40) { shots++; shotDoor(od.x + sgn * od.nx * 50, od.y + sgn * od.ny * 50, od.x - sgn * od.nx * 20, od.y - sgn * od.ny * 20, 12); }
     out.shots = shots; out.broken = od.broken;
-    // the shutter pried up without the power: slow, loud, and the alarm goes off
-    const id0 = GS.nid;
+    // shoving the shutter does nothing: it goes up on its power
     const sy = sh.y + (inR('stock', sh.x, sh.y - 60) ? 34 : -34);
-    stand(sh.x, sy, 9); out.standLift = sh.lift; out.standRing = G.ring; // standing at it does nothing
     const shove = () => { P.x = sh.x; P.y = sy; P.kickPend = 1; P.kickA = Math.atan2(sh.y - sy, sh.x - P.x); landShove(); fr(30); };
-    shove(); shove(); out.prying = G.act && G.act.k === 'pry' ? +G.act.f.toFixed(2) : -1; out.liftMid = sh.lift;
-    shove(); shove(); shove(); fr(90); out.pried = +sh.lift.toFixed(2); out.ring = +G.ring.toFixed(1);
-    out.pourOut = dead().filter(e => e.room === 'stock').length > 0 && dead().filter(e => e.room === 'stock').every(e => e.aw > 0); // the staff in there come straight out
+    for (let i = 0; i < 6; i++) shove(); out.shoved = sh.lift;
+    go(...mid('office')); out.fuse = grab('fuse'); stand(G.box[0], G.box[1] + 24, 2); out.power = G.power;
+    { let t = 0; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; } }
     for (const e of dead()) kill(e);
-    fr(60 * 10); out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (new ones, off the street)
     go(...mid('stock')); out.insulin = grab('insulin'); fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
     return out; })()`);
   check(!l.err, (l.err || '') + ' ' + JSON.stringify(l));
@@ -121,28 +126,29 @@ export async function run(b) {
   );
   check(q.thumps > 0, `the staff shut in the stockroom should hit the shutter: ${JSON.stringify(q)}`);
   check(q.crunch > 0, `the glass inside the door should crunch underfoot: ${JSON.stringify(q)}`);
-  check(l.pourOut, `when the shutter goes up the staff in the stockroom come out: ${JSON.stringify(l)}`);
+  check(q.pourOut, `when the shutter goes up the staff in the stockroom come out: ${JSON.stringify(q)}`);
   check(q.seesThrough === undefined || !q.seesThrough, `one of them saw you through a shut door: ${JSON.stringify(q)}`);
   check(
     q.officeHeld && q.key && q.officeOpen,
     `the office: held without the keys, open with them: ${JSON.stringify(q)}`
   );
+  check(q.fuse && !q.cutters && q.power, `the fuse, then the power on (no cutters now): ${JSON.stringify(q)}`);
   check(
-    q.fuse && q.cutters && q.cut && q.power,
-    `the fuse, the cutters, the alarm cut, the power on: ${JSON.stringify(q)}`
+    q.steps === 'PHARMACIST > KEYS > FUSE > BREAKER BOX > HOLD THE SHOP > INSULIN',
+    `each step should be marked in turn: ${q.steps}`
   );
   check(
-    q.lift > 0.9 && !(q.ring > 0),
-    `the power lifts the shutter, and with the wire cut no alarm: ${JSON.stringify(q)}`
+    /keys/.test(q.text1) && /breaker box/.test(q.text2) && /hold the shop/.test(q.text3) && /alarm/.test(q.text3),
+    `the objective line should name each step: ${q.text1} / ${q.text2} / ${q.text3}`
   );
+  check(
+    q.lift3 < 0.2 && q.raising && q.ring && q.under >= 10 && q.under <= 18,
+    `on the power the alarm rings and the shutter grinds up slowly, under it in 10-18 s: ${JSON.stringify(q)}`
+  );
+  check(q.came >= 4, `the alarm should call the street's dead in while you wait: ${q.came}`);
   check(q.insulin && q.done && q.road, `the insulin ends it, and the road out is marked: ${JSON.stringify(q)}`);
   check(l.broken && l.shots > 1, `the office door shot in: ${JSON.stringify(l)}`);
-  check(l.standLift === 0 && !(l.standRing > 0), `standing at the shutter shouldn't pry it: ${JSON.stringify(l)}`);
-  check(l.prying > 0.3 && l.liftMid === 0, `prying takes shoves: ${JSON.stringify(l)}`);
-  check(
-    l.pried > 0.3 && l.ring > 0 && l.came > 0,
-    `pried up, the alarm rings and calls the street: ${JSON.stringify(l)}`
-  );
+  check(l.shoved === 0, `shoving the shutter shouldn't move it: ${JSON.stringify(l)}`);
   check(l.insulin && l.done && l.road, `the loud way ends the same: ${JSON.stringify(l)}`);
   // the Starlite Motel: its office locked through its nights; its dawn, a knocker in one of the eight rooms, the
   // master key on the clerk behind the front desk; found, they follow you, the rescue's done, and they join you
@@ -265,5 +271,5 @@ export async function run(b) {
     t.done && t.called && t.road,
     `County hears, the pilot will come straight in, the road out: ${JSON.stringify(t)}`
   );
-  return `bridge: diesel, generator (${t.came} came), the call, a board nailed back. pharmacy: quiet: keys, fuse, wire cut, power, insulin, no alarm; loud: the office door in ${l.shots} rounds, the shutter pried, ${l.came} came to the alarm. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
+  return `bridge: diesel, generator (${t.came} came), the call, a board nailed back. pharmacy: ${q.steps}, under the shutter in ${q.under} s with ${q.came} come to the alarm; the office door shot in in ${l.shots} rounds. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
 }

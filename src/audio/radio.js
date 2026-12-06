@@ -122,14 +122,13 @@ export const RADIO = {
   evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
   evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
   inPharm:
-    'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom. That place has been locked since the first night, so whatever got shut in there is still in there.',
+    'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom, behind an electric shutter, and the power in there is out. The pharmacist had the keys to everything. Look for the white coat.',
   inFuse: 'That is a blown breaker. It needs a new fuse. Stores keep the spares in the manager office.',
-  inShut:
-    'That shutter is electric, nine. Get the power back on, or put your shoulder into it and shove it up the hard way.',
+  inShut: 'That shutter is electric, nine. Get the power back on. The breaker box is in the back room.',
   inOffice: 'Locked. The pharmacist would have had the keys on her. Look for the white coat.',
   inCutters:
     'Bolt cutters. That alarm box on the shop wall comes back with the power. Cut its wire before you throw the breaker.',
-  inAlarm: 'That is the store alarm! Everything on Main heard that. Grab the insulin and move.',
+  inAlarm: 'That is the store alarm! Everything on Main heard that. Hold that shop till the shutter is up, nine.',
   inMotel:
     'Nine, one more thing before you go. Somebody has been knocking on a wall at the Starlite since the first night. Three and three, steady. One of the rooms. They are alive in there. The night clerk had the master key.',
   inMotelDone: 'You found them? Good. Bring them along, nine. Road out is marked.',
