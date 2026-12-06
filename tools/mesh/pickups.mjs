@@ -74,7 +74,7 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; vec2 e=vec2(0.1,-0.1);
   SCALE: 1,
   RIGID: true,
   ONE: true, // small: the one mesh, near and far
-  MRES: k === 7 || k === 8 ? 0.95 : 0.75, // (a few pixels across on the screen: fine enough for a cross, a stencil, a strap)
+  MRES: k === 7 || k === 8 ? 0.95 : k >= 19 ? 1.2 : 0.75, // (a few pixels across on the screen: fine enough for a cross, a stencil, a strap; a building's furniture, its fixtures and the spoil, big plain shapes: coarser)
 });
 export const PICKUPS = Object.fromEntries(NAMES.map(([n, z], i) => ['pk_' + n, model(i, SIZE[n], z)]));
 // a jerrycan of fuel for the truck, standing (in a figure's own units, as the guns: fig3d.js scales it by FIG.figk):

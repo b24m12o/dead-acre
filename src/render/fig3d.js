@@ -4285,6 +4285,8 @@ export function drawFig3D(e) {
   return true;
 }
 const rows = new Float32Array(ROWS);
+// how near (px) and how many of the rest are drawn in the full mesh (figFlush)
+export const LOD = { r: 230, n: 20 };
 export function figFlush() {
   if (!queue.length) return;
   flush();
@@ -4293,13 +4295,16 @@ export function figFlush() {
     prog = m && !ink ? P.shadow : P.body,
     u = prog.u,
     cam = CAM || [GS.camX, GS.camY, viewW, viewH];
-  // the near ones in full, the far ones (and all of a big crowd but the nearest) in the lighter mesh
+  // the near ones in full, the rest (and all of a big crowd but the nearest) in the lighter mesh: a figure a hand's
+  // breadth tall on the screen shows nothing the full one adds. You, your people and a boss always in full; a
+  // shadow, soft and smeared, never needs the full one
   const Pl = GS.P,
     groups = new Map(); // model (and detail) -> its figures
   let near = 0;
   for (const e of queue) {
     const d = Pl ? Math.hypot(e.x - Pl.x, e.y - Pl.y) : 0,
-      full = d < 460 && FIG.drawn + near < 90,
+      own = e === Pl || e.type === 'queen' || GS.buddies.includes(e),
+      full = !m && (own || (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n)), // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
       mn = modelOf(e) || 'zombie',
       key = mn + (full || !FIG.models[mn + '@1'] ? '' : '@1'); // (a car has the one mesh)
     if (full) near++;

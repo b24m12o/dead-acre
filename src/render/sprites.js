@@ -393,7 +393,7 @@ export function init() {
   rtFlash = null;
   rtLampSh = null;
   GFX = {
-    ultra: { dpr: 1.5, pixels: 3.7e6, lightDiv: 4, bloomLevels: 6, bloom: 0.6, sharpen: 0.1, ash: 90, cav: 1, lsh: 16 },
+    ultra: { dpr: 1.5, pixels: 3.7e6, lightDiv: 4, bloomLevels: 6, bloom: 0.6, sharpen: 0, ash: 90, cav: 1, lsh: 16 },
     balanced: { dpr: 1, pixels: 2.1e6, lightDiv: 4, bloomLevels: 5, bloom: 0.56, sharpen: 0, ash: 45, cav: 0, lsh: 6 },
   };
   gfxPreset = () =>
