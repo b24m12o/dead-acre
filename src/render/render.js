@@ -830,48 +830,7 @@ export function render() {
       C = WCOL[w.k] || WCOL.slam,
       x = w.follow ? w.follow.x : w.x,
       y = w.follow ? w.follow.y : w.y;
-    if (w.lane) {
-      const c = Math.cos(w.a),
-        s2 = Math.sin(w.a),
-        hw = w.w / 2,
-        L = w.len * Math.min(1, 0.3 + t * 1.2),
-        ed = clamp((t - 0.55) / 0.45, 0, 1) * 0.45; // a faint line runs out along the ground; the edges show only near the end
-      lineQ(
-        x,
-        y,
-        x + c * L,
-        y + s2 * L,
-        2.4,
-        0,
-        0,
-        0,
-        0.45,
-        C[0] * 0.45 * late,
-        C[1] * 0.45 * late,
-        C[2] * 0.45 * late,
-        0,
-        R.pixel
-      );
-      if (ed > 0)
-        for (const sd of [-1, 1])
-          lineQ(
-            x - s2 * hw * sd,
-            y + c * hw * sd,
-            x + c * L - s2 * hw * sd,
-            y + s2 * L + c * hw * sd,
-            1.6,
-            0,
-            0,
-            0,
-            ed,
-            C[0] * 0.5 * late,
-            C[1] * 0.5 * late,
-            C[2] * 0.5 * late,
-            0,
-            R.pixel
-          );
-      continue;
-    }
+    if (w.lane) continue; // (a move down a line isn't drawn on the ground: the body shows it, the wind-up and the turn)
     quad(R.ring, x, y, 0, w.r / 58, w.r / 58, 0, 0, 0, 0.6, C[0] * 0.6 * late, C[1] * 0.6 * late, C[2] * 0.6 * late, 0);
     if (w.k !== 'friend')
       quad(
