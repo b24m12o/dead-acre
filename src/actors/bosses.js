@@ -436,13 +436,26 @@ function ruptureTank(e) {
   }
   showStreak('Air pack ruptured', 'Its armour is done. Pour it on');
 }
+// the Abomination's reach: it leaps for you from as far off as you can see it (leapR), and from past where its bile
+// fan and its tail reach (volleyR) it lobs bile sacs that come down on you and burn there (lobR, lobEvery, lobN by
+// phase); it scuttles at you faster when you keep off (far, farSp). At the old size of things (core/scale.js)
+export const ABOM = {
+  leapR: 1150,
+  volleyR: 760,
+  volleyLife: 2.0,
+  lobR: [560, 1700],
+  lobEvery: [3.4, 2.8, 2.2],
+  lobN: [2, 3, 4],
+  far: 600,
+  farSp: 1.7,
+};
 export const WIND_ST = new Set(['act', 'crouch', 'rear', 'brace', 'gslam', 'chop', 'inhale', 'pswing']);
 export function bossAbom(dist, dt, e, lead, ph) {
   if (e.tailLimp > 0) e.tailLimp -= dt;
   e.hoseR =
     (e.hoseR || 0) +
     ((e.st === 'act' && (e.act === 'hosewind' || e.act === 'hose') ? 1 : 0) - (e.hoseR || 0)) * Math.min(1, dt * 7);
-  if (e.leapT <= 0 && dist > 130 * GK && dist < 760 * GK) {
+  if (e.leapT <= 0 && dist > 130 * GK && dist < ABOM.leapR * GK) {
     e.leapT = [7.5, 5.8, 4.4][ph] + rand(-0.6, 0.6);
     e.st = 'crouch';
     e.stT = 0.7;
@@ -500,7 +513,30 @@ export function bossAbom(dist, dt, e, lead, ph) {
     );
     return;
   }
-  if ((e.vlT = (e.vlT ?? 2.5) - dt) <= 0 && dist > 200 * GK && dist < 620 * GK && e.los) {
+  if ((e.lobT = (e.lobT ?? 2) - dt) <= 0 && dist > ABOM.lobR[0] * GK && dist < ABOM.lobR[1] * GK) {
+    e.lobT = ABOM.lobEvery[ph]; // kept off at range, it heaves sacs of bile up over whatever's between you, to come down where you're going
+    bossAct(
+      e,
+      'volley',
+      0.55,
+      () => {
+        const n = ABOM.lobN[ph],
+          [hx, hy] = toWorld(e, 70, 0, e.sc || 1);
+        for (let i = 0; i < n; i++) {
+          const dur = 0.85 + Math.hypot(GS.P.x - hx, GS.P.y - hy) / 900 + i * 0.12,
+            [tx, ty] = lead(dur * [1, 1.5, 0.5, 2][i], (i ? 40 : 0) * GK); // (where you'll be, and either side of it along your way)
+          GS.mortars.push({ x0: hx, y0: hy, tx, ty, t: 0, dur, x: hx, y: hy, z: 0, abom: true });
+          bossWarn({ x: tx, y: ty, r: 62, dur, k: 'bile' });
+        }
+        sfx.retch(e.x, e.y);
+        sfx.spit(e.x, e.y);
+      },
+      { busy: 0.4 }
+    );
+    sfx.wet(e.x, e.y);
+    return;
+  }
+  if ((e.vlT = (e.vlT ?? 2.5) - dt) <= 0 && dist > 200 * GK && dist < ABOM.volleyR * GK && e.los) {
     e.vlT = [3.4, 2.8, 2.3][ph]; // it hacks up a fan of bile globs where you are heading: keep at range and it still reaches you
     bossAct(
       e,
@@ -522,7 +558,7 @@ export function bossAbom(dist, dt, e, lead, ph) {
             vy: Math.sin(a) * v,
             r: GLOB,
             dmg: 9 * (1 + 0.04 * GS.wave),
-            life: 1.6,
+            life: ABOM.volleyLife,
             c: BILE,
             ghost: 0.2,
             owner: e,

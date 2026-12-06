@@ -941,7 +941,7 @@ export function updateMortar(m, dt, p) {
         14 * (1 + 0.04 * GS.wave),
         m.tx,
         m.ty,
-        m.rock || m.ext ? (GS.boss && !GS.boss.dead ? bossOf(GS.boss) : 'the dead') : 'spitter acid'
+        m.rock || m.ext || m.abom ? (GS.boss && !GS.boss.dead ? bossOf(GS.boss) : 'the dead') : 'spitter acid'
       );
   }
 }
