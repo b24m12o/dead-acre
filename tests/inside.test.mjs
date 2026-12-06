@@ -72,7 +72,7 @@ export async function run(b) {
     const mk = () => { const W = wayOut(); return W && !W.hide ? W.label : '-'; }, steps = [];
     go(...mid('shop'), 4); steps.push(mk());
     const ph = dead().find(e => e.keys); if (ph) { go(ph.x + 30, ph.y); kill(ph); }
-    go(...mid('shop'), 2); steps.push(mk()); out.text1 = objText();
+    { const kk = G.loose.find(o => o.k === 'key'), dx = kk && !solidPt(kk.x + 70, kk.y) ? 70 : -70; if (kk) go(kk.x + dx, kk.y, 2); } steps.push(mk()); out.text1 = objText(); // (off the keys: not picked up yet)
     out.key = grab('key'); steps.push(mk());
     go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 40); out.officeOpen = od.open > 0.5;
     go(...mid('office')); out.fuse = grab('fuse'); steps.push(mk()); out.text2 = objText();
@@ -80,9 +80,8 @@ export async function run(b) {
     stand(G.box[0], G.box[1] + 24, 2); out.power = G.power; steps.push(mk()); out.text3 = objText();
     const id0 = GS.nid;
     fr(60 * 3); out.lift3 = +sh.lift.toFixed(2); out.ring = G.ring > 0; out.raising = !!(G.act && G.act.k === 'raise');
-    { let t = 3; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; } out.under = t; }
+    { let t = 3; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; if (sh.lift > 0.2 && out.pourOut === undefined) { const st = dead().filter(e => e.room === 'stock'); out.pourOut = st.length > 0 && st.every(e => e.aw > 0); } } out.under = t; } // (the staff in there come straight at it once it's moving)
     out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (off the street, to the alarm)
-    out.pourOut = dead().filter(e => e.room === 'stock').length > 0 && dead().filter(e => e.room === 'stock').every(e => e.aw > 0);
     steps.push(mk()); out.steps = steps.join(' > ');
     go(...mid('stock')); for (const e of dead()) kill(e); out.insulin = grab('insulin');
     fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
