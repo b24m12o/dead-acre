@@ -42,6 +42,7 @@ const ALL = [
   'entrances',
   'chief',
   'grave',
+  'solid',
   'pz',
   'inside',
   'hang',

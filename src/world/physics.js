@@ -33,8 +33,21 @@ const PUSH = {
   cart: { m: 1.8, r: 15, fr: 2.2, roll: true },
   tire: { m: 1.2, r: 11, fr: 3.5, roll: true },
   news: { m: 4, r: 12, fr: 9, tip: 600, fixed: true },
+  // fixed in the ground, and solid: you and the dead go round them, not through (a pole's foot, a hydrant; a bench, a
+  // mailbox and a coffin by the box they're drawn as: box, half its length and width, turned as it stands)
+  hydrant: { m: 9, r: 7, fr: 9, fixed: true },
+  tlight: { m: 9, r: 3, fr: 9, fixed: true, raw: true },
+  stop: { m: 9, r: 2.5, fr: 9, fixed: true, raw: true },
+  mailbox: { m: 9, r: 9, fr: 9, fixed: true, box: [9, 7] },
+  bench: { m: 9, r: 19, fr: 9, fixed: true, box: [19, 6.5] },
+  coffin: { m: 9, r: 20, fr: 9, fixed: true, box: [19.5, 8.5], raw: true },
 };
-for (const [k, D] of Object.entries(PUSH)) D.r *= PROP_K[k] || 1; // as big as they are drawn (render/scale.js)
+for (const [k, D] of Object.entries(PUSH))
+  if (!D.raw) {
+    D.r *= PROP_K[k] || 1;
+    if (D.box) D.box = D.box.map(v => v * (PROP_K[k] || 1));
+  } // as big as they are drawn (render/scale.js); raw: at the size given
+const LAMP = { m: 9, r: 3, fixed: true }; // a street lamp's pole
 export function ragKick(e, ux, uy, imp, pop) {
   // throw a body
   e.rvx = (e.rvx || 0) + ux * imp;
@@ -201,9 +214,62 @@ function bloodPool(x, y, scale, col, life = 60) {
   }
 }
 /* ---- props ---- */
+// a body against a fixed box (a bench, a mailbox, a coffin): out by the nearest way
+function bumpBox(d, [hl, hw], o) {
+  const r = o.cr || o.r,
+    c = Math.cos(d.a || 0),
+    s = Math.sin(d.a || 0),
+    dx = o.x - d.x,
+    dy = o.y - d.y,
+    u = dx * c + dy * s,
+    v = -dx * s + dy * c;
+  if (Math.abs(u) >= hl + r || Math.abs(v) >= hw + r) return;
+  let nu, nv, pen;
+  if (Math.abs(u) < hl && Math.abs(v) < hw) {
+    if (hl - Math.abs(u) < hw - Math.abs(v)) {
+      nu = Math.sign(u) || 1;
+      nv = 0;
+      pen = hl - Math.abs(u) + r;
+    } else {
+      nu = 0;
+      nv = Math.sign(v) || 1;
+      pen = hw - Math.abs(v) + r;
+    }
+  } else {
+    const qu = u - Math.max(-hl, Math.min(hl, u)),
+      qv = v - Math.max(-hw, Math.min(hw, v)),
+      q = Math.hypot(qu, qv);
+    if (q >= r || q < 1e-6) return;
+    nu = qu / q;
+    nv = qv / q;
+    pen = r - q;
+  }
+  o.x += (nu * c - nv * s) * pen;
+  o.y += (nu * s + nv * c) * pen;
+}
+// the street lamps' poles: solid, like a hydrant
+function lampsTick(cx, cy) {
+  for (const L of lamps) {
+    if (Math.abs(L.bx - cx) > viewW + 200 || Math.abs(L.by - cy) > viewH + 200) continue;
+    const push = o => {
+      const rr = LAMP.r + (o.cr || o.r),
+        dd = d2(o.x, o.y, L.bx, L.by);
+      if (dd < rr * rr && dd > 0.01) {
+        const dl = Math.sqrt(dd);
+        o.x += ((o.x - L.bx) / dl) * (rr - dl);
+        o.y += ((o.y - L.by) / dl) * (rr - dl);
+      }
+    };
+    if (GS.P && GS.state === 'play') push(GS.P);
+    query(L.bx, L.by, LAMP.r + 40 * GK, e => {
+      if (!e.dead && !e.fly && e.z < 10 * GK && !e.big) push(e);
+    });
+  }
+}
 function propsTick(dt) {
   const cx = cam.x + viewW / 2,
     cy = cam.y + viewH / 2;
+  lampsTick(cx, cy);
   for (const d of GS.decor) {
     const D = PUSH[d.kind];
     if (!D || Math.abs(d.x - cx) > viewW + 400 || Math.abs(d.y - cy) > viewH + 400) continue;
@@ -211,6 +277,8 @@ function propsTick(dt) {
     d.vy = d.vy || 0;
     d.va = d.va || 0;
     const bump = (o, k, om) => {
+      if (d.down && (d.kind === 'tlight' || d.kind === 'stop')) return; // (a pole down lies flat: stepped over)
+      if (D.box) return bumpBox(d, D.box, o);
       const rr2 = D.r + (o.cr || o.r),
         dd = d2(o.x, o.y, d.x, d.y);
       if (dd < rr2 * rr2 && dd > 0.01) {
