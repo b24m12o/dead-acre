@@ -8,6 +8,7 @@
 // goes up, it drags itself out from under and comes on its hands.
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
+import { lastFew } from './specials.js';
 import { rand } from '../core/util.js';
 import { blockPt, los } from '../world/nav.js';
 import { cars } from '../world/map.js';
@@ -146,7 +147,9 @@ export function makePinned(P) {
 export function pinTick(e, dt, P) {
   const N = e.pin;
   if (!N) return false;
-  const last = !GS.queue.length && !GS.enemies.some(o => o !== e && !o.dead && !o.lurk);
+  const last =
+    (!GS.queue.length && !GS.enemies.some(o => o !== e && !o.dead && !o.lurk)) ||
+    (lastFew() && Math.hypot(P.x - e.x, P.y - e.y) > 640 * GK); // (one of the last few, far off: the night won't wait on it)
   if (N.c.dead || last) {
     e.pin = null;
     e.lurk = null;

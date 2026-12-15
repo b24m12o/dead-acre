@@ -744,12 +744,16 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
           }
           if (e.lurk === 'lie') {
             e.aw = 0;
-            if (e.hp < e.maxHp || (!GS.queue.length && !GS.enemies.some(o => o !== e && !o.dead && !o.lurk))) {
+            if (
+              e.hp < e.maxHp ||
+              (!GS.queue.length && !GS.enemies.some(o => o !== e && !o.dead && !o.lurk)) ||
+              (lastFew() && dP > 640 * GK)
+            ) {
               e.lurk = null;
               e.aw = 9;
               e.down = Math.min(e.down, downAt(e, 0.95));
               sfx.groan(e.x, e.y);
-            } // shot, or the last one left: it gives up the act and gets up
+            } // shot, the last one left, or one of the last few and far from you (the night would wait on a body nobody can see): it gives up the act and gets up
             else if (dP < 48 * GK && !(p.dashT > 0) && !p.held && GS.state === 'play' && em) {
               e.lurk = 'grab';
               e.grip = 1;

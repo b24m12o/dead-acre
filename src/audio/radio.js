@@ -178,7 +178,7 @@ export const STORY = {
 export const STORY_J = {
   2: [
     'Reyes',
-    "Hale left her notes at St. Mary's when the town fell. She needs them. It is east of you, past the crossroads. Go now, before dark.",
+    "Hale worked at St. Mary's when the town fell. It is east of you, past the crossroads. Go now, before dark.",
   ],
   5: [
     'Reyes',
@@ -221,7 +221,7 @@ export const STORY_J = {
 export const ARRIVE = {
   1: [
     'Reyes',
-    "That is St. Mary's. Hale worked there before all this. Look for a red binder. She says it is everything she knows about the first patient.",
+    "That is St. Mary's. Hale worked there before all this. She says the first patient came in through those doors.",
   ],
   2: [
     'Reyes',
@@ -258,7 +258,7 @@ export function storyEnd() {
   if (f >= 2)
     return [
       'Reyes',
-      `Nine, it is Reyes. We are over the river, every truck we had left.${haleOut() ? ' Hale and her notes made it.' : ''} Hawk says you are aboard.${crew ? ' Bring your people home.' : ''} Get some sleep.`,
+      `Nine, it is Reyes. We are over the river, every truck we had left.${haleOut() ? ' Hale made it.' : ''} Hawk says you are aboard.${crew ? ' Bring your people home.' : ''} Get some sleep.`,
     ];
   if (f >= 1)
     return [

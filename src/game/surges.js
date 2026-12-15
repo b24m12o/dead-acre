@@ -24,36 +24,32 @@ import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
 import { digPits } from '../actors/grave-pits.js';
 import { tutStart, tutWanted } from './tutorial.js';
 import { dirReset } from './director.js';
-function surgeCuts(m) {
-  const n = Math.random() < 0.25 ? 0 : Math.random() < 0.6 ? 1 : 2, // breathers between them
-    at = [];
-  for (let k = 0; k < n; k++) {
-    let f = 0;
-    for (let t = 0; t < 12; t++) {
-      f = rand(0.22, 0.8);
-      if (at.every(g => Math.abs(g - f) > 0.18)) break;
-    }
-    at.push(f);
-  }
-  return at.sort((a, b) => a - b).map(f => Math.round(m * f));
+// a night comes in surges, each bigger than the last, with a breather between: two on the second night, three from
+// the third, the last of them near half the night. Where each breaks moves a little, so a night can't be counted ahead
+function surgeCuts(m, w) {
+  const at = w <= 2 ? [rand(0.4, 0.5)] : [rand(0.2, 0.26), rand(0.48, 0.55)]; // the last is the biggest, near half the night
+  return at.map(f => Math.round(m * f));
 }
+// the time between spawns, against the night's own: a surge starts with a few and builds to its end, and the last
+// surge of the night builds to the hardest of them
+export function surgeRate(SG) {
+  if (!SG || SG.horde) return 1;
+  const a = SG.i ? SG.cuts[SG.i - 1] : 0,
+    last = SG.i >= SG.cuts.length,
+    b = last ? SG.m : SG.cuts[SG.i],
+    p = clamp((SG.m - GS.queue.length - a) / Math.max(1, b - a), 0, 1); // how far into this surge, 0 to 1
+  return last ? 1 - 0.6 * p : 1.2 - 0.5 * p;
+}
+export const BREATH = 5, // a breather: this long with the street all but clear before the next surge
+  BREATH_MAX = 25; // and never longer than this after a surge's last one is out, whatever is still about
 function surgePlan(w) {
   if (bossNight(w) || w < 2 || GS.RUN.tut || GS.RUN.practice || GS.horde) return null; // a horde night has no surges: the horde is the night
-  const n = GS.queue.length;
-  {
-    let cut = Math.round(n * 0.08);
-    for (let i = GS.queue.length - 1; i >= 0 && cut > 0; i--)
-      if (GS.queue[i] === 'skitter') {
-        GS.queue.splice(i, 1);
-        cut--;
-      }
-  } // the dead come bunched up now, so a few less of them
   const m = GS.queue.length,
     sg = {
       m,
       i: 0,
       n: 0,
-      cuts: surgeCuts(m), // one to three surges, breaking at no set point: a night can't be read ahead
+      cuts: surgeCuts(m, w),
       lull: 0,
       quiet: 0,
       horde: null,
@@ -69,11 +65,9 @@ export function surgeLull(SG, dt) {
   let alive = 0; // only the ones still in it: near you, or onto you. A few wandering far off, unaware, don't hold the next surge back
   for (const e of GS.enemies)
     if (!e.dead && !e.dormant && (e.aw > 0 || e.los || d2(e.x, e.y, GS.P.x, GS.P.y) < (600 * GK) ** 2)) alive++;
-  if (alive <= 3 || SG.lull <= 0) {
-    SG.quiet = (SG.quiet || 0) + dt;
-    if (SG.quiet >= 2 || SG.lull <= -4) surgeGo(SG);
-  }
-}
+  if (alive <= 3) SG.quiet = (SG.quiet || 0) + dt;
+  if (SG.quiet >= BREATH || SG.lull <= 0) surgeGo(SG);
+} // the surge's dead are still coming in when its last one is out: the breather starts once they are down, not before
 function surgeGo(SG) {
   SG.lull = 0;
   SG.quiet = 0;

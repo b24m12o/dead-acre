@@ -66,7 +66,7 @@ import {
 import { radioTick } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
-import { hordeSpot, startWave, surgeLull } from '../game/surges.js';
+import { BREATH_MAX, hordeSpot, startWave, surgeLull, surgeRate } from '../game/surges.js';
 import { dirHold, dirRate, dirTick } from '../game/director.js';
 import { objHold, updateObjective } from '../game/objective-update.js';
 import { heliVolume, startEvac, updateEvac } from '../game/evac.js';
@@ -731,7 +731,9 @@ export function update(dt) {
         ((GS.press || 0) < 0.03 ? 0.88 : 1) *
         (bossNight(GS.wave) ? 1.7 : 1) *
         dirRate() *
-        siegeK(); // spawns quicken toward each boss; a surge comes faster, a horde faster still. They ease off while you are being hurt and press on while you are not, and a boss's company arrives in its own time
+        surgeRate(SG) *
+        siegeK(); // (a surge builds: surges.js)
+      // spawns quicken toward each boss; a surge comes faster, a horde faster still. They ease off while you are being hurt and press on while you are not, and a boss's company arrives in its own time
       const t = GS.queue.shift();
       const edge = false,
         [sx, sy] =
@@ -744,7 +746,7 @@ export function update(dt) {
         SG.n++;
         if (SG.i < SG.cuts.length && (SG.m || 0) - GS.queue.length >= SG.cuts[SG.i] && GS.queue.length) {
           SG.i++;
-          SG.lull = ((GS.press || 0) > 0.35 ? 9 : (GS.press || 0) < 0.05 ? 5 : 7) * rand(0.6, 1.3); // a longer breath after a hard surge, a shorter one after an easy one, never the same twice
+          SG.lull = BREATH_MAX;
           SG.quiet = 0;
         }
       }

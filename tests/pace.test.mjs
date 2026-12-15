@@ -45,6 +45,18 @@ export async function run(b) {
       if (Math.hypot(e.x - P.x, e.y - P.y) < 700 * GK) at = i / 60;
     }
     out.st = GS.state + ' ' + e.st + ' ' + (e.dead ? 'dead' : 'alive'); out.back = at; out.backD = Math.round(Math.hypot(e.x - P.x, e.y - P.y));
+    // the surges: two on the second night, three after, the last the biggest; each builds, slow to quick
+    out.cuts2 = surgeCuts(100, 2).length; const c6 = surgeCuts(100, 6); out.cuts6 = c6.length; out.lastSz = 100 - c6[1];
+    { const SG = { m: 100, i: 0, cuts: [22, 50], horde: null }; GS.queue = Array(100).fill('skitter'); out.r0 = surgeRate(SG);
+      GS.queue.length = 89; out.r1 = surgeRate(SG); SG.i = 2; GS.queue.length = 1; out.rEnd = surgeRate(SG); GS.queue.length = 0; }
+    // one of the last few playing dead far off gets up: the night doesn't wait on a body nobody can see
+    for (const o of GS.enemies) o.dead = true; GS.enemies.length = 0; GS.queue.length = 0;
+    const [lx, ly] = spawnRing(1150, 1300), lk = makeLurker(lx, ly); lk.emerge = 1;
+    for (let k = 0; k < 2; k++) { const z = makeEnemy('skitter', P.x + 300 + k * 30, P.y); z.emerge = 1; z.hp = z.maxHp = 1e6; z.dmg = 0; GS.enemies.push(z); }
+    if (!GS.enemies.includes(lk)) GS.enemies.push(lk);
+    out.lie0 = lk.lurk; let up = -1;
+    for (let i = 0; i < 60 * 4 && up < 0; i++) { update(1 / 60); tickWorld(1 / 60); if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } P.hp = S.maxHp; P.inv = 9; if (lk.lurk !== 'lie') up = i / 60; }
+    out.up = up;
     return out;
   })()`);
   await pg.close();
@@ -64,6 +76,16 @@ export async function run(b) {
     `one of the last few hanging back out of sight should come round soon: ${o.back} s (${o.st})`
   );
   check(o.backD < 700 * GK, `and come round near you: ${o.backD} px`);
+  check(o.cuts2 === 1 && o.cuts6 === 2, `two surges on night 2, three after: ${o.cuts2 + 1}, ${o.cuts6 + 1}`);
+  check(o.lastSz >= 40, `the last surge should be the biggest, near half the night: ${o.lastSz}%`);
+  check(
+    o.r0 > 1 && o.r0 > o.r1 && o.r1 > o.rEnd && o.rEnd < 0.5,
+    `a surge should build, slow to quick: ${o.r0} → ${o.r1}, the last ends at ${o.rEnd}`
+  );
+  check(
+    o.lie0 === 'lie' && o.up >= 0 && o.up < 2,
+    `a far lurker playing dead should get up once only a few are left: ${o.lie0}, ${o.up} s`
+  );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `spawns ${Math.round(560 * GK)}-${Math.round(980 * GK)} px off, none in sight; night 2: ${o.sigs.join(', ')}; Hale on 6 or 7; a straggler back after ${o.back.toFixed(1)} s, ${o.backD} px off`;
+  return `spawns ${Math.round(560 * GK)}-${Math.round(980 * GK)} px off, none in sight; night 2: ${o.sigs.join(', ')}; Hale on 6 or 7; a straggler back after ${o.back.toFixed(1)} s, ${o.backD} px off; three surges, the last ${o.lastSz}%; a far lurker up in ${o.up.toFixed(1)} s`;
 }
