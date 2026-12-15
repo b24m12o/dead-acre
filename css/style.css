@@ -3636,18 +3636,24 @@ body.pad .card:focus {
   transform: translate(-50%, 0);
 }
 /* the chain (hud.js): big beside the score, the multiplier it's worth, a bar running down to when it breaks */
+/* off, it keeps its height (no width, unseen): the score plate never changes height, so the map under it never moves */
 #chain {
-  display: none;
-}
-#chain.on {
   display: grid;
   grid-template-columns: auto auto;
   grid-template-rows: auto auto 3px;
   column-gap: 6px;
   align-items: baseline;
   justify-items: end;
-  margin-right: 6px;
   color: var(--cream);
+  visibility: hidden;
+  width: 0;
+  overflow: hidden;
+}
+#chain.on {
+  visibility: visible;
+  width: auto;
+  overflow: visible;
+  margin-right: 6px;
 }
 #chain b {
   grid-row: 1/3;
