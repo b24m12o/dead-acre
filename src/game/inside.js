@@ -113,7 +113,7 @@ export const INSIDES = {
     },
     start: 'inMotel',
     done: 'inMotelDone',
-    sub: 'Find who is knocking',
+    sub: 'The master key is on the night clerk',
     keyItem: 'master',
   },
   // Mill River's bridge tender's house: the Guard left a radio set in it that reaches County Hospital, and a call
@@ -386,15 +386,20 @@ export function insideGoal() {
     return at(G.tank[0], G.tank[1], 'tanker', FIX.reach - 8);
   }
   if (G.id === 'motel') {
-    // the master key off the clerk, then the knocker's room (a bot knows which; you listen)
+    // marked, each step: the clerk (the master key on him), the key, the knocking room's door, then them
+    const show = (g, label) => Object.assign(g, { hide: false, label });
     if (!G.have.master) {
       const k = item('master');
-      if (k) return at(k.x, k.y, 'key');
+      if (k) return show(at(k.x, k.y, 'key'), 'MASTER KEY');
       const cl = GS.enemies.find(e => !e.dead && e.keys);
-      return cl ? at(cl.x, cl.y, 'clerk') : at(...mid('office'), 'office', 30);
+      return show(cl ? at(cl.x, cl.y, 'clerk') : at(...mid('office'), 'office', 30), 'NIGHT CLERK');
     }
-    const s = GS.obj && GS.obj.inside ? GS.obj.s : null;
-    return s ? at(s.x, s.y + 6, 'knocker', 20) : at(...mid(G.knock), 'room', 30);
+    const s = GS.obj && GS.obj.inside ? GS.obj.s : null,
+      r = room(G.knock),
+      d = GS.doors.find(b => b.inside && b.room === G.knock);
+    if (d && !inRect(r, P.x, P.y, -4))
+      return show(at(d.x + (d.nx || 0) * 26, d.y + (d.ny || 0) * 26, 'door', 18), 'KNOCKING');
+    return show(s ? at(s.x, s.y + 6, 'knocker', 20) : at(...mid(G.knock), 'room', 30), 'SURVIVOR');
   }
   // the pharmacy, step by step, each marked: the pharmacist (her keys), the office (the fuse), the breaker cabinet,
   // the shop to hold while the shutter grinds up, the insulin
@@ -434,6 +439,20 @@ const PH_STEP = {
 export function insideText() {
   const G = GS.inside,
     B = INSIDES[G.id];
+  if (G.id === 'motel') {
+    const g = insideGoal(),
+      n = G.knock ? G.knock.replace('r', 'room ') : 'a room';
+    return `${B.name} · ${
+      {
+        clerk: 'the night clerk has the master key · the office',
+        office: 'the night clerk has the master key · the office',
+        key: 'pick up the master key',
+        door: `someone is knocking in ${n}`,
+        knocker: `someone is knocking in ${n}`,
+        room: `someone is knocking in ${n}`,
+      }[g && g.why] || 'find who is knocking'
+    }`;
+  }
   if (G.id === 'pharmacy') {
     const g = insideGoal();
     return `${B.name} · ${(g && PH_STEP[g.why]) || 'get the insulin'}` + (G.ring > 0 ? ' · the alarm is ringing' : '');

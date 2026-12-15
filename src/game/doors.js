@@ -174,7 +174,25 @@ export function tickDoors(dt) {
       if (b.open < DOOR.shut) shut.push(b);
       continue;
     } // a roller shutter goes up on its motor or a crowbar, not for you walking up (game/inside.js)
-    if (b.locked && b.key && GS.inside && GS.inside.have[b.key]) b.locked = false; // you have its key
+    if (b.locked && b.key && GS.inside && GS.inside.have[b.key])
+      b.locked = false; // you have its key
+    else if (
+      b.locked &&
+      b.key &&
+      P &&
+      P.hp > 0 &&
+      near(P, b, DOOR.reach) &&
+      performance.now() - (b.saidT || 0) > 4000
+    ) {
+      b.saidT = performance.now();
+      floatText(
+        b.x,
+        b.y - 36,
+        b.key === 'master' ? 'Locked · the night clerk has the master key' : 'Locked · the pharmacist has the keys',
+        '#ffd08a',
+        14
+      );
+    } // (walking up to it without its key: say so, not leave you thinking it's broken)
     const want =
       !b.locked &&
       ((P && P.hp > 0 && !P.ride && near(P, b, DOOR.reach)) || GS.buddies.some(s => near(s, b, DOOR.reach)));

@@ -36,7 +36,6 @@ import {
   nextStop,
   placeArrival,
   roadOutLive,
-  showRoute,
   stopNow,
   truckLive,
 } from './journey.js';
@@ -333,8 +332,9 @@ function legDawn(how) {
     },
   });
 }
-// on your way: on foot, a fade and you walk in at the next place; off the back of the truck, the route card while
-// the next place is laid out. Either way the whole run is carried over
+// on your way: a fade to black while the next place is laid out, and you're there, its name on the screen; where
+// the road crosses into new country the way in is taken for you (one of those that belong there, routes.js) and
+// the banner says what it gave you. No card, nothing to choose. The whole run is carried over
 let travelHow = null;
 export function leaveStop(how) {
   GS.state = 'travel';
@@ -371,10 +371,12 @@ export function travelStep() {
   } catch {
     /* no storage: nothing to clear */
   }
-  const ways = GS.RUN.journey && !GS.RUN.hm && borderAt(stopNow()) ? offerVia() : null, // which way into the new country: on foot or in the truck alike
-    ready = showRoute(id => arrive(id ? applyVia(id, ways) : ''), ways, how);
+  const ways = GS.RUN.journey && !GS.RUN.hm && borderAt(stopNow()) ? offerVia() : null, // the ways into the new country
+    free = ways && ways.filter(w => w !== 'checkpoint'), // (not the one that stops you with a pick of its own)
+    id = free && free.length ? free[Math.floor(Math.random() * free.length)] : ways && ways[0];
+  void how;
   fade(false);
-  ready();
+  arrive(id ? applyVia(id, ways) : '');
 }
 function moveOn() {
   const d = runData(),

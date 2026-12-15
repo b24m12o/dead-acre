@@ -1117,8 +1117,8 @@ function killerAt(sx, sy) {
 // (bump) hurts what it always did
 export const BOSS_ATK = 1.35;
 export function hurtPlayer(dmg, sx, sy, why, bump = false) {
-  if (GS.P.inv > 0 || GS.state !== 'play') return;
-  if (!(gearK(why) > 0)) return; // in turnout gear fire and blasts don't touch you (boons.js)
+  if (GS.P.inv > 0 || GS.state !== 'play') return false;
+  if (!(gearK(why) > 0)) return false; // in turnout gear fire and blasts don't touch you (boons.js)
   killerE = null;
   GS.P.lastBy = why || killerAt(sx, sy);
   const bossHit =
@@ -1168,6 +1168,7 @@ export function hurtPlayer(dmg, sx, sy, why, bump = false) {
     GS.P.vy += Math.sin(a) * 380 * GK;
   }
   if (GS.P.hp <= 0) gameOver();
+  return true; // (hurt: for whoever says so, fire.js)
 }
 /* what a round does when it meets something solid: chain-link barely stops anything, rifle rounds go through car bodies,
    and a shallow hit on concrete or steel skips off with a whine. Returns true when the round flies on. */

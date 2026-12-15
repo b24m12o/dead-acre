@@ -22,7 +22,6 @@ export async function run(b) {
     // on to St. Mary's
     GS.RUN.stop = 0; GS.wave = 2; GS.nightDone = true; leaveStop('foot'); travelStep();
     { const t = performance.now(); while (performance.now() - t < 700); }
-    $('routeGo').click();
     out.at = stopNow();
     out.clinic = MARKS_AT.map(m => m.txt);
     out.clinicOk = MARKS_AT.every(onStreet);

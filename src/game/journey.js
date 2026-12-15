@@ -33,9 +33,7 @@ import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
 import { flow, query } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
-import { STAY, VIA, jerrycan, laterLine, viaGain } from './routes.js';
-import { wayBud } from './threads.js';
-import { RISK, drawRoad, driveVan, glyphSvg, hotWay } from '../ui/roadmap.js';
+import { jerrycan } from './routes.js';
 import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { carTop } from '../render/fig3d.js';
@@ -1590,126 +1588,6 @@ export function placeArrival() {
   cam.vx = cam.vy = 0;
 }
 
-// the travel card: the road so far, the stop ahead, what comes with you, and which way to go: two ways to the
-// next place (routes.js), picked with a click or 1 / 2 once the place is laid out behind the card
-let routeOutT = 0,
-  routeGen = 0; // which card is up: a fade from one already left never touches the next
-export function showRoute(onGo, ways, how) {
-  const el = $('route'),
-    to = stopNow(),
-    S = STOPS[to];
-  if (!el) return () => onGo(ways && ways[0]);
-  el.querySelector('.eyebrow').textContent = `Night ${GS.wave} survived · on the road`;
-  el.querySelector('h2').textContent = S.name;
-  el.querySelector('.rdesc').textContent = S.desc;
-  const road = el.querySelector('.road');
-  drawRoad(road, to, ways); // the stops, the ways you took, and the fork ahead (roadmap.js)
-  el.querySelector('.rcarry').textContent = [
-    `${GS.P.owned.length} ${GS.P.owned.length === 1 ? 'gun' : 'guns'}`,
-    GS.buddies.length ? `${GS.buddies.length} with you` : 'on your own',
-    `level ${GS.level}`,
-  ].join(' · '); // what comes with you
-  const box = $('routeWays');
-  box.innerHTML =
-    `<p class="wq">${how === 'truck' ? `The driver asks: which way to ${S.short}?` : `Which way to ${S.short}?`}</p>` +
-    // each way at a glance: what it is, what you get, what it costs (and who of yours changes it); the rest (what it
-    // looks like, what it leaves on the rest of the country, what it sets up later) in one line under them, for the
-    // way you point at
-    (ways || [])
-      .map(
-        (id, i) =>
-          `<button class="way" type="button" data-i="${i}" disabled><span class="wk">${i + 1}</span><span class="wtag r${VIA[id].risk || 0}">${glyphSvg(id)}${RISK[VIA[id].risk || 0]}</span><b>${VIA[id].name}</b><span class="wgain">${viaGain(id)}</span><span class="wcost">${VIA[id].cost}</span>${wayBud(id) ? `<span class="wbud">${wayBud(id).text}</span>` : ''}<span class="wmore"><span class="wwhat">${VIA[id].what}</span>${STAY[id] ? `<span class="wstay"><i>The rest of ${S.area}</i><span class="wgain">${STAY[id].boon}</span><span class="wcost">${STAY[id].trouble}</span></span>` : `<span class="wstay"><i>The rest of ${S.area}</i><span>Nothing either way</span></span>`}${laterLine(id, to) ? `<span class="wlater">Later · ${laterLine(id, to)}</span>` : ''}</span></button>`
-      )
-      .join('') +
-    `<p class="wdet">Point at a way for more</p>`;
-  box.hidden = !(ways && ways.length);
-  box.classList.toggle('n3', !!ways && ways.length >= 3);
-  el.querySelector('.panel').classList.toggle('wide', !!ways && ways.length >= 3); // three across need the room
-  clearTimeout(routeOutT);
-  const gen = ++routeGen;
-  el.classList.remove('leaving', 'out');
-  el.hidden = false;
-  const btn = $('routeGo');
-  btn.disabled = true;
-  btn.hidden = false;
-  btn.textContent = 'On the road…';
-  let ready = false,
-    done = false;
-  let armT = 1e15,
-    autoT = 0;
-  const go = i => {
-    if (!ready || done || performance.now() < armT) return; // a beat first: a key held from the walk can't pick for you
-    if (ways && ways.length && !(i >= 0)) return; // there's a choice to make first
-    done = true;
-    clearTimeout(autoT);
-    btn.classList.remove('auto');
-    window.removeEventListener('keydown', key, true);
-    el.classList.add('leaving'); // the van drives the way you picked, then the card fades: the place is already yours
-    driveVan(road, ways && ways.length ? i : 0, () => {
-      if (gen !== routeGen) return; // another card has come up since
-      el.classList.add('out');
-      routeOutT = setTimeout(() => {
-        el.hidden = true;
-        el.classList.remove('leaving', 'out');
-      }, 380);
-    });
-    onGo(ways && ways.length ? ways[i] : undefined);
-  };
-  const key = e => {
-    if (ways && ways.length) {
-      const i = ['1', '2', '3'].indexOf(e.key) < ways.length ? ['1', '2', '3'].indexOf(e.key) : -1;
-      if (i >= 0 || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        e.stopPropagation();
-      } // Enter doesn't pick for you: a way is chosen, with a click or its number
-      if (i >= 0) go(i);
-      return;
-    }
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      go();
-    }
-  };
-  window.addEventListener('keydown', key, true);
-  btn.onclick = () => go();
-  for (const w of box.querySelectorAll('.way')) {
-    w.onclick = () => go(+w.dataset.i);
-    w.onmouseenter = w.onfocus = () => {
-      if (done) return;
-      hotWay(road, +w.dataset.i); // its fork on the map lights up
-      const id = ways[+w.dataset.i],
-        st = STAY[id],
-        lt = laterLine(id, to);
-      box.querySelector('.wdet').textContent =
-        `${VIA[id].what}` +
-        (st
-          ? ` · Rest of ${S.area}: + ${st.boon.replace(/^\+\s*/, '')}, − ${st.trouble.replace(/^[−-]\s*/, '')}`
-          : '') +
-        (lt ? ` · Later: ${lt}` : '');
-    };
-    w.onmouseleave = w.onblur = () => !done && hotWay(road, -1);
-  }
-  return () => {
-    ready = true;
-    armT = performance.now() + 600;
-    if (ways && ways.length) {
-      btn.hidden = true;
-      for (const w of box.querySelectorAll('.way')) w.disabled = false;
-      box.classList.add('arming');
-      setTimeout(() => box.classList.remove('arming'), 600);
-    } else {
-      btn.disabled = false;
-      btn.textContent = 'Climb out · Enter';
-      btn.focus({ preventScroll: true });
-      btn.classList.remove('auto');
-      void btn.offsetWidth;
-      btn.classList.add('auto'); // nothing to choose: the card goes on its own once you've read it (Enter or a click goes now)
-      autoT = setTimeout(() => go(), ROUTE_AUTO * 1000 + 650);
-    }
-  }; // the caller says when the new place is laid out
-}
-export const ROUTE_AUTO = 3.5; // seconds an arrival card with nothing to choose stays up
 // a quick fade to black and back, for the walk from one place into the next
 export function fade(on) {
   const f = $('fade');

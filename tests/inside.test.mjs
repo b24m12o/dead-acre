@@ -155,7 +155,7 @@ export async function run(b) {
   await ev(BOT);
   const m = await ev(`(() => { const out = {}; try {
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
-    GS.RUN.stop = 2; GS.wave = 7; leaveStop('foot'); travelStep(); { const t = performance.now(); while (performance.now() - t < 650); } (document.querySelector('#route .way[data-i="0"]') || $('routeGo')).click();
+    GS.RUN.stop = 2; GS.wave = 7; leaveStop('foot'); travelStep(); { const t = performance.now(); while (performance.now() - t < 650); } 
     const I = INSIDE; if (!I || I.id !== 'motel') return { err: 'no motel building: ' + (I && I.id) + ' at ' + GS.RUN.layout };
     const P = GS.P, fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
     const room = id => I.rooms.find(r => r.id === id), mid = id => { const r = room(id); return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE]; };
@@ -218,7 +218,7 @@ export async function run(b) {
   await ev(BOT);
   const t = await ev(`(() => { const out = {}; try {
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
-    GS.RUN.stop = 4; GS.wave = 10; leaveStop('foot'); travelStep(); { const t0 = performance.now(); while (performance.now() - t0 < 650); } (document.querySelector('#route .way[data-i="0"]') || $('routeGo')).click();
+    GS.RUN.stop = 4; GS.wave = 10; leaveStop('foot'); travelStep(); { const t0 = performance.now(); while (performance.now() - t0 < 650); } 
     const I = INSIDE; if (!I || I.id !== 'tender') return { err: 'no tender house: ' + (I && I.id) + ' at ' + GS.RUN.layout };
     const P = GS.P, fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
     const stand = (x, y, s) => { for (let i = 0; i < 60 * s; i++) { P.x = x; P.y = y; P.vx = P.vy = 0; fr(1); } };

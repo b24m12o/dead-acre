@@ -261,8 +261,8 @@ export function markerList() {
       const d = GS.obj.bars.find(b => b.door);
       if (d) m.push({ x: d.x + d.nx * 30, y: d.y + d.ny * 30, col: '#ffd08a', label: 'GET INSIDE' });
     } // the way in, until you're in
-    if (GS.obj.type === 'rescue' && !GS.obj.joined)
-      m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' });
+    if (GS.obj.type === 'rescue' && !GS.obj.joined && !GS.obj.inside)
+      m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' }); // (one inside a building: its own steps mark the way, game/inside.js)
     if (GS.obj.type === 'fuel')
       for (const c of GS.obj.cans)
         if (!c.got) {

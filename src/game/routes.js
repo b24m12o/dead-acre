@@ -340,11 +340,6 @@ export function offerVia() {
   } // the main road isn't always first
   return ways;
 }
-// the hideout's survivor, said up front: does anyone join, or is the team full?
-export const viaGain = id =>
-  id === 'hideout' && GS.buddies.length >= 3
-    ? 'Your team is full: they share their ammo, a medkit and 50 scrap'
-    : VIA[id].gain;
 function topUpAmmo() {
   for (const t of Object.keys(AMMO_MAX)) GS.P.ammo[t] = Math.max(GS.P.ammo[t] || 0, ammoMax(t));
 }
@@ -571,8 +566,6 @@ export function laterAt(id, S, w = GS.wave) {
     .sort((a, b) => a - b)[0];
   return n ? Math.max(S, stopOfNight(n - 1)) : -1;
 }
-// the line on a way's card, or '' when it leaves nothing for later (or can't any more)
-export const laterLine = (id, S) => (LATER[id] && laterAt(id, S) >= 0 ? LATER[id].text : '');
 // the effects still waiting, with the stop each pays at (for the road map)
 export const laterPending = () => LAT().filter(l => !l.paid && l.cond !== false);
 function laterTake(id, S) {

@@ -47,12 +47,9 @@ export async function run(b) {
     // one of yours who knows a way: the ex-cop and the checkpoint
     add('Ray', 'cop');
     GS.RUN.stop = 1; GS.wave = 5; GS.nightDone = true;
-    offerVia = () => ['checkpoint', 'road', 'wrecks'];
+    offerVia = () => ['checkpoint'];
     leaveStop('foot'); travelStep();
-    { const t = performance.now(); while (performance.now() - t < 650); }
-    const card = [...document.querySelectorAll('#routeWays .way')].map(w => (w.querySelector('.wbud') || {}).textContent || '');
-    out.cardBud = /Ray knows the drill/.test(card[0]) && !card[1];
-    document.querySelector('#routeWays .way[data-i="0"]').click();
+    out.cardBud = /Ray knows the drill/.test((wayBud('checkpoint') || {}).text || '') && !wayBud('road');
     out.noShield = !(GS.RUN.viaN.add && GS.RUN.viaN.add.shield) && VIA.checkpoint.add.shield === 2;
     // a loss: the dawn after, another of yours says so
     GS.RUN.lost = ['Wes']; GS.RUN.lostW = GS.wave; GS.nightDone = true; GS.state = 'play'; mournDawn(); fr(60 * 7);
@@ -70,10 +67,10 @@ export async function run(b) {
   w(o.bossQuiet, "no one should ask the dawn before a boss's night");
   w(
     o.cardBud && o.noShield,
-    'the ex-cop should be on the checkpoint card, and the riot police not follow (the way itself unchanged)'
+    'the ex-cop should know the checkpoint, and the riot police not follow (the way itself unchanged)'
   );
   w(o.mourn, 'the morning after a loss, another of yours should say so');
   check(!bad.length, bad.join('\n        ') + ' ' + JSON.stringify(o));
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return 'the medic away and back, the scavenger kept, no ask before a boss, the ex-cop on the checkpoint card, a loss mourned';
+  return 'the medic away and back, the scavenger kept, no ask before a boss, the ex-cop at the checkpoint, a loss mourned';
 }

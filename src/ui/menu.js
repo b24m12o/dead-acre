@@ -21,7 +21,7 @@ import { killEnemy } from '../game/combat.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { PK, cleanRun } from './hangar.js';
 import { rope } from '../core/later.js';
-import { INFECTION, TWISTS } from '../game/districts.js';
+import { FINAL_NIGHT, INFECTION, TWISTS } from '../game/districts.js';
 import { chalDone, stopOpen } from '../game/challenges.js';
 import { STOPS } from '../game/route.js';
 // the setup screen is for the campaign, or for Horde Mode, which is fought on any place the campaign has taken
@@ -41,18 +41,13 @@ export function renderDistricts() {
   const hm = SETUP === 'hm';
   if (!STOPS.some((s, i) => s.id === GS.meta.hmPlace && stopOpen(i))) GS.meta.hmPlace = 'main';
   $('distWrap').hidden = !hm;
-  $('roadMap').hidden = hm;
-  if (!hm)
-    // the road out, top to bottom: where you start, every stop on the way, and where the chopper lands
-    $('vroad').innerHTML = STOPS.map(
-      (s, i) =>
-        `<li class="${i === 0 ? 'start' : i === STOPS.length - 1 ? 'goal' : ''}"><b>${s.name}</b><i>${i === STOPS.length - 1 ? 'the chopper' : s.area}</i></li>`
-    ).join('');
-  $('survEye').textContent = hm ? 'Horde Mode' : 'Fifteen nights till the chopper';
+  // the campaign: where it starts and where it ends, from the road itself (route.js), so a stop added or taken out
+  // changes nothing here
+  $('survEye').textContent = hm ? 'Horde Mode' : `${FINAL_NIGHT} nights till the chopper`;
   $('survTitle').textContent = hm ? 'Pick your ground' : 'The road out';
   $('survLede').innerHTML = hm
     ? 'Wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
-    : 'From <b>Main Street</b> to the <b>County Hospital</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.';
+    : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.`;
   $('startBtn').textContent = hm ? 'Bring them on' : 'Hold the line';
   $('districts').innerHTML = STOPS.map((s, i) => {
     const open = stopOpen(i),

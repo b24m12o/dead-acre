@@ -464,8 +464,11 @@ export function updateFire(dt) {
       if (!e.dead && e.z < 12 && d2(e.x, e.y, fp.x, fp.y) < (fp.r + e.r * 0.5) ** 2) ignite(e, 2.6);
     });
     if (GS.P.inv <= 0 && d2(GS.P.x, GS.P.y, fp.x, fp.y) < (fp.r * 0.8) ** 2) {
-      hurtPlayer(5 + GS.wave * 0.4, undefined, undefined, 'fire');
-      floatText(GS.P.x, GS.P.y - 40, 'Burning!', '#ffb070', 14);
+      const t = performance.now();
+      if (hurtPlayer(5 + GS.wave * 0.4, undefined, undefined, 'fire') && t - (GS.burnSaid || 0) > 3000) {
+        GS.burnSaid = t;
+        floatText(GS.P.x, GS.P.y - 40, 'Burning!', '#ffb070', 14);
+      } // (only when it hurts you: not in turnout gear; and not every time it does)
     }
   }
   GS.firePools = GS.firePools.filter(f => f.life > 0);

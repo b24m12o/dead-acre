@@ -1,9 +1,10 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-// Every way to the next place does what its card says: what it gives you when you get there, and on the first
-// night there its own trouble (fog, a blood moon, a dog pack, brutes, a horde mid-night, an ambush at nightfall,
-// a survivor to get out) and its own dead among the usual ones. The road map draws the way you took, and the
-// dawn's countdown says what is coming. Then a minute of each first night runs without a page error. And the choice
-// itself: three ways, only where the road crosses into new country (three times a run), from the ways that belong there.
+// Every way to the next place does what it says: what it gives you when you get there, and on the first night there
+// its own trouble (fog, a blood moon, a dog pack, brutes, a horde mid-night, an ambush at nightfall, a survivor to get
+// out) and its own dead among the usual ones. The dawn's countdown says what is coming. Then a minute of each first
+// night runs without a page error. The way is taken for you, with no card: one of three that belong to the country,
+// only where the road crosses into new country (three times a run), never the checkpoint's (it would stop you with a
+// pick of its own) when there's another; and travel puts you straight into the place, nothing to click.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'ways: every way to the next place brings its own first night';
@@ -23,11 +24,12 @@ export async function run(b) {
       }
       out.offers[STOPS[S].area] = { three, area, seen: [...seen].sort().join() };
     }
-    // inside one country: the card has no ways, only the way on
+    // inside one country: no way taken, straight on; at a border, one of the ways taken for you, never the checkpoint
     GS.RUN.stop = 0; GS.wave = 2; leaveStop('foot'); travelStep();
-    { const t = performance.now(); while (performance.now() - t < 650); }
-    out.inside = document.querySelectorAll('#routeWays .way').length;
-    $('routeGo').click(); out.insideOn = GS.state === 'play' && stopNow() === 1 && !GS.RUN.viaN;
+    out.insideOn = GS.state === 'play' && stopNow() === 1 && !GS.RUN.viaN;
+    { const ov = offerVia, picks = new Set(); offerVia = () => ['checkpoint', 'road', 'wrecks'];
+      for (let n = 0; n < 12; n++) { begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.RUN.stop = 1; GS.wave = 5; leaveStop('foot'); travelStep(); picks.add(GS.RUN.viaN && GS.RUN.viaN.id); }
+      offerVia = ov; out.picks = [...picks].sort().join(); out.border = GS.state === 'play' && stopNow() === 2; }
     // what a way leaves on the rest of its country: how long it holds, from each border
     out.hold = [[2, 5], [5, 10], [6, 12]].map(([S, w]) => { GS.RUN.stop = S; GS.wave = w; applyVia('wrecks', ['wrecks', 'road']); const A = GS.RUN.viaA; return [A.w0, A.w1]; }).join(' ');
     GS.RUN.stop = 2; GS.wave = 5; applyVia('checkpoint', ['checkpoint', 'road']);
@@ -57,12 +59,9 @@ export async function run(b) {
       initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
       GS.RUN.stop = 1; GS.wave = 5; GS.P.hp = 20; for (const t of Object.keys(GS.P.ammo)) GS.P.ammo[t] = 0;
       GS.RUN.traps = {}; const seeds = GS.runSeeds;
-      offerVia = () => [ID, ID === 'road' ? 'pharmacy' : 'road'];
+      offerVia = () => [ID];
       leaveStop('foot'); travelStep();
-      { const t = performance.now(); while (performance.now() - t < 650); }
-      const forks = document.querySelectorAll('#route .rmap .rleg.fork').length;
-      document.querySelector('#routeWays .way[data-i="0"]').click();
-      const o = { forks, state: GS.state, via: GS.RUN.viaN && GS.RUN.viaN.id, log: JSON.stringify(GS.RUN.viaLog),
+      const o = { state: GS.state, via: GS.RUN.viaN && GS.RUN.viaN.id, log: JSON.stringify(GS.RUN.viaLog),
         tag: viaTag(GS.wave + 1) || (GS.RUN.nextSig && GS.RUN.nextSig.w === GS.wave + 1 ? SIG[GS.RUN.nextSig.s] : ''), hp: GS.P.hp, max: S.maxHp, ammo: Object.values(GS.P.ammo).some(a => a > 0),
         traps: JSON.stringify(GS.RUN.traps), seeds: GS.runSeeds - seeds };
       const P = GS.P;
@@ -81,25 +80,11 @@ export async function run(b) {
     showStreak = (a, b, ...r) => { said.push(a + ' / ' + b); return ss(a, b, ...r); };
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.RUN.traps = {};
     GS.RUN.stop = 1; GS.wave = 5;
-    offerVia = () => ['tanker', 'wrecks', 'road'];
-    leaveStop('foot'); travelStep();
-    { const t = performance.now(); while (performance.now() - t < 650); }
-    out.lines = [...document.querySelectorAll('#routeWays .way')].map(w => (w.querySelector('.wlater') || {}).textContent || '');
-    out.forks3 = document.querySelectorAll('#route .rmap .rleg.fork').length;
-    out.stayLines = [...document.querySelectorAll('#routeWays .way .wstay')].map(w => w.textContent);
-    out.wide = $('routeWays').classList.contains('n3') && $('route').querySelector('.panel').classList.contains('wide');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true })); // too soon: a beat first
-    { const t = performance.now(); while (performance.now() - t < 650); }
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
-    out.key3 = GS.RUN.viaN && GS.RUN.viaN.id;
-    out.log3 = JSON.stringify(GS.RUN.viaLog);
     const div = document.createElement('div');
     out.pend = 'tanker@' + laterAt('tanker', 2); // had it been the tanker into Route 9
     // the tanker's jerrycan where a garage truck waits: St. Mary's, with the tanker taken on the way in
     begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.RUN.traps = {};
     GS.RUN.stop = 0; GS.wave = 2; leaveStop('foot'); travelStep();
-    { const t = performance.now(); while (performance.now() - t < 650); }
-    $('routeGo').click();
     applyVia('tanker', ['tanker', 'road']);
     out.pendT = laterPending().map(l => l.id + '@' + l.at).join();
     drawRoad(div, stopNow() + 1, null); out.pips = div.querySelectorAll('.rpip').length;
@@ -131,39 +116,18 @@ export async function run(b) {
     const gs = nextGuns(codesDue() ? 2 : 1), c = dropCrate(gs[0], gs[1], null, undefined); laterCase(gs.length);
     out.case = gs.length; out.alt2 = !!(c && c.alt); out.codesAfter = codesDue();
     out.saidCodes = said.filter(x => /^From the checkpoint/.test(x)).length;
-    // never promised when the road ahead can't deliver
-    GS.RUN.tw = { pistol: true }; out.noCodes = laterLine('checkpoint', 2) === ''; GS.RUN.tw = {};
-    out.noTimber = laterLine('wrecks', STOPS.length - 1) === '';
-    out.noJerry = laterLine('tanker', STOPS.length - 1) === '';
     // a Continue keeps what's waiting
     GS.RUN.viaLater = []; GS.RUN.stop = 2; applyVia('wrecks', ['wrecks', 'road']); GS.nightLive = false; GS.nightDone = true;
     saveRun(); const d = savedRun(); out.saved = d && (d.RUN.viaLater || []).map(l => l.id + '@' + l.at).join();
     showStreak = ss;
     return out;
   })()`);
-  // an arrival with nothing to choose goes on by itself: no click, no key, and a few seconds later you're in the place
-  await pg.waitForTimeout(2000); // the last card's van and fade done with
-  await ev(
-    `(() => { GS.state = 'play'; $('route').hidden = true; GS.RUN.stop = 0; GS.wave = 2; leaveStop('foot'); travelStep(); return 1; })()`
-  );
-  await pg.waitForTimeout(300);
-  const upFirst = await ev(`!$('route').hidden && document.querySelectorAll('#routeWays .way').length === 0`);
-  await pg.waitForTimeout((await ev('ROUTE_AUTO')) * 1000 + 1500);
-  const auto = await ev(
-    `JSON.stringify({ hidden: $('route').hidden || $('route').classList.contains('leaving'), state: GS.state, stop: stopNow() })`
-  );
   await pg.close();
-  check(upFirst, 'the arrival card did not come up');
-  check(
-    /"hidden":true/.test(auto) && /"state":"play"/.test(auto),
-    'an arrival with nothing to choose waited for a click: ' + auto
-  );
   const bad = [];
   const want = (id, ok, what) => ok || bad.push(`${id}: ${what} ${JSON.stringify(out[id])}`);
   for (const id of ids) {
     const o = out[id];
     want(id, o.state === 'play' && o.via === id, 'did not arrive by it');
-    want(id, o.forks === 2, 'the map should fork in two (two on offer here)');
     want(
       id,
       JSON.parse(o.log || '[]').some(l => l.s === 2 && l.id === id),
@@ -201,17 +165,6 @@ export async function run(b) {
   want('bus', out.bus.obj === 'rescue', 'a survivor to get out');
   want('river', out.river.ev === 'fog', 'fog');
   const lw = (ok, what) => ok || bad.push(`later: ${what} ${JSON.stringify(L)}`);
-  lw(/jerrycan/i.test(L.lines[0]) && /road crew/i.test(L.lines[1]), 'both cards should carry their Later line');
-  lw(
-    L.stayLines.length === 3 &&
-      /rest of Route 9.*jerrycan|rest of Route 9/i.test(L.stayLines[0]) &&
-      /Nothing either way/.test(L.stayLines[2]),
-    'each way card should say what it leaves on the rest of Route 9 (the main road: nothing)'
-  );
-  lw(
-    L.forks3 === 3 && L.wide && L.key3 === 'road' && /"n":3/.test(L.log3),
-    'three ways: three forks, the card three across, and the 3 key takes the third'
-  );
   lw(L.pend === 'tanker@4', 'the tanker taken into Route 9 should wait for the quarry, the next truck');
   lw(L.pendT === 'tanker@1' && L.pips === 1, "the tanker should wait at St. Mary's, marked on the map");
   lw(
@@ -228,7 +181,6 @@ export async function run(b) {
     L.codes && L.case === 2 && L.alt2 && !L.codesAfter && L.saidCodes === 1,
     'the next case should hold two guns, once'
   );
-  lw(L.noCodes && L.noTimber && L.noJerry, 'no Later line when the road ahead cannot deliver');
   lw(L.saved === 'wrecks@3', 'a Continue should keep what is waiting');
   const cw = (ok, what) => ok || bad.push(`choice: ${what} ${JSON.stringify(C)}`);
   cw(
@@ -240,7 +192,11 @@ export async function run(b) {
     /chapel/.test(C.offers['Hollow Hill'].seen) && /yard/.test(C.offers['Hollow Hill'].seen),
     'Hollow Hill has its own ways'
   );
-  cw(C.inside === 0 && C.insideOn, 'inside one country there is no choice: on to the next place');
+  cw(C.insideOn, 'inside one country: straight on to the next place, no way taken');
+  cw(
+    C.border && C.picks && !/checkpoint/.test(C.picks) && C.picks.split(',').length === 2,
+    'at a border a way is taken for you, never the checkpoint while there is another'
+  );
   cw(
     C.hold === '6,10 11,12 13,15',
     'a way should hold to the end of its country: Route 9 to night 10, Mill River 12, Hollow Hill 15'

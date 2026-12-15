@@ -16,7 +16,6 @@ const NS = 'http://www.w3.org/2000/svg',
   BOW = 18, // how far the two ways ahead bow apart
   BOW3 = 24, // and three: the middle one runs straight
   BOW_PAST = 11;
-export const RISK = ['Calm', 'Rough', 'Bad'];
 const RISK_COL = ['#8ec5a0', '#e0b36a', '#e8806a'];
 // a mark for each way, drawn in a 20 × 20 box round 0,0: [path, filled?]
 export const GLYPH = {
@@ -124,44 +123,4 @@ export function drawRoad(box, to, ways, end = false) {
   const van = el('g', { class: 'rvan', transform: `translate(${X(Math.max(0, to - 1))} ${Y})` }, svg);
   el('rect', { x: -10, y: -5, width: 20, height: 10, rx: 3 }, van);
   return svg;
-}
-// light up one way's fork (or none: -1)
-export function hotWay(box, i) {
-  const svg = box.querySelector('svg');
-  if (!svg) return;
-  svg.classList.toggle('hover', i >= 0);
-  for (const n of svg.querySelectorAll('[data-i]')) n.classList.toggle('hot', +n.dataset.i === i);
-}
-// the van drives the way you picked to the next stop; then `done`
-export function driveVan(box, i, done, ms = 1100) {
-  const svg = box.querySelector('svg'),
-    path = svg && (svg.querySelector(`#rway${i}`) || svg.querySelector('#rway0')),
-    van = svg && svg.querySelector('.rvan');
-  if (!path || !van || !path.getTotalLength) return done();
-  hotWay(box, i);
-  const len = path.getTotalLength();
-  let over = false,
-    el0 = 0, // time driven so far: counted from the first frame, a long frame (the new place's first) at most 1/20 s
-    last = 0;
-  const end = () => {
-    if (over) return;
-    over = true;
-    done();
-  };
-  const step = () => {
-    if (over) return;
-    const now = performance.now();
-    el0 += last ? Math.min(50, now - last) : 0;
-    last = now;
-    const u = Math.min(1, el0 / ms),
-      e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2,
-      p = path.getPointAtLength(e * len),
-      q = path.getPointAtLength(Math.min(len, e * len + 2)),
-      r = e * len + 2 > len ? 0 : (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
-    van.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${r})`);
-    if (u < 1) requestAnimationFrame(step);
-    else end();
-  };
-  requestAnimationFrame(step);
-  setTimeout(end, ms + 2500); // no frames (a hidden tab): the card still goes
 }
