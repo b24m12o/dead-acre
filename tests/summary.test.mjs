@@ -43,10 +43,7 @@ export async function run(b) {
   }
   for (const [id, o] of Object.entries(out)) {
     check(o.shown, `${id}: the end screen should be up`);
-    check(
-      o.ways >= 4,
-      `${id}: the map should draw the four legs travelled: ${o.ways} legs`
-    );
+    check(o.ways >= 4, `${id}: the map should draw the four legs travelled: ${o.ways} legs`);
     check(
       /Hollow Points 2/.test(o.text) && /Pump Shotgun/.test(o.text),
       `${id}: the build should list the gun and the gear: ${o.text.slice(0, 200)}`
