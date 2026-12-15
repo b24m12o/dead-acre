@@ -62,49 +62,33 @@ export const RADIO = {
     blood: 'Moon is red tonight. They get restless when it is like this.',
   },
   obj: {
-    box: () =>
-      `The truck went over somewhere ${GS.obj && GS.obj.dir ? 'to the ' + GS.obj.dir : 'out there'}. Look for the smoke. The beacon will not last long.`,
     hale: 'Hale is pinned near you, nine. She is all we have. Please.',
     relay: 'That generator is the only thing keeping this channel alive. Stay by it.',
-    scouts: 'Three tagged on my board. The ones that got our scouts. They will run.',
     gen: 'There is a generator on your block. Keep it running and the lights stay on.',
     rescue: 'We have a civilian calling from near you. Bring them in.',
     fuel: 'Five cans of fuel out there. The trucks need every drop.',
-    meds: 'Pharmacy got looted, but the cases are still out there. Our medic is begging for them.',
-    hunt: 'We have tagged three big ones on your streets. Put them down before they lead the rest.',
   },
   ok: {
-    box: 'Got the box. Now we know what hit them. Thank you, nine.',
     hale: 'Hale is safe with you? I could kiss you, nine.',
     relay: 'Relay held all night. Hawk will come in on your signal now.',
-    scouts: 'All three. For the scouts. Thank you.',
     gen: 'Lights held all night. Nice work, nine.',
     rescue: 'Good. They are with you now. Look after each other.',
     siege: 'That house stood because you stood in the door. Bring them with you, nine.',
     fuel: 'Fuel is ours. The trucks thank you.',
-    meds: 'Every case accounted for. Doc says thank you, nine.',
-    hunt: 'All three tags are off our board. Good hunting.',
   },
   fail: {
-    box: 'Leave the box. We will never know what hit them.',
     hale: 'We lost Hale. God.',
     relay: 'Relay is down to battery. Hawk will have to come in slow.',
-    scouts: 'One got away. Let it go, nine.',
     gen: 'We lost your generator. You are in the dark.',
     rescue: 'We lost the civilian. Nothing more you could have done.',
     siege: 'We lost the civilian. Nothing more you could have done.',
     fuel: 'Not all the fuel. We will make do.',
-    meds: 'Not all the meds. Doc will stretch what we have.',
-    hunt: 'One of the tagged ones slipped away.',
   },
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',
-    scouts: 'All three tags are off my board. Good hunting, nine.',
-    box: 'Got the box. Reyes will want to hear it, if she is still out there.',
   },
   failHawk: {
     relay: 'Relay is down to battery. I will have to come in slow.',
-    scouts: 'One got away. Let it go, nine.',
   },
   jobOk: 'Copy that, nine. Job is yours. Pay on delivery.',
   jobLow: 'Understood. Keep your head down tonight, nine.',
@@ -271,7 +255,7 @@ export function storyDawn(w) {
 export function storyEnd() {
   const f = GS.RUN.favours || 0,
     crew = (GS.RUN.aboard || []).length; // the last transmission, as the bird lifts off
-  if (f >= 3)
+  if (f >= 2)
     return [
       'Reyes',
       `Nine, it is Reyes. We are over the river, every truck we had left.${haleOut() ? ' Hale and her notes made it.' : ''} Hawk says you are aboard.${crew ? ' Bring your people home.' : ''} Get some sleep.`,

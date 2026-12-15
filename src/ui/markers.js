@@ -3,7 +3,7 @@ import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
 import { placeLights } from '../world/places.js';
 import { GS } from '../core/gs.js';
-import { TAU, clamp, d2 } from '../core/util.js';
+import { TAU, clamp } from '../core/util.js';
 import { hordeMasses } from '../game/horde.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
@@ -12,7 +12,6 @@ import { R, rr } from '../render/atlas.js';
 import { cam } from '../game/state.js';
 import { hudRects, inRect, safeLabel } from './hud.js';
 import { budTag } from '../actors/backups.js';
-import { BOX_SEARCH } from '../game/objectives.js';
 import { drawRainUI } from '../world/weather.js';
 import { cars } from '../world/map.js';
 import { HOT, SEARCH } from '../game/evac.js';
@@ -130,11 +129,6 @@ export function drawObjectiveGlow() {
         );
       } // (east: the way the road goes on)
   }
-  if (GS.obj && GS.obj.type === 'box' && !GS.obj.done && GS.obj.batt > 0) {
-    const bx = GS.obj.piles.find(q => q.box);
-    if (bx && d2(bx.x, bx.y, GS.P.x, GS.P.y) < 200 * 200 && (GS.time * 1.6) % 1 < 0.12)
-      quad(R.glow, bx.x, bx.y - 4, 0, 0.16, 0.16, 0, 0, 0, 1, 1.2 * GS.obj.batt, 0.1, 0.05, 0);
-  } // a pinprick of red in the wreckage, only up close
   if (GS.evac)
     for (const t of GS.evac.tr) {
       const f = 1 - t.t / 0.07,
@@ -261,8 +255,8 @@ export function markerList() {
       const d = GS.obj.bars.find(b => b.door);
       if (d) m.push({ x: d.x + d.nx * 30, y: d.y + d.ny * 30, col: '#ffd08a', label: 'GET INSIDE' });
     } // the way in, until you're in
-    if (GS.obj.type === 'rescue' && !GS.obj.joined && !GS.obj.inside)
-      m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' }); // (one inside a building: its own steps mark the way, game/inside.js)
+    if (GS.obj.type === 'rescue' && !GS.obj.joined)
+      m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' });
     if (GS.obj.type === 'fuel')
       for (const c of GS.obj.cans)
         if (!c.got) {
@@ -274,15 +268,6 @@ export function markerList() {
             low: true,
           });
         }
-    if (GS.obj.type === 'hunt')
-      for (const e of GS.enemies)
-        if (e.mark && !e.dead)
-          m.push({
-            x: e.x,
-            y: e.y,
-            col: '#ff9a7a',
-            label: e.emerge >= 1 ? `MARKED ${Math.max(0, Math.ceil(e.markT ?? 50))} s` : 'MARKED',
-          });
   }
   return m;
 }
@@ -426,17 +411,6 @@ export function drawInd() {
   }
   IND.length = 0;
 }
-// the wreck search is on: tonight's job, not done or failed, and still night (the dawn ends it, prompts and all)
-const boxLive = () => GS.obj && GS.obj.type === 'box' && !GS.obj.done && GS.nightLive && !GS.nightDone;
-function boxPill(toS) {
-  if (!boxLive() || !GS.obj.cur || GS.obj.still) return null;
-  const k = TS(),
-    [bx, by] = toS(GS.obj.cur.x, GS.obj.cur.y),
-    lb = 'Stand still to search';
-  ui.font = `600 ${11 * k}px "JetBrains Mono", monospace`;
-  const w = ui.measureText(lb).width + 16 * k;
-  return { lb, x: bx - w / 2, y: by + 24 * GK * ZOOM + 6 * k, w, h: 20 * k };
-} /* the prompt's box, shared so the pile icons can step out of its way */
 export function drawMarkersUI(toS) {
   if (GS.state === 'play')
     for (const c of cars) {
@@ -605,87 +579,6 @@ export function drawMarkersUI(toS) {
       ui.fillText(pr.label, x, y + 10 * k);
     } // by a board that needs you: what to do
   }
-  if (boxLive() && d2(GS.obj.crash.x, GS.obj.crash.y, GS.P.x, GS.P.y) < 420 * 420) {
-    const k = TS();
-    ui.save();
-    const pl = boxPill(toS),
-      hit = (x, y) =>
-        pl && x > pl.x - 14 * k && x < pl.x + pl.w + 14 * k && y > pl.y - 14 * k && y < pl.y + pl.h + 14 * k;
-    for (const q of GS.obj.piles) {
-      const [bx, by] = toS(q.x, q.y);
-      if (q.done) {
-        ui.globalAlpha = 0.5;
-        ui.strokeStyle = '#cfd6d9';
-        ui.lineWidth = 2 * k;
-        ui.beginPath();
-        ui.moveTo(bx - 5 * k, by - 30 * GK * ZOOM);
-        ui.lineTo(bx - 1 * k, by - 30 * GK * ZOOM + 4 * k);
-        ui.lineTo(bx + 6 * k, by - 30 * GK * ZOOM - 4 * k);
-        if (!hit(bx, by - 30 * GK * ZOOM)) ui.stroke();
-        continue;
-      }
-      if (q === GS.obj.cur && q.prog > 0 && GS.obj.still) continue;
-      const pu = 0.55 + 0.25 * Math.sin(GS.time * 3 + q.v);
-      ui.globalAlpha = pu;
-      ui.setLineDash([4 * k, 4 * k]);
-      ui.lineWidth = 2 * k;
-      ui.strokeStyle = '#ffd08a';
-      ui.beginPath();
-      ui.arc(bx, by, 24 * GK * ZOOM, 0, TAU);
-      ui.stroke();
-      ui.setLineDash([]);
-      const ix = bx,
-        iy = by - 24 * GK * ZOOM - 12 * k,
-        ir = 5 * k;
-      if (hit(ix, iy)) continue;
-      ui.globalAlpha = 0.9;
-      ui.fillStyle = 'rgba(14,16,20,0.75)';
-      ui.beginPath();
-      ui.arc(ix, iy, 10 * k, 0, TAU);
-      ui.fill();
-      ui.strokeStyle = '#ffd08a';
-      ui.lineWidth = 2 * k;
-      ui.beginPath();
-      ui.arc(ix - 1.5 * k, iy - 1.5 * k, ir, 0, TAU);
-      ui.moveTo(ix + 2 * k, iy + 2 * k);
-      ui.lineTo(ix + 6 * k, iy + 6 * k);
-      ui.stroke();
-    }
-    ui.restore();
-  } /* every unsearched pile near the wreck gets the same dashed ring and magnifier, so you know they can be searched but not which one holds the box; searched ones get a grey tick */
-  {
-    const pl = boxPill(toS);
-    if (pl) {
-      const k = TS();
-      ui.save();
-      ui.font = `600 ${11 * k}px "JetBrains Mono", monospace`;
-      ui.textAlign = 'center';
-      ui.textBaseline = 'middle';
-      rr(ui, pl.x, pl.y, pl.w, pl.h, pl.h / 2);
-      ui.fillStyle = 'rgba(14,16,20,0.85)';
-      ui.fill();
-      ui.fillStyle = '#ffd08a';
-      ui.fillText(pl.lb, pl.x + pl.w / 2, pl.y + pl.h / 2);
-      ui.restore();
-    }
-  } /* on a pile but moving: say what to do, under the pile and clear of you */
-  if (boxLive() && GS.obj.cur && GS.obj.cur.prog > 0) {
-    const q = GS.obj.cur,
-      [bx, by] = toS(q.x, q.y),
-      r = 22 * GK * ZOOM;
-    ui.save();
-    ui.lineWidth = 5;
-    ui.strokeStyle = 'rgba(20,24,29,0.7)';
-    ui.beginPath();
-    ui.arc(bx, by, r, 0, TAU);
-    ui.stroke();
-    ui.lineWidth = 3;
-    ui.strokeStyle = '#ffd08a';
-    ui.beginPath();
-    ui.arc(bx, by, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, q.prog / BOX_SEARCH));
-    ui.stroke();
-    ui.restore();
-  } // searching a pile: how long to hold still
   for (const mk of markerList()) {
     const [bx, by] = toS(mk.x, mk.y);
     ui.font = `600 ${11 * TS()}px "JetBrains Mono", monospace`;

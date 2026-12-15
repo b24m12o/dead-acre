@@ -1,7 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { clearSave, restoreRun, savedRun } from '../game/save.js';
 import { resumeDawn } from '../game/night-flow.js';
-import { TW } from '../game/districts.js';
 import { KITS, kitOffer } from '../game/kits.js';
 import { soundWait } from './loading.js';
 import { GS } from '../core/gs.js';
@@ -152,7 +151,6 @@ export function begin() {
     endless: false,
     clean: cleanRun(),
     practice: !!GS.PRACTICE,
-    tw: GS.PRACTICE ? {} : Object.assign({}, GS.meta.twists || {}),
     diff: GS.meta.diff, // (set for the run: changed from the pause menu it would pay out at the new rate)
   };
   if (GS.HM && !GS.PRACTICE) {
@@ -161,7 +159,7 @@ export function begin() {
   } // Horde Mode: wave after wave of hordes, no evac
   GS.RUN.ab = abPicked(); // (your E ability, picked in your kit)
   if (!GS.RUN.practice) clearSave(); // a new run replaces whatever was saved
-  GS.RUN.jobN = camp ? JOBS_J.map(w => (w === 7 ? pick([6, 7]) : w)) : [3, 7, 12, pick([9, 13])]; // Hale can be found either night at the gas station
+  GS.RUN.jobN = camp ? JOBS_J.map(w => (w === 7 ? pick([6, 7]) : w)) : [7, 12, 3, pick([9, 13])]; // Hale can be found either night at the gas station
   if (camp) GS.RUN.stop = 0; // Main Street, Dead Acre
   {
     const sh = a => {
@@ -267,7 +265,7 @@ export function renderPauseGuns() {
       .map(Number)
       .filter(n => n > GS.wave)
       .sort((a, b) => a - b)[GS.RUN.lcase && nextGuns().length ? 1 : 0]; // the first case went to the loadout gun
-    const left = nextGuns().length || (!TW('pistol') && kitOffer().length);
+    const left = nextGuns().length || kitOffer().length;
     h += `<div class="next">${nx && left ? (GS.nightDone && nx === GS.wave + 1 ? 'A weapon case comes down this dawn' : `Next weapon case: at dawn after night ${nx - 1}`) : 'No more weapon cases this run'} · ${keysIn('tap {wheel} for your last gun, hold {wheel} for the wheel')}</div>`;
   }
   el.innerHTML = h;

@@ -43,12 +43,6 @@ export async function run(b) {
     for (let i = 0; i < 14 && !saidLow && P.hp > 1; i++) { P.inv = 0; GS.radioQ = []; GS.radioT = 0; hurtPlayer(Math.min(S.maxHp * 0.14, P.hp - 1), P.x + 50, P.y); saidLow = !!(P.say && HERO_LINES.ranger.low.includes(P.say.txt)); GS.time += 1; }
     out.lowHp = P.hp / S.maxHp;
     out.low = saidLow;
-    // the radio on the way you came
-    out.via = Object.keys(VIA).filter(id => !RADIO.via[id]);
-    P = start('ranger'); GS.RUN.journey = true;
-    GS.RUN.viaN = { w: GS.wave + 1, id: 'bridge' }; GS.radioQ = [];
-    viaRadio(); for (let i = 0; i < 60 * 11 && !GS.radioQ.length && !(GS.radioT > 0); i++) { runLater(1 / 60); GS.time += 1 / 60; }
-    out.viaSaid = (GS.radioQ[0] && GS.radioQ[0].t) || $('radio').textContent;
     return out;
   })()`);
   await pg.close();
@@ -70,11 +64,6 @@ export async function run(b) {
     `nothing over Channel 9, on the truck, or from the dead: ${o.onAir} ${o.riding} ${o.dead}`
   );
   check(o.low, `hurt down to a third, you should say so (at ${Math.round(o.lowHp * 100)}%)`);
-  check(!o.via.length, 'every way should have its word from Channel 9: ' + o.via.join());
-  check(
-    /tracks/.test(o.viaSaid || ''),
-    'arriving along the railway, Channel 9 should say what followed you: ' + o.viaSaid
-  );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `${o.n} lines in three voices; the radio on all ${10 - o.via.length} ways`;
+  return `${o.n} lines in three voices`;
 }

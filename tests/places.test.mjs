@@ -24,7 +24,7 @@ const PLACES = String.raw`(() => {
       for (let i = 0; i < 60; i++) { const [x, y] = spawnPoint(460, false); at('spawn', x, y); }
       if (HELIPAD) at('helipad', HELIPAD[0], HELIPAD[1]);
       for (const o of houses) {
-        if (o.open || o.garage || o.inside) continue; // the garage is shut on purpose, till the dawn you bring its truck fuel; so are a building's locked rooms, till its dawn (game/inside.js)
+        if (o.open || o.garage) continue; // the garage is shut on purpose, till the dawn you bring its truck fuel
         let floor = 0, inn = 0;
         for (let y = o.y + 1; y < o.y + o.h - 1; y++) for (let x = o.x + 1; x < o.x + o.w - 1; x++) if (!isWall(x, y)) { floor++; if (flow[y * MW + x] < 65535) inn++; }
         if (floor > 2 && !inn) bad.push('sealed room at ' + o.x + ',' + o.y);
@@ -42,7 +42,7 @@ const PLACES = String.raw`(() => {
           GS.truck = null;
         }
       } // the truck's garage: its door can be walked to, and so can every can of fuel for it
-      for (const job of ['fuel', 'meds', 'rescue', 'gen', 'box']) {
+      for (const job of ['fuel', 'rescue', 'gen']) {
         GS.P.x = P0[0]; GS.P.y = P0[1]; GS.wave = 3; GS.queue = ['skitter']; GS.RUN.job = { t: job }; GS.RUN.nextSig = null;
         GS.obj = null; GS.wrecks.length = 0; nightSetup();
         const o = GS.obj;
@@ -50,7 +50,6 @@ const PLACES = String.raw`(() => {
         if (o.cans) for (const c of o.cans) at(job + ' item', c.x, c.y);
         if (o.s) at(job + ' survivor', o.s.x, o.s.y);
         if (o.type === 'gen') at('generator', o.x, o.y);
-        if (o.piles) for (const q of o.piles) at('black box pile', q.x, q.y);
       }
       GS.wave = 3; GS.queue = ['skitter']; GS.RUN.job = null; GS.obj = null; GS.RUN.nextSig = { w: 3, s: 'siege' }; nightSetup();
       if (GS.obj && GS.obj.type === 'siege') for (const c of GS.obj.civ) at('siege survivor', c.x, c.y);

@@ -1,6 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { INSIDE } from '../world/buildings.js';
-import { insideProps } from '../game/inside.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
@@ -19,7 +17,6 @@ import { boonBlink } from '../game/boons.js';
 import { drawBlock } from './blocks.js';
 import { carKey, drawCar, drawWreck } from './cars.js';
 import { decorKey, drawDecor, drawGrave, drawLampPole, drawPole, drawProp, drawTrunk, propShadow } from './decor.js';
-import { drawPile } from '../game/objectives.js';
 import { HATCHES } from '../world/sewers.js';
 import { truckCans } from '../game/journey.js';
 const DQ = [];
@@ -283,44 +280,7 @@ function drawDoor(b) {
       quad(R.pixel, x0 + c * (len - 6), y0 + sn * (len - 6) - H * 0.45, 0, 0.6, 0.6, 0.7, 0.64, 0.46, thin, 0, 0, 0, 0); // the handle
   }
 }
-// a building's things (game/inside.js), in 3D: lying where they were left, turned their own way, a shine running over
-// them now and then so they're found by the flashlight; the cabinet and the panel standing against their walls, faces
-// to you; the steel shutter in the stockroom's doorway, its slats rolling up into the housing over it as it lifts
 const UPRIGHT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-function drawLoose(o) {
-  if (!pick3dOn(o.k)) {
-    if (!GS.SHMODE) quad(R.glow, o.x, o.y, 0, 0.5, 0.5, 1, 0.9, 0.6, 0.6, 0.3, 0.25, 0.1, 0);
-    return;
-  }
-  const c = Math.cos(o.a),
-    s = Math.sin(o.a),
-    sw = ((GS.time * 34 + o.a * 40) % 90) - 25;
-  drawPick3D(o.E, o.k, [c, -s, 0, s, c, 0, 0, 0, 1], o.x, o.y, 0.5, 1.25, 1.25, 1, sw);
-}
-function drawFixture([G, m, at]) {
-  const E = G[m + 'E'] || (G[m + 'E'] = {});
-  if (!pick3dOn(m)) {
-    if (!GS.SHMODE) quad(R.pixel, at[0], at[1] - 18, 0, 10, 16, 0.42, 0.44, 0.45, 1, 0, 0, 0, 0);
-    return;
-  }
-  drawPick3D(E, m, UPRIGHT, at[0], at[1], 0, 1, 1, 1, 99);
-}
-// its furniture (world/buildings.js): standing where it was put, turned along its aisle
-const QUARTER = [0, -1, 0, 1, 0, 0, 0, 0, 1];
-function drawFurn(f) {
-  if (!pick3dOn(f.m)) {
-    if (!GS.SHMODE)
-      quad(R.pixel, f.x, f.y - 8, f.rot ? 0 : 0, f.rot ? 12 : 19, f.rot ? 19 : 12, 0.5, 0.5, 0.48, 1, 0, 0, 0, 0);
-    return;
-  }
-  drawPick3D(f.E, f.m, f.rot ? QUARTER : UPRIGHT, f.x, f.y, f.z, 1, 1, 1, 99);
-}
-// broken glass on the floor inside the street door: slivers catching what light there is (game/inside.js)
-function drawShard(o) {
-  if (GS.SHMODE) return;
-  const g = 0.7 + 0.3 * Math.max(0, Math.sin(GS.time * 2 + o.a * 9));
-  quad(R.pixel, o.x, o.y, o.a, o.s, o.s * 0.3, 0.82 * g, 0.9 * g, 0.95 * g, 0.9, 0, 0, 0, 0.35 * g);
-}
 function drawShutter(b) {
   const hz = b.side === 0 || b.side === 2,
     Rm = hz ? UPRIGHT : [0, -1, 0, 1, 0, 0, 0, 0, 1],
@@ -505,24 +465,10 @@ export function drawCasters() {
     if (!GS.NOHERO || GS.SHMODE === 1) for (const s of GS.obj.civ) push(s.y, drawRanger, s);
   }
   for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
-  {
-    if (INSIDE) for (const f of INSIDE.furn) if (vis(f.x, f.y)) push(f.y + 12, drawFurn, f);
-    const G = insideProps();
-    if (G) {
-      for (const o of G.glass) if (vis(o.x, o.y)) push(o.y - 18, drawShard, o);
-      for (const o of G.loose) if (vis(o.x, o.y)) push(o.y - 6, drawLoose, o);
-      if (G.bars) for (const b of G.bars) if (vis(b.x, b.y)) push(b.y + 18, drawBoards, b); // the tender's windows
-      if (G.radioAt && !G.done && vis(G.radioAt[0], G.radioAt[1]))
-        push(G.radioAt[1], drawFixture, [G, 'transistor', G.radioAt]);
-      if (G.box && vis(G.box[0], G.box[1])) push(G.box[1], drawFixture, [G, 'fusebox', G.box]);
-      if (G.box && vis(G.alarm[0], G.alarm[1])) push(G.alarm[1], drawFixture, [G, 'alarmbox', G.alarm]); // (the pharmacy's)
-    }
-  } // a building's dawn (game/inside.js): what's lying about to pick up, the breaker cabinet, the alarm panel
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   if (GS.obj && GS.obj.type === 'fuel') for (const c of GS.obj.cans) if (!c.got) push(c.y, drawCan, c);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
-  if (GS.obj && GS.obj.type === 'box') for (const q of GS.obj.piles) if (vis(q.x, q.y)) push(q.y - 30, drawPile, q);
   DQ.sort((a, b) => a.y - b.y);
   for (const q of DQ) {
     if (q.f !== drawEnemy) figFlush(); // a run of 3D figures goes down before whatever stands in front of them

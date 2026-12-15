@@ -2,12 +2,11 @@
 // The campaign the ways people play it besides straight through, each a whole run by the bot:
 //  - closing the game at every dawn and picking the run up again with Continue (the save, the map, the drops,
 //    the way on all have to come back as they were)
-//  - Sidearm only: no weapon case ever, the pistol all the way
 //  - Infection 10, Ground Zero: every Infection level at once, and two bosses on the last night
 import { check } from './lib/harness.mjs';
 import { campaign, wonRun } from './campaign.test.mjs';
 
-export const name = 'variants: Continue every dawn, Sidearm only, Ground Zero';
+export const name = 'variants: Continue every dawn, Ground Zero';
 export const long = true;
 const CONTINUE = `function (N) {
   const X = (window.__extra = window.__extra || { n: 0, bad: [] });
@@ -29,11 +28,6 @@ const CONTINUE = `function (N) {
   if (JSON.stringify(LV) !== lv0) X.bad.push(w + 'upgrades changed');
   if (Math.round(GS.P.hp) !== hp0[0] || S.maxHp !== hp0[1] || GS.level !== lvl0) X.bad.push(w + 'health or level changed');
 }`;
-const SIDEARM = `function (N) {
-  const X = (window.__extra = window.__extra || { bad: [] });
-  if (GS.crates.some(c => c.gun || c.kit) && !X.bad.length) X.bad.push('a weapon case dropped on night ' + GS.wave);
-  if (GS.P.owned.some(g => g !== 'pistol' && g !== GS.P.temp) && !X.bad.some(b => b.startsWith('owns'))) X.bad.push('owns ' + GS.P.owned.join());
-}`;
 const GZ = `function (N) {
   const X = (window.__extra = window.__extra || { bosses: 0, seen: [] });
   if (GS.wave === 15) for (const e of GS.enemies) if (e.type === 'queen' && !X.seen.includes(e.id)) { X.seen.push(e.id); X.bosses++; }
@@ -47,13 +41,6 @@ export async function run(b) {
     check(x && x.n >= 12, `Continue every dawn: only continued ${x && x.n} times`);
     check(!x.bad.length, 'Continue every dawn: ' + x.bad.slice(0, 5).join('; '));
     out.push(`continued at ${x.n} dawns`);
-  }
-  {
-    const { r, errs } = await campaign(b, { setup: 'GS.meta.twists = { pistol: true }', hook: SIDEARM });
-    wonRun(r, errs, 'Sidearm only');
-    const x = JSON.parse(r.extra || 'null');
-    check(!x || !x.bad.length, 'Sidearm only: ' + (x ? x.bad.join('; ') : ''));
-    out.push('Sidearm only won');
   }
   {
     const { r, errs } = await campaign(b, { setup: 'GS.meta.infMax = 10; GS.meta.inf = 10', hook: GZ });

@@ -28,7 +28,6 @@ export const canIdle = e =>
   !e.crawl &&
   !e.half &&
   !e.big &&
-  !e.mark &&
   !e.lurk &&
   !e.feed &&
   e.emerge >= 1;

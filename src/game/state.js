@@ -14,7 +14,6 @@ import { showStreak } from '../ui/callouts.js';
 import { floatText, part } from '../render/effects.js';
 import { mouse } from '../core/input.js';
 import { PK } from '../ui/hangar.js';
-import { TW } from './districts.js';
 import { tip } from '../audio/radio.js';
 import { kitCarry, kitMod, setSidearm } from './kits.js';
 import { TRAP, TRAP_ORDER, anyTraps, have, selectTrap } from './traps.js';
@@ -130,10 +129,6 @@ export function resetStats() {
   if (pk.ap) S.pierce += 1;
   S.spreadMul = pk.comp ? 0.7 : 1;
 
-  if (TW('glass')) {
-    S.maxHp = Math.round(S.maxHp * 0.5);
-    S.dmg *= 1.5;
-  }
   GS.rerolls = pk.reroll || 0;
   LV = {};
 }

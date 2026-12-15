@@ -267,7 +267,7 @@ export function makeElite(e) {
   if (e.legSpec) {
     e.legSpec = Object.assign({}, e.legSpec);
   }
-  const vt = GS.RUN && GS.RUN.viaN && GS.RUN.viaN.w === GS.wave && GS.RUN.viaN.trait; // the elites the way you came brought
+  const vt = null;
   if (
     vt &&
     GS.state === 'play' &&

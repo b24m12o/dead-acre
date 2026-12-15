@@ -6,8 +6,6 @@
 // Every one keeps an east-west road across the middle (row 30) where it has a road at all, so the way in from the
 // last place and the way on to the next line up, and leaves room for the open ruin a siege is fought in.
 // k: the map builder's own tools (set, free, the arrays, bigRuin, lampAt), passed in by generateMap.
-import { GS } from '../core/gs.js';
-import { motel, tender } from './buildings.js';
 import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
 
@@ -353,11 +351,7 @@ export const LAYOUTS = {
     highway();
     paint(7, 15, 39, 24, 3);
     paint(40, 17, 47, 24, 3); // the car park, up to the rooms' doors and round the office
-    const mr = [];
-    for (let i = 0; i < 8; i++) {
-      room(k, 8 + i * 4, 9, 5, 6, { doors: [[2, 2, 1]] });
-      mr.push(k.houses[k.houses.length - 1]);
-    }
+    for (let i = 0; i < 8; i++) room(k, 8 + i * 4, 9, 5, 6, { doors: [[2, 2, 1]] });
     room(k, 40, 9, 7, 8, {
       style: 'store',
       doors: [
@@ -365,7 +359,6 @@ export const LAYOUTS = {
         [3, 3, 1],
       ],
     }); // the office
-    if (GS.RUN && GS.RUN.journey) motel(k, mr, k.houses[k.houses.length - 1]); // its dawn's building (world/buildings.js, game/inside.js)
     for (let i = 0; i < 8; i++) if (Math.random() < 0.65) car(k, 9 + i * 4, 16, { vert: true, flip: true });
     for (let i = 0; i < 6; i++) if (Math.random() < 0.45) car(k, 10 + i * 6, 21, { vert: true });
     paint(29, 35, 43, 36, 3); // the fire station apron
@@ -466,11 +459,6 @@ export const LAYOUTS = {
     car(k, 28, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed across the bridge
     car(k, 32, 32, { flip: true, burnt: true });
     room(k, 41, 18, 7, 6, { style: 'store', doors: [[2, 2, 1]] }); // the bait shop
-    if (GS.RUN && GS.RUN.journey) {
-      let r = 0;
-      for (let y = 35; y <= 41; y++) r = Math.max(r, riverAt(y + 0.5)[1]);
-      tender(k, Math.ceil(r) + 2, 35);
-    } // the bridge tender's house, at the bridge's east end: its dawn's building (world/buildings.js, game/inside.js)
     houses(k, 3, 3, 3, 22, 24);
     houses(k, 3, 3, 37, 22, 56);
     houses(k, 3, 38, 37, 56, 56);

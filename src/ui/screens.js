@@ -16,7 +16,7 @@ import { bleed, pool, shake } from '../render/effects.js';
 import { syncOpts } from './settings-ui.js';
 import { PK, begin, continueRun, renderKit, renderPauseGuns } from './hangar.js';
 import { setB, setT } from './hud.js';
-import { FINAL_NIGHT, twistK } from '../game/districts.js';
+import { FINAL_NIGHT } from '../game/districts.js';
 import { chalRunSummary, checkChal, openChal, statMax } from '../game/challenges.js';
 import { practiceReport } from '../game/practice.js';
 import { bossLogHtml } from '../game/boss-flow.js';
@@ -85,8 +85,7 @@ export function gameOver() {
           (1 + 0.15 * (PK().vault || 0)) *
           (GS.RUN.clean ? 1.25 : 1) *
           DIFF().seeds *
-          (1 + 0.12 * (GS.RUN.inf || 0)) *
-          twistK()
+          (1 + 0.12 * (GS.RUN.inf || 0))
       )
     );
   GS.meta.seeds += earned;

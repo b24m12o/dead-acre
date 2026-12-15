@@ -9,11 +9,11 @@ import { TAU, angDiff, orNum, clamp, d2, damp, rand, randi } from '../core/util.
 import { saveMeta } from '../core/settings.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
-import { MH, MW, TILE, WH, WW, cars, isWall, ttype } from '../world/map.js';
-import { GIANT_STOP, N8, collide, flow, flowBig, gblk, los, steer } from '../world/nav.js';
+import { MH, MW, TILE, WH, WW, cars, ttype } from '../world/map.js';
+import { GIANT_STOP, collide, flow, flowBig, gblk, los, steer } from '../world/nav.js';
 import { updateLegs } from './legs.js';
 import { sfx } from '../audio/sfx.js';
-import { S, cam } from '../game/state.js';
+import { cam } from '../game/state.js';
 import { showStreak } from '../ui/callouts.js';
 import { ET, makeEnemy, traitTick } from './enemies.js';
 import { spawnNear } from '../game/waves.js';
@@ -40,7 +40,6 @@ import { breakTile, corpseMass, ragKick } from '../world/physics.js';
 import { burnTick, carAt, damageCar } from '../world/fire.js';
 import { poundCar, screamAt } from '../game/noise.js';
 import { tip } from '../audio/radio.js';
-import { finishObjective } from '../game/objective-flow.js';
 import { budTarget, objTarget } from '../game/objective-update.js';
 import { lastFew, specialTick } from './specials.js';
 import { dirPace, dirRelax } from '../game/director.js';
@@ -169,19 +168,6 @@ export function updateEnemy(e, dt, p) {
     lure = e.lure = null;
     e.aw = 4;
   }
-  if (e.mark && GS.obj && GS.obj.type === 'hunt' && !GS.obj.done && e.emerge >= 1) {
-    e.markT -= dt;
-    if (e.markT <= 0) {
-      e.dead = true;
-      e.escaped = true;
-      dust(e.x, e.y, 10, 60, 1.2, 1);
-      chips(e.x, e.y, 8, null, 4, 160);
-      sfx.dig(e.x, e.y);
-      decal(R.hole, e.x, e.y, 1.2, [1, 1, 1, 0.9], [0, 0, 0], 14);
-      finishObjective(false, 'A marked one went back underground');
-      return;
-    }
-  } // it gets away
   if (e.trait) {
     traitTick(e, dt, pd2);
     if (!e.tipped && e.los && pd2 < (450 * GK) ** 2 && GS.state === 'play') {
@@ -663,43 +649,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
     )
       e.dead = true;
   } // the boss fell: the horde breaks and scatters, and what runs out of sight is gone for the night
-  else if (
-    e.mark &&
-    em &&
-    !(e.down > 0) &&
-    GS.obj &&
-    GS.obj.type === 'hunt' &&
-    !GS.obj.done &&
-    pd2 > (85 * GK) ** 2 &&
-    pd2 < (460 * GK) ** 2
-  ) {
-    // marked: it runs, up the slope of your trail, away from you
-    const cx = Math.floor(e.x / TILE),
-      cy = Math.floor(e.y / TILE);
-    let best = flow[cy * MW + cx],
-      bx = cx,
-      by = cy;
-    for (const [ox2, oy2] of N8) {
-      const nx = cx + ox2,
-        ny = cy + oy2;
-      if (isWall(nx, ny) || (ox2 && oy2 && (isWall(cx + ox2, cy) || isWall(cx, cy + oy2)))) continue;
-      const v = flow[ny * MW + nx];
-      if (v !== 65535 && v > best) {
-        best = v;
-        bx = nx;
-        by = ny;
-      }
-    }
-    const fa =
-      bx !== cx || by !== cy
-        ? Math.atan2((by + 0.5) * TILE - e.y, (bx + 0.5) * TILE - e.x)
-        : Math.atan2(e.y - p.y, e.x - p.x);
-    const fs = Math.min(Math.max(e.sp * 1.4, 200 * GK), S.speed * 0.9);
-    tvx = Math.cos(fa) * fs;
-    tvy = Math.sin(fa) * fs;
-    face = fa;
-    rate = 6;
-  } else if (lure && !ot) {
+  else if (lure && !ot) {
     if (dist < (lure.truck ? 98 : lure.horde ? 120 : 78) * GK) {
       face = Math.atan2(lure.y - e.y, lure.x - e.x);
       if (em && !lure.flare && !lure.horde) poundCar(e, lure, dt);

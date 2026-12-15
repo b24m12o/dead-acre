@@ -16,18 +16,15 @@ import { showStreak } from '../ui/callouts.js';
 import { radio } from '../audio/radio.js';
 import { makeElite, makeEnemy } from '../actors/enemies.js';
 import { flashLight, shake } from '../render/effects.js';
-import { TW } from './districts.js';
 import { dropCrate } from './combat.js';
 import { bump } from './challenges.js';
 import { bark, heroSay } from '../audio/barks.js';
-import { viaNight } from './routes.js';
-import { choiceNight } from './radio-choice.js';
 
 GS.horde = null;
 export const hordeSize = w =>
   GS.RUN && GS.RUN.hm
     ? Math.min(400, 130 + 34 * w) // Horde Mode: bigger every wave, to a cap the frame rate can carry
-    : Math.round((w <= 4 ? 200 : w <= 8 ? 250 : w <= 12 ? 300 : 340) * (TW('horde') ? 1.2 : 1));
+    : Math.round(w <= 4 ? 200 : w <= 8 ? 250 : w <= 12 ? 300 : 340);
 const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const dirName = a => DIRS[Math.round((((a % TAU) + TAU) % TAU) / (TAU / 8)) % 8];
 // where it comes in: open ground near the map's edge that connects to you, as far from you as the map allows
@@ -77,11 +74,7 @@ function pass(H) {
 // finale: the last night's evac. The rotors are the loudest thing in the county, and every one of the dead comes
 // for the landing zone at once, from two sides, running: no roaming, no gathering, just the flood
 export function planHorde(finale = false) {
-  const n = Math.round(
-    (finale ? Math.min(400, 340 + 12 * (GS.RUN.inf || 0)) : hordeSize(GS.wave)) *
-      ((viaNight(GS.wave) || {}).k || 1) *
-      ((choiceNight(GS.wave) || {}).k || 1)
-  ); // the way you came and what you answered at dawn reach the horde too, not only the night's stragglers
+  const n = Math.round(finale ? Math.min(400, 340 + 12 * (GS.RUN.inf || 0)) : hordeSize(GS.wave));
   GS.horde = {
     n,
     finale,

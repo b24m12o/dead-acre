@@ -19,7 +19,7 @@ export async function run(b) {
     // a night with surges: night 6
     GS.horde = null; GS.RUN.hm = false; GS.RUN.practice = null; // an ordinary run, whatever an earlier test left behind
     GS.wave = 5; GS.RUN.nextSig = { w: 6, s: null }; // a plain night: a random one may be a horde, which has no surges
-    GS.RUN.viaN = null; GS.RUN.viaA = null;
+   
     startWave();
     for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
     out.why = { horde: !!GS.horde, boss: bossNight(GS.wave), sig: GS.RUN.sig || null, journey: !!GS.RUN.journey, mode: GS.RUN.mode || null };

@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { tickInside } from '../game/inside.js';
 import { cineTick } from '../game/cine.js';
 import { GK, gaitOfSpeed } from '../core/scale.js';
 import { DAWN_IDLE, dawnBusy } from '../game/night-flow.js';
@@ -733,9 +732,7 @@ export function update(dt) {
         (bossNight(GS.wave) ? 1.7 : 1) *
         dirRate() *
         siegeK(); // spawns quicken toward each boss; a surge comes faster, a horde faster still. They ease off while you are being hurt and press on while you are not, and a boss's company arrives in its own time
-      let t = GS.queue.shift();
-      const mark = t === 'hunt';
-      if (mark) t = GS.wave >= 6 && Math.random() < 0.5 ? 'beetle' : 'skitter'; // a marked elite for the hunt job
+      const t = GS.queue.shift();
       const edge = false,
         [sx, sy] =
           SG && SG.horde && t !== 'queen'
@@ -774,15 +771,9 @@ export function update(dt) {
           Math.random() <
             (0.03 + GS.wave * 0.005 + 0.012 * sinceBoss(GS.wave)) *
               (bossNight(GS.wave) ? 0.4 : 1) * // on a boss's night the elites leave it the stage
-              (INF(3) ? 2 : 1) *
-              (GS.RUN.viaN && GS.RUN.viaN.w === GS.wave && GS.RUN.viaN.trait ? 2 : 1)
+              (INF(3) ? 2 : 1)
         )
           makeElite(ne);
-        if (mark && !i && ne) {
-          if (!ne.elite) makeElite(ne);
-          ne.mark = true;
-          ne.markT = 50;
-        }
         if (i && GS.queue[0] === 'skitter') GS.queue.shift();
       }
       if (!edge && t !== 'lurker') {
@@ -819,7 +810,6 @@ export function update(dt) {
   }
   updateObjective(dt);
   tickJourney(dt, leaveStop);
-  tickInside(dt); // a building's dawn (game/inside.js)
   if (GS.evac) updateEvac(dt);
   if (GS.RUN.tut) tutTick(dt);
   heliVolume();

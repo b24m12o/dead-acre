@@ -109,7 +109,7 @@ function spotAt(b, k) {
   return [x, y, a + Math.PI];
 }
 export const canFeed = e =>
-  e.type === 'skitter' && !e.kind && !e.crawl && !e.half && !e.run && !e.big && !e.shield && !e.mark && e.emerge >= 1;
+  e.type === 'skitter' && !e.kind && !e.crawl && !e.half && !e.run && !e.big && !e.shield && e.emerge >= 1;
 // once a frame for one of the dead that's unaware of you, with nothing else to go for: a body to feed on? it's
 // [x, y] to walk to (going), or 'eat' (there and feeding), or null
 export function feedTick(e, dt) {

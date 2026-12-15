@@ -23,8 +23,6 @@ import { OBJ_TIP } from './objective-flow.js';
 import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
 import { digPits } from '../actors/grave-pits.js';
 import { tutStart, tutWanted } from './tutorial.js';
-import { choiceLights, choiceNight } from './radio-choice.js';
-import { laterNight, viaAmbush, viaNight } from './routes.js';
 import { dirReset } from './director.js';
 function surgeCuts(m) {
   const n = Math.random() < 0.25 ? 0 : Math.random() < 0.6 ? 1 : 2, // breathers between them
@@ -140,22 +138,16 @@ export function startWave() {
   GS.nightLive = true;
   GS.nightT0 = GS.time; // when tonight began: the radio has its say at the start, then keeps quiet (radio.js)
   GS.wave++;
-  laterNight(); // the pharmacy's bandages run out after their third night
   GS.queue = buildWave(GS.wave);
   GS.spawnT = 0.3;
   const qb = bossNight(GS.wave),
     last = lastNight(GS.wave);
   nightSetup();
   placeNight(); // what this place does tonight (setpieces.js)
-  viaAmbush(); // the way you came: waiting for you as night falls
-  choiceLights(); // the streetlights, if you had a say in them this morning
   GS.RUN.sg = surgePlan(GS.wave);
   dirReset(); // the director starts each night fresh
   const evTxt = GS.ev ? EV_NAME[GS.ev] + ' · ' : '',
-    why = [viaNight(GS.wave), choiceNight(GS.wave)]
-      .filter(c => c && c.why)
-      .map(c => ' · ' + c.why)
-      .join(''); // the cost of this morning's choices, said where it lands
+    why = '';
   if (qb) {
     const bt = bossType();
     banner(last ? `Night ${GS.wave} · the last night` : `Night ${GS.wave}`, BOSS_PRE[bt], true);

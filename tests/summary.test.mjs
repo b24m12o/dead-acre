@@ -28,7 +28,7 @@ export async function run(b) {
     out[id] = await ev(`(() => {
       const pn = document.querySelector('#${id} > .panel'), r = pn.getBoundingClientRect(), S = $('${sum}');
       return { shown: !$('${id}').hidden, top: r.top, bottom: r.bottom, h: innerHeight, zoom: +(pn.style.zoom || 1),
-        ways: S.querySelectorAll('.rleg.past').length, marks: S.querySelectorAll('.rmark').length,
+        ways: S.querySelectorAll('.rleg.past').length,
         text: S.textContent, report: $('${won ? 'wBreakdown' : 'oBreakdown'}').textContent, copy: GS.RUN.sumText };
     })()`);
     // the second page: the numbers, at the same scale
@@ -44,8 +44,8 @@ export async function run(b) {
   for (const [id, o] of Object.entries(out)) {
     check(o.shown, `${id}: the end screen should be up`);
     check(
-      o.ways >= 4 && o.marks >= 4,
-      `${id}: the map should draw the four ways taken: ${o.ways} legs, ${o.marks} marks`
+      o.ways >= 4,
+      `${id}: the map should draw the four legs travelled: ${o.ways} legs`
     );
     check(
       /Hollow Points 2/.test(o.text) && /Pump Shotgun/.test(o.text),
@@ -67,7 +67,7 @@ export async function run(b) {
       /Nights 1[15]/.test(o.copy) && /kills 1234/.test(o.copy),
       `${id}: the copied text should carry the nights and kills: ${o.copy.split('\n')[2]}`
     );
-    check(/Past the pharmacy to/.test(o.copy), `${id}: the copied text should carry the road`);
+    check(/The road: Main Street → /.test(o.copy), `${id}: the copied text should carry the road`);
     check(!o.errs.length, `${id}: page errors: ` + o.errs.join(' | '));
   }
   return `death and win screens: map, build, people, numbers; zoom ${out.over.zoom} / ${out.won.zoom}`;

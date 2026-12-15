@@ -8,10 +8,8 @@ import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { MW, TILE, WH, WW, isWall } from '../world/map.js';
 import { cam } from './state.js';
-import { FINAL_NIGHT, INF, TW } from './districts.js';
+import { FINAL_NIGHT, INF } from './districts.js';
 import { BOSS_J } from './route.js';
-import { viaNight, viaStay } from './routes.js';
-import { choiceNight } from './radio-choice.js';
 import { GK } from '../core/scale.js';
 export const bossNight = w =>
   !(GS.RUN && GS.RUN.hm) && (GS.RUN && GS.RUN.journey && !GS.RUN.practice ? !!BOSS_J[w] : w % 5 === 0); // Horde Mode has no bosses: the hordes are the bosses; the campaign has one at most of its stops (route.js)
@@ -35,17 +33,6 @@ export function buildWave(w) {
   if (w >= 3) T.push(['mini', Dn === 'cemetery' ? 2.2 : 1]);
   if (w >= 4) T.push(['beetle', 0.45 + 0.07 * w]);
   if (Dn === 'highway' && w >= 2) T.push(['hound', 0.5]);
-  if (TW('horde')) n = Math.round(n * 1.4);
-  const via = viaNight(w), // the way you came here: what followed you in, or how far ahead of them you got
-    ch = choiceNight(w); // what you answered on the radio this morning
-  if (via && via.brutes && w >= 2) T.push(['beetle', 1.4]); // a save from before the ways had their own mix
-  if (via && via.mix) for (const m of via.mix) T.push(m.slice()); // what followed you in by the way you came
-  if (via && via.add && !bossNight(w))
-    for (const [t, c] of Object.entries(via.add)) for (let i = 0; i < (w < 5 ? Math.ceil(c / 2) : c); i++) q.push(t);
-  const stay = viaStay(w); // and on the nights after it, a little of the same, to the end of that country
-  if (stay && stay.mix) for (const m of stay.mix) T.push(m.slice());
-  if (stay && stay.add && !bossNight(w))
-    for (const [t, c] of Object.entries(stay.add)) for (let i = 0; i < c; i++) q.push(t);
   if (bossNight(w)) {
     GS.RUN.burstN = Math.max(4, Math.round(n * 0.09)); // what comes with it when it changes, at each of its two turns (arenaPhase)
     n = Math.floor(n * (w >= 10 ? 0.16 : 0.2)); // the boss is staged by bossEntrance, not spawned from the queue; a light trickle round it
@@ -82,13 +69,6 @@ export function buildWave(w) {
   for (let i = q.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [q[i], q[j]] = [q[j], q[i]];
-  }
-  {
-    const k = ((via && via.k) || 1) * ((ch && ch.k) || 1) * ((stay && stay.k) || 1),
-      want = Math.round(q.length * k); // both of them: the whole night, specials and all, not only the ordinary dead
-    while (q.length > want) q.splice(Math.floor(Math.random() * q.length), 1);
-    while (q.length < want && q.length)
-      q.splice(Math.floor(Math.random() * q.length), 0, q[Math.floor(Math.random() * q.length)]);
   }
   return q;
 }

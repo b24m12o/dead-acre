@@ -30,7 +30,7 @@ export const DIR = {
   hurry: 1.15, // and at this while you cruise
 };
 // the ordinary dead: anything else in the queue is a special, and a special is what a cruise brings forward
-const PLAIN = new Set(['skitter', 'hopper', 'wasp', 'mini', 'beetle', 'hound', 'flower', 'hunt', 'queen']);
+const PLAIN = new Set(['skitter', 'hopper', 'wasp', 'mini', 'beetle', 'hound', 'flower', 'queen']);
 export function dirReset() {
   GS.dir = { I: 0, ph: 'build', t: 0, rx: 0, low: 0, pullT: -99, peaks: 0, pulls: 0, held: 0, far: false };
 }

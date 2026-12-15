@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { viaTag } from '../game/routes.js';
 import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { GS } from '../core/gs.js';
@@ -298,7 +297,7 @@ export function updateHud() {
     }
     setT(
       'dawnWhat',
-      [told() ? SIG[GS.RUN.nextSig.s] : '', viaTag(GS.wave + 1).replace(/^ · /, '')].filter(Boolean).join(' · ') // what tomorrow holds stays a surprise, but a horde (you're given traps to lay for it) and what the way you chose brings
+      told() ? SIG[GS.RUN.nextSig.s] : '' // what tomorrow holds stays a surprise, but a horde (you're given traps to lay for it)
     );
   }
   setT(
@@ -334,7 +333,7 @@ export function updateHud() {
               : GS.nightDone && !left && GS.interT > 0
                 ? GS.crates.some(c => c.dawn && !c.open) && GS.interT <= 4.05 && (GS.RUN.dawnX || 0) < 14
                   ? `Drop unopened · ${ENTER()} starts night ${GS.wave + 1}`
-                  : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''}${viaTag(GS.wave + 1)} · ${ENTER()} to start now`
+                  : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive
                   ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to call it now`
                   : quiet

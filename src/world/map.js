@@ -17,7 +17,6 @@ import { buildCarMap } from './fire.js';
 import { LAYOUTS, paintLayout } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
-import { resetInside } from './buildings.js';
 /* =====================================================================
    Town map
    ===================================================================== */
@@ -167,7 +166,6 @@ export function generateMap() {
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
   HELIPAD = null;
   GARAGE = null;
-  resetInside();
   GS.pits = []; // (the Gravekeeper's open graves: actors/grave-pits.js)
   GS.doors = []; // (a new map: the last one's doors are gone with it. Left, buildDoors would open their sealed doorways' tiles here, wherever they fall: a hole in a wall)
   RX = D === 'town' ? [12, 30, 47] : [];

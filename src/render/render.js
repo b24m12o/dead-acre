@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { insideLights } from '../game/inside.js';
 import { BARREL, BOSS, CRATE, GK, PEOPLE, TILT, WCASE, figK } from '../core/scale.js';
 import { boonBlink } from '../game/boons.js';
 import { GS } from '../core/gs.js';
@@ -63,8 +62,6 @@ import {
   texMapN,
   trees,
 } from '../world/map.js';
-import { indoorTex } from './indoor.js';
-import { INSIDE } from '../world/buildings.js';
 import { S, cam } from '../game/state.js';
 import { HUMAN } from './effects.js';
 import { WCOL } from '../actors/bosses.js';
@@ -1223,7 +1220,6 @@ export function render() {
   for (const r of roofs) if (GS.ev !== 'blackout') addLight(r.x, r.y, 380, 0.9, 0.92, 0.95);
   objectiveLights();
   journeyLights();
-  insideLights(addLight); // a building's: its strip lights once the power is on, the alarm's red lamp
   decorLights();
   atmosLights();
   for (const f of fires) {
@@ -1393,16 +1389,6 @@ export function render() {
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, t);
   });
-  {
-    const it = indoorTex();
-    gl.uniform1i(P_COMP.u.uIn, 5);
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, it);
-    gl.uniform4f(P_COMP.u.uInC, GS.camX, GS.camY, viewW, viewH);
-    gl.uniform2f(P_COMP.u.uInW, WW, WH);
-    gl.uniform1f(P_COMP.u.uInK, INSIDE ? 1 : 0);
-    gl.activeTexture(gl.TEXTURE0);
-  } // indoors: no moon, no sky (indoorTex)
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // bloom
   gl.useProgram(P_DOWN.p);

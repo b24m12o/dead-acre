@@ -19,7 +19,7 @@ import { PK } from '../ui/hangar.js';
 import { renderRunReport } from '../ui/screens.js';
 import { renderSummary } from '../ui/summary.js';
 import { WINDX } from '../world/physics.js';
-import { DISTRICTS, INFECTION, twistK } from './districts.js';
+import { DISTRICTS, INFECTION } from './districts.js';
 import { bump, chalRunSummary, checkChal, statMax } from './challenges.js';
 import { TRAITS, freeSpot } from '../actors/backups.js';
 import { RADIO, radio, radioVoice, storyEnd } from '../audio/radio.js';
@@ -37,7 +37,7 @@ export function startEvac() {
     x,
     y,
     t: 0,
-    land: (GS.RUN.relayOk === true ? 30 : GS.RUN.relayOk === false ? 44 : 36) - (GS.RUN.called ? 6 : 0), // (and sooner for the call from the bridge)
+    land: GS.RUN.relayOk === true ? 30 : GS.RUN.relayOk === false ? 44 : 36,
     hold: 0,
     spawnT: 1.5,
     hx: x + 900,
@@ -63,9 +63,7 @@ export function startEvac() {
   sfx.roar();
   startHeli();
   radio(RADIO.evac);
-  if (GS.RUN.called)
-    radio(RADIO.evacCalled, 'Hawk'); // the call from the bridge (game/inside.js)
-  else if (GS.RUN.relayOk !== undefined)
+  if (GS.RUN.relayOk !== undefined)
     radio(
       GS.RUN.relayOk
         ? 'Hawk here. Relay is strong, I am coming straight in on your signal.'
@@ -174,7 +172,6 @@ export function updateEvac(dt) {
     e.t < e.land - 1 &&
     e.z > 30 &&
     (e.ga?.n || 0) < HOT.max &&
-    !GS.RUN.called && // (the call from the bridge: he comes straight in, game/inside.js)
     !GS.RUN.practice
   ) {
     e.crowd = lzCrowd(e);
@@ -458,8 +455,7 @@ function winRun() {
       (1 + 0.15 * (PK().vault || 0)) *
       (GS.RUN.clean ? 1.25 : 1) *
       DIFF().seeds *
-      (1 + 0.12 * inf) *
-      twistK()
+      (1 + 0.12 * inf)
   );
   GS.meta.seeds += earned;
   statMax('maxLevel', GS.level);

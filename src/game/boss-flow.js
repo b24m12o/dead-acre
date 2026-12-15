@@ -39,7 +39,7 @@ import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { LAMPV } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { startAlarm } from './noise.js';
-import { DISTRICTS, FINAL_NIGHT, INF, TW } from './districts.js';
+import { DISTRICTS, FINAL_NIGHT, INF } from './districts.js';
 import { radio, tip } from '../audio/radio.js';
 import { PRACTICE_SET } from './practice.js';
 import { nightCleared } from './night-flow.js';
@@ -1557,9 +1557,8 @@ export function bossDown(e, alone) {
     },
   });
   {
-    const rw = TW('pistol')
-      ? null
-      : (bt === 'chief' || GS.wave >= 10) && !GS.P.owned.includes('launcher')
+    const rw =
+      (bt === 'chief' || GS.wave >= 10) && !GS.P.owned.includes('launcher')
         ? 'launcher'
         : !GS.P.owned.includes('auto')
           ? 'auto'

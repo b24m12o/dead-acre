@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { insideDue, startInside } from './inside.js';
 import { restoreRun, runData, saveRun } from './save.js';
 import { kitOffer } from './kits.js';
 import { MUS } from '../audio/audio.js';
@@ -15,7 +14,7 @@ import { banner, bossNight } from './waves.js';
 import { floatText } from '../render/effects.js';
 import { chaseStop } from './chase.js';
 import { dropCrate } from './combat.js';
-import { DISTRICTS, FINAL_NIGHT, TW } from './districts.js';
+import { DISTRICTS, FINAL_NIGHT } from './districts.js';
 import { bump, checkChal, statMax } from './challenges.js';
 import { budMax } from '../actors/backups.js';
 import { SIG, jobNight, openJobs, planSig } from './objectives.js';
@@ -39,20 +38,8 @@ import {
   stopNow,
   truckLive,
 } from './journey.js';
-import {
-  applyVia,
-  codesDue,
-  laterArrive,
-  laterCase,
-  offerVia,
-  viaDawn,
-  viaPickSoon,
-  viaRadio,
-  viaSig,
-} from './routes.js';
-import { mournDawn, threadBack, threadDawn } from './threads.js';
-import { radioDawn } from './radio-choice.js';
-import { BOSS_HORDE_J, STOPS, borderAt } from './route.js';
+import { mournDawn } from './threads.js';
+import { BOSS_HORDE_J, STOPS } from './route.js';
 import { newRun } from './run.js';
 import { $ } from '../core/errors.js';
 function dawnDrops() {
@@ -107,18 +94,17 @@ function dawnDrops() {
     GS.later.push({
       t: 1.6,
       fn: () => {
-        const gs = nextGuns(codesDue() ? 2 : 1); // the checkpoint's radio codes: the next gun on the ladder in it too
+        const gs = nextGuns(1);
         if (GS.state === 'play' && gs.length) {
           const c = dropCrate(gs[0], gs[1], null, undefined);
           if (c) {
             c.dawn = true;
             c.both = gs.length > 1; // (both yours: no choosing)
-            laterCase(gs.length);
           }
         }
       },
     });
-  if (wcase && !owed && !nextGuns().length && !TW('pistol') && !bossNight(nx))
+  if (wcase && !owed && !nextGuns().length && !bossNight(nx))
     GS.later.push({
       t: 1.6,
       fn: () => {
@@ -192,13 +178,7 @@ export function nightCleared() {
       st.a = 0.8;
     } // by dawn the night's blood has dried dark
   if (GS.obj && !GS.obj.done) {
-    if (GS.obj.type === 'box') finishObjective(GS.obj.got >= 1, 'The black box is still out there');
-    else if (GS.obj.type === 'fuel')
-      finishObjective(
-        GS.obj.got >= GS.obj.need,
-        GS.obj.job === 'meds' ? 'Not all the med cases were found' : 'Not all the fuel was found'
-      );
-    else if (GS.obj.type === 'hunt') finishObjective(GS.obj.got >= GS.obj.need, 'A marked one got away');
+    if (GS.obj.type === 'fuel') finishObjective(GS.obj.got >= GS.obj.need, 'Not all the fuel was found');
     else if (GS.obj.type === 'rescue')
       finishObjective(GS.obj.state === 'follow' && GS.obj.s.hp > 0, 'You never reached them');
     else if (GS.obj.type === 'siege') finishObjective(GS.obj.inside > 0, 'They got inside. Nobody left');
@@ -232,7 +212,6 @@ export function nightCleared() {
       }
       b.max = Math.max(b.max, budMax(b));
     } // at dawn the downed are patched up, and your people toughen with every night
-    threadBack(); // one of yours back from their night away, with what they went for (threads.js)
     mournDawn(); // and one of yours lost in the night: someone says so
     GS.FOGBT = 0;
     for (const L of lamps) {
@@ -255,10 +234,7 @@ export function nightCleared() {
     );
     GS.RUN.dawnX = 0;
     if (leaveAfter(GS.wave)) legDawn(leaveAfter(GS.wave));
-    else {
-      planDawn();
-      radioDawn(); // now and then the radio has a question only you can answer
-    }
+    else planDawn();
     saveRun(); // a dawn is a checkpoint: a closed tab costs a night at most
   }
 }
@@ -309,8 +285,6 @@ function planDawn() {
     } // a horde tonight: the convoy drops a trap kit, and the day is yours to set them
   } // what tonight holds is known at dawn
   dawnDrops();
-  viaDawn(); // what the way you came keeps giving, at each dawn in its country
-  threadDawn(); // one of your people at their own place, with something to ask you
   if (jobNight(GS.wave + 1)) {
     GS.RUN.jobPend = true;
     GS.later.push({ t: 2.4, fn: openJobs });
@@ -326,8 +300,6 @@ function legDawn(how) {
     fn: () => {
       if (!GS.nightDone || GS.RUN.moveOut !== how || truckLive() || roadOutLive()) return;
       if (how === 'truck') callTruck();
-      else if (insideDue())
-        startInside(markRoadOut); // a building to clear first (game/inside.js)
       else markRoadOut();
     },
   });
@@ -371,12 +343,9 @@ export function travelStep() {
   } catch {
     /* no storage: nothing to clear */
   }
-  const ways = GS.RUN.journey && !GS.RUN.hm && borderAt(stopNow()) ? offerVia() : null, // the ways into the new country
-    free = ways && ways.filter(w => w !== 'checkpoint'), // (not the one that stops you with a pick of its own)
-    id = free && free.length ? free[Math.floor(Math.random() * free.length)] : ways && ways[0];
   void how;
   fade(false);
-  arrive(id ? applyVia(id, ways) : '');
+  arrive();
 }
 function moveOn() {
   const d = runData(),
@@ -413,7 +382,6 @@ function arrive(note = '') {
     false,
     note ? 4.5 : 2.2
   );
-  if (GS.RUN.viaPick) viaPickSoon(); // the checkpoint's gear: after the banner has had its say
   if (GS.RUN.chaseLoot) {
     const L = GS.RUN.chaseLoot;
     GS.RUN.chaseLoot = null;
@@ -434,14 +402,8 @@ function arrive(note = '') {
       },
     });
   } // the crate of the thing that chased the truck, and any gun with it: the convoy drops them here
-  {
-    const at = stopNow();
-    GS.later.push({ t: 2.6, fn: () => GS.state === 'play' && stopNow() === at && laterArrive(at) });
-  } // what the road ahead was keeping for this place (routes.js)
   storyArrive(stopNow());
   planDawn();
-  viaSig();
-  viaRadio();
   saveRun(); // the new place is the checkpoint now
 }
 // Continue: the saved run comes back at the dawn it was saved at, the night's drops and the dawn job on their way again
@@ -464,9 +426,6 @@ export function resumeDawn() {
     legDawn(GS.RUN.moveOut);
     return;
   } // saved while you were on your way: the truck comes again, or the road out is marked again
-  radioDawn(); // a question this morning you never got to answer: asked again
-  threadDawn(); // (or one of your people's)
-  if (GS.RUN.viaPick) viaPickSoon(); // and the checkpoint's gear, if the tab closed before you took it
   const kept = GS.RUN.nextSig && GS.RUN.nextSig.w === GS.wave + 1 ? GS.RUN.nextSig.s : null,
     s = kept || planSig(GS.wave + 1); // tomorrow was already announced: it stays what it was
   GS.RUN.nextSig = s ? { w: GS.wave + 1, s } : null;

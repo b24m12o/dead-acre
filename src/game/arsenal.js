@@ -1,6 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
-import { TW } from './districts.js';
 import { GK } from '../core/scale.js';
 export const HEROES = {
   ranger: {
@@ -254,7 +253,7 @@ export const gunOpen = (g, w = GS.wave + 1) => w >= (GUN_FROM[g] || 1);
 // comes. No choosing between two any more
 export const GUN_LADDER = ['shotgun', 'smg', 'rifle', 'hunter', 'lmg'];
 export function nextGuns(n = 1) {
-  if (TW('pistol') || !GS.P) return [];
+  if (!GS.P) return [];
   return GUN_LADDER.filter(q => !GS.P.owned.includes(q) && q !== GS.RUN.lgun).slice(0, n); // (two: the checkpoint's codes)
 }
 export const PERKS = [

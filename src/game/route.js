@@ -42,7 +42,6 @@ export const STOPS = [
     map: 'highway',
     to: 8,
     leave: 'foot',
-    inside: 'motel', // its last dawn: someone knocking in one of the rooms (game/inside.js)
     desc: 'A roadside motel across from a burnt-out fire station.',
   },
   {
@@ -64,7 +63,6 @@ export const STOPS = [
     map: 'highway',
     to: 12,
     leave: 'foot',
-    inside: 'tender', // its last dawn: the bridge tender's radio, a call ahead to County (game/inside.js)
     desc: 'The only way over the river for thirty miles.',
   },
   {
@@ -87,9 +85,6 @@ export const STOPS = [
     desc: 'Where it began. The helipad is on the lawn past the east wing.',
   },
 ];
-// the road crosses into new country on the way to stop S: Dead Acre to Route 9, on to Mill River, up to Hollow Hill.
-// Only there is there a choice of way (three a run); inside one country you just go on to the next place
-export const borderAt = S => S > 0 && !!STOPS[S] && !!STOPS[S - 1] && STOPS[S].area !== STOPS[S - 1].area;
 // the stop you are at on a night (the night before the first is the first stop's)
 export const stopAt = w => {
   const i = STOPS.findIndex(s => Math.max(1, w) <= s.to);
@@ -102,4 +97,4 @@ export const BOSS_J = { 5: 'abom', 8: 'chief', 10: 'roadkill', 13: 'grave', 15: 
 // night), and the flood at the evac
 export const HORDE_J = { 4: 1, 11: 1 };
 export const BOSS_HORDE_J = { 13: 0.45 };
-export const JOBS_J = [3, 7, 12, 9]; // the convoy's favours, in order: the black box, Hale, the relay, the scouts
+export const JOBS_J = [7, 12, 3, 9]; // the job nights; the first two are the convoy's favours, in order: Hale, the relay (objectives.js FAVOURS)

@@ -21,7 +21,7 @@ import { killEnemy } from '../game/combat.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { PK, cleanRun } from './hangar.js';
 import { rope } from '../core/later.js';
-import { FINAL_NIGHT, INFECTION, TWISTS } from '../game/districts.js';
+import { FINAL_NIGHT, INFECTION } from '../game/districts.js';
 import { chalDone, stopOpen } from '../game/challenges.js';
 import { STOPS } from '../game/route.js';
 // the setup screen is for the campaign, or for Horde Mode, which is fought on any place the campaign has taken
@@ -98,7 +98,7 @@ export function renderDistricts() {
       renderDistricts();
       refocus('infSeg', `[data-i="${b.dataset.i}"]`);
     });
-  renderTwists();
+  renderRules();
   const n = GS.meta.inf || 0;
   $('infDesc').innerHTML = n
     ? `<b>${INFECTION[n].name}</b> · ${INFECTION[n].desc}${n > 1 ? ' Plus every level below.' : ''} · +${n * 12}% scrap`
@@ -117,7 +117,6 @@ function runScrapK() {
   return (
     DIFF().seeds *
     (1 + 0.12 * Math.min(GS.meta.inf || 0, GS.meta.infMax || 0)) *
-    (1 + TWISTS.reduce((a, t) => a + (GS.meta.twists && GS.meta.twists[t.id] ? t.scrap : 0), 0)) *
     (cleanRun() ? 1.25 : 1) *
     (1 + 0.15 * (pk.vault || 0))
   );
@@ -133,69 +132,16 @@ export function affordNow() {
   }
   return out;
 }
-function renderTwists() {
-  GS.meta.twists = GS.meta.twists || {};
-  const box = $('twists');
-  if (!box) return;
-  box.innerHTML = TWISTS.map(
-    t =>
-      `<button type="button" class="chip${GS.meta.twists[t.id] ? ' on' : ''}" data-t="${t.id}" aria-pressed="${GS.meta.twists[t.id] ? 'true' : 'false'}" aria-describedby="twHint"><b>${t.name}</b><em>+${Math.round(t.scrap * 100)}%</em></button>`
-  ).join('');
-  const hint = $('twHint'),
-    idle = 'Optional rules for the run. Each one pays more scrap. Point at one, or tab to it, to read it.';
-  // room for the longest of the descriptions, kept whichever one shows: the panel never changes size under the
-  // pointer (it's centred, so a line more or less moved every chip, and a chip moved out from under the pointer
-  // hid its own text again, back and forth)
-  const fit = () => {
-    if (!hint.offsetWidth) return;
-    hint.style.minHeight = '';
-    let h = 0;
-    for (const t of TWISTS) {
-      hint.innerHTML = `<b>${t.name}</b> · ${t.desc} · +${Math.round(t.scrap * 100)}% scrap`;
-      h = Math.max(h, hint.offsetHeight);
-    }
-    hint.textContent = idle;
-    hint.style.minHeight = Math.max(h, hint.offsetHeight) + 'px';
-  };
-  hint.textContent = idle;
-  fit();
-  if (!renderTwists.fit) {
-    renderTwists.fit = true;
-    window.addEventListener('resize', () => renderTwists());
-    new MutationObserver(() => !$('survSetup').hidden && fit()).observe($('survSetup'), {
-      attributes: true,
-      attributeFilter: ['hidden'],
-    });
-  }
-  for (const b of box.children) {
-    const t = TWISTS.find(q => q.id === b.dataset.t),
-      show = () => (hint.innerHTML = `<b>${t.name}</b> · ${t.desc} · +${Math.round(t.scrap * 100)}% scrap`),
-      hide = () => (hint.textContent = idle);
-    b.addEventListener('mouseenter', show);
-    b.addEventListener('focus', show);
-    b.addEventListener('mouseleave', hide);
-    b.addEventListener('blur', hide);
-  } // the chip says what it is; what it does shows when you point at it or tab to it
-  for (const b of box.children)
-    b.addEventListener('click', () => {
-      const id = b.dataset.t;
-      GS.meta.twists[id] = !GS.meta.twists[id];
-      if (!GS.meta.twists[id]) delete GS.meta.twists[id];
-      saveMeta();
-      renderTwists();
-      refocus('twists', `[data-t="${id}"]`);
-    });
-  const on = TWISTS.filter(t => GS.meta.twists[t.id]),
-    k = on.reduce((a, t) => a + t.scrap, 0);
-  // what the rules come to, on their button on the setup screen
-  $('rulesSum').textContent =
-    `${{ relaxed: 'Relaxed', normal: 'Normal', hard: 'Hard' }[GS.meta.diff] || 'Normal'} · infection ${Math.min(GS.meta.inf || 0, GS.meta.infMax || 0)} · ${on.length ? on.map(t => t.name).join(', ') : 'no twists'} · scrap ×${runScrapK().toFixed(2)}`;
+// what the rules come to: on their button on the setup screen, and under them in the drawer
+function renderRules() {
+  const diff = { relaxed: 'Relaxed', normal: 'Normal', hard: 'Hard' }[GS.meta.diff] || 'Normal',
+    inf = Math.min(GS.meta.inf || 0, GS.meta.infMax || 0);
+  $('rulesSum').textContent = `${diff} · infection ${inf} · scrap ×${runScrapK().toFixed(2)}`;
   $('twDesc').innerHTML =
-    (on.length ? `Twists on: ${on.map(t => t.name).join(', ')} (+${Math.round(k * 100)}% scrap).<br>` : '') +
-    `This run: <b>${{ relaxed: 'Relaxed', normal: 'Normal', hard: 'Hard' }[GS.meta.diff] || 'Normal'}</b> difficulty · Infection <b>${Math.min(GS.meta.inf || 0, GS.meta.infMax || 0)}</b>${on.length ? ` · <b>${on.length}</b> twist${on.length > 1 ? 's' : ''}` : ''} · scrap <b>×${runScrapK().toFixed(2)}</b>`;
+    `This run: <b>${diff}</b> difficulty · Infection <b>${inf}</b> · scrap <b>×${runScrapK().toFixed(2)}</b>`;
 }
 // a row of chips with one line under it that says what the chosen one does, and what one does when you point at it or
-// tab to it; the line keeps the height of the longest, so nothing moves under the pointer (as the twists do)
+// tab to it; the line keeps the height of the longest, so nothing moves under the pointer
 export function chipNote(box, note, say, cur) {
   const show = id => (note.innerHTML = say(id)),
     back = () => show(cur);

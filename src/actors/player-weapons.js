@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { shotDoor } from '../game/inside.js';
 import { BOON, boonOn } from '../game/boons.js';
 import { BOX, GK, TILT, bodyTop } from '../core/scale.js';
 import { roofStop } from '../world/roofs.js';
@@ -228,7 +227,6 @@ import { grassIgnite } from '../world/physics.js';
 import { DECOR, decorShot } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { LOUD, SUPP, makeNoise } from '../game/noise.js';
-import { TW } from '../game/districts.js';
 import { dynamiteBlast, startFlare } from '../game/gadgets.js';
 // a round hits an electrical box anywhere on its picture: from its foot up to its painted top (life size, scale.js)
 const boxHit = (c, x, y) => {
@@ -284,7 +282,7 @@ function firePlayer0(cwx, cwy, p, target) {
       mxp = p.x + c * G.muzzle,
       myp = p.y + s * G.muzzle,
       M = muzzleOf(p, G, c, s),
-      dm = G.dmg * S.dmg * hb.dmg * km.dmg * (g === 'pistol' && TW('pistol') ? 1.6 : 1) * (duty ? BOON.duty.dmg : 1),
+      dm = G.dmg * S.dmg * hb.dmg * km.dmg * (duty ? BOON.duty.dmg : 1),
       dp = duty ? BOON.duty.pierce : 0; // duty rounds (boons.js): through them, and harder
     let base = p.aimA;
     {
@@ -781,10 +779,6 @@ export function updatePBullet(b, dt) {
   });
   // (the wall it met on the way this frame, not only where it ended up: a fast round goes further in one than a
   // wall's corner is deep; and a line between two blocks that meet corner to corner meets them)
-  if (b.life > 0 && GS.inside && shotDoor(b.x - b.vx * dt, b.y - b.vy * dt, b.x, b.y, b.dmg)) {
-    b.life = 0;
-    return;
-  } // a locked door in a building with a dawn of its own takes your rounds (game/inside.js)
   if (b.life > 0) {
     const W = firstSolid(b.x - b.vx * dt, b.y - b.vy * dt, b.x, b.y);
     if (W) {

@@ -16,7 +16,6 @@ import { explode } from './combat.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { blow } from '../render/draw-player.js';
 import { buddySlot } from '../actors/backups.js';
-import { updateBox } from './objectives.js';
 import { finishObjective } from './objective-flow.js';
 export function budTarget(e, pd2) {
   // a survivor standing much nearer than you is the one they go for: your people draw some of the night off you
@@ -68,7 +67,6 @@ export function objHold(dt) {
     !GS.nightLive ||
     GS.obj.type === 'gen' ||
     GS.obj.type === 'siege' ||
-    GS.obj.type === 'hunt' ||
     (GS.obj.type === 'rescue' && GS.obj.state === 'follow')
   )
     return false;
@@ -263,8 +261,7 @@ export function updateObjective(dt) {
       sfx.gib(s.x, s.y);
       finishObjective(false, "The survivor didn't make it");
     }
-  } else if (GS.obj.type === 'box') updateBox(dt);
-  else if (GS.obj.type === 'fuel') {
+  } else if (GS.obj.type === 'fuel') {
     for (const c of GS.obj.cans) {
       c.t += dt;
       if (!c.got && d2(c.x, c.y, GS.P.x, GS.P.y) < (38 * GK) ** 2) {

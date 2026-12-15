@@ -1,8 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { insideLive, insideText } from './inside.js';
 import { chaseOn } from './chase.js';
-import { laterRescue } from './routes.js';
-import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { sfx } from '../audio/sfx.js';
 import { LV, S, addAmmo } from './state.js';
@@ -10,32 +7,26 @@ import { UP, renderMods } from './upgrades.js';
 import { dropStreak, showStreak } from '../ui/callouts.js';
 import { dropCrate } from './combat.js';
 import { bump } from './challenges.js';
-import { BOX_SEARCH, boxSignal, objKey, objName } from './objectives.js';
+import { objKey, objName } from './objectives.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { siegeText } from './siege.js';
 import { rideKills } from './evac-ride.js';
 import { TRAITS, rollBud } from '../actors/backups.js';
 export const OBJ_TIP = {
-  box: 'Watch the signal on the night plate. At the wreck, stand still at a pile to search it',
   hale: 'Reach Dr. Hale, then keep her alive till dawn. She joins as your medic',
   relay: 'Keep the dead off the relay generator till dawn',
-  scouts: 'Marked elites run from you. Catch each one before its timer runs out',
   gen: 'Keep the dead off it till dawn. If it blows, the lamps go dark',
   siege: 'Keep the dead off the boards till dawn. Stand still by a broken one to nail it back',
   rescue: 'Reach them, then keep them alive till dawn. They join your backup',
   fuel: 'Grab all 5 cans before dawn',
-  meds: 'Grab all 4 med cases before dawn',
-  hunt: 'Marked elites run from you. Catch each one before its timer runs out',
 };
 export const OBJ_NAME = {
   gen: 'Defend the generator',
   rescue: 'Rescue the survivor',
   fuel: 'Collect 5 fuel cans',
-  hunt: 'Hunt the marked',
   siege: 'Hold the house',
 };
 export function objText() {
-  if (insideLive()) return insideText(); // a building's dawn (inside.js)
   if (chaseOn()) {
     const T = GS.truck,
       k = Math.round((100 * Math.max(0, T.hp)) / (T.max || 1));
@@ -63,15 +54,6 @@ export function objText() {
   if (GS.obj.type === 'siege') return siegeText(GS.obj);
   if (GS.obj.type === 'gen')
     return pre + `${GS.obj.title || 'Defend the generator'} · ${Math.ceil((GS.obj.hp / GS.obj.max) * 100)}%`;
-  if (GS.obj.type === 'hunt') {
-    let nx = 1e9;
-    for (const e of GS.enemies) if (e.mark && !e.dead && e.emerge >= 1) nx = Math.min(nx, e.markT ?? 50);
-    return (
-      pre +
-      `Marked elites · ${GS.obj.got} / ${GS.obj.need}` +
-      (nx < 1e9 ? ` · next escapes in ${Math.max(0, Math.ceil(nx))} s` : '')
-    );
-  }
   const dawnIn = GS.obj.hold && GS.obj.grace > 0 ? ` · dawn in ${Math.ceil(GS.obj.grace)} s` : '';
   if (GS.obj.type === 'rescue')
     return (
@@ -81,35 +63,12 @@ export function objText() {
         : `Keep ${GS.obj.s.bud ? GS.obj.s.bud.nm : 'the survivor'} alive · ${Math.ceil((GS.obj.s.hp / GS.obj.s.max) * 100)}%`) +
       dawnIn
     );
-  if (GS.obj.type === 'box') {
-    if (GS.obj.cur)
-      return `Searching the wreckage · ${Math.min(100, Math.round((GS.obj.cur.prog / BOX_SEARCH) * 100))}%`;
-    const left = GS.obj.piles.filter(q => !q.done).length,
-      sg = boxSignal(),
-      w =
-        GS.obj.batt <= 0
-          ? 'beacon dead'
-          : sg > 0.8
-            ? 'signal strong'
-            : sg > 0.6
-              ? 'signal good'
-              : sg > 0.35
-                ? 'signal weak'
-                : sg > 0.08
-                  ? 'signal faint'
-                  : 'no signal';
-    return (
-      `Black box · ${w}${GS.obj.batt > 0 && GS.obj.trend > 0 ? ' · stronger' : GS.obj.batt > 0 && GS.obj.trend < 0 ? ' · weaker' : ''}${Math.hypot(GS.obj.crash.x - GS.P.x, GS.obj.crash.y - GS.P.y) < 320 * GK ? ` · ${left} piles left` : ''}` +
-      dawnIn
-    );
-  }
   return pre + `${GS.obj.name || 'Fuel cans'} · ${GS.obj.got} / ${GS.obj.need}` + dawnIn;
 }
 export function finishObjective(ok, why) {
   if (!GS.obj || GS.obj.done) return;
   GS.obj.done = true;
   GS.obj.failed = !ok;
-  if (GS.obj.type === 'rescue') laterRescue(ok); // the coach's survivor knows a cache, if they live (routes.js)
   if (GS.obj.job === 'relay') GS.RUN.relayOk = ok; // the pilot's way in depends on it
   if (GS.RUN && GS.RUN.metrics) {
     if (ok) GS.RUN.metrics.objectives++;
@@ -136,11 +95,6 @@ export function finishObjective(ok, why) {
         },
       });
     } // the job's pay on top
-    if (GS.obj.job === 'meds') {
-      S.maxHp += 20;
-      GS.P.hp = S.maxHp;
-      extra += ' · +20 max health';
-    }
     if (GS.obj.fav) {
       GS.RUN.favours = (GS.RUN.favours || 0) + 1;
       extra += ` · ${GS.RUN.voice || 'Reyes'} owes you`;

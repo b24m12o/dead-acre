@@ -7,7 +7,6 @@
 // pile up at it, and your rounds go through. Ruins with gaps in their walls have no doors; nor do garages and
 // crypts, or a doorway already boarded for a siege night.
 // A door is a board with door: true and open: 0 shut .. 1 wide open, so the same code holds the dead at it.
-import { INSIDE } from '../world/buildings.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { d2 } from '../core/util.js';
@@ -87,36 +86,6 @@ export function buildDoors() {
       });
     }
   }
-  // the building with a dawn of its own (world/buildings.js): its doors are its, and the street door is locked
-  // until its dawn (game/inside.js unlocks it)
-  if (INSIDE)
-    for (const b of GS.doors) {
-      const tx = Math.floor(b.x / TILE),
-        ty = Math.floor(b.y / TILE);
-      if (tx < INSIDE.x || tx >= INSIDE.x + INSIDE.w || ty < INSIDE.y || ty >= INSIDE.y + INSIDE.h) continue;
-      b.inside = true;
-      b.locked =
-        INSIDE.front.some(([fx, fy]) => Math.abs(fx + 0.5 - b.x / TILE) < 1.1 && fy === ty) ||
-        (!!INSIDE.back && INSIDE.back[0] === tx && INSIDE.back[1] === ty); // its way in from outside (the pharmacy's street door and alley door; the motel office's)
-      const on = id => {
-        const r = INSIDE.rooms.find(o => o.id === id);
-        return (
-          !!r &&
-          tx >= r.x &&
-          tx < r.x + r.w &&
-          ty >= r.y &&
-          ty < r.y + r.h &&
-          (tx === r.x || tx === r.x + r.w - 1 || ty === r.y || ty === r.y + r.h - 1)
-        );
-      };
-      const keyed = INSIDE.keyed && Object.keys(INSIDE.keyed).find(on);
-      if (INSIDE.steel && on(INSIDE.steel))
-        Object.assign(b, { steel: true, locked: true, hp: 1e9, max: 1e9, lift: 0 }); // a steel roller shutter, on the power (game/inside.js)
-      else if (keyed)
-        Object.assign(b, { locked: true, key: INSIDE.keyed[keyed], room: keyed }); // on a key: the pharmacy's office (the pharmacist's), the motel's rooms (the master)
-      else if (b.locked) Object.assign(b, { hp: 1e9, max: 1e9 }); // its ways in: nothing breaks them down before its dawn
-      sealDoor(b);
-    }
 }
 // a locked door, or a shutter still down, is a wall: you don't walk through it as you would a door (a door is a board
 // you pass, doors.js's top), the dead don't take their way through it, and rounds stop at it (game/inside.js has the

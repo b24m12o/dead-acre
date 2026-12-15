@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { insideKill } from './inside.js';
 import { pouchDrop } from './pockets.js';
 import { BOX, CRATE, GK } from '../core/scale.js';
 import { boonDrop, gearK } from './boons.js';
@@ -54,10 +53,9 @@ import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
 import { makeNoise } from './noise.js';
-import { INF, TW } from './districts.js';
+import { INF } from './districts.js';
 import { bump, checkChal, stat, statMax } from './challenges.js';
 import { tip } from '../audio/radio.js';
-import { finishObjective } from './objective-flow.js';
 import { bossDown, bossName } from './boss-flow.js';
 import { hordeBlast, hordeKilled } from './horde.js';
 import { TRAP, giveTraps } from './traps.js';
@@ -715,7 +713,6 @@ const heavyHit = (e, src) => {
   );
 };
 export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
-  if (e.keys) insideKill(e); // the pharmacist's keys fall out of her coat (game/inside.js)
   if (GS.P && opt.gore && e.type !== 'queen' && d2(e.x, e.y, GS.P.x, GS.P.y) < (70 * GK) ** 2) {
     GS.P.stains = GS.P.stains || [];
     for (let i = 0; i < (src === 'boom' ? 3 : 1); i++) {
@@ -756,19 +753,6 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     sfx.streak();
     heroSay('streak', 0.5);
   }
-  if (e.mark && GS.obj && GS.obj.type === 'hunt' && !GS.obj.done) {
-    GS.obj.got++;
-    floatText(e.x, e.y - 50, `Marked ${GS.obj.got} / ${GS.obj.need}`, '#ff9a7a', 18);
-    if (GS.obj.got >= GS.obj.need) {
-      const o = GS.obj;
-      GS.later.push({
-        t: 0.6,
-        fn: () => {
-          if (GS.obj === o && GS.state === 'play') finishObjective(true);
-        },
-      });
-    }
-  }
   boonDrop(e); // now and then, what one in uniform carried (boons.js)
   pouchDrop(e); // and what anyone had in their pockets, for the run (pockets.js)
   if (e.elite) {
@@ -778,7 +762,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     sfx.elite();
     GS.xp += 9;
     if (ammoNeed() > 0.6) dropAmmo(e.x, e.y, 1.5, 80);
-    if (!TW('nomeds') && (!INF(4) || Math.random() < 0.5) && GS.P && GS.P.hp < S.maxHp * 0.9)
+    if ((!INF(4) || Math.random() < 0.5) && GS.P && GS.P.hp < S.maxHp * 0.9)
       GS.pickups.push({ k: 'hp', v: 25, x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0 });
     glowBurst(e.x, e.y, [1, 0.85, 0.3], 30, 320, 0.8, 0.7);
   }
@@ -1032,7 +1016,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
         clamp(0.35 + 1.1 * (1 - GS.P.hp / S.maxHp), 0.35, 1.2)) *
     (INF(4) && !big ? 0.5 : 1) *
     (e.horde ? (GS.RUN.hm ? 0.3 : 0.5) : 1); // a horde is hundreds of kills: it can't be hundreds of medkits too // like ammo: fewer medkits while you are healthy, more when you are hurt
-  if (!TW('nomeds') && !lost && Math.random() < hc)
+  if (!lost && Math.random() < hc)
     GS.pickups.push({ k: 'hp', v: 25, x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0 });
   if (e.type === 'beetle' || big) {
     shake(big ? 0.8 : 0.3);

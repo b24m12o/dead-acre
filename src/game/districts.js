@@ -38,13 +38,3 @@ export const INFECTION = [
   { name: 'Ground Zero', desc: 'Night 15 brings two bosses at once.' },
 ];
 export const INF = n => ((GS.RUN && GS.RUN.inf) || 0) >= n;
-export const TWISTS = [
-  // optional rules for a run, on top of the Infection level: each one changes how you play it, and pays more scrap
-  { id: 'pistol', name: 'Sidearm only', desc: 'No weapon cases. Your pistol hits 60% harder.', scrap: 0.5 },
-  { id: 'nomeds', name: 'No medkits', desc: 'The dead drop no medkits. Supply crates still patch you up.', scrap: 0.4 },
-  { id: 'dark', name: 'Grid down', desc: 'Every night is a blackout.', scrap: 0.3 },
-  { id: 'glass', name: 'Glass cannon', desc: 'Half the health. 50% more damage.', scrap: 0.35 },
-  { id: 'horde', name: 'Horde', desc: '40% more of the dead every night.', scrap: 0.4 },
-];
-export const TW = id => !!(GS.RUN && GS.RUN.tw && GS.RUN.tw[id]);
-export const twistK = () => 1 + TWISTS.reduce((a, t) => a + (TW(t.id) ? t.scrap : 0), 0);

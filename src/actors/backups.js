@@ -1,5 +1,4 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { bandaged } from '../game/routes.js';
 import { GK, PEOPLE } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, d2, damp, lerp, pick, rand } from '../core/util.js';
@@ -21,7 +20,6 @@ import { STOPS } from '../game/route.js';
 import { HLOOK, blow } from '../render/draw-player.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { makeNoise } from '../game/noise.js';
-import { TW } from '../game/districts.js';
 import { radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
 GS.nightLive = false;
@@ -172,7 +170,7 @@ export function budPerk(s, dt, pd) {
     if (s.scT <= 0) {
       s.scT = 28;
       const ts = ammoTypes().sort((a, b) => ammoFill(a) - ammoFill(b));
-      if (GS.P.hp < S.maxHp * 0.6 && !TW('nomeds') && Math.random() < 0.35) {
+      if (GS.P.hp < S.maxHp * 0.6 && Math.random() < 0.35) {
         GS.pickups.push({ k: 'hp', v: 20, x: s.x, y: s.y, vx: rand(-60, 60) * GK, vy: rand(-60, 60) * GK, t: 0 });
         floatText(s.x, s.y - 40, `${s.nm} found a medkit`, '#8ef0b8', 14);
         bark(s, 'found');
@@ -463,7 +461,7 @@ export function buddyHurt(s, p, dt) {
   const med = GS.buddies.some(
     b => b !== s && b.tr === 'medic' && !(b.down > 0) && d2(b.x, b.y, s.x, s.y) < (200 * GK) ** 2
   );
-  const bk = bandaged() ? 2 : 1; // the pharmacy's bandages (routes.js)
+  const bk = 1;
   s.rev = close ? s.rev + dt * bk : med ? s.rev + dt * 0.5 * bk : s.rev; // what you put in stays; a medic nearby works on them too
   if (close && thr('revtick', 400)) tone(660 + s.rev * 200, 0.05, 'sine', 0.025);
   if (!close && (s.callT = (s.callT ?? 1.2) - dt) <= 0) {

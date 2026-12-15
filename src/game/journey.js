@@ -7,7 +7,6 @@
 // mounted gun east across the map while the dead come at it. The dead that heard the
 // night's fight drift in while you make your way out. The whole run goes with you: gear, guns, ammo, traps, your
 // people and your level.
-import { INSIDES, insideGoal } from './inside.js';
 import { GS } from '../core/gs.js';
 import { GK, TILT } from '../core/scale.js';
 import { $ } from '../core/errors.js';
@@ -33,7 +32,6 @@ import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
 import { flow, query } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
-import { jerrycan } from './routes.js';
 import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { carTop } from '../render/fig3d.js';
@@ -231,7 +229,7 @@ function garageTruck() {
     dry: true,
     fuel: 0,
     fill: 0,
-    cans: fuelCans(G, jerrycan() ? FUEL_N - 1 : FUEL_N), // the tanker's jerrycan: one can less (routes.js)
+    cans: fuelCans(G, FUEL_N),
   };
   {
     const [dx, dy] = driverSpot(GS.truck);
@@ -1521,20 +1519,6 @@ export function wayOut() {
       }
     if (best) return { x: best.x, y: best.y, label: 'FUEL', short: 'FUEL', board: 0, can: true };
   } // the nearest can, then the garage door to pour them in at
-  {
-    const g = insideGoal();
-    if (g)
-      return {
-        x: g.x,
-        y: g.y,
-        label: g.label || INSIDES[GS.inside.id].name.replace(/^The /, '').toUpperCase(),
-        board: 0,
-        hide: g.hide,
-        round: g.round,
-        stop: g.stop,
-        why: g.why,
-      };
-  } // a building to clear first (game/inside.js)
   if (roadOutLive()) return { x: GS.roadOut.x, y: GS.roadOut.y, label: 'ROAD OUT', board: 0 };
   return null;
 }

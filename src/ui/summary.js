@@ -11,7 +11,6 @@ import { EVOS, UP } from '../game/upgrades.js';
 import { LV } from '../game/state.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { STOPS } from '../game/route.js';
-import { VIA } from '../game/routes.js';
 import { stopNow } from '../game/journey.js';
 import { drawRoad } from './roadmap.js';
 
@@ -21,10 +20,6 @@ export function summaryData(won) {
   const R = GS.RUN || {},
     m = R.metrics || {},
     stop = R.journey ? Math.min(STOPS.length - 1, stopNow()) : -1,
-    ways = (R.viaLog || []).map(l => ({
-      stop: STOPS[l.s] ? STOPS[l.s].name : '',
-      name: VIA[l.id] ? VIA[l.id].name : l.id,
-    })),
     kits = R.kits || [],
     ups = UP.concat(EVOS)
       .filter(u => (LV[u.id] || 0) > 0)
@@ -41,7 +36,7 @@ export function summaryData(won) {
     of: FINAL_NIGHT,
     stop,
     at: stop >= 0 ? STOPS[stop].name : '',
-    ways,
+    road: stop >= 0 ? STOPS.slice(0, stop + 1).map(s => s.name) : [],
     hero: HEROES[R.hero] ? HEROES[R.hero].name : '',
     ability: ab || '',
     guns: (GS.P ? GS.P.owned : []).map(g => ({
@@ -68,7 +63,7 @@ export function summaryText(D) {
     `Nights ${D.won ? D.of : D.night} · kills ${D.kills} · score ${D.score} · best chain ×${D.chain} · time ${D.time}`,
     `Damage dealt ${D.dealt} · taken ${D.taken} · jobs done ${D.jobs} · scrap ${D.scrap} earned`,
   ];
-  if (D.ways.length) L.push('The road: ' + D.ways.map(w => `${w.name} to ${w.stop}`).join(' · '));
+  if (D.road.length > 1) L.push('The road: ' + D.road.join(' → '));
   if (D.guns.length)
     L.push('Guns: ' + D.guns.map(g => g.name + (g.kits.length ? ` (${g.kits.join(', ')})` : '')).join(' · '));
   if (D.ups.length) L.push('Gear: ' + D.ups.map(u => `${u.name} ${u.lv}`).join(' · '));
@@ -132,7 +127,7 @@ export function renderSummary(id, won) {
       D.with.map(n => esc(n)).concat(D.lost.map(n => `<s>${esc(n)}</s> <i>lost</i>`)),
       'Nobody joined you'
     )}<div class="sumfoot"><button class="opt" type="button" data-copy>Copy summary</button><span class="copied" hidden>Copied</span></div></div>`;
-  if (GS.RUN.journey) drawRoad(el.querySelector('.sumroad'), won ? STOPS.length : D.stop + 1, null, true);
+  if (GS.RUN.journey) drawRoad(el.querySelector('.sumroad'), won ? STOPS.length : D.stop + 1, true);
   const btn = el.querySelector('[data-copy]'),
     ok = el.querySelector('.copied');
   btn.onclick = () => {
