@@ -9,10 +9,13 @@
 //  · Listener: ashen, upright, blind. It stands with its head turning until something makes a noise: a shot, a blast,
 //    running feet close by, a clock. Then it runs at the noise, faster than you, and hits hard. It goes where the
 //    sound was, not where you are: stand still and it passes you; fire again and it has you. Quiet answers it.
+//  · Moth (night 9 on): bare, milk-pale, eyes like wet glass. In the dark it drifts slowly toward the glow you carry,
+//    seeing nothing. Put your flashlight on it and it rears, then comes flat out at the light, and hits hard. Your
+//    light is your aim, so every sweep of it is a choice: keep the beam off it until you mean to kill it.
 import { heroSay } from '../audio/barks.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
-import { TAU, d2, rand } from '../core/util.js';
+import { TAU, angDiff, d2, rand } from '../core/util.js';
 import { MH, MW, TILE, grid } from '../world/map.js';
 import { collide, dijk, flow, los, steer } from '../world/nav.js';
 import { NOISE } from '../game/noise.js';
@@ -21,6 +24,7 @@ import { part, shake } from '../render/effects.js';
 import { showStreak } from '../ui/callouts.js';
 import { hurtPlayer, killEnemy, releaseGrab } from '../game/combat.js';
 import { saveMeta } from '../core/settings.js';
+import { S } from '../game/state.js';
 import { makeEnemy } from './enemies.js';
 
 export const SPECIAL = {
@@ -28,6 +32,19 @@ export const SPECIAL = {
   spore: { name: 'Spore', tip: 'It bursts into a blinding cloud when it dies · kill it far away' },
   drag: { name: 'Dragger', tip: 'It drags your people off into the dark · kill it before it gets away' },
   blind: { name: 'Listener', tip: 'Blind · it runs at whatever makes a noise: a shot, running feet, a clock' },
+  moth: {
+    name: 'Moth',
+    tip: 'Drawn to light · it charges when your flashlight touches it: keep the beam off it till you mean to kill it',
+  },
+};
+export const MOTH = {
+  reach: 560 * GK, // how far down your beam it sees the light
+  half: 0.36, // the beam's half-width it notices, radians
+  lit: 0.15, // seconds in the beam before it turns on it
+  rear: 0.4, // its beat before the rush: up on its toes, head back
+  lose: 1.2, // seconds out of the light before it gives up the rush
+  drift: 0.35, // its pace in the dark, in walker speeds
+  touch: 60 * GK, // right on you, light or no light, it has you
 };
 export const BLIND = {
   feet: 170 * GK, // it hears you moving within this many px
@@ -69,6 +86,15 @@ export function makeSpecial(kind, x, y) {
     e.r *= 1.05;
     e.sp0 = e.sp;
     e.hot = 0;
+  } else if (kind === 'moth') {
+    e.shape = null;
+    e.v = 16; // bare
+    e.hv = 1;
+    e.tc = [0.82, 0.84, 0.86]; // milk-pale
+    e.run = false;
+    e.hp *= 1.8;
+    e.dmg *= 1.6;
+    e.sp0 = e.sp;
   } else if (kind === 'drag') {
     e.hp *= 3.2;
     e.sp *= 1.25;
@@ -153,8 +179,9 @@ const TELL = {
   spore: ['wheeze', 3, 4],
   drag: ['scrape', 3, 4.5],
   blind: ['rattle', 2.6, 4.2],
+  moth: ['chitter', 3, 4.5], // a dry clicking in its throat
 };
-GS.tells = { climb: 0, spore: 0, drag: 0, blind: 0 };
+GS.tells = { climb: 0, spore: 0, drag: 0, blind: 0, moth: 0 };
 function tell(e, p) {
   const T = TELL[e.kind];
   if (!T || !(e.emerge >= 1) || e.dead) return;
@@ -217,7 +244,64 @@ export function specialTick(e, dt, p) {
   }
   if (e.kind === 'drag') return dragTick(e, dt, p);
   if (e.kind === 'blind') return blindTick(e, dt, p);
+  if (e.kind === 'moth') return mothTick(e, dt, p);
   return false;
+}
+function mothTick(e, dt, p) {
+  if (!(e.emerge >= 1)) return false;
+  const dx = e.x - p.x,
+    dy = e.y - p.y,
+    d = Math.hypot(dx, dy),
+    play = GS.state === 'play' && !p.ride;
+  if (!(GS.time < (e.mLosT || 0))) {
+    e.mLosT = GS.time + 0.2;
+    e.mLos = los(p.x, p.y, e.x, e.y);
+  }
+  const lit = play && d < MOTH.reach && Math.abs(angDiff(p.aimA || 0, Math.atan2(dy, dx))) < MOTH.half && e.mLos;
+  e.litT = lit ? (e.litT || 0) + dt : 0;
+  e.darkT = lit ? 0 : (e.darkT || 0) + dt;
+  if (lit && !e.mst && e.litT >= MOTH.lit) {
+    e.mst = 'rear';
+    e.mT = MOTH.rear;
+    e.squash = 0.25;
+    sfx.growl(e.x, e.y);
+  }
+  e.scrIn = e.mst === 'rear' ? Math.max(0.001, (e.mT / MOTH.rear) * 0.95) : 0; // (fig3d.js: the gaunt body's head-back pose)
+  if (e.mst === 'rear') {
+    e.mT -= dt;
+    e.vx = e.vy = 0;
+    e.a = Math.atan2(-dy, -dx);
+    if (e.mT <= 0) e.mst = 'rush';
+    collide(e);
+    return true;
+  }
+  if (e.mst === 'rush') {
+    if (e.darkT > MOTH.lose && d > MOTH.touch) e.mst = null;
+    else {
+      e.aw = 9;
+      e.sp = S.speed * 0.95; // flat out at the light, a step under your own pace
+      return false; // (the ordinary fight, at that pace)
+    }
+  }
+  e.sp = e.sp0;
+  if (!!GS.evac || lastFew() || (play && d < MOTH.touch)) {
+    e.aw = 1.5;
+    return false;
+  }
+  // in the dark: blind to you, it drifts toward the glow you carry
+  e.aw = 0;
+  const [ux, uy, dist] = steer(e, p.x, p.y, flow),
+    ks = kin(e, dt);
+  if (dist > 30 * GK) {
+    e.vx = ux * e.sp0 * MOTH.drift * ks;
+    e.vy = uy * e.sp0 * MOTH.drift * ks;
+    e.a = Math.atan2(uy, ux);
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    e.anim = (e.anim || 0) + dt * 4;
+  } else e.vx = e.vy = 0;
+  collide(e);
+  return true;
 }
 // the way to the last noise, shared by every listener that heard it
 let spotFlow = null,

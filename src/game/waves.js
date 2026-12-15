@@ -54,7 +54,8 @@ export function buildWave(w) {
     sp('spore', 5, 4);
     sp('drag', 6, 4);
     sp('blind', 4, 4);
-  } // the special infected: climbers from night 3, listeners from 4, spores from 5, draggers from 6, a few more as the nights go
+    sp('moth', 9, 2);
+  } // the special infected: climbers from night 3, listeners from 4, spores from 5, draggers from 6, moths from 9, a few more as the nights go
   const tw = T.reduce((s, t) => s + t[1], 0);
   for (let i = 0; i < n; i++) {
     let r = Math.random() * tw;
@@ -75,9 +76,9 @@ export function buildWave(w) {
 // a spot just out of sight, minD to maxD from you, that can walk to you: where the night's dead come from, so they are
 // on you in seconds rather than wandering in from the far side of the map (and where a lost straggler comes back in)
 // the distances at the old size of things, brought to life size here (core/scale.js)
-export function spawnRing(minD = 560, maxD = 980) {
-  return ringAt(minD * GK, maxD * GK);
-}
+export function spawnRing(minD = 560, maxD = 980, a0 = null, spread = 0) {
+  return ringAt(minD * GK, maxD * GK, a0, spread);
+} // (a0, spread: from that way round you, where the ground allows)
 // the same, for one brought round to come for you (enemy-ai.js comeRound): never the far side of a wall from you with
 // the long way round to walk (the cemetery's lanes, the quarry's pit: brought round there it took minutes to arrive,
 // or never did), but somewhere its way to you is not much longer than the distance
@@ -111,14 +112,14 @@ export function spawnNear(minD = 420, maxD = 620) {
 export function spawnPoint(minD = 480, edge = false) {
   return pointAt(minD * GK, edge);
 }
-function ringAt(minD, maxD) {
+function ringAt(minD, maxD, a0 = null, spread = 0) {
   {
     const ps = pitSpot(minD);
     if (ps) return ps;
   } // at the quarry they come up out of the pit
   const P = GS.P;
   for (let k = 0; k < 48; k++) {
-    const a = rand(0, TAU),
+    const a = a0 !== null && k < 32 ? a0 + rand(-spread, spread) : rand(0, TAU),
       r = rand(minD, maxD),
       x = P.x + Math.cos(a) * r,
       y = P.y + Math.sin(a) * r;

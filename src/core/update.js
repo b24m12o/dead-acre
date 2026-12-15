@@ -37,7 +37,7 @@ import {
   braceTick,
 } from '../game/state.js';
 import { lvCan, lvWait, openLevel } from '../game/upgrades.js';
-import { makeElite, makeEnemy } from '../actors/enemies.js';
+import { asRunner, makeElite, makeEnemy } from '../actors/enemies.js';
 import { siegeK } from '../game/siege.js';
 import { bossNight, sinceBoss, spawnPoint, spawnRing } from '../game/waves.js';
 import { chips, decal, dust, floatText, glowBurst, part, pool, ring } from '../render/effects.js';
@@ -66,7 +66,7 @@ import {
 import { radioTick } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
-import { BREATH_MAX, hordeSpot, startWave, surgeLull, surgeRate } from '../game/surges.js';
+import { BREATH_MAX, hordeSpot, pairSpot, startWave, surgeLull, surgeRate } from '../game/surges.js';
 import { dirHold, dirRate, dirTick } from '../game/director.js';
 import { objHold, updateObjective } from '../game/objective-update.js';
 import { heliVolume, startEvac, updateEvac } from '../game/evac.js';
@@ -734,14 +734,16 @@ export function update(dt) {
         surgeRate(SG) *
         siegeK(); // (a surge builds: surges.js)
       // spawns quicken toward each boss; a surge comes faster, a horde faster still. They ease off while you are being hurt and press on while you are not, and a boss's company arrives in its own time
-      const t = GS.queue.shift();
+      const t0 = GS.queue.shift(),
+        runp = t0 === 'runpack', // (a pairing's runners: surges.js)
+        t = runp ? 'skitter' : t0;
       const edge = false,
         [sx, sy] =
           SG && SG.horde && t !== 'queen'
             ? hordeSpot(SG.horde)
             : t === 'queen' || edge
               ? spawnPoint(520, edge)
-              : spawnRing(); // just out of sight, so they are on you in seconds
+              : pairSpot(SG, t0) || spawnRing(); // just out of sight, so they are on you in seconds
       if (SG) {
         SG.n++;
         if (SG.i < SG.cuts.length && (SG.m || 0) - GS.queue.length >= SG.cuts[SG.i] && GS.queue.length) {
@@ -750,7 +752,13 @@ export function update(dt) {
           SG.quiet = 0;
         }
       }
-      const pack = t === 'skitter' ? randi(3, 4 + Math.min(3, GS.wave >> 2)) : t === 'hound' ? 3 : 1; // specials come alone
+      const pack = runp
+        ? randi(2, 3)
+        : t === 'skitter'
+          ? randi(3, 4 + Math.min(3, GS.wave >> 2))
+          : t === 'hound'
+            ? 3
+            : 1; // specials come alone
       for (let i = 0; i < pack; i++) {
         const ne = SPECIAL[t]
           ? makeSpecial(t, sx, sy)
@@ -776,6 +784,7 @@ export function update(dt) {
               (INF(3) ? 2 : 1)
         )
           makeElite(ne);
+        if (runp && !ne.run && !ne.elite) asRunner(ne);
         if (i && GS.queue[0] === 'skitter') GS.queue.shift();
       }
       if (!edge && t !== 'lurker') {

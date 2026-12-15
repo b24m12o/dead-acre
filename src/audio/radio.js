@@ -560,8 +560,6 @@ export function init() {
     wheel: ['Three guns now. Hold Q for the gun wheel, tap Q for the last one you used.', 0],
     barrel: ['Barrels go up big. Let them bunch up around one, then shoot it.', 1],
     el_runner: [TRAIT.runner.tip, 0],
-    el_bloater: [TRAIT.bloater.tip, 0],
-    el_screamer: [TRAIT.screamer.tip, 0],
     el_armored: [TRAIT.armored.tip, 0],
     ability: [
       'Nine, you have a trick of your own. Press E, then wait for it to come back. The bar under your roll shows when.',

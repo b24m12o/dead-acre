@@ -15,7 +15,7 @@ import { updateLegs } from './legs.js';
 import { sfx } from '../audio/sfx.js';
 import { cam } from '../game/state.js';
 import { showStreak } from '../ui/callouts.js';
-import { ET, makeEnemy, traitTick } from './enemies.js';
+import { ET, makeEnemy } from './enemies.js';
 import { spawnNear } from '../game/waves.js';
 import {
   HUMAN,
@@ -169,7 +169,6 @@ export function updateEnemy(e, dt, p) {
     e.aw = 4;
   }
   if (e.trait) {
-    traitTick(e, dt, pd2);
     if (!e.tipped && e.los && pd2 < (450 * GK) ** 2 && GS.state === 'play') {
       e.tipped = 1;
       tip('el_' + e.trait);
@@ -620,10 +619,25 @@ export function updateEnemy(e, dt, p) {
         e.st = 'move';
         e.stT = 1.2;
       }
+      if (e.hr === 'in') hrOut(e, p); // the elite runner: one swipe, then back into the dark
     }
   }
 }
 
+// the elite runner's swipe landed: it turns and goes, away from you and off to the side your light isn't on
+function hrOut(e, p) {
+  const ax = Math.cos(p.aimA || 0),
+    ay = Math.sin(p.aimA || 0),
+    dx = e.x - p.x,
+    dy = e.y - p.y,
+    side = ax * dy - ay * dx >= 0 ? 1 : -1, // which side of your aim it is on: it keeps going that way, out of the cone
+    a = Math.atan2(dy, dx) + side * rand(0.6, 0.9);
+  e.hr = 'out';
+  e.hrT = rand(1, 1.5);
+  e.lx = Math.cos(a);
+  e.ly = Math.sin(a);
+  e.st = 'move';
+}
 // the dead's own moves, by kind (updateEnemy): where each wants to go (tvx, tvy), which way it faces and how quickly it
 // turns. A function of its own because updateEnemy whole was too long for the engine to compile: V8 leaves a function
 // past about 60 KB of bytecode to its interpreter, where every number worked out is a fresh object on the heap. In a
@@ -828,6 +842,32 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
             e.vx = tvx;
             e.vy = tvy;
           }
+          break;
+        }
+        if (e.hr && aware && !ot && !(e.down > 0)) {
+          // the elite runner, hit and run: straight in, a swipe, then off at an angle out of your light, a beat
+          // circling in the dark, and in again. Its way in is a straight line: that's when you hit it
+          e.hrT -= dt;
+          if (e.hr === 'in') {
+            tvx = ux * e.sp;
+            tvy = uy * e.sp;
+            if (dist > 700 * GK) e.hrT = 0;
+          } else if (e.hr === 'out') {
+            tvx = e.lx * e.sp * 0.9;
+            tvy = e.ly * e.sp * 0.9;
+            face = Math.atan2(e.ly, e.lx);
+            if (e.hrT <= 0 || dist > 380 * GK) {
+              e.hr = 'wait';
+              e.hrT = rand(0.5, 1.1);
+              e.hs = Math.random() < 0.5 ? 1 : -1;
+            }
+          } else {
+            tvx = -uy * e.hs * e.sp * 0.55 + ux * e.sp * 0.1;
+            tvy = ux * e.hs * e.sp * 0.55 + uy * e.sp * 0.1; // circling, edging in
+            face = Math.atan2(uy, ux);
+            if (e.hrT <= 0) e.hr = 'in';
+          }
+          rate = 9;
           break;
         }
         if (e.st === 'leap') {

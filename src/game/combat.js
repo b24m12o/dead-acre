@@ -44,7 +44,7 @@ import {
 import { gameOver } from '../ui/screens.js';
 import { hitSign, signKnocked, toWorld } from '../actors/projectiles.js';
 import { STAGGERABLE, breakLantern, interruptBoss, tankHit } from '../actors/bosses.js';
-import { BILE, BLOOD, ZSKIN } from '../render/draw-enemies.js';
+import { BLOOD, ZSKIN } from '../render/draw-enemies.js';
 import { blow } from '../render/draw-player.js';
 import { DOWN_T, downAt, lyAngle, pantsOf, supOK } from '../render/draw-bodies.js';
 import { scorchWalls, wallHit } from '../world/wear.js';
@@ -939,25 +939,6 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
   flashLight(ex, ey, e.r * 4, [0.5, 0.08, 0.05], 0.15);
   if (GS.HITB) sfx.splat();
   else sfx.splat(e.x, e.y);
-  if (e.trait === 'bloater') {
-    ring(ex, ey, 8, 110, 0.45, [0.5, 0.6, 0.2], 0.6);
-    bleed(e.x, e.y, 16, 0, 0, 24, BILE, 320, 1.3);
-    distort(ex, ey, 0.03, 0.8, 0.45);
-    shake(0.2);
-    sfx.retch && sfx.retch(e.x, e.y);
-    GS.pools.push({
-      x: e.x,
-      y: e.y,
-      r: 70 * GK,
-      life: 6,
-      max: 6,
-      dmg: 7 * (1 + 0.04 * GS.wave),
-      rot: rand(0, TAU),
-      v: randi(0, 3),
-    });
-    if (GS.state === 'play' && d2(e.x, e.y, GS.P.x, GS.P.y) < (95 * GK + GS.P.r) ** 2)
-      hurtPlayer(16 * (1 + 0.04 * GS.wave), e.x, e.y, 'a bloater');
-  }
   if (e.type === 'hopper') {
     ring(ex, ey, 8, 100, 0.45, [0.42, 0.4, 0.26], 0.5);
     for (let k = 0; k < 10; k++)

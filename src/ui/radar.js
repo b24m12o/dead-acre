@@ -188,7 +188,7 @@ export function drawRadar() {
       ui.lineTo(ex + r * 1.1, ey + r * 0.9);
       ui.lineTo(ex - r * 1.1, ey + r * 0.9);
       ui.closePath();
-    } else if (e.type === 'wasp' || e.type === 'hopper' || tr === 'bloater') {
+    } else if (e.type === 'wasp' || e.type === 'hopper') {
       const q = r * 1.25;
       ui.moveTo(ex, ey - q);
       ui.lineTo(ex + q, ey);

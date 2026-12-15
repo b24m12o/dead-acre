@@ -6,6 +6,7 @@ import { browser } from './lib/harness.mjs';
 const ALL = [
   'startup',
   'hud',
+  'kinds',
   'names',
   'radio',
   'bosses',

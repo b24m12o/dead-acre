@@ -11,7 +11,7 @@ import { flow } from '../world/nav.js';
 import { MUS } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
-import { banner, bossNight, buildWave, lastNight, spawnPoint } from './waves.js';
+import { banner, bossNight, buildWave, lastNight, spawnPoint, spawnRing } from './waves.js';
 import { shake, sparks } from '../render/effects.js';
 import { dropCrate } from './combat.js';
 import { startAlarm } from './noise.js';
@@ -55,10 +55,55 @@ function surgePlan(w) {
       horde: null,
       piece: null,
     };
+  if (w >= 4 && GS.RUN.sig !== 'siege' && sg.cuts.length >= 2) pairSurge(sg, w);
   if (GS.RUN.sig === 'alarm') sg.piece = GS.RUN.sig;
   else if (w >= 6 && !GS.RUN.sig && Math.random() < 0.3)
     sg.piece = Math.random() < 0.6 || !cars.some(c => c.hasAlarm && !c.alarmUsed && !c.dead) ? 'horde' : 'alarm';
   return sg;
+}
+// the middle surge of a night from the fourth on is a pairing: a wall (brutes, riot cops) comes at you from one side
+// while flankers (dogs, climbers, a few runners) come round the other. Alone each is easy; together you can't hold a
+// line against the one while the other is at your back. The night's own brutes, cops, dogs and climbers are moved
+// into it, so nothing is added: it's the same night, arranged
+const WALL = { beetle: 1, shield: 1 },
+  FLANK = { hound: 1, climb: 1, runpack: 1 };
+function pairSurge(sg, w) {
+  const q = GS.queue,
+    c0 = sg.cuts[0],
+    c1 = sg.cuts[1],
+    pre = q.slice(0, c0),
+    mid = q.slice(c0, c1),
+    post = q.slice(c1);
+  const take = (test, n) => {
+    const got = [];
+    for (const arr of [post, mid, pre])
+      for (let i = arr.length - 1; i >= 0 && got.length < n; i--) if (test(arr[i])) got.push(...arr.splice(i, 1));
+    return got;
+  };
+  const walls = take(t => WALL[t], 2 + (w >= 8 ? 1 : 0)),
+    flank = take(t => FLANK[t], 3);
+  if (!walls.length) return; // nothing to hold a line with: an ordinary surge
+  let runs = 2 + (w >> 2); // and a few of its walkers come as runners, round the side
+  for (let i = mid.length - 1; i >= 0 && runs > 0; i--)
+    if (mid[i] === 'skitter') {
+      mid[i] = 'runpack';
+      runs--;
+    }
+  const runp = mid.filter(t => t === 'runpack'),
+    rest = mid.filter(t => t !== 'runpack'),
+    seg = [...walls, ...rest.slice(0, 2), ...flank, ...runp, ...rest.slice(2)];
+  GS.queue = [...pre, ...seg, ...post];
+  sg.cuts = [pre.length, pre.length + seg.length, ...sg.cuts.slice(2)];
+  sg.pair = { i: 1, a: rand(0, TAU) };
+}
+// where the next one comes from: in the pairing, the wall from its side and the flankers round the other
+export function pairSpot(SG, t) {
+  if (!SG || !SG.pair || SG.i !== SG.pair.i) return null;
+  if (FLANK[t]) {
+    const side = Math.random() < 0.5 ? 1 : -1;
+    return spawnRing(560, 900, SG.pair.a + side * rand(Math.PI * 0.55, Math.PI * 0.85), 0.2);
+  }
+  return spawnRing(560, 900, SG.pair.a, 0.4);
 }
 export function surgeLull(SG, dt) {
   SG.lull -= dt;

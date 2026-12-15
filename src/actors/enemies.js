@@ -3,23 +3,17 @@ import { blankEnemy } from './enemy-shape.js';
 import { placeId } from '../world/places.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU, d2, pick, rand, randi } from '../core/util.js';
+import { TAU, pick, rand, randi } from '../core/util.js';
 import { DIFF } from '../core/profile.js';
 import { cars } from '../world/map.js';
-import { query } from '../world/nav.js';
 import { LEGSPEC, makeLegs } from './legs.js';
 import { budKey, playR, thr } from '../audio/audio.js';
-import { sfx } from '../audio/sfx.js';
-import { bossNight } from '../game/waves.js';
-import { bleed, distort, floatText, ring } from '../render/effects.js';
-import { S, cam } from '../game/state.js';
-import { viewH, viewW } from '../render/sprites.js';
-import { BILE, ZSKIN } from '../render/draw-enemies.js';
+import { S } from '../game/state.js';
+import { ZSKIN } from '../render/draw-enemies.js';
 import { INF } from '../game/districts.js';
 import { tip } from '../audio/radio.js';
 import { bossName, bossType } from '../game/boss-flow.js';
 import { bark } from '../audio/barks.js';
-import { makeNoise } from '../game/noise.js';
 import { GK, figK } from '../core/scale.js';
 export const ET = {
   skitter: { hp: 20, r: 14, sp: 84, dmg: 9, xp: 1, score: 10, col: [0.62, 0.04, 0.03] },
@@ -174,12 +168,8 @@ export function makeEnemy(type, x, y) {
     type === 'skitter' &&
     Math.random() <
       Math.min(0.6, 0.08 + GS.wave * 0.03 + (INF(2) ? 0.15 : 0) + (GS.RUN.district === 'highway' ? 0.1 : 0))
-  ) {
-    e.run = true;
-    e.sp *= 2.5; // a sprint, not a jog (still a little under your own pace)
-    e.hp *= 0.85;
-    e.maxHp = e.hp;
-  }
+  )
+    asRunner(e);
   if (type === 'queen') {
     makeLegs(e, LEGSPEC.queen);
     e.big = true;
@@ -253,6 +243,13 @@ export function makeEnemy(type, x, y) {
   GS.enemies.push(e);
   return e;
 }
+// a walker that runs: a sprint, not a jog, and still a little under your own pace
+export function asRunner(e) {
+  e.run = true;
+  e.sp = Math.min(e.sp * 2.5, S.speed * 0.95);
+  e.hp *= 0.85;
+  e.maxHp = e.hp;
+}
 export function makeElite(e) {
   if (GS.state === 'play' && GS.wave > 0) tip('elite');
   e.elite = true;
@@ -267,34 +264,16 @@ export function makeElite(e) {
   if (e.legSpec) {
     e.legSpec = Object.assign({}, e.legSpec);
   }
-  const vt = null;
-  if (
-    vt &&
-    GS.state === 'play' &&
-    !e.shield &&
-    (e.type === 'skitter' || (e.type === 'beetle' && vt !== 'runner')) &&
-    Math.random() < 0.7
-  )
-    setTrait(e, vt);
-  else if ((GS.wave >= 9 || GS.RUN.endless) && GS.state === 'play' && !GS.RUN.practice && !bossNight(GS.wave)) {
-    const pool =
-      e.type === 'skitter' && !e.shield
-        ? ['runner', 'bloater', 'screamer', 'armored']
-        : e.type === 'beetle'
-          ? ['bloater', 'armored']
-          : [];
-    if (pool.length && Math.random() < 0.6) setTrait(e, pick(pool));
-  } // late in the run an elite is more than a bigger zombie: each one asks for its own answer
+  if (GS.state === 'play' && !GS.RUN.practice) {
+    const pool = e.type === 'skitter' && !e.shield ? ['runner', 'armored'] : e.type === 'beetle' ? ['armored'] : [];
+    if (pool.length) setTrait(e, pick(pool));
+  } // an elite walker or brute is never only a bigger one: each brings its own answer (the other kinds' elites are a
+  // harder one of their own kind, which asks its own thing already)
 }
 export const TRAIT = {
   runner: {
     name: 'Runner',
-    tip: 'That fast one is an elite runner. It closes the gap in a heartbeat. Roll when it crouches.',
-  },
-  bloater: { name: 'Bloater', tip: "Swollen elite, nine. It bursts when it dies. Do not kill it at arm's length." },
-  screamer: {
-    name: 'Screamer',
-    tip: 'Hear that? A screamer. Every time it sees you it calls the rest in faster. Drop it first.',
+    tip: 'That lean one is an elite runner. It darts in, swipes and falls back into the dark. Hit it on the way in.',
   },
   armored: {
     name: 'Armored',
@@ -316,18 +295,11 @@ function setTrait(e, t) {
   } /* one of your people spots it first */
   if (t === 'runner') {
     e.v = 16; // stripped to the waist: bare, lean and long in the arm, it reads at a glance
-    e.sp = rand(265, 290) * GK;
+    e.sp = S.speed * rand(0.9, 0.95); // the quickest of the dead, still a step under your own pace (enemy-ai.js: hit and run)
+    e.hr = 'in';
     e.hp *= 0.7;
     e.run = true;
     e.limp = 0;
-  }
-  if (t === 'bloater') {
-    e.hp *= 0.9;
-    e.sc *= 1.12;
-  }
-  if (t === 'screamer') {
-    e.scrT = rand(1.5, 3);
-    e.hp *= 0.85;
   }
   if (t === 'armored') {
     e.hp *= 1.3;
@@ -340,52 +312,4 @@ function setTrait(e, t) {
   }
   e.hp *= 0.8;
   e.maxHp = e.hp; // the trait is the threat now, not the extra health
-}
-// on your screen, with a margin: a breath you can't see coming is a breath you can't stop
-const onView = e =>
-  Math.abs(e.x - cam.x - viewW / 2) < viewW / 2 - 30 * GK && Math.abs(e.y - cam.y - viewH / 2) < viewH / 2 - 30 * GK;
-// the shriek: everything within earshot wakes and comes for you, faster for a while, and the noise carries
-function scream(e) {
-  e.scrT = 9;
-  e.wakeT = 0.6;
-  e.scrPose = GS.time + 0.9;
-  sfx.scream(e.x, e.y);
-  e.squash = 0.2;
-  distort(e.x, e.y, 0.016, 0.7, 0.5);
-  for (let i = 0; i < 3; i++)
-    GS.later.push({ t: i * 0.1, fn: () => ring(e.x, e.y - 30 * GK, 10, 180 + i * 70, 0.55, [1, 0.9, 0.8], 0.45) }); // (effects scale their own sizes)
-  const R = 380 * GK;
-  query(e.x, e.y, R, o => {
-    if (o !== e && !o.dead && o.type !== 'queen' && d2(o.x, o.y, e.x, e.y) < R * R) {
-      o.aw = Math.max(o.aw || 0, 8);
-      o.frenzy = Math.max(o.frenzy || 0, 3);
-      if (o.lure && !o.lure.horde) o.lure = null; // a car alarm or a noise trap won't hold them now: they want you
-    }
-  });
-  makeNoise(e.x, e.y, (R + 300 * GK) / GK, false, false); // the dormant and the far-off hear it too
-  if (GS.state === 'play') tip('el_screamer');
-}
-export function traitTick(e, dt, pd2) {
-  // what the trait does while it walks
-  if (e.trait === 'screamer') {
-    if (e.scrIn > 0) {
-      // the breath in: it stands still, head back, arms drawing out, for most of a second. Knock it down or stagger
-      // it and the scream dies in its throat
-      e.scrIn -= dt;
-      e.wakeT = Math.max(e.wakeT || 0, 0.12);
-      if (e.down > 0 || e.stag > 0 || e.cfall > 0) {
-        e.scrIn = 0;
-        e.scrT = 2.5;
-        floatText(e.x, e.y - 44 * GK, 'Choked', '#ffd27a', 14); // you cut it off: you see that you did
-      } else if (e.scrIn <= 0) scream(e);
-    } else {
-      e.scrT -= dt;
-      if (e.scrT <= 0 && e.los && pd2 < (560 * GK) ** 2 && onView(e) && !(e.down > 0) && !(e.stag > 0)) {
-        e.scrIn = 0.95;
-        e.scrInT = GS.time;
-        sfx.inhale(e.x, e.y);
-      }
-    }
-  }
-  if (e.trait === 'bloater' && Math.random() < dt * 3) bleed(e.x, e.y, 8, rand(-1, 1), rand(-1, 1), 1, BILE, 40);
 }

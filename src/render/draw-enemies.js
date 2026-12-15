@@ -243,20 +243,16 @@ function drawEnemy0(e) {
     GS.gR = 0.62;
     GS.gG = 0.6;
     GS.gB = 0.6;
-  } // the specials' own colour: the climber bloodless pale, the spore yellowed, the dragger near black
+  } else if (e.kind === 'moth') {
+    GS.gR = 0.98;
+    GS.gG = 1.08;
+    GS.gB = 1.42;
+  } // the specials' own colour: the climber bloodless pale, the spore yellowed, the dragger near black, the moth milk-white
   else if (e.elite) {
-    if (e.trait === 'bloater') {
-      GS.gR = 0.94;
-      GS.gG = 0.98;
-      GS.gB = 0.7;
-    } else if (e.trait === 'armored') {
+    if (e.trait === 'armored') {
       GS.gR = 0.86;
       GS.gG = 0.88;
       GS.gB = 0.94;
-    } else if (e.trait === 'screamer') {
-      GS.gR = 1.1;
-      GS.gG = 0.96;
-      GS.gB = 0.92;
     } else {
       GS.gR = 1.04;
       GS.gG = 0.86;
@@ -459,13 +455,6 @@ function drawEnemy0(e) {
           [11 + Math.sin(ph) * 3 * mv, -21],
           [11 - Math.sin(ph) * 3 * mv, 21],
         ]; // arms out round the swollen gut
-      if (!dead && e.trait === 'screamer' && ((e.scrPose || 0) > GS.time || e.scrIn > 0)) {
-        const k3 =
-          e.scrIn > 0
-            ? clamp((GS.time - e.scrInT) / 0.95, 0, 1) // the breath in: the arms draw all the way back, chest up
-            : Math.sin(clamp((e.scrPose - GS.time) / 0.9, 0, 1) * Math.PI);
-        hands = hands.map(h => [lerp(h[0], -8, k3), lerp(h[1], (h[1] < 0 ? -1 : 1) * 27, k3)]);
-      } // the scream: arms flung back and out, chest up
       if (e.shield && !dead)
         hands =
           e.st === 'bash'

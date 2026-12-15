@@ -3752,16 +3752,17 @@ export function modelOf(e) {
       if (e.shield) return 'riot';
       const k = e.kind,
         t = e.trait;
-      if (k) return k === 'climb' ? 'lean' : k === 'spore' ? 'bloat' : k === 'drag' ? 'drag' : 'zombie';
-      return t === 'runner'
-        ? 'lean'
-        : t === 'screamer'
-          ? 'gaunt'
-          : t === 'armored'
-            ? 'armored'
-            : t === 'bloater'
-              ? 'bloat'
-              : 'zombie';
+      if (k)
+        return k === 'climb'
+          ? 'lean'
+          : k === 'spore'
+            ? 'bloat'
+            : k === 'drag'
+              ? 'drag'
+              : k === 'moth'
+                ? 'gaunt'
+                : 'zombie';
+      return t === 'runner' ? 'lean' : t === 'armored' ? 'armored' : 'zombie';
     }
   }
   return null;
