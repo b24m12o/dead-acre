@@ -1,154 +1,22 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-// A building's dawn (game/inside.js): Main Street's pharmacy stands locked through its nights, with nobody in it.
-// Its last dawn unlocks it with the dead shut in its rooms, who keep to them and don't see you through a shut door.
-// The insulin is behind the stockroom's shutter, which runs on the power; the breaker needs the fuse in the locked
-// office, and the pharmacist has the office keys. Played the quiet way (her keys, the fuse, the alarm's wire cut, the
-// power on: no alarm) and the loud way (the office door shot in, the shutter shoved up: the alarm rings and calls the
-// street's dead). Either way the insulin ends it, and the road out is marked.
+// A building's dawn (game/inside.js): the motel and the bridge tender's house stand locked through their nights, with
+// nobody in them; their last dawn unlocks them with the dead shut in their rooms. Main Street has none (its pharmacy
+// task was cut).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openGame, check, ROOT } from './lib/harness.mjs';
 
 const BOT = readFileSync(join(ROOT, 'tests/bot/bot.js'), 'utf8') + ';0'; // (its stick: __pad, __kmApply)
 
-export const name = 'inside: the pharmacy, its keys, fuse, power and the hold while the shutter goes up';
-const SETUP = String.raw`
-  initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = [];
-  const I = INSIDE; if (!I) return { err: 'no pharmacy on Main Street' };
-  const P = GS.P, fr = n => { for (let i = 0; i < n; i++) { update(1 / 60); tickWorld(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } } };
-  const room = id => I.rooms.find(r => r.id === id), mid = id => { const r = room(id); return [(r.x + r.w / 2) * TILE, (r.y + r.h / 2) * TILE]; };
-  const inR = (id, x, y) => { const r = room(id); return x > r.x * TILE && x < (r.x + r.w) * TILE && y > r.y * TILE && y < (r.y + r.h) * TILE; };
-  const dead = () => GS.enemies.filter(e => !e.dead && e.room);
-  const kill = e => { e.hp = 0; killEnemy(e, 0, 'test'); };
-  const go = (x, y, n = 20) => { P.x = x; P.y = y; fr(n); };
-  const grab = k => { const o = GS.inside.loose.find(o => o.k === k); if (o) go(o.x, o.y, 6); return !!GS.inside.have[k] || GS.inside.done; };
-  const stand = (x, y, s) => { for (let i = 0; i < 60 * s; i++) { P.x = x; P.y = y; P.vx = P.vy = 0; fr(1); } };
-  out.doors = GS.doors.filter(d => d.inside).length;
-  // through its nights: its street door and its alley door locked, nothing breaks them, and walking into either one
-  // (as long as you like) doesn't get you in
-  const outer = GS.doors.filter(d => d.inside && d.locked && !d.key && !d.steel);
-  GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0;
-  out.outer = outer.length; out.walkedIn = 0; out.stayedShut = true;
-  for (const d of outer) {
-    const s0 = inBuilding(d.x + d.nx * 70, d.y + d.ny * 70) ? -1 : 1; // which side is out
-    go(d.x + s0 * d.nx * 70, d.y + s0 * d.ny * 70, 10);
-    for (let i = 0; i < 60 * 4; i++) { __pad.lx = -s0 * d.nx; __pad.ly = -s0 * d.ny; __pad.fire = false; __kmApply(); fr(1); }
-    __pad.lx = __pad.ly = 0; __kmApply();
-    if (!(d.open < 0.05 && !d.broken && d.locked)) out.stayedShut = false;
-    if (((P.x - d.x) * d.nx + (P.y - d.y) * d.ny) * s0 < -24) out.walkedIn++; // past the doorway, inside
-  }
-  GS.wave = 2; GS.nightLive = true; GS.nightDone = false; GS.queue = []; nightCleared();
-  for (let i = 0; i < 60 * 6 && !GS.inside; i++) { fr(1); GS.queue = []; }
-  if (!GS.inside) return Object.assign(out, { err: 'the dawn never opened the pharmacy' });
-  const G = GS.inside, sh = G.shutter, od = GS.doors.find(d => d.inside && d.key);
-  out.n = dead().length;
-  out.inRooms = dead().every(e => inR(e.room, e.x, e.y));
-  out.pharm = dead().filter(e => e.keys).length;
-  out.shut = !!sh && sh.lift === 0 && !!od && od.locked;
-  // furnished: solid, and the tall things block a line through them
-  out.furn = I.furn.length;
-  { let t13 = 0, t14 = 0; for (let j = I.y; j < I.y + I.h; j++) for (let i = I.x; i < I.x + I.w; i++) { const t = ttype[j * MW + i]; if (grid[j * MW + i] && t === 13) t13++; if (grid[j * MW + i] && t === 14) t14++; } out.tall = t13; out.low = t14; }
-  { const f = I.furn.find(o => o.m === 'shelf'); out.shelfStops = !!f && !!firstSolid(f.x - 60, f.y, f.x + 60, f.y); }
-  const sgn = od ? (inR('office', od.x + od.nx * 60, od.y + od.ny * 60) ? -1 : 1) : 1; // the way out of the office
-`;
+export const name = "inside: the motel and the tender's house, their nights shut and their dawns";
 export async function run(b) {
-  // the quiet way
+  // Main Street: no building of its own
   let { pg, errs, ev } = await openGame(b, { noFrames: true });
-  await ev(BOT);
-  const q = await ev(`(() => { const out = {}; try { ${SETUP}
-    // one in the office, you on the shop floor past its locked door: it doesn't see you
-    const z = dead().find(e => e.room === 'office');
-    if (z) { z.x = od.x - sgn * od.nx * 60; z.y = od.y - sgn * od.ny * 60; z.vx = z.vy = 0; z.aw = 0; P.x = od.x + sgn * od.nx * 140; P.y = od.y + sgn * od.ny * 140; z.losT = 0; fr(2); out.seesThrough = !!z.los || z.aw > 0; }
-    // the staff shut in the stockroom hit the shutter now and then
-    { let hits = 0; for (let i = 0; i < 60 * 8; i++) { P.x = sh.x + 40; P.y = sh.y + 60; fr(1); if (sh.hitT > 0.2) hits++; } out.thumps = hits; }
-    // the glass inside the street door crunches as you walk over it
-    { const gl = G.glass[0]; let cr = 0; go(gl.x, gl.y - 40, 4);
-      for (let i = 0; i < 60 * 1.2; i++) { __pad.lx = 0; __pad.ly = 1; __pad.fire = false; __kmApply(); fr(1); if (G.crT > 0.28) cr++; }
-      __pad.ly = 0; __kmApply(); out.crunch = cr; }
-    // the locked office door stays shut for you without the keys
-    go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 30); out.officeHeld = od.open < 0.05;
-    for (const e of dead()) if (!e.keys && e.room !== 'stock') kill(e);
-    // each step marked, and named on the objective line
-    const mk = () => { const W = wayOut(); return W && !W.hide ? W.label : '-'; }, steps = [];
-    go(...mid('shop'), 4); steps.push(mk());
-    const ph = dead().find(e => e.keys); if (ph) { go(ph.x + 30, ph.y); kill(ph); }
-    { const kk = G.loose.find(o => o.k === 'key'), dx = kk && !solidPt(kk.x + 70, kk.y) ? 70 : -70; if (kk) go(kk.x + dx, kk.y, 2); } steps.push(mk()); out.text1 = objText(); // (off the keys: not picked up yet)
-    out.key = grab('key'); steps.push(mk());
-    go(od.x + sgn * od.nx * 30, od.y + sgn * od.ny * 30, 40); out.officeOpen = od.open > 0.5;
-    go(...mid('office')); out.fuse = grab('fuse'); steps.push(mk()); out.text2 = objText();
-    out.cutters = G.loose.some(o => o.k === 'cutters');
-    stand(G.box[0], G.box[1] + 24, 2); out.power = G.power; steps.push(mk()); out.text3 = objText();
-    const id0 = GS.nid;
-    fr(60 * 3); out.lift3 = +sh.lift.toFixed(2); out.ring = G.ring > 0; out.raising = !!(G.act && G.act.k === 'raise');
-    { let t = 3; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; if (sh.lift > 0.2 && out.pourOut === undefined) { const st = dead().filter(e => e.room === 'stock'); out.pourOut = st.length > 0 && st.every(e => e.aw > 0); } } out.under = t; } // (the staff in there come straight at it once it's moving)
-    out.came = GS.enemies.filter(e => e.id >= id0 && !e.dead).length; // (off the street, to the alarm)
-    steps.push(mk()); out.steps = steps.join(' > ');
-    go(...mid('stock')); for (const e of dead()) kill(e); out.insulin = grab('insulin');
-    fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
-    return out; } catch (e) { return { err: String(e.stack).slice(0, 400) }; } })()`);
-  check(!q.err, (q.err || '') + ' ' + JSON.stringify(q));
-  check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
+  const main = await ev(
+    `(() => { initAudio(); GS.meta.tutDone = true; begin(); return { inside: INSIDE && INSIDE.id, due: insideDue() }; })()`
+  );
   await pg.close();
-  // the loud way
-  ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
-  await ev(BOT);
-  const l = await ev(`(() => { const out = {}; ${SETUP}
-    for (const e of dead()) if (e.room !== 'stock') kill(e);
-    // the office door shot in: round after round into it from the shop floor
-    let shots = 0; while (!od.broken && shots < 40) { shots++; shotDoor(od.x + sgn * od.nx * 50, od.y + sgn * od.ny * 50, od.x - sgn * od.nx * 20, od.y - sgn * od.ny * 20, 12); }
-    out.shots = shots; out.broken = od.broken;
-    // shoving the shutter does nothing: it goes up on its power
-    const sy = sh.y + (inR('stock', sh.x, sh.y - 60) ? 34 : -34);
-    const shove = () => { P.x = sh.x; P.y = sy; P.kickPend = 1; P.kickA = Math.atan2(sh.y - sy, sh.x - P.x); landShove(); fr(30); };
-    for (let i = 0; i < 6; i++) shove(); out.shoved = sh.lift;
-    go(...mid('office')); out.fuse = grab('fuse'); stand(G.box[0], G.box[1] + 24, 2); out.power = G.power;
-    { let t = 0; while (sh.lift < 0.45 && t < 40) { fr(30); t += 0.5; } }
-    for (const e of dead()) kill(e);
-    go(...mid('stock')); out.insulin = grab('insulin'); fr(60 * 4); out.done = G.done; out.road = !!GS.roadOut;
-    return out; })()`);
-  check(!l.err, (l.err || '') + ' ' + JSON.stringify(l));
-  check(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
-  await pg.close();
-  check(q.doors >= 5, `the pharmacy's doors: ${q.doors}`);
-  check(
-    q.outer === 2 && q.stayedShut && q.walkedIn === 0,
-    `its street and alley doors should stay locked through its nights, and you can't walk in: ${JSON.stringify(q)}`
-  );
-  check(
-    q.n >= 7 && q.inRooms && q.pharm === 1,
-    `the dead shut in its rooms, the pharmacist among them: ${JSON.stringify(q)}`
-  );
-  check(q.shut, 'the shutter should be down and the office locked at its dawn');
-  check(
-    q.furn >= 10 && q.tall >= 6 && q.low >= 5 && q.shelfStops,
-    `furnished, solid, the shelves block a line through: ${JSON.stringify(q)}`
-  );
-  check(q.thumps > 0, `the staff shut in the stockroom should hit the shutter: ${JSON.stringify(q)}`);
-  check(q.crunch > 0, `the glass inside the door should crunch underfoot: ${JSON.stringify(q)}`);
-  check(q.pourOut, `when the shutter goes up the staff in the stockroom come out: ${JSON.stringify(q)}`);
-  check(q.seesThrough === undefined || !q.seesThrough, `one of them saw you through a shut door: ${JSON.stringify(q)}`);
-  check(
-    q.officeHeld && q.key && q.officeOpen,
-    `the office: held without the keys, open with them: ${JSON.stringify(q)}`
-  );
-  check(q.fuse && !q.cutters && q.power, `the fuse, then the power on (no cutters now): ${JSON.stringify(q)}`);
-  check(
-    q.steps === 'PHARMACIST > KEYS > FUSE > BREAKER BOX > HOLD THE SHOP > INSULIN',
-    `each step should be marked in turn: ${q.steps}`
-  );
-  check(
-    /keys/.test(q.text1) && /breaker box/.test(q.text2) && /hold the shop/.test(q.text3) && /alarm/.test(q.text3),
-    `the objective line should name each step: ${q.text1} / ${q.text2} / ${q.text3}`
-  );
-  check(
-    q.lift3 < 0.2 && q.raising && q.ring && q.under >= 10 && q.under <= 18,
-    `on the power the alarm rings and the shutter grinds up slowly, under it in 10-18 s: ${JSON.stringify(q)}`
-  );
-  check(q.came >= 4, `the alarm should call the street's dead in while you wait: ${q.came}`);
-  check(q.insulin && q.done && q.road, `the insulin ends it, and the road out is marked: ${JSON.stringify(q)}`);
-  check(l.broken && l.shots > 1, `the office door shot in: ${JSON.stringify(l)}`);
-  check(l.shoved === 0, `shoving the shutter shouldn't move it: ${JSON.stringify(l)}`);
-  check(l.insulin && l.done && l.road, `the loud way ends the same: ${JSON.stringify(l)}`);
+  check(!main.inside && !main.due, `Main Street should have no building task now: ${JSON.stringify(main)}`);
   // the Starlite Motel: its office locked through its nights; its dawn, a knocker in one of the eight rooms, the
   // master key on the clerk behind the front desk; found, they follow you, the rescue's done, and they join you
   ({ pg, errs, ev } = await openGame(b, { noFrames: true }));
@@ -270,5 +138,5 @@ export async function run(b) {
     t.done && t.called && t.road,
     `County hears, the pilot will come straight in, the road out: ${JSON.stringify(t)}`
   );
-  return `bridge: diesel, generator (${t.came} came), the call, a board nailed back. pharmacy: ${q.steps}, under the shutter in ${q.under} s with ${q.came} come to the alarm; the office door shot in in ${l.shots} rounds. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
+  return `no building on Main Street; bridge: diesel, generator (${t.came} came), the call, a board nailed back. Motel: ${m.dead} dead in the rooms, ${m.knocks} knocks, the clerk's key, ${m.knock}'s knocker found and with you`;
 }

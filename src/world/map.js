@@ -17,7 +17,7 @@ import { buildCarMap } from './fire.js';
 import { LAYOUTS, paintLayout } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
-import { pharmacy, resetInside } from './buildings.js';
+import { resetInside } from './buildings.js';
 /* =====================================================================
    Town map
    ===================================================================== */
@@ -278,17 +278,6 @@ export function generateMap() {
           const i = (ry + d) * MW + x;
           ROAD[i] = Math.abs(d) <= 1 ? 1 : ROAD[i] === 1 ? 1 : 2;
         }
-    // Main Street's pharmacy, shut until its dawn (world/buildings.js, game/inside.js)
-    if (GS.RUN && GS.RUN.journey && (!LAYOUT || LAYOUT === 'main'))
-      pharmacy({
-        set,
-        clear: (x, y) => {
-          grid[y * MW + x] = 0;
-          ttype[y * MW + x] = 0;
-        },
-        houses,
-        keep: (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && (RES[y * MW + x] = 1),
-      });
     bigRuin();
     // wrecked cars
     for (let i = 0, tries = 0; i < 15 && tries < 400; tries++) {

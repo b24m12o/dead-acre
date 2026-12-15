@@ -12,7 +12,6 @@ export const STOPS = [
     map: 'town',
     to: 2,
     leave: 'foot',
-    inside: 'pharmacy', // its last dawn: the pharmacy, shut since the first night (game/inside.js)
     desc: 'Shops, a crossroads, and relay 9 on the hardware store roof.',
   },
   {

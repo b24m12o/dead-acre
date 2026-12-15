@@ -4,14 +4,9 @@
 // dead shut in with it are still in there, one room's worth behind each door, standing about in the dark or lying
 // among the bodies. They keep to their rooms till they see or hear you (a shut door between: they don't see you; a
 // gunshot: the whole building does).
-// Each building has something to get out of it, and a small knot of things in the way, all of them things you can
-// see and pick up or stand at. Main Street's pharmacy: the convoy's driver is out of insulin, and the insulin is in
-// the stockroom, behind a steel roller shutter that runs on the power, and the power is out: the breaker cabinet in
-// the back room has blown its fuse. The spare fuses are in the manager's office, and the office is locked; the
-// pharmacist, still in her white coat on the shop floor, has the keys (they jingle; or shoot the office door in).
-// Each step is marked and named on the objective line. The power brings the store's alarm back on with it, and the
-// shutter's motor is slow: you hold the shop while it grinds up and the alarm calls the street's dead in, then duck
-// under it for the insulin.
+// Each building has something to get out of it, and a few things in the way, each step marked and named on the
+// objective line (the motel: the night clerk, the master key, the knocking room; the tender's house: the tanker, the
+// generator, the radio).
 // Rooms still count off as you clear them ('Office clear'), but what ends it is getting what you came for: the road
 // out is marked then.
 import { reachPt, solidPt } from '../world/nav.js';
@@ -47,50 +42,8 @@ export const ITEM_NAME = {
 // each building's rooms: who's in them, where they'd have been when it locked (in the building's own tiles from its
 // corner: [how, x, y, chance]; how: stand, lying (playing dead), keys (the one carrying them)), what's left on the
 // shelves (meds, ammo: anywhere clear on the floor), the building's own things and just where ([kind, x, y]), and what
-// it's called on the way past. The pharmacy: the pharmacist behind her dispensing counter, a cashier behind the
-// checkout, two down the aisles, one lying in the broken glass inside the door; the staff who ran into the stockroom
-// and pulled its shutter down after them, at the shutter still; the manager slumped at his desk; one at the alley
-// door. The insulin by the fridge it fell out of, the fuse by the desk, the bolt cutters by the alley door
+// it's called on the way past
 export const INSIDES = {
-  pharmacy: {
-    name: 'The pharmacy',
-    goal: 'insulin',
-    rooms: {
-      shop: {
-        name: 'Shop floor',
-        dead: [
-          ['keys', 1.6, 4.4],
-          ['stand', 9.1, 5.4],
-          ['stand', 5.5, 5.6],
-          ['stand', 4.6, 6.7, 0.6],
-          ['lying', 6.6, 7.5],
-        ],
-      },
-      stock: {
-        name: 'Stockroom',
-        dead: [
-          ['stand', 2.4, 2.4],
-          ['stand', 1.6, 2.5],
-          ['stand', 3.4, 2.4, 0.5],
-        ],
-        meds: 2,
-        items: [['insulin', 1.5, 2.3]],
-      },
-      office: { name: 'Office', dead: [['lying', 5.7, 2.4]], meds: 1, items: [['fuse', 6.7, 2.4]] },
-      back: {
-        name: 'Back room',
-        dead: [
-          ['stand', 9.4, 1.6],
-          ['lying', 8.4, 2.5],
-        ],
-        ammo: 1,
-      },
-    },
-    start: 'inPharm',
-    done: 'inPharmDone',
-    sub: 'The insulin is behind the stockroom shutter',
-    keyItem: 'key',
-  },
   // The Starlite Motel: someone has been knocking on a wall since the first night, three and three, from one of the
   // eight rooms. The rooms are locked and the master key is on the night clerk, lying behind the front desk in his
   // vest. What's in each room is dealt out new each time (motelRooms): the knocker, guests still in their beds, ones
@@ -397,45 +350,14 @@ export function insideGoal() {
     const s = GS.obj && GS.obj.inside ? GS.obj.s : null,
       r = room(G.knock),
       d = GS.doors.find(b => b.inside && b.room === G.knock);
-    if (d && !inRect(r, P.x, P.y, -4))
-      return show(at(d.x + (d.nx || 0) * 26, d.y + (d.ny || 0) * 26, 'door', 18), 'KNOCKING');
+    if (d && !inRect(r, P.x, P.y, -4) && d2(P.x, P.y, d.x, d.y) > 60 ** 2)
+      return show(at(d.x, d.y, 'door', 40), 'KNOCKING'); // (its door, till you're at it: then them, in there)
     return show(s ? at(s.x, s.y + 6, 'knocker', 20) : at(...mid(G.knock), 'room', 30), 'SURVIVOR');
   }
-  // the pharmacy, step by step, each marked: the pharmacist (her keys), the office (the fuse), the breaker cabinet,
-  // the shop to hold while the shutter grinds up, the insulin
-  const show = (g, label) => Object.assign(g, { hide: false, label });
-  const sh = G.shutter;
-  if (sh && G.power && sh.lift < 0.45) return show(at(sh.x, sh.y + 70, 'hold', 60), 'HOLD THE SHOP');
-  if (sh && sh.lift >= 0.45) {
-    const it = item('insulin');
-    return show(it ? at(it.x, it.y, 'insulin') : at(...mid('stock'), 'stock', 30), 'INSULIN');
-  }
-  if (G.have.fuse) return show(at(G.box[0], G.box[1] + 14, 'fusebox', FIX.reach - 8), 'BREAKER BOX');
-  const od = GS.doors.find(b => b.inside && b.key);
-  if (!od || !od.locked || od.broken || G.have.key) {
-    const it = item('fuse');
-    return show(it ? at(it.x, it.y, 'fuse') : at(...mid('office'), 'office', 30), 'FUSE');
-  }
-  const k = item('key');
-  if (k) return show(at(k.x, k.y, 'key'), 'KEYS');
-  const ph = GS.enemies.find(e => !e.dead && e.keys);
-  if (ph) return show(at(ph.x, ph.y, 'pharmacist'), 'PHARMACIST');
-  return show(at(...mid('shop'), 'shop', 30), 'PHARMACY');
+  return null;
 }
 
 // what you have, for the objective line (objective-flow.js)
-const PH_STEP = {
-  pharmacist: 'the pharmacist has the keys · the white coat',
-  key: 'pick up the keys',
-  office: "the spare fuse · the manager's office",
-  fuse: "the spare fuse · the manager's office",
-  fusebox: 'stand at the breaker box · the back room',
-  hold: 'hold the shop · the shutter is going up',
-  insulin: 'under the shutter · get the insulin',
-  stock: 'under the shutter · get the insulin',
-  shop: 'find the pharmacist',
-  door: 'in at the street door',
-};
 export function insideText() {
   const G = GS.inside,
     B = INSIDES[G.id];
@@ -452,10 +374,6 @@ export function insideText() {
         room: `someone is knocking in ${n}`,
       }[g && g.why] || 'find who is knocking'
     }`;
-  }
-  if (G.id === 'pharmacy') {
-    const g = insideGoal();
-    return `${B.name} · ${(g && PH_STEP[g.why]) || 'get the insulin'}` + (G.ring > 0 ? ' · the alarm is ringing' : '');
   }
   const h = Object.keys(ITEM_NAME).filter(k => G.have[k] && k !== B.goal);
   return (
