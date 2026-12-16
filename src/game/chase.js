@@ -89,7 +89,7 @@ export function tickChase(dt, T, r) {
     } // (it coughs back into life: there's no one left to stop it; it waits for you: journey.js)
   }
   // the first thing it throws: you can shoot it down (said once, as it comes)
-  if (e && !C.toldShoot && GS.ebullets.some(q => q.owner === e && (q.k === 'sign' || q.k === 'tire') && !q.shot)) {
+  if (e && GS.P.ride && !C.toldShoot && GS.ebullets.some(q => q.owner === e && (q.k === 'sign' || q.k === 'tire') && !q.shot)) {
     C.toldShoot = true;
     showStreak('Shoot it down', 'What it throws can be hit before it reaches the truck', true);
   }
