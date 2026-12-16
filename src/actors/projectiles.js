@@ -301,6 +301,7 @@ export function tailHit(e, b, tx, ty) {
 }
 export function bossProj(b, dt, p) {
   // the bosses' own thrown things: tyres that roll and bounce, the sign that flies flat and sticks in the road
+  if (b.shot) return void (b.life = 0); // (shot down on its way: chase.js chaseShootDown)
   if (chaseProj(b)) return; // (chased: what reaches the truck hits the truck: chase.js)
   if (b.k === 'tire') return tireProj(b, dt, p);
   const ox = b.x,

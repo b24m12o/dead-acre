@@ -698,13 +698,14 @@ export function bossRoadkillChase(dt, e, ph) {
     );
     return;
   }
-  if ((C.atkT -= dt) > 0 || X.D > 440 || X.D < 70) return;
+  if ((C.atkT -= dt) > 0 || X.D > 520 || X.D < 200) return; // (thrown from back down the road, not point-blank: a throw you can see coming, and shoot down: chase.js)
   C.atkT = [3.4, 2.8, 2.2][ph] * rand(0.85, 1.15);
   // lead the truck: where it'll be on the road when the thing gets there, worked out as it lets go
   const aimAt = (v, x = e.x, y = e.y) => chaseLead(x, y, v);
   if (e.sign && (Math.random() < 0.55 || ph === 0)) {
-    // the sign, thrown flat at the truck; it'll have another off the verge in a moment
-    const v = 560;
+    // the sign, thrown flat at the truck; it'll have another off the verge in a moment (slower than at a man on foot:
+    // there's most of a second to put rounds into it)
+    const v = 430;
     bossWarn({ lane: true, x: e.x, y: e.y, a: aimAt(v), len: Math.min(620, X.D + 80), w: 44, dur: 0.6, k: 'slam' });
     bossAct(
       e,

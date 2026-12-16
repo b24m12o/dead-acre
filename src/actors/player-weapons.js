@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { chaseShootDown } from '../game/chase.js';
 import { BOON, boonOn } from '../game/boons.js';
 import { BOX, GK, TILT, bodyTop } from '../core/scale.js';
 import { roofStop } from '../world/roofs.js';
@@ -632,6 +633,7 @@ export function updatePBullet(b, dt) {
   }
   // (the street lamps can't be shot out: a round passes a bulb by. lights.js)
   let used = false;
+  if (GS.RUN.chase && !b.small && chaseShootDown(b, dt)) return; // (a tyre or the sign on its way to the truck: chase.js)
   if (GS.boss && GS.boss.signAt && !b.small && d2(b.x, b.y, GS.boss.signAt.x, GS.boss.signAt.y) < (26 * GK) ** 2) {
     hitSign(GS.boss, b.dmg, b.x, b.y);
     b.life = 0;

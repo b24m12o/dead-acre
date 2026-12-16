@@ -10,6 +10,7 @@ const ALL = [
   'menus',
   'jobs',
   'radiotime',
+  'shootdown',
   'kinds',
   'trapkit',
   'names',

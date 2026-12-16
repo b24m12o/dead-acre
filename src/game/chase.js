@@ -24,7 +24,7 @@ export const CHASE = {
   sign: 13, // what a thrown sign does to it
   tyre: 8, // a tyre that runs into it
   slam: 18, // the sign brought down on it
-  gap: [150, 125, 100], // how far behind it it runs, by its phase
+  gap: [270, 240, 210], // how far behind it it runs, by its phase (far enough that what it throws is in the air a while)
   hold: 330, // from the end of the road: the truck stops here while it's still up (it comes round in front)
 };
 const TLH = 63, // the box truck's half length and half width (its model, vehicles.mjs)
@@ -88,6 +88,11 @@ export function tickChase(dt, T, r) {
       GS.later.push({ t: 2.2, fn: () => showStreak('He gets it going again', 'On to the bridge') });
     } // (it coughs back into life: there's no one left to stop it)
   }
+  // the first thing it throws: you can shoot it down (said once, as it comes)
+  if (e && !C.toldShoot && GS.ebullets.some(q => q.owner === e && (q.k === 'sign' || q.k === 'tire') && !q.shot)) {
+    C.toldShoot = true;
+    showStreak('Shoot it down', 'What it throws can be hit before it reaches the truck', true);
+  }
   // at the end of the road it gets round in front of you: the truck can't get past it
   if (e && !C.hold && r.s > r.path.len - CHASE.hold) {
     C.hold = true;
@@ -111,6 +116,53 @@ export function tickChase(dt, T, r) {
     smoke(hx + rand(-6, 6), hy + rand(-6, 6), 1, k < 0.3 ? 40 : 26);
     if (k < 0.3 && Math.random() < 0.3) flashLight(hx, hy, 70, [1.3, 0.6, 0.2], 0.08);
   }
+}
+// what it throws can be shot down on the way: the rounds you put into a tyre or the sign aren't going into it, so
+// each second on the gun is a call between the truck and the thing after it. A tyre takes a couple of rounds, the
+// sign (big, spinning, its line shown before it goes) a few more
+export const SHOOT_HP = { tire: 100, sign: 260 };
+export function chaseShootDown(b, dt) {
+  if (!chaseOn() || !GS.boss) return false;
+  const x0 = b.x - b.vx * dt,
+    y0 = b.y - b.vy * dt,
+    dx = b.x - x0,
+    dy = b.y - y0,
+    L2 = dx * dx + dy * dy || 1;
+  for (const q of GS.ebullets) {
+    if (q.owner !== GS.boss || q.shot || q.life <= 0 || q.flat > 0 || (q.k !== 'tire' && q.k !== 'sign')) continue;
+    const t = clamp(((q.x - x0) * dx + (q.y - y0) * dy) / L2, 0, 1),
+      hx = x0 + dx * t,
+      hy = y0 + dy * t,
+      rr = q.r + 10; // (a little over its size: a round grazing it counts)
+    if (d2(hx, hy, q.x, q.y) > rr * rr) continue; // (along the round's path this frame: it's fast)
+    q.hp = (q.hp ?? SHOOT_HP[q.k]) - b.dmg;
+    b.life = 0;
+    sparks(hx, hy, [1, 0.8, 0.45], 3, 220);
+    if (q.hp > 0) {
+      if (q.k === 'sign') sfx.tink(hx, hy);
+      else chips(hx, hy, 3, [0.12, 0.12, 0.12], 3, 160);
+      return true;
+    }
+    q.shot = true; // (bossProj lets it go: nothing reaches the truck, nothing sticks in the road)
+    q.life = 0;
+    const C = GS.RUN.chase;
+    if (C) C.downed = (C.downed || 0) + 1;
+    if (q.k === 'sign') {
+      chips(q.x, q.y, 16, [0.75, 0.2, 0.18], 4, 320);
+      chips(q.x, q.y, 10, [0.8, 0.8, 0.8], 4, 280);
+      sfx.signClang(q.x, q.y);
+      sfx.crunch(q.x, q.y);
+      shake(0.12);
+      floatText(q.x, q.y - 26, 'Shot down', '#ffd08a', 15);
+    } else {
+      chips(q.x, q.y, 12, [0.1, 0.1, 0.1], 4, 260);
+      smoke(q.x, q.y, 1, 18);
+      sfx.pop(q.x, q.y);
+      floatText(q.x, q.y - 20, 'Shot down', '#ffd08a', 13);
+    }
+    return true;
+  }
+  return false;
 }
 // a thrown sign or a tyre that reaches the truck: it hits the truck, not you
 export function chaseProj(b) {
