@@ -4644,3 +4644,42 @@ body[data-st='cine'] #bossBox {
     animation: none;
   }
 }
+
+/* a pick: the card you took lifts and brightens, the others drop away, and the whole thing is gone in 0.22 s */
+#levelup.picked {
+  pointer-events: none;
+  animation: luOut 0.22s ease-in forwards;
+}
+@keyframes luOut {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#levelup.picked .card:not(.took) {
+  animation: none;
+  opacity: 0;
+  transform: translateY(16px) rotate(var(--tilt)) scale(0.95);
+  transition:
+    opacity 0.12s ease-in,
+    transform 0.12s ease-in;
+}
+#levelup.picked .card.took {
+  animation: tookIt 0.22s ease-out forwards;
+}
+@keyframes tookIt {
+  0% {
+    transform: translateY(-10px) scale(1.03);
+  }
+  45% {
+    transform: translateY(-16px) scale(1.08);
+    filter: brightness(1.15);
+  }
+  100% {
+    transform: translateY(-20px) scale(1.06);
+    filter: brightness(1.1);
+  }
+}

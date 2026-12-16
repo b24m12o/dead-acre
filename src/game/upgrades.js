@@ -651,6 +651,8 @@ export function renderPicks() {
     box.appendChild(b);
   });
   const lu = $('levelup');
+  clearTimeout(closeT);
+  lu.classList.remove('picked');
   lu.classList.remove('deal');
   void lu.offsetWidth;
   lu.classList.add('deal'); // dealt in, one by one (style.css)
@@ -851,7 +853,7 @@ export function choose(i) {
   if (lvl) spendLevel();
   if (!u.job) LV[u.id] = (LV[u.id] || 0) + 1;
   u.apply();
-  $('levelup').hidden = true;
+  closeCards(i);
   GS.state = 'play';
   GS.P.inv = Math.max(GS.P.inv, 0.6);
   renderMods();
@@ -862,6 +864,24 @@ export function choose(i) {
   if (lvl && lvCan())
     openLevel(); // more banked: the next set straight away, one stop for all of them
   else if (GS.pickSource === 'boss' && --GS.cratePicks > 0) offerUpgrades('boss'); // a boss's crate: the next pick straight away
+}
+// the cards go in a fifth of a second: the one you took lifts and brightens as the rest drop away and all fade. The
+// game is already going underneath (nothing waits on this), and a next set of banked cards cuts it short
+let closeT = 0;
+function closeCards(i) {
+  const lu = $('levelup'),
+    c = $('card' + i);
+  clearTimeout(closeT);
+  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    lu.hidden = true;
+    return;
+  }
+  lu.classList.add('picked');
+  c.classList.add('took');
+  closeT = setTimeout(() => {
+    lu.classList.remove('picked');
+    if (GS.state !== 'levelup') lu.hidden = true;
+  }, 220);
 }
 export function renderMods() {
   // the Pause screen: every pick so far, its icon, its rank and the full text of what it does
