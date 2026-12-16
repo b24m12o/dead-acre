@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU, angDiff, orNum, d2, damp, rand } from '../core/util.js';
+import { TAU, angDiff, clamp, orNum, d2, damp, rand } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { GUNS, PERKS } from '../game/arsenal.js';
 import { DIFF } from '../core/profile.js';
@@ -15,7 +15,7 @@ import { makeEnemy } from '../actors/enemies.js';
 import { HUMAN, flashLight } from '../render/effects.js';
 import { R } from '../render/atlas.js';
 import { GK } from '../core/scale.js';
-import { AC, playR } from '../audio/audio.js';
+import { AC, noiseBuf, playR, sfxBus } from '../audio/audio.js';
 import { radioVoice } from '../audio/radio.js';
 import { killEnemy } from '../game/combat.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -286,8 +286,85 @@ export function menuInit() {
   STAND.tgt = null;
   STAND.spawn = 0;
   for (let i = 0; i < 9; i++) standSpawn(rand(170, 380));
+  for (let i = 0; i < 5; i++) {
+    const e = standSpawn(rand(400, 520));
+    if (e) e.mT = rand(8, 16);
+  } // and a few more out at the edge of the light, standing a while before they come
   $('bossBox').hidden = true;
+  // a night of its own each time: fog off the river, rain, or clear (the run's own nights set their weather afresh)
+  const w = Math.random();
+  GS.ev = w < 0.35 ? 'fog' : w < 0.65 ? 'storm' : null;
+  SWEEP.t = -6; // the first searchlight a few seconds in, after the title has landed
 }
+// the Guard's chopper, far off, its searchlight crossing the street now and then, looking for anyone left: a pool of
+// cold light drifting across the ground and the rotors faint under the music (render.js draws GS.menuLight)
+const SWEEP = { t: -6, dur: 9, every: 26, a: 0, cx: 0, cy: 0, len: 760 };
+let heli = null;
+function heliSound() {
+  if (heli || !AC || AC.state !== 'running') return heli;
+  const src = AC.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const f = AC.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 340;
+  const beat = AC.createGain();
+  beat.gain.value = 0.6;
+  const lfo = AC.createOscillator(),
+    lg = AC.createGain();
+  lfo.frequency.value = 15;
+  lg.gain.value = 0.4;
+  lfo.connect(lg);
+  lg.connect(beat.gain);
+  const lvl = AC.createGain();
+  lvl.gain.value = 0;
+  const pan = AC.createStereoPanner ? AC.createStereoPanner() : null;
+  src.connect(f);
+  f.connect(beat);
+  beat.connect(lvl);
+  if (pan) {
+    lvl.connect(pan);
+    pan.connect(sfxBus);
+  } else lvl.connect(sfxBus);
+  src.start();
+  lfo.start();
+  heli = { lvl, pan };
+  return heli;
+}
+function sweepTick(dt) {
+  SWEEP.t += dt;
+  if (SWEEP.t > SWEEP.every) {
+    SWEEP.t = 0;
+    SWEEP.a = rand(0, TAU);
+    SWEEP.cx = GS.P.x + rand(-160, 160);
+    SWEEP.cy = GS.P.y + rand(-90, 90);
+  }
+  const u = SWEEP.t / SWEEP.dur,
+    on = u >= 0 && u <= 1,
+    k = on ? Math.sin(u * Math.PI) : 0;
+  if (on) {
+    const s = (u - 0.5) * SWEEP.len;
+    GS.menuLight = {
+      x: SWEEP.cx + Math.cos(SWEEP.a) * s + Math.sin(GS.time * 0.9) * 14,
+      y: SWEEP.cy + Math.sin(SWEEP.a) * s + Math.cos(GS.time * 0.7) * 10,
+      r: 300,
+      k: 0.85 * Math.min(1, k * 1.6),
+    };
+  } else GS.menuLight = null;
+  const h = heliSound();
+  if (h) {
+    const t = AC.currentTime;
+    h.lvl.gain.setTargetAtTime(GS.state === 'menu' ? 0.045 * k : 0, t, 0.4);
+    loud = true;
+    if (h.pan && GS.menuLight) h.pan.pan.setTargetAtTime(clamp((GS.menuLight.x - GS.P.x) / 600, -0.8, 0.8), t, 0.3);
+  }
+}
+let loud = false;
+export function menuQuiet() {
+  GS.menuLight = null;
+  if (loud && heli && AC) heli.lvl.gain.setTargetAtTime(0, AC.currentTime, 0.15);
+  loud = false;
+} // (off the title, every frame: the light and the rotors go, once: main.js)
 // Channel 9 on the title screen: the convoy on the air between nights, in Reyes' own recorded voice once the sound is
 // up (the click, the hiss, the words: radio.js), the line typed out as he says it; a long quiet, then the next. The
 // first is always the convoy's promise, the one that starts it all
@@ -338,6 +415,7 @@ function ch9Tick(dt) {
     ch9.cps = live ? L.length / (d + 0.1) : 34;
     ch9.n = live ? -0.18 * ch9.cps : 0; // (the key-up click before the first word)
   }
+  box.classList.toggle('live', ch9.n < L.length); // (the signal meter moves while he's talking)
   if (ch9.n < L.length) ch9.n = Math.min(L.length, ch9.n + dt * ch9.cps);
   else if ((ch9.hold += dt) > 9) {
     ch9.i = (ch9.i + 1) % CH9.length;
@@ -352,6 +430,7 @@ export function menuUpdate(dt) {
   ch9Tick(dt);
   GS.time += dt;
   standTick(dt);
+  sweepTick(dt);
   GS.P.bodyA += angDiff(GS.P.bodyA, GS.P.aimA) * damp(6, dt);
   rope(GS.P, dt, GS.P.x - Math.cos(GS.P.bodyA) * 9, GS.P.y - Math.sin(GS.P.bodyA) * 9);
   for (const e of GS.enemies) {
@@ -448,11 +527,11 @@ export function menuUpdate(dt) {
     }
     if (e.legs) updateLegs(e, dt);
   }
-  // closer in than the game's own view, and you a little right of the middle, clear of the title: the camera
-  // breathing a little, as if held
-  zoomK(1.4);
-  const tx = GS.P.x + Math.cos(menuT * 0.15) * 22 - viewW * 0.63,
-    ty = GS.P.y + Math.sin(menuT * 0.12) * 16 - viewH * 0.5;
+  // closer in than the game's own view, and you right of the middle, clear of the title: the camera drifts slowly
+  // round the crossroads and leans in and out, as if from a long way up, so the street is never a still picture
+  zoomK(1.4 + 0.07 * Math.sin(menuT * 0.05));
+  const tx = GS.P.x + Math.cos(menuT * 0.045) * 110 + Math.cos(menuT * 0.15) * 14 - viewW * 0.63,
+    ty = GS.P.y + Math.sin(menuT * 0.033) * 70 + Math.sin(menuT * 0.12) * 10 - viewH * 0.5;
   cam.x += (tx - cam.x) * damp(1.5, dt);
   cam.y += (ty - cam.y) * damp(1.5, dt);
 }

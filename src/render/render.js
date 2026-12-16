@@ -1220,6 +1220,10 @@ export function render() {
   for (const r of roofs) if (GS.ev !== 'blackout') addLight(r.x, r.y, 380, 0.9, 0.92, 0.95);
   objectiveLights();
   journeyLights();
+  if (GS.menuLight && GS.state === 'menu') {
+    const L = GS.menuLight;
+    addLight(L.x, L.y, L.r, 0.82 * L.k, 0.9 * L.k, 1.05 * L.k);
+  } // the chopper's searchlight crossing the street behind the title (ui/menu.js)
   decorLights();
   atmosLights();
   for (const f of fires) {

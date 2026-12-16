@@ -16,6 +16,7 @@ import { paintAtlas } from '../render/atlas-paint.js';
 import { texMapA } from '../world/map.js';
 import { texFromCanvas } from '../world/nav.js';
 import { setMuted } from '../audio/music.js';
+import { AC, initAudio, wakeAudio } from '../audio/audio.js';
 import { WHEEL, wheelTick } from '../game/state.js';
 import { syncOpts, updateHint } from '../ui/settings-ui.js';
 import { setPause, showMenuRec } from '../ui/screens.js';
@@ -26,7 +27,7 @@ import { PREG } from '../render/draw-props.js';
 import { render } from '../render/render.js';
 import { updateHud } from '../ui/hud.js';
 import { tickWorld } from '../world/tick.js';
-import { menuInit, menuUpdate } from '../ui/menu.js';
+import { menuInit, menuQuiet, menuUpdate } from '../ui/menu.js';
 import { padTick } from './gamepad.js';
 let last = performance.now(),
   perfAcc = 0,
@@ -81,7 +82,10 @@ function frame(now) {
   if (GS.P && GS.P.ride && GS.state === 'play') GS.hitstop = GS.slowmo = 0; // the ride out never freezes or slows: the door gun's kills would stutter the flight
   const sdt = WHEEL.open ? dt * 0.1 : GS.slowmo > 0 ? dt * 0.3 : dt;
   if (GS.slowmo > 0 && !WHEEL.open) GS.slowmo -= dt;
-  if (GS.state !== 'menu') zoomK(1); // (only the title screen is closer in)
+  if (GS.state !== 'menu') {
+    zoomK(1); // (only the title screen is closer in)
+    menuQuiet(); // (and its searchlight and far-off rotors are its own)
+  }
   if (GS.state === 'play') {
     if (GS.hitstop > 0) GS.hitstop -= dt;
     else {
@@ -222,6 +226,7 @@ async function boot() {
   menuInit();
   loadStep('Ready', 1);
   await breathe(); // the bar reaches the end before the menu takes over
+  await enterGate();
   $('loading').hidden = true;
   $('menu').hidden = !!$('glLost'); // a reset during loading keeps its message up alone
   watchSounds();
@@ -229,6 +234,34 @@ async function boot() {
   requestAnimationFrame(t => {
     last = t;
     requestAnimationFrame(frame);
+  });
+}
+// a page can't make a sound, or take the keys, until it's clicked or a key is pressed: the browser's rule, on every
+// website this runs on (the desktop app has no such rule). So the game doesn't come up silent and deaf: it waits on
+// one click, plainly asked for, which turns the sound on and gives the game the keyboard. Already clicked while it
+// loaded, or a test driving the page: straight in
+function enterGate() {
+  return new Promise(go => {
+    if ((AC && AC.state === 'running') || navigator.webdriver) return go();
+    const btn = $('ldGo');
+    $('loading').classList.add('gate');
+    btn.hidden = false;
+    btn.focus({ preventScroll: true });
+    const done = e => {
+      if (e && e.type === 'keydown' && ['Tab', 'Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) return;
+      removeEventListener('pointerdown', done, true);
+      removeEventListener('keydown', done, true);
+      initAudio();
+      wakeAudio();
+      try {
+        window.focus();
+      } catch (er) {}
+      btn.hidden = true;
+      $('loading').classList.remove('gate');
+      go();
+    };
+    addEventListener('pointerdown', done, true);
+    addEventListener('keydown', done, true);
   });
 }
 function fitOverlays() {

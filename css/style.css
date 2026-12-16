@@ -4683,3 +4683,168 @@ body[data-st='cine'] #bossBox {
     filter: brightness(1.1);
   }
 }
+
+/* the way in: one click (or a key) turns the sound on and gives the game the keyboard (main.js enterGate) */
+#loading.gate .ldbar,
+#loading.gate .ldstat {
+  display: none;
+}
+.ldgo:focus {
+  outline: none;
+}
+.ldgo {
+  margin-top: 14px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 16px 34px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ember);
+  color: #1b0f06;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #9a4a20;
+  animation: ldgo 1.6s ease-in-out infinite;
+}
+.ldgo b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 30px;
+}
+.ldgo small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+@keyframes ldgo {
+  0%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  50% {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ldgo {
+    animation: none;
+  }
+}
+
+/* ---- the title, leaner: Channel 9 as the readout of a handset on the dash (its channel, the frequency, a signal meter
+   that moves while he talks), the buttons a size down ---- */
+.ch9 {
+  display: block;
+  width: min(46ch, 100%);
+  max-width: none;
+  height: auto;
+  border: 1px solid rgba(142, 240, 160, 0.18);
+  border-radius: 8px;
+  padding: 9px 12px 10px;
+  background: linear-gradient(180deg, rgba(20, 25, 27, 0.92), rgba(12, 15, 16, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.ch9h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(142, 240, 160, 0.16);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8ef0a0;
+}
+.ch9h i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e04a3a;
+  box-shadow: 0 0 8px #e04a3a;
+  animation: onair 1.6s ease-in-out infinite;
+}
+.ch9h b {
+  display: inline;
+  font-size: 10px;
+  color: #8ef0a0;
+}
+.ch9h em {
+  font-style: normal;
+  letter-spacing: 0.12em;
+  color: rgba(207, 227, 201, 0.5);
+}
+.ch9 .sig {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 11px;
+  text-decoration: none;
+}
+.ch9 .sig u {
+  width: 3px;
+  height: 25%;
+  background: rgba(142, 240, 160, 0.22);
+  text-decoration: none;
+}
+.ch9 .sig u:nth-child(2) {
+  height: 42%;
+}
+.ch9 .sig u:nth-child(3) {
+  height: 60%;
+}
+.ch9 .sig u:nth-child(4) {
+  height: 78%;
+}
+.ch9 .sig u:nth-child(5) {
+  height: 100%;
+}
+.ch9.live .sig u {
+  background: #8ef0a0;
+  animation: sig 0.42s ease-in-out infinite alternate;
+}
+.ch9.live .sig u:nth-child(2n) {
+  animation-delay: 0.14s;
+}
+.ch9.live .sig u:nth-child(3n) {
+  animation-delay: 0.27s;
+}
+@keyframes sig {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+#ch9t {
+  display: block;
+  min-height: 4.5em;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe3c9;
+}
+#menu .btns.main .btn {
+  font-size: 26px;
+  padding: 10px 34px 12px;
+}
+#menu .btns.sub .btn {
+  font-size: 15px;
+  padding: 7px 14px 9px;
+  background: rgba(30, 36, 42, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(246, 240, 228, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch9h i,
+  .ch9.live .sig u {
+    animation: none;
+  }
+}
