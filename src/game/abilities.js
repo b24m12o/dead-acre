@@ -327,9 +327,9 @@ export function tryShove() {
 }
 // the foot lands (update.js, SHOVE.land after the press): the nearest one that never saw it coming, or one that is
 // down, is finished; the rest are thrown back
-export function landShove() {
+export function landShove(due = false) {
   const P = GS.P;
-  if (!P || !(P.kickPend > 0)) return 0;
+  if (!P || !(due || P.kickPend > 0)) return 0; // (due: the frame its timer ran out, kickPend already spent: update.js)
   P.kickPend = 0;
   if (GS.state !== 'play' || !(P.hp > 0)) return 0;
   const a = P.kickA ?? P.aimA,

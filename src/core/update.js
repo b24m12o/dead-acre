@@ -154,7 +154,7 @@ export function update(dt) {
   p.inv = Math.max(0, p.inv - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.shoveCd = Math.max(0, (p.shoveCd || 0) - dt);
-  if (p.kickPend > 0 && (p.kickPend -= dt) <= 0) landShove(); // the kick's foot lands (abilities.js)
+  if (p.kickPend > 0 && (p.kickPend -= dt) <= 0) landShove(true); // the kick's foot lands (abilities.js)
   p.shoveT = Math.max(0, (p.shoveT || 0) - dt);
   if (!(GS.meta.tips && GS.meta.tips.shove) && GS.state === 'play' && !GS.RUN.tut && !p.ride && p.hp > 0) {
     let n = 0;
