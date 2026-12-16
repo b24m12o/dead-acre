@@ -2141,10 +2141,8 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
 }
 #levelup.arming .card,
 #levelup.arming #rerollBtn {
-  opacity: 0.6;
   pointer-events: none;
-  transition: none;
-}
+} /* (the deal itself says they aren't ready yet) */
 .seg button.tog::after {
   content: ' · Off';
   opacity: 0.55;
@@ -2165,6 +2163,7 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
 #radio,
 #banner,
 #streak,
+#kitPanel,
 #hint {
   zoom: var(--ts, 1);
 }
@@ -4495,5 +4494,174 @@ body[data-st='cine'] #bossBox {
   }
   50% {
     filter: drop-shadow(0 0 6px rgba(232, 178, 90, 0.9)) brightness(1.25);
+  }
+}
+
+/* ---- the level-up cards as field-kit tags: worn manila card and ink, a punched hole at the top, a rubber stamp for
+   what it is. They're dealt in one at a time, lift when you point at one, and on a pick the stamp comes down and the
+   card goes into your kit, down to the level bar (upgrades.js renderPicks, flyCard) ---- */
+:is(#levelup, #levelupGhost) .card {
+  --tilt: 0deg;
+  --paper: #d6c7a4;
+  position: relative;
+  border: 0;
+  border-radius: 5px 5px 9px 9px;
+  padding: 26px 16px 14px;
+  color: #2b2419;
+  background: radial-gradient(120% 80% at 18% 8%, rgba(255, 250, 235, 0.32), transparent 60%),
+    radial-gradient(90% 70% at 88% 100%, rgba(96, 64, 22, 0.28), transparent 70%),
+    radial-gradient(40% 30% at 70% 40%, rgba(120, 90, 40, 0.1), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(90, 66, 30, 0.05) 0 1px, transparent 1px 3px), var(--paper);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(90, 66, 30, 0.18),
+    0 12px 26px rgba(0, 0, 0, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  transform: rotate(var(--tilt));
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+:is(#levelup, #levelupGhost) .card::before {
+  /* the punched hole, its brass eyelet */
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: #121416;
+  box-shadow:
+    0 0 0 3px #a8925e,
+    0 0 0 4px rgba(60, 44, 18, 0.45);
+}
+:is(#levelup, #levelupGhost) .card:hover,
+:is(#levelup, #levelupGhost) .card:focus-visible,
+:is(#levelup, #levelupGhost) .card.sel {
+  transform: translateY(-10px) rotate(0deg) scale(1.03);
+  background-color: var(--paper);
+  border: 0;
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 0 3px rgba(232, 120, 60, 0.9),
+    0 22px 40px rgba(0, 0, 0, 0.6),
+    0 3px 6px rgba(0, 0, 0, 0.4);
+}
+:is(#levelup, #levelupGhost) .card .k {
+  color: #6e5f44;
+}
+:is(#levelup, #levelupGhost) .card .k em {
+  /* the rubber stamp: New, Rank 2/3, Ready */
+  color: #9c2f1f;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  padding: 0 6px;
+  font-weight: 700;
+  transform: rotate(-6deg) translateY(-2px);
+  opacity: 0.82;
+  mix-blend-mode: multiply;
+}
+:is(#levelup, #levelupGhost) .card .nm {
+  color: #1d1811;
+  font-style: normal;
+}
+:is(#levelup, #levelupGhost) .card .ds {
+  color: #3a3123;
+}
+:is(#levelup, #levelupGhost) .card .need {
+  color: #84501a;
+  opacity: 1;
+}
+:is(#levelup, #levelupGhost) .card .need.combo {
+  color: #2d5a4e;
+}
+:is(#levelup, #levelupGhost) .card .need.pay {
+  color: #84501a;
+}
+:is(#levelup, #levelupGhost) .card .ico canvas {
+  filter: brightness(0.17) sepia(1) saturate(1.6); /* drawn in ink */
+}
+:is(#levelup, #levelupGhost) .card .ci canvas {
+  filter: brightness(0.4) sepia(1) saturate(2.2) hue-rotate(110deg);
+}
+:is(#levelup, #levelupGhost) .card .pips i {
+  /* punched slots */
+  background: rgba(70, 52, 22, 0.2);
+  box-shadow: inset 0 1px 1px rgba(40, 28, 10, 0.35);
+}
+:is(#levelup, #levelupGhost) .card .pips i.on {
+  background: #2d5a4e;
+}
+:is(#levelup, #levelupGhost) .card .pips i.next {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #2b2419;
+}
+:is(#levelup, #levelupGhost) .card.evo {
+  /* a combo: gold-edged, foil in the corner */
+  --paper: #dcc58a;
+  box-shadow:
+    inset 0 0 0 2px rgba(150, 110, 30, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 12px 26px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(255, 200, 80, 0.25);
+}
+:is(#levelup, #levelupGhost) .card.evo .k em {
+  color: #8a5a00;
+}
+:is(#levelup, #levelupGhost) .card.job {
+  /* the radio's work for the night: a message slip */
+  --paper: #d4cc9a;
+}
+:is(#levelup, #levelupGhost) .card.fav .k > span {
+  color: #2d5a4e;
+}
+:is(#levelup, #levelupGhost) .card.low {
+  --paper: #bdb5a0;
+}
+@keyframes dealIn {
+  from {
+    opacity: 0;
+    transform: translate(-70px, 110px) rotate(-16deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--tilt));
+  }
+}
+#levelup.deal .card {
+  animation: dealIn 0.42s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards;
+}
+#levelup.deal .card:nth-child(2) {
+  animation-delay: 0.09s;
+}
+#levelup.deal .card:nth-child(3) {
+  animation-delay: 0.18s;
+}
+.card.ghost {
+  transform-origin: 50% 50%;
+}
+.card.ghost .stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 4px 12px;
+  border: 3px solid #9c2f1f;
+  border-radius: 6px;
+  color: #9c2f1f;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(-12deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  #levelup.deal .card {
+    animation: none;
   }
 }
