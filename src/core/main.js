@@ -27,7 +27,7 @@ import { PREG } from '../render/draw-props.js';
 import { render } from '../render/render.js';
 import { updateHud } from '../ui/hud.js';
 import { tickWorld } from '../world/tick.js';
-import { menuInit, menuQuiet, menuUpdate } from '../ui/menu.js';
+import { menuInit, menuListKeys, menuQuiet, menuUpdate } from '../ui/menu.js';
 import { padTick } from './gamepad.js';
 let last = performance.now(),
   perfAcc = 0,
@@ -226,7 +226,6 @@ async function boot() {
   menuInit();
   loadStep('Ready', 1);
   await breathe(); // the bar reaches the end before the menu takes over
-  await enterGate();
   $('loading').hidden = true;
   $('menu').hidden = !!$('glLost'); // a reset during loading keeps its message up alone
   watchSounds();
@@ -235,34 +234,46 @@ async function boot() {
     last = t;
     requestAnimationFrame(frame);
   });
+  menuListKeys();
+  enterGate();
 }
 // a page can't make a sound, or take the keys, until it's clicked or a key is pressed: the browser's rule, on every
-// website this runs on (the desktop app has no such rule). So the game doesn't come up silent and deaf: it waits on
-// one click, plainly asked for, which turns the sound on and gives the game the keyboard. Already clicked while it
-// loaded, or a test driving the page: straight in
+// website this runs on (the desktop app has no such rule). So the game doesn't come up silent and deaf: the title's
+// night is already going behind its name, and one click anywhere (or a key) tunes in: the sound comes on, the game
+// has the keyboard, and the menu comes up over the same street. Already clicked while it loaded, or a test driving
+// the page: straight to the menu
 function enterGate() {
-  return new Promise(go => {
-    if ((AC && AC.state === 'running') || navigator.webdriver) return go();
-    const btn = $('ldGo');
-    $('loading').classList.add('gate');
-    btn.hidden = false;
-    btn.focus({ preventScroll: true });
-    const done = e => {
-      if (e && e.type === 'keydown' && ['Tab', 'Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) return;
-      removeEventListener('pointerdown', done, true);
-      removeEventListener('keydown', done, true);
-      initAudio();
-      wakeAudio();
-      try {
-        window.focus();
-      } catch (er) {}
-      btn.hidden = true;
-      $('loading').classList.remove('gate');
-      go();
-    };
-    addEventListener('pointerdown', done, true);
-    addEventListener('keydown', done, true);
-  });
+  const first = () => {
+    const b = ['contBtn', 'survBtn'].map($).find(x => x && !x.hidden);
+    if (b) b.focus({ preventScroll: true });
+  };
+  if ((AC && AC.state === 'running') || navigator.webdriver || $('glLost')) return first();
+  const menu = $('menu');
+  menu.classList.add('gate');
+  GS.titleGate = true;
+  $('tGate').hidden = false;
+  $('gTip').textContent = ($('ldTip') && $('ldTip').textContent) || '';
+  const done = e => {
+    if (e && e.type === 'keydown' && ['Tab', 'Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) return;
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation(); // (the touch that tuned in does nothing else: no menu line taken by it)
+    }
+    removeEventListener('pointerdown', done, true);
+    removeEventListener('keydown', done, true);
+    initAudio();
+    wakeAudio();
+    try {
+      window.focus();
+    } catch (er) {}
+    $('tGate').hidden = true;
+    menu.classList.remove('gate');
+    GS.titleGate = false;
+    fitOverlays(); // (the menu's panel was out of the page while the gate was up: measured again now it's back)
+    first();
+  };
+  addEventListener('pointerdown', done, true);
+  addEventListener('keydown', done, true);
 }
 function fitOverlays() {
   // every menu screen is scaled to fit the window: nothing hangs off a short laptop screen, and a big monitor doesn't get a postage stamp

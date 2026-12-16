@@ -45,12 +45,14 @@ export function renderDistricts() {
   $('distWrap').hidden = !hm;
   // the campaign: where it starts and where it ends, from the road itself (route.js), so a stop added or taken out
   // changes nothing here
-  $('survEye').textContent = hm ? 'Horde Mode' : `${FINAL_NIGHT} nights till the chopper`;
+  $('survEye').hidden = !hm; // (the campaign's lede says it already: the chopper on the last night)
+  $('survEye').textContent = 'Horde Mode';
   $('survTitle').textContent = hm ? 'Pick your ground' : 'The road out';
   $('survLede').innerHTML = hm
     ? 'Wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
     : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.`;
-  $('startBtn').textContent = hm ? 'Bring them on' : 'Hold the line';
+  $('startBtn').querySelector('b').textContent = hm ? 'Bring them on' : 'Hold the line';
+  $('startSub').textContent = hm ? 'Horde 1' : `Night 1 of ${FINAL_NIGHT} · ${STOPS[0].name}`;
   // the campaign's map of the road out, with your furthest night pinned on it
   $('countyMap').hidden = hm;
   if (!hm) {
@@ -261,12 +263,11 @@ export function menuInit() {
       best = GS.meta.hm && GS.meta.hm.wave;
     if (b) {
       b.disabled = !open;
-      b.textContent = open && best ? `Horde Mode · best ${best}` : 'Horde Mode';
+      // what's behind it, beside it: your best, or how to open it (a tooltip reaches neither a keyboard nor a pad)
+      $('hmSub').textContent = open ? (best ? `best: horde ${best}` : '') : 'wipe out a horde to open';
       b.title = open
         ? 'Wave after wave of hordes, bigger every time, with a trap kit and a weapon case between them'
         : 'Wipe out a horde in a run to open Horde Mode';
-      // (said under the buttons too: a tooltip on a button you can't focus reaches neither a keyboard nor a pad)
-      $('menuLock').textContent = open ? '' : 'Horde Mode opens once you wipe out a horde in a run';
     }
   }
   hideCallouts();
@@ -542,10 +543,33 @@ export function menuUpdate(dt) {
   // closer in than the game's own view, and you right of the middle, clear of the title: the camera drifts slowly
   // round the crossroads and leans in and out, as if from a long way up, so the street is never a still picture
   zoomK(1.4 + 0.07 * Math.sin(menuT * 0.05));
-  const tx = GS.P.x + Math.cos(menuT * 0.045) * 110 + Math.cos(menuT * 0.15) * 14 - viewW * 0.63,
-    ty = GS.P.y + Math.sin(menuT * 0.033) * 70 + Math.sin(menuT * 0.12) * 10 - viewH * 0.5;
+  // (before you've tuned in, the name is in the middle: you're down under it, and the camera glides over once in)
+  const g = GS.titleGate,
+    tx = GS.P.x + Math.cos(menuT * 0.045) * (g ? 26 : 110) + Math.cos(menuT * 0.15) * 14 - viewW * (g ? 0.5 : 0.63),
+    ty = GS.P.y + Math.sin(menuT * 0.033) * (g ? 10 : 70) + Math.sin(menuT * 0.12) * 6 - viewH * (g ? 0.88 : 0.5);
   cam.x += (tx - cam.x) * damp(1.5, dt);
   cam.y += (ty - cam.y) * damp(1.5, dt);
 }
 
 /* ---------- Loop ---------- */
+
+// the title's and the setup's menus: lists, walked with the arrow keys (up and down, wrapping round), the pointer
+// over a line takes the focus too, so there is only ever one line lit
+export function menuListKeys() {
+  for (const nav of document.querySelectorAll('.tmenu')) {
+    const lines = () => [...nav.querySelectorAll('.tm')].filter(b => !b.hidden && !b.disabled && b.offsetParent);
+    nav.addEventListener('keydown', e => {
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      const L = lines(),
+        i = L.indexOf(document.activeElement);
+      if (!L.length) return;
+      e.preventDefault();
+      L[(i + d + L.length) % L.length].focus({ preventScroll: true });
+    });
+    nav.addEventListener('pointerover', e => {
+      const b = e.target.closest('.tm');
+      if (b && !b.disabled && document.activeElement !== b) b.focus({ preventScroll: true });
+    });
+  }
+}

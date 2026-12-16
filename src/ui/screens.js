@@ -17,7 +17,7 @@ import { syncOpts } from './settings-ui.js';
 import { PK, begin, continueRun, renderKit, renderPauseGuns } from './hangar.js';
 import { setB, setT } from './hud.js';
 import { FINAL_NIGHT } from '../game/districts.js';
-import { chalRunSummary, checkChal, openChal, statMax } from '../game/challenges.js';
+import { CHAL, chalDone, chalRunSummary, checkChal, openChal, statMax } from '../game/challenges.js';
 import { practiceReport } from '../game/practice.js';
 import { bossLogHtml } from '../game/boss-flow.js';
 import { stopHeli } from '../game/evac.js';
@@ -180,9 +180,17 @@ export function showMenuRec() {
     const d = savedRun(),
       cb = $('contBtn');
     cb.hidden = !d;
-    $('survBtn').classList.toggle('ghost', !!d);
+    $('survBtn').classList.toggle('main', !d); // a run to pick up: that's the big line, a new one under it
+    $('newSub').textContent = d ? '' : `night 1 of ${FINAL_NIGHT}`;
+    if (d)
+      $('contSub').textContent = d.RUN.hm
+        ? `horde ${d.wave + 1}`
+        : `night ${d.wave + 1}${d.RUN.journey ? ' · ' + STOPS[Number.isInteger(d.RUN.stop) ? d.RUN.stop : stopAt(d.wave + 1)].name : ''}`;
+    {
+      const n = CHAL.filter(c => chalDone(c.id)).length;
+      $('chalSub').textContent = n ? `${n} of ${CHAL.length}` : '';
+    }
     if (d) {
-      cb.textContent = 'Continue'; // (where the run stands: on its tooltip, not across the button)
       cb.title = d.RUN.hm
         ? `Horde ${d.wave + 1} · saved at dawn`
         : `Night ${d.wave + 1} of ${FINAL_NIGHT}${d.RUN.journey ? ' · ' + STOPS[Number.isInteger(d.RUN.stop) ? d.RUN.stop : stopAt(d.wave + 1)].name : ''} · ${(HEROES[d.RUN.hero] || HEROES.ranger).name} · saved at dawn`;

@@ -7,6 +7,7 @@ const ALL = [
   'startup',
   'hud',
   'countymap',
+  'menus',
   'kinds',
   'trapkit',
   'names',

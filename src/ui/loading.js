@@ -70,13 +70,14 @@ export function watchSounds() {
     for (const id of BTNS) {
       const b = $(id);
       if (!b) continue;
+      const lb = b.querySelector('b') || b; // (a menu line's label, or the whole button)
       if (wait) {
-        if (b.dataset.lbl == null) b.dataset.lbl = b.textContent;
+        if (b.dataset.lbl == null) b.dataset.lbl = lb.textContent;
         b.disabled = true;
         b.classList.add('waiting');
-        b.textContent = `Loading sound ${pct}%`;
+        lb.textContent = `Loading sound ${pct}%`;
       } else if (b.dataset.lbl != null) {
-        b.textContent = b.dataset.lbl;
+        lb.textContent = b.dataset.lbl;
         delete b.dataset.lbl;
         b.disabled = false;
         b.classList.remove('waiting');

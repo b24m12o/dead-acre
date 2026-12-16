@@ -72,8 +72,12 @@ function setOn(on) {
   if (typeof document !== 'undefined') document.body.classList.toggle('pad', on);
   updateHint();
 }
-const key = (code, k) =>
+// a button on the pad as a key tapped on the keyboard: down, and up again (left down, it would count as a key held,
+// and a held key never walks the cards: input.js LU_HELD)
+const key = (code, k) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, key: k, bubbles: true, cancelable: true }));
+};
 
 /* ---- screens: walk whatever can be pressed ---- */
 const SEL = 'button, .card, .way, .fork, a[href], input, select, [tabindex]:not([tabindex="-1"])';
@@ -108,6 +112,16 @@ function focusFirst() {
   return want[0];
 }
 function nav(dx, dy) {
+  if (GS.state === 'levelup' && dx) {
+    const cs = [...document.querySelectorAll('#cards .card')],
+      i = cs.indexOf(document.activeElement),
+      n = i < 0 ? 0 : (i + dx + cs.length) % cs.length;
+    if (cs[n]) {
+      cs[n].focus({ preventScroll: true });
+      return cs[n];
+    }
+  } // the cards: left and right walk them in order, as the arrow keys do (not by where they are on screen: they're
+  // still being dealt in, moving, the moment they open)
   const l = pressable(),
     cur = document.activeElement,
     here = l.find(([el]) => el === cur);

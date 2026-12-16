@@ -6,9 +6,6 @@
     <div class="ldtitle">Dead <span>Acre</span></div>
     <div class="ldbar"><i id="ldFill"></i></div>
     <div class="ldstat" id="ldStat">Checking the perimeter…</div>
-    <button class="ldgo" id="ldGo" type="button" hidden>
-      <b>Click to enter</b><small>sound on · or press any key</small>
-    </button>
     <p class="ldtip" id="ldTip"></p>
   </div>
 </div>
@@ -111,18 +108,24 @@
       </div>
       <span id="ch9t"></span>
     </div>
-    <div class="btns main">
-      <button class="btn" id="contBtn" type="button" hidden>Continue</button>
-      <button class="btn" id="survBtn" type="button">New Game</button>
-    </div>
-    <div class="btns sub">
-      <button class="btn ghost" id="hmBtn" type="button">Horde Mode</button>
-
-      <button class="btn ghost" id="chalBtn" type="button">Challenges</button>
-      <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
-    </div>
+    <nav class="tmenu" aria-label="Title menu">
+      <button class="tm main" id="contBtn" type="button" hidden><b>Continue</b><small id="contSub"></small></button>
+      <button class="tm main" id="survBtn" type="button"><b>New game</b><small id="newSub"></small></button>
+      <button class="tm" id="hmBtn" type="button"><b>Horde mode</b><small id="hmSub"></small></button>
+      <button class="tm" id="chalBtn" type="button"><b>Challenges</b><small id="chalSub"></small></button>
+      <button class="tm" id="settingsBtn" type="button"><b>Settings</b></button>
+    </nav>
     <p class="loadsnd" id="loadSnd" hidden></p>
-    <p class="menufoot"><span id="menuLock"></span><span id="menuRec"></span><span id="menuNote"></span></p>
+    <p class="menufoot"><span id="menuRec"></span><span id="menuNote"></span></p>
+  </div>
+  <div class="tgate" id="tGate" hidden>
+    <div class="eyebrow">Dead Acre County · Day 3 of the outbreak</div>
+    <div class="gtitle">Dead <span>Acre</span></div>
+    <p class="gogo">
+      <i></i>Click anywhere to tune in<s class="sig"><u></u><u></u><u></u><u></u></s>
+    </p>
+    <p class="gsub">Sound on · or press any key</p>
+    <p class="gtip" id="gTip"></p>
   </div>
 </div>
 
@@ -130,7 +133,7 @@
   <div class="panel setup">
     <div class="smain">
       <div class="scol">
-        <div class="eyebrow" id="survEye">Fifteen nights till the chopper</div>
+        <div class="eyebrow" id="survEye" hidden></div>
         <h2 id="survTitle">The road out</h2>
         <p class="lede small" id="survLede"></p>
         <div class="cmapbox" id="countyMap"></div>
@@ -141,16 +144,16 @@
         </div>
       </div>
       <div class="scol go">
-        <button class="tuck" id="kitBtn" type="button" aria-haspopup="dialog">
-          <span class="tk">Your kit</span><span class="ts" id="kitSum"></span>
-        </button>
-        <button class="tuck" id="rulesBtn" type="button" aria-haspopup="dialog">
-          <span class="tk">Run rules</span><span class="ts" id="rulesSum"></span>
-        </button>
-        <div class="btns">
-          <button class="btn" id="startBtn" type="button">Hold the line</button
-          ><button class="btn ghost" id="survBack" type="button">Back</button>
-        </div>
+        <nav class="tmenu setl" aria-label="Before you go">
+          <button class="tm" id="kitBtn" type="button" aria-haspopup="dialog">
+            <b>Your kit</b><small id="kitSum"></small>
+          </button>
+          <button class="tm" id="rulesBtn" type="button" aria-haspopup="dialog">
+            <b>Run rules</b><small id="rulesSum"></small>
+          </button>
+          <button class="tm main" id="startBtn" type="button"><b>Hold the line</b><small id="startSub"></small></button>
+          <button class="tm back" id="survBack" type="button"><b>Back</b><small>Esc</small></button>
+        </nav>
         <p class="loadsnd" id="newRunWarn" hidden></p>
         <p class="loadsnd" id="loadSnd2" hidden></p>
       </div>

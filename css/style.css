@@ -3948,23 +3948,6 @@ body[data-st='cine'] #bossBox {
   color: #8ef0a0;
   animation: onair 1s steps(1) infinite;
 }
-#menu .btns.main .btn {
-  font-size: 30px;
-  padding: 12px 40px 14px;
-}
-#menu .btns.main .btn.ghost {
-  font-size: 20px;
-  padding: 10px 24px 12px;
-}
-#menu .btns.sub {
-  gap: 8px;
-  margin-top: -4px;
-}
-#menu .btns.sub .btn {
-  font-size: 16px;
-  padding: 8px 16px 10px;
-  background: rgba(44, 52, 60, 0.85);
-}
 .badge {
   font-family: var(--font-mono);
   font-style: normal;
@@ -4241,50 +4224,6 @@ body[data-st='cine'] #bossBox {
   align-content: center;
   gap: 12px;
 }
-.tuck {
-  text-align: left;
-  display: grid;
-  gap: 5px;
-  padding: 16px 20px;
-  border-radius: 14px;
-  background: #232a31;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--cream);
-  cursor: pointer;
-  font: inherit;
-  transition: background 0.15s;
-}
-.tuck:hover {
-  background: #2b333b;
-}
-.tuck:focus-visible {
-  outline: 2px solid var(--ember);
-  outline-offset: 2px;
-}
-.tuck .tk {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 24px;
-  line-height: 1.1;
-}
-.tuck .tk::after {
-  content: '  \203A';
-  color: var(--ember);
-  font-style: normal;
-}
-.tuck .ts {
-  font-size: 15px;
-  line-height: 1.35;
-  color: #b9c1c5;
-}
-#survSetup .scol.go .btns {
-  margin-top: 6px;
-}
-#survSetup #startBtn {
-  font-size: 30px;
-  padding: 14px 44px 16px;
-}
 .drawer {
   position: absolute;
   inset: 0;
@@ -4362,16 +4301,6 @@ body[data-st='cine'] #bossBox {
   }
   #survSetup .smain {
     gap: 22px;
-  }
-  .tuck {
-    padding: 14px 16px;
-  }
-  .tuck .tk {
-    font-size: 21px;
-  }
-  #survSetup #startBtn {
-    font-size: 24px;
-    padding: 12px 26px 14px;
   }
 }
 @media (max-width: 560px) {
@@ -4684,58 +4613,6 @@ body[data-st='cine'] #bossBox {
   }
 }
 
-/* the way in: one click (or a key) turns the sound on and gives the game the keyboard (main.js enterGate) */
-#loading.gate .ldbar,
-#loading.gate .ldstat {
-  display: none;
-}
-.ldgo:focus {
-  outline: none;
-}
-.ldgo {
-  margin-top: 14px;
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  padding: 16px 34px 14px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--ember);
-  color: #1b0f06;
-  cursor: pointer;
-  box-shadow: 0 6px 0 #9a4a20;
-  animation: ldgo 1.6s ease-in-out infinite;
-}
-.ldgo b {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 800;
-  font-size: 30px;
-}
-.ldgo small {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-@keyframes ldgo {
-  0%,
-  100% {
-    transform: none;
-    filter: none;
-  }
-  50% {
-    transform: translateY(-2px);
-    filter: brightness(1.12);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ldgo {
-    animation: none;
-  }
-}
-
 /* ---- the title, leaner: Channel 9 as the readout of a handset on the dash (its channel, the frequency, a signal meter
    that moves while he talks), the buttons a size down ---- */
 .ch9 {
@@ -4831,16 +4708,6 @@ body[data-st='cine'] #bossBox {
   font-size: 13px;
   line-height: 1.5;
   color: #cfe3c9;
-}
-#menu .btns.main .btn {
-  font-size: 26px;
-  padding: 10px 34px 12px;
-}
-#menu .btns.sub .btn {
-  font-size: 15px;
-  padding: 7px 14px 9px;
-  background: rgba(30, 36, 42, 0.6);
-  box-shadow: inset 0 0 0 1px rgba(246, 240, 228, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
   .ch9h i,
@@ -5107,5 +4974,280 @@ body[data-st='cine'] #bossBox {
   .cm-trace,
   .cm-pin {
     animation: none;
+  }
+}
+
+/* ---- the menus as lists, the way a console game's are (the title's and the setup's): words, not buttons. The line
+   you're on lights: a red edge, a glow behind it running out to nothing, the word brightening ---- */
+.tmenu {
+  display: grid;
+  gap: 2px;
+  width: min(460px, 100%);
+}
+.tm {
+  font: inherit;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 8px 14px 8px 18px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tm[hidden] {
+  display: none;
+}
+.tm b {
+  font-family: var(--font-hud);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(243, 234, 216, 0.62);
+  transition: color 0.15s;
+}
+.tm.main b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 38px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: #f3ead8;
+}
+.tm small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9a46a;
+}
+.tm small:empty {
+  display: none;
+}
+.tm::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  background: #e04a3a;
+  box-shadow: 0 0 12px #e04a3a;
+  transform: scaleY(0);
+  transition: transform 0.15s;
+}
+.tm:focus {
+  outline: none;
+}
+.tm:hover:not(:disabled),
+.tm:focus:not(:disabled) {
+  background: linear-gradient(90deg, rgba(216, 56, 42, 0.28), rgba(216, 56, 42, 0) 75%);
+}
+.tm:hover:not(:disabled) b,
+.tm:focus:not(:disabled) b {
+  color: #fff;
+}
+.tm:hover:not(:disabled)::before,
+.tm:focus:not(:disabled)::before {
+  transform: scaleY(1);
+}
+.tm:disabled {
+  cursor: default;
+}
+.tm:disabled b {
+  color: rgba(243, 234, 216, 0.28);
+}
+.tm:disabled small {
+  color: rgba(201, 164, 106, 0.6);
+}
+#menu .tmenu {
+  margin-top: 4px;
+}
+/* the setup's: what you're taking (each line says what it comes to, under it), then Hold the line, then Back */
+.setl {
+  gap: 4px;
+}
+.setl .tm {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 16px 11px 20px;
+}
+.setl .tm small {
+  font-family: var(--font-hud);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #b0b8bc;
+}
+.setl .tm[aria-haspopup] b::after {
+  content: '  \203A';
+  color: var(--ember);
+  letter-spacing: 0;
+}
+.setl .tm.main {
+  margin-top: 16px;
+}
+.setl .tm.main b {
+  font-size: 44px;
+}
+.setl .tm.main small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9a46a;
+}
+.setl .tm.back {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 6px;
+}
+.setl .tm.back b {
+  font-size: 15px;
+}
+.setl .tm.back small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6f7a82;
+}
+
+/* ---- the way in (main.js enterGate): the title's night already going, its name over it, and one quiet line to
+   click anywhere; the menu comes up over the same street once you have ---- */
+#menu.gate {
+  cursor: pointer;
+  background: radial-gradient(90% 80% at 50% 55%, rgba(7, 9, 11, 0.45), rgba(7, 9, 11, 0.92));
+}
+#menu.gate > .panel {
+  display: none;
+}
+.tgate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  text-align: center;
+  animation: gateIn 1.6s ease both;
+}
+.tgate[hidden] {
+  display: none;
+}
+.tgate .eyebrow {
+  color: #c9a46a;
+}
+.gtitle {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(84px, 9.4vw, 150px);
+  line-height: 0.9;
+  color: #f3ead8;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.7);
+}
+.gtitle span {
+  color: #d8382a;
+  text-shadow:
+    0 0 18px rgba(216, 56, 42, 0.45),
+    0 6px 30px rgba(0, 0, 0, 0.6);
+  animation: sign 9s linear infinite;
+}
+.gogo {
+  margin: 18px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #cfe3c9;
+  animation: gogo 2.6s ease-in-out infinite;
+}
+.gogo i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e04a3a;
+  box-shadow: 0 0 10px #e04a3a;
+  animation: onair 1.6s ease-in-out infinite;
+}
+.gogo .sig {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 12px;
+  text-decoration: none;
+}
+.gogo .sig u {
+  width: 3px;
+  background: #8ef0a0;
+  text-decoration: none;
+  animation: sig 0.9s ease-in-out infinite alternate;
+}
+.gogo .sig u:nth-child(1) {
+  height: 30%;
+}
+.gogo .sig u:nth-child(2) {
+  height: 55%;
+  animation-delay: 0.2s;
+}
+.gogo .sig u:nth-child(3) {
+  height: 80%;
+  animation-delay: 0.4s;
+}
+.gogo .sig u:nth-child(4) {
+  height: 100%;
+  opacity: 0.25;
+  animation: none;
+}
+.gsub {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7d8790;
+}
+.gtip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 34px;
+  margin: 0;
+  font-size: 14px;
+  color: #9aa3a8;
+}
+@keyframes gateIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gogo {
+  50% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tgate,
+  .gtitle span,
+  .gogo,
+  .gogo i,
+  .gogo .sig u {
+    animation: none;
+  }
+  .tm::before {
+    transition: none;
   }
 }
