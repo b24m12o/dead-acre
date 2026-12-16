@@ -4960,6 +4960,11 @@ body[data-st='cine'] #bossBox {
   stroke: #b3241c;
   stroke-width: 1.4;
 }
+.cm-trace.end {
+  animation: none;
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
 .cm-van rect {
   fill: #4a5a3c;
   stroke: #1d2416;

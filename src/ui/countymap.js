@@ -198,6 +198,9 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
     busy.push([x + 7, y - 8, x + 19, y + 4]); // (the hospital's cross)
   }
   busy.push([10, 8, 168, 58], [W - 124, H - 34, W - 30, H - 14], [W - 34, H - 72, W - 18, H - 42]);
+  // the goal, circled: the helipad (and where you start, the pin): kept clear before anything is written
+  busy.push([S[n - 1][0] - 12, S[n - 1][1] - 11, S[n - 1][0] + 22, S[n - 1][1] + 9]);
+  busy.push([S[0][0] - 9, S[0][1] - 20, S[0][0] + 3, S[0][1] + 2]);
   // put a thing of size w×h near (ax, ay): of the places tried (offsets of its top left), the one over the least
   // else and on the paper, nearest first (bias: a cost added to each try, to lean one way); then it's taken
   const place = (ax, ay, w, h, tries, bias = () => 0) => {
@@ -257,6 +260,10 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
         [-w / 2 - 14, 5],
         [8, -h / 2],
         [-w - 8, -h / 2],
+        [-w / 2, -h - 12],
+        [-w / 2, 12],
+        [-w / 2 - 10, 12],
+        [-w / 2 - 10, -h - 12],
       ],
       (dx, dy) => (dy < 0 === up ? 0 : 6)
     );
@@ -307,47 +314,39 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
   el('line', { x1: 0, y1: H / 2, x2: W, y2: H / 2, class: 'cm-fold' }, G);
   el('line', { x1: 0, y1: H / 2 + 1.2, x2: W, y2: H / 2 + 1.2, class: 'cm-fold lit' }, G);
   el('rect', { width: W, height: H, fill: 'url(#cmEdge)' }, G);
-  // in pencil: the bosses on their nights (named once you've got that far), the road you've been down, your pin
+  // in pencil: how far you've got before (traced in red, a stroke across its end), the helipad circled, and the
+  // pin where this run starts, Main Street, night 1: the map is the road ahead of you, your record a note in the margin
   const pen = el('g', { class: 'cm-pen' }, G);
   const reached = Math.min(n - 1, evacs ? n - 1 : stopAt(best + 1));
-  if (best > 0 || evacs) {
-    const P = S.slice(0, reached + 1);
-    if (P.length > 1)
-      el(
-        'path',
-        {
-          d: smooth(P.map(([x, y]) => [x + (rnd() - 0.5) * 3, y + 2 + (rnd() - 0.5) * 3])),
-          class: 'cm-trace',
-          pathLength: 1,
-        },
-        pen
-      );
+  if ((best > 0 || evacs) && reached > 0) {
+    const P = S.slice(0, reached + 1).map(([x, y]) => [x + (rnd() - 0.5) * 3, y + 2 + (rnd() - 0.5) * 3]);
+    el('path', { d: smooth(P), class: 'cm-trace', pathLength: 1 }, pen);
+    if (!evacs) {
+      const [x, y] = P[P.length - 1];
+      el('path', { d: `M${f1(x - 4)} ${f1(y + 5)}L${f1(x + 4)} ${f1(y - 5)}`, class: 'cm-trace end' }, pen);
+    }
   }
-  // your pin: the furthest night, or the start if you haven't been anywhere yet; the helipad circled if you got out
-  const [px, py] = S[reached];
-  const note = evacs
-    ? `Made it out${evacs > 1 ? ` ×${evacs}` : ''}`
+  el('path', { d: ring(S[n - 1][0] + 5, S[n - 1][1] - 1, 15, 9, rnd, 0.12), class: 'cm-circle' }, pen); // (the stop and its cross)
+  const record = evacs
+    ? `Your best: made it out${evacs > 1 ? ` ×${evacs}` : ''}`
     : best > 0
-      ? `Furthest: night ${best + 1}`
-      : 'You start here';
+      ? `Your best: night ${best + 1}`
+      : '';
+  const note = 'You start here · night 1';
   const tw = 8 + note.length * 5.4;
-  // the pin leans away from the stop's name (above the stop on every other one)
-  const lean = nameUp[reached] ? [-8, 11] : [-3, -14];
-  busy.push([
-    px + lean[0] - 6,
-    py + Math.min(0, lean[1]) - 6,
-    px + Math.max(lean[0], 0) + 6,
-    py + Math.max(0, lean[1]) + 6,
-  ]);
+  const [px, py] = S[0],
+    lean = [-3, -14];
   const tagAt = place(px, py, tw + 4, 22, [
-    [-tw / 2, -44],
-    [8, -32],
-    [-tw - 8, -32],
-    [-tw / 2, 14],
-    [10, 6],
-    [-tw - 10, 6],
+    [-tw / 2 + 20, -44],
+    [12, -30],
+    [-tw / 2 + 20, 14],
+    [12, 4],
     ...ringTries(tw + 4, 22, [30, 44, 58, 72]),
   ]);
+  // your record, in the margin, where there's room (the bottom right, the paper's emptiest corner, first)
+  let recAt = null;
+  const rw = 8 + record.length * 5.4;
+  if (record) recAt = place(W * 0.7, H * 0.66, rw + 4, 22, ringTries(rw + 4, 22, [0, 16, 32, 48, 64, 90, 120]));
   // in pencil: the bosses on their nights (named once you've got that far)
   for (const k of Object.keys(BOSS_J)) {
     const night = +k,
@@ -392,8 +391,19 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
     );
     el('rect', { width: f1(tw), height: 16 }, tag);
     el('text', { x: 5, y: 11.5 }, tag, note);
-    if (evacs) el('path', { d: ring(0, -1, 17, 13, rnd, 0.18), class: 'cm-circle' }, pin);
-    ttl.textContent = `Map of the road out, from ${STOPS[0].name} to ${STOPS[n - 1].name}. ${note}.`;
+    if (recAt) {
+      const r = el(
+        'g',
+        {
+          class: 'cm-tag cm-note',
+          transform: `translate(${f1(W * 0.7 + recAt.dx + 2)} ${f1(H * 0.66 + recAt.dy + 3)}) rotate(2 ${f1(rw / 2)} 8)`,
+        },
+        pen
+      );
+      el('rect', { width: f1(rw), height: 16 }, r);
+      el('text', { x: 5, y: 11.5 }, r, record);
+    }
+    ttl.textContent = `Map of the road out, from ${STOPS[0].name} to ${STOPS[n - 1].name}. ${note}.${record ? ' ' + record + '.' : ''}`;
   }
   // a saved run: the truck where it stopped
   if (saved > 0) {
