@@ -59,8 +59,9 @@ function ring(cx, cy, rx, ry, rnd, wob) {
 }
 
 // draw the map into box. best: nights survived in your best run; evacs: runs that made it out; saved: the night a
-// saved run stopped at the dawn after (or 0)
-export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
+// saved run stopped at the dawn after (or 0). run: a run just over (the end screens), { at: its stop, night, won }:
+// then the map is that run's, its road traced and the pin where it ended
+export function drawCounty(box, { best = 0, evacs = 0, saved = 0, run = null } = {}) {
   box.innerHTML = '';
   const rnd = seeded(9),
     n = STOPS.length,
@@ -200,7 +201,8 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
   busy.push([10, 8, 168, 58], [W - 124, H - 34, W - 30, H - 14], [W - 34, H - 72, W - 18, H - 42]);
   // the goal, circled: the helipad (and where you start, the pin): kept clear before anything is written
   busy.push([S[n - 1][0] - 12, S[n - 1][1] - 11, S[n - 1][0] + 22, S[n - 1][1] + 9]);
-  busy.push([S[0][0] - 9, S[0][1] - 20, S[0][0] + 3, S[0][1] + 2]);
+  const pinAt = run ? Math.max(0, Math.min(n - 1, run.at)) : 0;
+  busy.push([S[pinAt][0] - 12, S[pinAt][1] - 20, S[pinAt][0] + 6, S[pinAt][1] + 18]);
   // put a thing of size w×h near (ax, ay): of the places tried (offsets of its top left), the one over the least
   // else and on the paper, nearest first (bias: a cost added to each try, to lean one way); then it's taken
   const place = (ax, ay, w, h, tries, bias = () => 0) => {
@@ -317,25 +319,27 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0 } = {}) {
   // in pencil: how far you've got before (traced in red, a stroke across its end), the helipad circled, and the
   // pin where this run starts, Main Street, night 1: the map is the road ahead of you, your record a note in the margin
   const pen = el('g', { class: 'cm-pen' }, G);
-  const reached = Math.min(n - 1, evacs ? n - 1 : stopAt(best + 1));
-  if ((best > 0 || evacs) && reached > 0) {
+  const reached = run ? pinAt : Math.min(n - 1, evacs ? n - 1 : stopAt(best + 1));
+  if ((run || best > 0 || evacs) && reached > 0) {
     const P = S.slice(0, reached + 1).map(([x, y]) => [x + (rnd() - 0.5) * 3, y + 2 + (rnd() - 0.5) * 3]);
     el('path', { d: smooth(P), class: 'cm-trace', pathLength: 1 }, pen);
-    if (!evacs) {
+    if (!evacs && !run) {
       const [x, y] = P[P.length - 1];
       el('path', { d: `M${f1(x - 4)} ${f1(y + 5)}L${f1(x + 4)} ${f1(y - 5)}`, class: 'cm-trace end' }, pen);
     }
   }
   el('path', { d: ring(S[n - 1][0] + 5, S[n - 1][1] - 1, 15, 9, rnd, 0.12), class: 'cm-circle' }, pen); // (the stop and its cross)
-  const record = evacs
-    ? `Your best: made it out${evacs > 1 ? ` ×${evacs}` : ''}`
-    : best > 0
-      ? `Your best: night ${best + 1}`
-      : '';
-  const note = 'You start here · night 1';
+  const record = run
+    ? ''
+    : evacs
+      ? `Your best: made it out${evacs > 1 ? ` ×${evacs}` : ''}`
+      : best > 0
+        ? `Your best: night ${best + 1}`
+        : '';
+  const note = !run ? 'You start here · night 1' : run.won ? 'Out on the chopper' : `Down on night ${run.night}`;
   const tw = 8 + note.length * 5.4;
-  const [px, py] = S[0],
-    lean = [-3, -14];
+  const [px, py] = S[pinAt],
+    lean = run && nameUp[pinAt] ? [-8, 11] : [-3, -14];
   const tagAt = place(px, py, tw + 4, 22, [
     [-tw / 2 + 20, -44],
     [12, -30],

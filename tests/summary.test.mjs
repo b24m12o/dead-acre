@@ -28,7 +28,7 @@ export async function run(b) {
     out[id] = await ev(`(() => {
       const pn = document.querySelector('#${id} > .panel'), r = pn.getBoundingClientRect(), S = $('${sum}');
       return { shown: !$('${id}').hidden, top: r.top, bottom: r.bottom, h: innerHeight, zoom: +(pn.style.zoom || 1),
-        ways: S.querySelectorAll('.rleg.past').length,
+        ways: S.querySelectorAll('.cm-trace').length, pin: (S.querySelector('.cm-pin .cm-tag text') || {}).textContent,
         text: S.textContent, report: $('${won ? 'wBreakdown' : 'oBreakdown'}').textContent, copy: GS.RUN.sumText };
     })()`);
     // the second page: the numbers, at the same scale
@@ -43,7 +43,10 @@ export async function run(b) {
   }
   for (const [id, o] of Object.entries(out)) {
     check(o.shown, `${id}: the end screen should be up`);
-    check(o.ways >= 4, `${id}: the map should draw the four legs travelled: ${o.ways} legs`);
+    check(
+      o.ways === 1 && (id === 'won' ? o.pin === 'Out on the chopper' : /^Down on night \d+$/.test(o.pin || '')),
+      `${id}: the county map should trace the road travelled and pin where it ended: ${o.ways} traces, ${o.pin}`
+    );
     check(
       /Hollow Points 2/.test(o.text) && /Pump Shotgun/.test(o.text),
       `${id}: the build should list the gun and the gear: ${o.text.slice(0, 200)}`

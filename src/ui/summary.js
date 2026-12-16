@@ -12,7 +12,8 @@ import { LV } from '../game/state.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { STOPS } from '../game/route.js';
 import { stopNow } from '../game/journey.js';
-import { drawRoad } from './roadmap.js';
+import { drawCounty } from './countymap.js';
+import { stat } from '../game/challenges.js';
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const clock = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
@@ -127,7 +128,12 @@ export function renderSummary(id, won) {
       D.with.map(n => esc(n)).concat(D.lost.map(n => `<s>${esc(n)}</s> <i>lost</i>`)),
       'Nobody joined you'
     )}<div class="sumfoot"><button class="opt" type="button" data-copy>Copy summary</button><span class="copied" hidden>Copied</span></div></div>`;
-  if (GS.RUN.journey) drawRoad(el.querySelector('.sumroad'), won ? STOPS.length : D.stop + 1, true);
+  if (GS.RUN.journey)
+    drawCounty(el.querySelector('.sumroad'), {
+      best: stat('maxNight') || 0,
+      evacs: stat('evacs') || 0,
+      run: { at: won ? STOPS.length - 1 : D.stop, night: D.night, won },
+    }); // the same county map as before the run, this run's road on it
   const btn = el.querySelector('[data-copy]'),
     ok = el.querySelector('.copied');
   btn.onclick = () => {

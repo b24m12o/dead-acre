@@ -2673,82 +2673,6 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
 }
 
 /* the travel card between the places of the campaign: the road so far and the truck on it */
-#route {
-  background: rgba(8, 10, 12, 0.82);
-}
-#route .panel.narrow {
-  width: min(620px, 100%);
-}
-#route .road {
-  position: relative;
-  height: 66px;
-  margin: 6px 34px 0;
-}
-#route .road::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 30px;
-  border-top: 2px dashed rgba(207, 214, 217, 0.28);
-}
-#route .stop {
-  position: absolute;
-  top: 23px;
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #7d878d;
-}
-#route .stop.lo {
-  top: 2px;
-}
-#route .stop.lo i {
-  order: 2;
-}
-#route .stop i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #262c32;
-  border: 2px solid #59636a;
-}
-#route .stop.done {
-  color: #a9d9bf;
-}
-#route .stop.done i {
-  background: #8ef0b8;
-  border-color: #8ef0b8;
-}
-#route .stop.next {
-  color: #ffd08a;
-}
-#route .stop.next i {
-  border-color: #ffd08a;
-  box-shadow: 0 0 0 5px rgba(255, 208, 138, 0.14);
-}
-#route .van {
-  position: absolute;
-  top: 25px;
-  width: 22px;
-  height: 11px;
-  margin-left: -11px;
-  border-radius: 3px;
-  background: #c9d49a;
-  box-shadow: 0 0 12px rgba(216, 228, 168, 0.45);
-  left: calc(var(--from) * 100%);
-  transition: left 3.2s cubic-bezier(0.45, 0, 0.3, 1) 0.5s;
-}
-#route.go .van {
-  left: calc(var(--to) * 100%);
-}
 /* the walk from one place into the next */
 #fade {
   position: fixed;
@@ -2928,9 +2852,6 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
 .runreport span {
   font-size: 11px;
 }
-#route .stop {
-  font-size: 11.5px;
-}
 .place.locked {
   opacity: 0.68;
 }
@@ -2974,141 +2895,6 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
   font-size: 11px;
 }
 /* Copyright (c) 2026 b24m12o. All rights reserved. */
-#route .ways {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 14px 0 4px;
-}
-#route .ways[hidden] {
-  display: none;
-}
-#route .ways.n3 {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-#route .panel.narrow.wide {
-  width: min(840px, 100%);
-}
-#route .panel.narrow.wide .road {
-  width: min(540px, 100%);
-  margin: 4px auto 0;
-}
-#route .panel.wide .ways {
-  margin-top: 6px;
-}
-#route .panel.narrow.wide {
-  padding-top: 20px;
-  padding-bottom: 18px;
-}
-#route .panel.wide .way {
-  line-height: 1.36;
-}
-#route .panel.wide .way .wlater {
-  font-size: 12px;
-}
-#route .panel.wide .way {
-  padding: 12px 13px 11px;
-  gap: 5px;
-}
-#route .way {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  text-align: left;
-  padding: 14px 14px 13px;
-  border-radius: 10px;
-  border: 1px solid rgba(207, 214, 217, 0.16);
-  background: rgba(20, 24, 29, 0.7);
-  color: #c9cfd1;
-  font: 400 13.5px/1.35 var(--font-body, inherit);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    transform 0.15s;
-}
-#route .way:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-#route .way:not(:disabled):hover,
-#route .way:not(:disabled):focus-visible {
-  border-color: #ffd08a;
-  background: rgba(36, 32, 24, 0.85);
-  transform: translateY(-1px);
-  outline: none;
-}
-#route .way b {
-  font-size: 15.5px;
-  color: #f0ece4;
-  padding-right: 22px;
-}
-#route .way .wk {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
-  color: #7d878d;
-  border: 1px solid #3a4248;
-  border-radius: 4px;
-  padding: 1px 6px;
-}
-#route .way .wwhat {
-  color: #9aa3a8;
-  font-size: 13px;
-}
-#route .way .wgain {
-  color: #a9d9bf;
-}
-#route .way .wgain::before {
-  content: '+ ';
-  font-weight: 600;
-}
-#route .way .wcost {
-  color: #e8a27a;
-}
-#route .way .wcost::before {
-  content: '− ';
-  font-weight: 600;
-}
-#route .way .wbud {
-  color: #ffd08a;
-}
-#route .way .wbud::before {
-  content: '★ ';
-  font-weight: 600;
-}
-#route .way .wstay {
-  display: grid;
-  gap: 4px;
-  margin-top: 3px;
-  padding-top: 7px;
-  border-top: 1px dashed rgba(207, 214, 217, 0.16);
-  font-size: 13px;
-  color: #9aa3a8;
-}
-#route .way .wstay i {
-  font:
-    600 10.5px 'JetBrains Mono',
-    monospace;
-  font-style: normal;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #7d878d;
-}
-#route .ways .wq {
-  grid-column: 1/-1;
-  margin: 0 0 -2px;
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffd08a;
-}
 #radioAsk {
   background: rgba(8, 10, 12, 0.78);
 }
@@ -3183,10 +2969,6 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
   content: '− ';
   font-weight: 600;
 }
-#route .ways.arming .way {
-  opacity: 0.6;
-  pointer-events: none;
-}
 #won .panel > .btns {
   position: sticky;
   bottom: -26px;
@@ -3194,126 +2976,10 @@ body:not([data-st='play']):not([data-st='wheel']) #radio {
   padding: 12px 8px 14px;
   background: linear-gradient(rgba(20, 24, 29, 0), rgba(20, 24, 29, 0.97) 30%);
 }
-#route .road {
-  height: auto;
-  margin: 8px 0 0;
-}
-#route .road::before {
-  content: none;
-}
-#route .rmap {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-#route .rleg {
-  fill: none;
-  stroke-width: 2;
-}
-#route .rleg.past {
-  stroke: #5d8a70;
-  stroke-width: 2.4;
-}
-#route .rleg.ahead {
-  stroke: rgba(207, 214, 217, 0.26);
-  stroke-dasharray: 4 5;
-}
-#route .rleg.fork {
-  stroke-dasharray: 5 4;
-  stroke-width: 2.2;
-  transition:
-    stroke-width 0.15s,
-    opacity 0.15s;
-}
-#route .rleg.fork.solo {
-  stroke: #ffd08a;
-}
-#route .rmark {
-  transition: opacity 0.15s;
-}
-#route .rmap.hover .rleg.fork:not(.hot),
-#route .rmap.hover .rmark[data-i]:not(.hot) {
-  opacity: 0.32;
-}
-#route .rleg.fork.hot {
-  stroke-width: 3.4;
-  stroke-dasharray: none;
-}
-#route .rstop circle {
-  fill: #262c32;
-  stroke: #59636a;
-  stroke-width: 2;
-}
-#route .rstop text {
-  font:
-    600 10.5px 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  fill: #7d878d;
-}
-#route .rstop.done circle {
-  fill: #8ef0b8;
-  stroke: #8ef0b8;
-}
-#route .rstop.done text {
-  fill: #a9d9bf;
-}
-#route .rstop.next circle {
-  stroke: #ffd08a;
-  fill: #262c32;
-}
-#route .rstop.next text {
-  fill: #ffd08a;
-}
-#route .rvan rect {
-  fill: #c9d49a;
-  filter: drop-shadow(0 0 5px rgba(216, 228, 168, 0.6));
-}
-#route:not(.leaving) .rvan rect {
-  animation: rvanIdle 1.6s ease-in-out infinite;
-}
 @keyframes rvanIdle {
   50% {
     opacity: 0.62;
   }
-}
-#route .way .wtag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font:
-    600 10.5px 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: -1px;
-}
-#route .way .wtag svg {
-  width: 16px;
-  height: 16px;
-}
-#route .way .wtag.r0 {
-  color: #8ec5a0;
-}
-#route .way .wtag.r1 {
-  color: #e0b36a;
-}
-#route .way .wtag.r2 {
-  color: #e8806a;
-}
-#route.leaving {
-  pointer-events: none;
-}
-#route.leaving .ways,
-#route.leaving .btns {
-  opacity: 0.5;
-  transition: opacity 0.3s;
-}
-#route.out {
-  opacity: 0;
-  transition: opacity 0.35s;
 }
 #shoveBar {
   flex: 0 0 72px;
@@ -3373,58 +3039,6 @@ body.pad .card:focus {
 .runsum .road::before {
   content: none;
 }
-.runsum .rmap {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.runsum .rleg {
-  fill: none;
-  stroke-width: 2;
-}
-.runsum .rleg.past {
-  stroke: #5d8a70;
-  stroke-width: 2.4;
-}
-.runsum .rleg.ahead {
-  stroke: rgba(207, 214, 217, 0.26);
-  stroke-dasharray: 4 5;
-}
-.runsum .rmark {
-  transition: opacity 0.15s;
-}
-.runsum .rstop circle {
-  fill: #262c32;
-  stroke: #59636a;
-  stroke-width: 2;
-}
-.runsum .rstop text {
-  font:
-    600 10.5px 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  fill: #7d878d;
-}
-.runsum .rstop.done circle {
-  fill: #8ef0b8;
-  stroke: #8ef0b8;
-}
-.runsum .rstop.done text {
-  fill: #a9d9bf;
-}
-.runsum .rstop.next circle {
-  stroke: #ffd08a;
-  fill: #262c32;
-}
-.runsum .rstop.next text {
-  fill: #ffd08a;
-}
-.runsum .rvan rect {
-  fill: #c9d49a;
-  filter: drop-shadow(0 0 5px rgba(216, 228, 168, 0.6));
-}
 .runsum {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -3434,9 +3048,6 @@ body.pad .card:focus {
 }
 .runsum.nomap {
   grid-template-columns: minmax(0, 1fr);
-}
-.runsum .rmap {
-  max-height: 120px;
 }
 .runsum .sumroad {
   align-self: center;
@@ -3489,19 +3100,6 @@ body.pad .card:focus {
 .runsum .copied {
   font-size: 12px;
   color: #a9d9bf;
-}
-.runsum .rstop text {
-  font-size: 17px;
-  letter-spacing: 0.02em;
-}
-#route .way .wlater {
-  color: #9fc0d4;
-}
-#route .rpip,
-.runsum .rpip {
-  fill: #9fc0d4;
-  stroke: #14181d;
-  stroke-width: 1.2;
 }
 .wave .dawn {
   flex-basis: 100%;
@@ -3573,13 +3171,6 @@ body.pad .card:focus {
 }
 .wave .dawn .dwhat:empty {
   display: none;
-}
-#route .ways .wnote {
-  grid-column: 1/-1;
-  margin: -4px 0 2px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #9aa3a8;
 }
 /* game changers running (game/boons.js): a bar each under the gauge, in the item's own colour, emptying as it runs out */
 #boonRows:empty {
@@ -3717,21 +3308,6 @@ body.pad .card:focus {
   min-width: 56px;
 }
 /* an arrival card with nothing to choose (journey.js): the button empties as it waits, then the card goes on its own */
-#routeGo {
-  position: relative;
-  overflow: hidden;
-}
-#routeGo.auto::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
-  background: rgba(20, 16, 12, 0.55);
-  transform-origin: left;
-  animation: routeAuto 3.5s linear 0.65s forwards;
-}
 @keyframes routeAuto {
   from {
     transform: scaleX(1);
@@ -4310,17 +3886,6 @@ body[data-st='cine'] #bossBox {
 }
 
 /* a way's card holds only what it gives and costs; the rest shows under the cards for the one you point at */
-#route .way .wmore {
-  display: none;
-}
-#route .ways .wdet {
-  grid-column: 1 / -1;
-  min-height: 2.8em;
-  margin: 2px 2px 0;
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: rgba(242, 234, 216, 0.6);
-}
 
 /* the trap kit, out of its crate: what came and the keys, beside the belt it went into (traps.js trapKitShow) */
 #kitPanel {
@@ -5255,4 +4820,197 @@ body[data-st='cine'] #bossBox {
   .tm::before {
     transition: none;
   }
+}
+
+/* ==== the house style, every screen: the menus' language carried through (the title's and the setup's lists).
+   Actions are words, not buttons: the main one large in the display face, the rest small capitals, the one you're on
+   lit with a red edge and a glow running out behind it. A choice is a plain box with a hairline; the one chosen is
+   lit the same way. Panels are squarer and quieter ==== */
+.panel {
+  border-radius: 6px;
+  background: rgba(16, 19, 23, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(243, 234, 216, 0.05),
+    0 24px 70px rgba(0, 0, 0, 0.5);
+}
+.eyebrow {
+  color: #c9a46a;
+}
+.btn,
+.btn.ghost,
+.btn.alt {
+  position: relative;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  line-height: 1.05;
+  color: #f3ead8;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: none;
+  padding: 6px 18px 8px 18px;
+  transform: none;
+  filter: none;
+  transition: background 0.15s;
+}
+.btn.ghost {
+  font-family: var(--font-hud);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(243, 234, 216, 0.62);
+  padding: 10px 16px 10px 18px;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: #e04a3a;
+  box-shadow: 0 0 12px #e04a3a;
+  transform: scaleY(0);
+  transition: transform 0.15s;
+}
+.btn:hover,
+.btn:active,
+.btn:focus-visible,
+.btn.alt:hover {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+  outline: none;
+}
+.btn:hover:not(:disabled),
+.btn:focus-visible:not(:disabled) {
+  background: linear-gradient(90deg, rgba(216, 56, 42, 0.28), rgba(216, 56, 42, 0) 85%);
+  color: #fff;
+}
+.btn:hover:not(:disabled)::before,
+.btn:focus-visible:not(:disabled)::before {
+  transform: scaleY(1);
+}
+.btn:disabled {
+  opacity: 0.4;
+}
+.btn.waiting {
+  font-size: 22px;
+}
+.btns {
+  gap: 4px 10px;
+}
+.dhead .btn {
+  font-size: 15px;
+  padding: 9px 16px 9px 18px;
+}
+.save-tools .btn {
+  font-size: 13px;
+  padding: 9px 14px 9px 16px;
+}
+#won .panel > .btns {
+  background: linear-gradient(rgba(16, 19, 23, 0), rgba(16, 19, 23, 0.97) 30%);
+}
+/* choices: a box with a hairline; the chosen one lit */
+.seg button,
+.chip,
+.opt,
+.place {
+  border-radius: 2px;
+  background: rgba(243, 234, 216, 0.035);
+  border: 1px solid rgba(243, 234, 216, 0.1);
+  color: rgba(243, 234, 216, 0.78);
+  box-shadow: none;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+.seg button:hover:not(:disabled),
+.chip:hover,
+.opt:hover,
+.place:hover:not(.locked) {
+  border-color: rgba(243, 234, 216, 0.28);
+  color: #fff;
+}
+.seg button.on,
+.chip.on,
+.place.on {
+  background: linear-gradient(90deg, rgba(216, 56, 42, 0.32), rgba(216, 56, 42, 0.08));
+  border-color: rgba(224, 74, 58, 0.6);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #e04a3a;
+}
+.seg button:focus-visible,
+.chip:focus-visible,
+.opt:focus-visible,
+.place:focus-visible {
+  outline: 1px solid #e04a3a;
+  outline-offset: 2px;
+}
+/* tabs: words, the one open underlined in red */
+.settabs button.on,
+.sumtabs button.on {
+  border-bottom-color: #e04a3a;
+}
+.settabs button:focus-visible,
+.sumtabs button:focus-visible {
+  outline: none;
+  color: #fff;
+  background: linear-gradient(0deg, rgba(216, 56, 42, 0.22), rgba(216, 56, 42, 0));
+}
+/* the challenges, the kit's perks: notes, not tiles */
+.ch,
+.perk {
+  border-radius: 3px;
+  background: rgba(243, 234, 216, 0.03);
+  border: 1px solid rgba(243, 234, 216, 0.08);
+}
+.ch.done {
+  background: rgba(243, 234, 216, 0.03);
+  border-color: rgba(243, 234, 216, 0.08);
+  box-shadow: inset 3px 0 0 #8fbf6a;
+}
+.ch .bar,
+.perk .bar {
+  height: 3px;
+  border-radius: 0;
+}
+.ch .bar i {
+  background: #c9a46a;
+}
+.ch.done .bar i {
+  background: #8fbf6a;
+}
+.tag {
+  border-radius: 2px;
+}
+/* the end screens' numbers and boxes: the same quiet boxes as the rest */
+.stats div,
+.runsum .scol2 > div,
+.drawer {
+  border-radius: 3px;
+}
+.stats div {
+  background: rgba(243, 234, 216, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(243, 234, 216, 0.07);
+}
+.runsum .cmap {
+  transform: rotate(-0.5deg);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+}
+/* (the end screen is measured by turning its pages over, which would start the map's pencil over every time: there
+   it's simply drawn) */
+.runsum .cm-pin,
+.runsum .cm-trace {
+  animation: none;
+}
+.runsum .sumroad {
+  max-width: 330px;
 }
