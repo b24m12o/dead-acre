@@ -968,7 +968,7 @@ export function updateBang(g, dt, p) {
     return;
   }
   g.fuse -= dt;
-  if (g.dyn && g.fuse > 0 && Math.random() < dt * 40) sparks(g.x, g.y - 6 * GK, [1, 0.75, 0.4], 1, 120); // the fuse spits
+  if (g.dyn && !g.frag && g.fuse > 0 && Math.random() < dt * 40) sparks(g.x, g.y - 6 * GK, [1, 0.75, 0.4], 1, 120); // the fuse spits
   if (g.fuse > 0) return;
   g.done = true;
   if (g.flare) return startFlare(g.x, g.y);

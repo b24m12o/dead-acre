@@ -58,7 +58,7 @@ import { bump, checkChal, stat, statMax } from './challenges.js';
 import { tip } from '../audio/radio.js';
 import { bossDown, bossName } from './boss-flow.js';
 import { hordeBlast, hordeKilled } from './horde.js';
-import { TRAP, giveTraps } from './traps.js';
+import { TRAP, giveTraps, trapKitShow } from './traps.js';
 import { dropCarried, sporeBurst } from '../actors/specials.js';
 import { PIT } from '../actors/grave-pits.js';
 import { bark, heroSay, nearestUp } from '../audio/barks.js';
@@ -1380,7 +1380,7 @@ function shatterCrystal(c) {
     floatText(c.x, c.y - 30, c.hue === 2 ? 'The pump goes up' : 'Short circuit', '#ffe08a', 18);
   }
 }
-export function dropCrate(gun, alt, kits, note, alt2) {
+export function dropCrate(gun, alt, kits, note, alt2, title) {
   if (kits) {
     gun = KITS[kits[0]].gun;
     alt = KITS[kits[1] || kits[0]].gun;
@@ -1424,7 +1424,13 @@ export function dropCrate(gun, alt, kits, note, alt2) {
       const nm = GUNS[gun].name,
         low = /^[A-Z]{2,}/.test(nm) ? nm : nm.toLowerCase();
       showStreak('Convoy airdrop', `${/^[aeiou]|^SMG/i.test(low) ? 'An' : 'A'} ${low} dropped nearby`, undefined, live);
-    } else showStreak('Supply drop', note || 'Ammo and a free pick of gear · no gun in this one', undefined, live);
+    } else
+      showStreak(
+        title || 'Supply drop',
+        note || 'Ammo and a free pick of gear · no gun in this one',
+        title ? true : undefined,
+        live
+      );
     sfx.streak();
     return cr;
   }
@@ -1623,6 +1629,19 @@ export function updateCrates(dt) {
         GS.pickups.push({ k: 'ammo', at: t, v: 1.35, x: c.x, y: c.y, vx: rand(-140, 140), vy: rand(-140, 140), t: 0 }); // a box for every kind of round you carry: about what the crate used to add invisibly
       glowBurst(c.x, c.y, [1, 0.7, 0.3], 18, 220, 0.5, 0.5);
       chips(c.x, c.y, 10, [0.85, 0.7, 0.45], 3, 260);
+      if (c.trapKit) {
+        GS.RUN.kitDue = null;
+        giveTraps(c.trapKit);
+        trapKitShow(c.trapKit);
+        Object.entries(c.trapKit).forEach(([t, n], i) =>
+          GS.later.push({
+            t: 0.12 + i * 0.3,
+            fn: () => floatText(c.x, c.y - 30 - i * 4, `+${n} ${TRAP[t].short.toLowerCase()}`, '#e8c46a', 16),
+          })
+        );
+        sfx.streak();
+        continue;
+      } // the trap kit: into your belt, with what came and how to use it on screen (traps.js)
       if (GS.wave >= 2 && !GS.RUN.practice) {
         const t = pick(['mine', 'mine', 'drum', 'noise']);
         giveTraps({ [t]: 1 });

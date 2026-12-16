@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-// A roof stops a throw. From inside a roofed house a mine, a grenade or a molotov only leaves by the doorway: aimed
+// A roof stops a throw. From inside a roofed house a mine or a grenade only leaves by the doorway: aimed
 // at the wall it drops at the wall's foot inside. Over a house it merely passes, and over the walls of a roofless
-// ruin, it still flies. The molotovs and pipe bombs you throw by yourself are not thrown at what a roof hides.
+// ruin, it still flies.
 import { GK } from '../src/core/scale.js';
 import { openGame, check } from './lib/harness.mjs';
 
@@ -57,17 +57,6 @@ export async function run(b) {
     const n0 = GS.tthrows.length; trapDown();
     const t = GS.tthrows[GS.tthrows.length - 1];
     out.mine = GS.tthrows.length === n0 + 1 && inH(t.tx, t.ty);
-    // molotovs and pipe bombs of your own: not at one the roof hides, yes at one in the doorway's line
-    S.molo = 1; GS.molos = [];
-    const z = makeEnemy('skitter', px, py); z.emerge = 1; z.hp = z.maxHp = 9999; z.sp = 0; z.aw = 0; GS.enemies.push(z);
-    // just the far side of the wall along from you: in a molotov's reach, but the roof's in the way
-    for (const s of [1, -1]) { const st = roofStop(px, py, px + ax * s * 1500, py + ay * s * 1500); if (!st) continue;
-      const d = Math.hypot(st[0] - px, st[1] - py) + 50 * GK; z.x = px + ax * s * d; z.y = py + ay * s * d; if (d < 400 * GK) break; }
-    out.hidDist = Math.round(Math.hypot(z.x - px, z.y - py)); out.hidStop = !!roofStop(px, py, z.x, z.y);
-    rebuildHash();
-    out.moloHidden = throwMolotov(P);
-    z.x = D.x + D.nx * 170 * GK; z.y = D.y + D.ny * 170 * GK; rebuildHash();
-    out.moloDoor = throwMolotov(P);
     // a ruin with no roof: over the wall it goes
     const ruin = houses.find(h => !h.roof && !h.open && h.w >= 4);
     out.ruin = ruin ? roofStop((ruin.x + ruin.w / 2) * TILE, (ruin.y + ruin.h / 2) * TILE, (ruin.x + ruin.w) * TILE + 120, (ruin.y + ruin.h / 2) * TILE) : null;
@@ -84,14 +73,6 @@ export async function run(b) {
   check(o.into, 'a throw into the house through its wall should drop outside');
   check(o.over === null, 'a throw clean over the house should fly: ' + JSON.stringify(o.over));
   check(o.mine, 'a mine thrown at the wall from inside should land inside');
-  check(
-    o.hidStop && o.hidDist < 470 * GK,
-    `the one behind the wall should be in reach and hidden: ${o.hidDist} px, hidden ${o.hidStop}`
-  );
-  check(
-    o.moloHidden === false && o.moloDoor === true,
-    `your molotov should wait for one it can reach: hidden ${o.moloHidden}, in the doorway's line ${o.moloDoor}`
-  );
   check(o.ruin === null, 'over the wall of a roofless ruin it should still fly: ' + JSON.stringify(o.ruin));
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return 'the doorway yes, the wall no; over a house and out of a ruin yes';

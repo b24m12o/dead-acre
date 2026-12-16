@@ -79,6 +79,7 @@ export function objHold(dt) {
   }
   return true;
 }
+export const RESCUE_REACH = 150; // how close you come for a survivor to see it's you and fall in: a few steps, not a touch (in sight, never through a wall)
 export function updateObjective(dt) {
   if (
     GS.obj &&
@@ -138,7 +139,11 @@ export function updateObjective(dt) {
     s.inv = Math.max(0, s.inv - dt);
     s.recoil = Math.max(0, s.recoil - dt * 40 * GK);
     s.hurt = Math.max(0, s.hurt - dt);
-    if (GS.obj.state === 'wait' && d2(s.x, s.y, GS.P.x, GS.P.y) < (70 * GK) ** 2) {
+    if (
+      GS.obj.state === 'wait' &&
+      d2(s.x, s.y, GS.P.x, GS.P.y) < (RESCUE_REACH * GK) ** 2 &&
+      los(GS.P.x, GS.P.y, s.x, s.y)
+    ) {
       GS.obj.state = 'follow';
       floatText(s.x, s.y - 40, "I'm with you. Go!", '#bff4ff', 17);
       sfx.heal();

@@ -7,6 +7,7 @@ const ALL = [
   'startup',
   'hud',
   'kinds',
+  'trapkit',
   'names',
   'radio',
   'bosses',

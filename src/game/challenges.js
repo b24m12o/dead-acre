@@ -42,7 +42,7 @@ export const CHAL = [
     'A critical hit that kills a zombie can take its head off.',
     [
       ['heads50', 50, 80],
-      ['heads250', 250, 75, 'Rapid fire ability'],
+      ['heads250', 250, 75],
       ['heads1000', 1000, 150],
     ]
   ),
@@ -63,9 +63,9 @@ export const CHAL = [
     'Arsonist',
     'fire',
     g => `Burn ${fmt(g)} zombies`,
-    'Molotovs, incendiary rounds, burning cars and fuel pumps all count.',
+    'Incendiary rounds, gas drums, flares, burning cars and fuel pumps all count.',
     [
-      ['fire100', 100, 120, 'Molotov Start'],
+      ['fire100', 100, 120],
       ['fire500', 500, 100],
       ['fire2000', 2000, 200],
     ]
@@ -78,7 +78,7 @@ export const CHAL = [
     'Shoot a wrecked car until it catches fire and blows.',
     [
       ['cars10', 10, 80],
-      ['cars50', 50, 100, 'Dynamite ability'],
+      ['cars50', 50, 100, 'Frag grenade ability'],
     ]
   ),
   // ---- weapons ----
@@ -251,14 +251,12 @@ const UNLOCK_KIND = {
   'Drum Magazines': ['perk', 'Drum Magazines'],
   'Steel-Core Ammo': ['perk', 'Steel-Core Ammo'],
   'Trauma Training': ['perk', 'Trauma Training'],
-  'Molotov Start': ['perk', 'Molotov Start'],
   'Route 9': ['district', 'Route 9'],
   'Hollow Hill': ['district', 'Hollow Hill'],
   // (they were starting loadouts; an E ability each now, to pick in your kit: abilities.js ABILITIES)
   'Road flare ability': ['ability', 'Road flare'],
-  'Dynamite ability': ['ability', 'Dynamite'],
+  'Frag grenade ability': ['ability', 'Frag grenade'],
   'Claymore ability': ['ability', 'Claymore'],
-  'Rapid fire ability': ['ability', 'Rapid fire'],
   'Mortar strike ability': ['ability', 'Mortar strike'],
 };
 const unlocks = c => [].concat(c.unlock || []).filter(u => UNLOCK_KIND[u]);

@@ -76,6 +76,15 @@ export function normalizeMeta() {
     if (back) GS.meta.heroRefund = back; // (said in the scrap line until a run is started: hangar.js)
   }
   GS.meta.hero = 'ranger';
+  // the gear that threw itself is gone (Molotovs, Stun Grenades): whoever bought the Molotov Start has its scrap back,
+  // once; and the Rapid fire ability went with it, so whoever had it picked carries the flashbang again
+  if (!GS.meta.noAuto) {
+    const back = GS.meta.perks && Number(GS.meta.perks.molo) > 0 ? 300 : 0;
+    GS.meta.seeds = (GS.meta.seeds || 0) + back;
+    if (back) GS.meta.heroRefund = (GS.meta.heroRefund || 0) + back;
+    GS.meta.noAuto = true;
+  }
+  if (GS.meta.ab === 'rapid') GS.meta.ab = 'flash';
   const cleanPerks = {};
   for (const pk of PERKS) {
     const v = Number(GS.meta.perks[pk.id] || 0);

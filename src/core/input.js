@@ -67,6 +67,12 @@ const keyOf = e => {
     CODEMAP[e.code] || (/^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : (e.key || '').toLowerCase())
   );
 };
+// the keys held down at the moment the level-up cards appear (levelUpOpened): they don't move the cards' focus
+export const LU_HELD = new Set();
+export function levelUpOpened() {
+  LU_HELD.clear();
+  for (const k of keys) LU_HELD.add(k);
+}
 export function moveInput() {
   let x = 0,
     y = 0;
@@ -151,13 +157,19 @@ export function init() {
     else if (GS.state === 'levelup' && !e.repeat && k === 'r') doReroll();
     else if (GS.state === 'levelup' && !e.repeat && (k === 'tab' || (k === 'escape' && !$('laterBtn').hidden)))
       pickLater(); // (Escape backs out of the cards as it does everywhere else, when there's a later to back out to)
-    else if (GS.state === 'levelup' && ['arrowleft', 'arrowright', 'a', 'd'].includes(k)) {
+    else if (
+      GS.state === 'levelup' &&
+      ['arrowleft', 'arrowright', 'a', 'd'].includes(k) &&
+      !e.repeat &&
+      !LU_HELD.has(k)
+    ) {
       const cs = [...document.querySelectorAll('#cards .card')],
         i = cs.indexOf(document.activeElement),
         n = i < 0 ? 0 : (i + (k === 'arrowleft' || k === 'a' ? cs.length - 1 : 1)) % cs.length;
       if (cs[n]) cs[n].focus();
       e.preventDefault();
-    } // the arrow keys walk the cards; Enter or Space takes the one in focus
+    } // the arrow keys walk the cards, a press at a time; Enter or Space takes the one in focus. A key already down
+    // when the cards came up (you were walking on D) never walks them: it has to be let go and pressed again
     else if (k === 'escape' && (GS.state === 'over' || GS.state === 'won') && $('chal') && !$('chal').hidden)
       $('chalBack').click(); // the challenges, opened from the end of a run: back to it
     else if (
@@ -186,6 +198,7 @@ export function init() {
     if (k === 'n') setMusic(!opt.music);
   });
   addEventListener('keyup', e => {
+    LU_HELD.delete(keyOf(e));
     keys.delete(keyOf(e));
     keys.delete((e.key || '').toLowerCase());
     if (keyOf(e) === 'q' && WHEEL.held === 'kbm') wheelRelease();

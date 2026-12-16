@@ -123,7 +123,6 @@ export function resetStats() {
   S.maxHp += 10 * (pk.hp || 0);
   S.dmg *= 1 + 0.06 * (pk.dmg || 0);
   S.magnet *= 1 + 0.15 * (pk.magnet || 0);
-  if (pk.molo) S.molo = 1;
   if (pk.laser) S.crit += 0.06;
   if (pk.drum) S.magK *= 1.25;
   if (pk.ap) S.pierce += 1;

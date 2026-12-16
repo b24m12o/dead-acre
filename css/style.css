@@ -4393,3 +4393,107 @@ body[data-st='cine'] #bossBox {
   line-height: 1.4;
   color: rgba(242, 234, 216, 0.6);
 }
+
+/* the trap kit, out of its crate: what came and the keys, beside the belt it went into (traps.js trapKitShow) */
+#kitPanel {
+  position: fixed;
+  left: 22px;
+  top: 34%;
+  z-index: 30;
+  width: 300px;
+  padding: 14px 16px 12px;
+  border-radius: 10px;
+  background: rgba(14, 16, 18, 0.88);
+  border: 1px solid rgba(232, 178, 90, 0.45);
+  color: #e8dcc4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+#kitPanel.in {
+  opacity: 1;
+  transform: none;
+}
+#kitPanel h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e8b25a;
+}
+#kitPanel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+#kitPanel li {
+  display: grid;
+  grid-template-columns: 40px 26px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0;
+  animation: kitRow 0.35s ease forwards;
+}
+#kitPanel li:nth-child(2) {
+  animation-delay: 0.3s;
+}
+#kitPanel li:nth-child(3) {
+  animation-delay: 0.6s;
+}
+#kitPanel li:nth-child(4) {
+  animation-delay: 0.9s;
+}
+@keyframes kitRow {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#kitPanel li img {
+  width: 40px;
+  height: 16px;
+  object-fit: contain;
+}
+#kitPanel li b {
+  color: #e8b25a;
+}
+#kitPanel li small {
+  display: block;
+  color: var(--mute);
+  font-size: 11px;
+}
+#kitPanel p {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--mute);
+}
+#kitPanel kbd {
+  font: inherit;
+  color: #1b0f06;
+  background: #e8b25a;
+  border-radius: 4px;
+  padding: 0 5px;
+}
+/* a new kit: the belt glows till the first one is set */
+.gtrap.lit {
+  animation: beltLit 1.2s ease-in-out infinite;
+}
+@keyframes beltLit {
+  0%,
+  100% {
+    filter: none;
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(232, 178, 90, 0.9)) brightness(1.25);
+  }
+}

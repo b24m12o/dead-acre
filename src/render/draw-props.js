@@ -496,7 +496,7 @@ export function drawCasters() {
   } // a boss standing over you, alive or dead, never hides you: you show through it, faintly
   for (const g of GS.bangs) {
     setH(g.z + 3);
-    if (g.dyn)
+    if (g.dyn && !g.frag)
       scaled(
         g.x,
         g.y - g.z,

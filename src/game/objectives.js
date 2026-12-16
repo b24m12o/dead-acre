@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { levelUpOpened } from '../core/input.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
 import { pick, rand } from '../core/util.js';
@@ -252,6 +253,7 @@ export function openJobs() {
   $('luTitle').textContent = 'The convoy has work';
   hideCallouts();
   GS.state = 'levelup';
+  levelUpOpened();
   $('levelup').hidden = false;
   radioKey();
   GS.luOpenT = performance.now() + 650;

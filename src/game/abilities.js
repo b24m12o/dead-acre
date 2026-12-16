@@ -74,34 +74,24 @@ export const AB_B = {
     upName: 'Highway Flares',
   },
   grenadier: {
-    name: 'Dynamite',
-    ico: 'dynamite', // its icon on the skill picks (src/ui/perk-icons.js)
-    upShort: 'Dynamite: 25% wider blast, 20% more damage',
+    name: 'Frag grenade',
+    ico: 'grenade', // its icon on the skill picks (src/ui/perk-icons.js)
+    upShort: 'Frag grenade: 25% wider blast, 20% more damage',
     cd: 18,
-    desc: 'Lobs a lit bundle of dynamite at the cursor. It goes off a second later, wide and hard.',
-    up: 'Dynamite blasts 25% wider and hits 20% harder.',
-    cdName: 'Short Fuses',
-    upName: 'Bigger Bundles',
+    desc: 'Throws a frag grenade at the cursor. It bounces, rolls and goes off a second and a half later.',
+    up: 'Frag grenades blast 25% wider and hit 20% harder.',
+    cdName: 'Grenade Pouch',
+    upName: 'Heavy Frags',
   },
 };
-// the six E abilities the Soldier can take (the Deputy's and the Gunslinger's came to him with them): whose it was
-// and whether it was their second (how it's thrown, below), and the challenge that opens it. The flashbang is yours
-// from the start; the mortar strike, the best of them, comes late: five bosses down
+// the five E abilities the Soldier can take, each something a soldier carries: whose it was (the Deputy's and the
+// Gunslinger's came to him with them) and whether it was their second (how it's thrown, below), and the challenge
+// that opens it. The flashbang is yours from the start; the mortar strike, the best of them, comes late: five bosses down
 export const ABILITIES = {
   flash: { h: 'breacher', b: false },
   flare: { h: 'breacher', b: true, req: 'trap50' },
   dyn: { h: 'grenadier', b: true, req: 'cars50' },
   claymore: { h: 'ranger', b: true, req: 'shotgun300' },
-  rapid: {
-    h: 'grenadier',
-    b: false,
-    req: 'heads250',
-    name: 'Rapid fire',
-    desc: 'Six fast shots from the hip at everything in front of you, no ammo used.',
-    upShort: 'Rapid fire: 3 more shots',
-    up: 'Rapid fire fires 3 more shots.',
-    upName: 'Hair Trigger',
-  },
   mortar: { h: 'ranger', b: false, req: 'boss5' },
 };
 export const AB_IDS = Object.keys(ABILITIES);
@@ -170,7 +160,7 @@ export function useAbility() {
       sfx.swap();
       floatText(GS.P.x, GS.P.y - 44, 'Claymore set', '#cfe0b0', 14);
     } else if (h === 'breacher') lob(a, dl, 460, { fuse: 0, flare: true });
-    else lob(a, dl, 400, { fuse: 1.1, dyn: true });
+    else lob(a, dl, 400, { fuse: 1.5, dyn: true, frag: true });
     GS.P.abT = abCd();
     if (GS.RUN.metrics) GS.RUN.metrics.abilities = (GS.RUN.metrics.abilities || 0) + 1;
     return;

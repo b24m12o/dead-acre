@@ -23,7 +23,6 @@ import { floatText, sparks } from '../render/effects.js';
 import { explode } from './combat.js';
 import { S, cam } from './state.js';
 import { startFlare } from './gadgets.js';
-import { showStreak } from '../ui/callouts.js';
 import { kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
 import { ZOOM } from '../render/sprites.js';
@@ -62,15 +61,8 @@ export function giveTraps(kit) {
   if (first) {
     GS.meta.tips = GS.meta.tips || {};
     GS.meta.tips.t_traps = 1;
-    GS.later.push({
-      t: 2.5,
-      fn: () =>
-        showStreak(
-          'Traps',
-          `${kn('trap')} uses the one you hold · pick it on the ${kn('wheel')} wheel or switch with ${kn('trapNext')}`
-        ),
-    });
-  } // the first ever: how they work
+    trapKitShow(kit);
+  } // the first ever, however it came: what it is and the keys
 }
 // into your pack without a word (the road pays what it promised: routes.js says so itself)
 export function giveTrapsQuiet(kit) {
@@ -156,6 +148,7 @@ function rigCar(c) {
   c.hp = Math.min(c.hp, 1);
   c.hasAlarm = false;
   GS.RUN.traps.rig--;
+  GS.RUN.kitLit = false;
   sfx.ting();
   floatText(c.x, c.y - 40, 'Rigged · one hit and it goes', '#ff8a6a', 14);
 }
@@ -185,6 +178,7 @@ function useTrap() {
     floatText(P.x, P.y - 44, 'Gas drum down · shoot it when they come', '#e8c46a', 13);
   }
   GS.RUN.traps[t]--;
+  GS.RUN.kitLit = false;
   if (!(have()[t] > 0)) GS.RUN.trapSel = TRAP_ORDER.find(k => have()[k] > 0) || t;
 }
 export function tickTraps(dt) {
@@ -219,6 +213,14 @@ export function tickTraps(dt) {
     }
   }
   GS.lmines = GS.lmines.filter(m => !m.done);
+  if (GS.kitT > 0) {
+    GS.kitT -= dt;
+    if (GS.kitT <= 0 || (GS.nightLive && !GS.nightDone)) {
+      GS.kitT = 0;
+      $('kitPanel').classList.remove('in');
+    }
+  } // the kit panel goes after a while, or as the night starts
+  if (GS.RUN && GS.RUN.kitLit && GS.nightLive && !GS.nightDone) GS.RUN.kitLit = false;
   trapPill();
 }
 // the car the rig would go on: only while the rig is the trap you hold
@@ -245,8 +247,25 @@ function trapPill() {
     el.innerHTML = h;
     el.hidden = !on;
   }
+  el.classList.toggle('lit', !!(on && GS.RUN && GS.RUN.kitLit)); // a new kit: the belt glows till the first one is set
 }
-export function trapKitStreak(kit) {
-  const parts = Object.entries(kit).map(([t, n]) => `${n} ${TRAP[t].name.toLowerCase()}${n > 1 ? 's' : ''}`);
-  showStreak('Trap kit', `${parts.join(' · ')} · pick on the ${kn('wheel')} wheel, ${kn('trap')} to use`, true);
+// a kit is shown, not just added: a panel of what came and how to use it, and the belt lit until you set the first
+export function trapKitShow(kit) {
+  const el = $('kitPanel');
+  if (!el) return;
+  const rows = Object.entries(kit)
+    .filter(([, n]) => n > 0)
+    .map(
+      ([t, n]) =>
+        `<li><img alt="" src="${iconURL(t)}"><b>${n}×</b><span>${TRAP[t].name}<small>${TRAP[t].desc}</small></span></li>`
+    )
+    .join('');
+  el.innerHTML = `<h4>Trap kit</h4><ul>${rows}</ul><p><kbd>${kn('wheel')}</kbd> wheel to pick · <kbd>${kn('trap')}</kbd> to set · <kbd>${kn('trapNext')}</kbd> next</p>`;
+  el.hidden = false;
+  el.classList.remove('in');
+  void el.offsetWidth;
+  el.classList.add('in');
+  GS.kitT = 10;
+  if (GS.RUN) GS.RUN.kitLit = true;
 }
+export const trapKitStreak = trapKitShow; // (every kit, wherever it comes from, shows this way)

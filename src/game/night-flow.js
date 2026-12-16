@@ -22,7 +22,7 @@ import { RADIO, STORY, radio, storyArrive, storyDawn, tip } from '../audio/radio
 import { finishObjective } from './objective-flow.js';
 import { practiceReport } from './practice.js';
 import { endHorde } from './horde.js';
-import { anyTraps, giveTraps, trapKitStreak } from './traps.js';
+import { anyTraps, giveTraps, trapKitShow } from './traps.js';
 import { freeSpot } from '../actors/backups.js';
 import { bark, heroSay } from '../audio/barks.js';
 import {
@@ -238,6 +238,36 @@ export function nightCleared() {
     saveRun(); // a dawn is a checkpoint: a closed tab costs a night at most
   }
 }
+// a trap kit comes down on a parachute where you can see it, with a word on the radio: you go and open it, and what
+// was in it lands in your belt with the keys on screen (combat.js, the crates). Never just slipped into your pack
+export const KIT_LINE = 'Kit coming down by you, nine. Mines, drums, the lot. Get them set before dark.';
+function dropKit(kit, t) {
+  GS.RUN.kitDue = { w: GS.wave, kit }; // (owed until it's in your belt: a save taken before then drops it again)
+  GS.later.push({
+    t,
+    fn: () => {
+      if (!GS.nightDone) return kitIn(kit); // (the night came first: straight into your belt, shown)
+      if (GS.state !== 'play') return dropKit(kit, 0.4);
+      const c = dropCrate(
+        null,
+        null,
+        null,
+        'Mines, gas drums, a noise maker · open it, then set them before dark',
+        null,
+        'Trap kit'
+      );
+      if (!c) return kitIn(kit);
+      c.trapKit = kit;
+      c.dawn = true;
+      radio(KIT_LINE, null, 2);
+    },
+  });
+}
+function kitIn(kit) {
+  GS.RUN.kitDue = null;
+  giveTraps(kit);
+  trapKitShow(kit);
+}
 // what the next night holds, known at dawn: its signature, a trap kit before a horde, the landing zone before the
 // last night, the convoy's drops and any job on offer
 function planDawn() {
@@ -248,7 +278,7 @@ function planDawn() {
     if (!GS.RUN.hm && GS.wave + 1 === FINAL_NIGHT) {
       GS.RUN.lz = HELIPAD ? HELIPAD.slice() : freeSpot(260, 520);
       const kit = { mine: 3, drum: 3, noise: 1, rig: 2 };
-      giveTraps(kit);
+      dropKit(kit, 13);
       GS.RUN.trapDawn = GS.wave; // a long dawn to lay them: it lasts while there are traps to lay
       GS.interT = 30;
       GS.later.push({
@@ -261,11 +291,10 @@ function planDawn() {
             true
           ),
       });
-      GS.later.push({ t: 11, fn: () => GS.nightDone && trapKitStreak(kit) });
     } // the last dawn: where the bird will land, and everything the convoy can spare to hold it
     if (GS.RUN.journey && BOSS_HORDE_J[GS.wave + 1]) {
       const kit = { mine: 3, drum: 2, noise: 1, rig: 1 };
-      giveTraps(kit);
+      dropKit(kit, 6);
       GS.RUN.trapDawn = GS.wave; // a long dawn to lay them: it lasts while there are traps to lay
       GS.interT = 25;
       GS.later.push({
@@ -274,14 +303,12 @@ function planDawn() {
           GS.nightDone &&
           showStreak(`Night ${GS.wave + 1}`, 'A boss tonight, and the dead it raises with it · set the traps', true),
       });
-      GS.later.push({ t: 11, fn: () => GS.nightDone && trapKitStreak(kit) });
     } // a boss and a horde on the same night: the kit, and a long dawn to lay it
     if (s === 'horde') {
       const kit = { mine: 3, drum: 2, noise: 1, rig: 1 + (GS.wave >= 8 || GS.RUN.hm ? 1 : 0) };
-      giveTraps(kit);
+      dropKit(kit, 5);
       GS.RUN.trapDawn = GS.wave; // a long dawn to lay them: it lasts while there are traps to lay
       GS.interT = GS.RUN.hm ? 15 : 25; // a long dawn to lay the traps (Enter still starts the night); in Horde Mode every wave is a horde, so a shorter one
-      GS.later.push({ t: 6.5, fn: () => GS.nightDone && trapKitStreak(kit) });
     } // a horde tonight: the convoy drops a trap kit, and the day is yours to set them
   } // what tonight holds is known at dawn
   dawnDrops();
@@ -426,6 +453,7 @@ export function resumeDawn() {
     legDawn(GS.RUN.moveOut);
     return;
   } // saved while you were on your way: the truck comes again, or the road out is marked again
+  if (GS.RUN.kitDue && GS.RUN.kitDue.w === GS.wave) dropKit(GS.RUN.kitDue.kit, 3); // saved before the kit was opened
   const kept = GS.RUN.nextSig && GS.RUN.nextSig.w === GS.wave + 1 ? GS.RUN.nextSig.s : null,
     s = kept || planSig(GS.wave + 1); // tomorrow was already announced: it stays what it was
   GS.RUN.nextSig = s ? { w: GS.wave + 1, s } : null;

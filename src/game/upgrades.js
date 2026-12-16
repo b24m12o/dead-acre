@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { levelUpOpened } from '../core/input.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
 import { TAU, rand } from '../core/util.js';
@@ -183,28 +184,7 @@ export const UP = [
       S.darts++;
     },
   },
-  {
-    id: 'pulse',
-    short: 'Throws a stun grenade at the nearest crowd every 4 s',
-    cat: 'Gear',
-    name: 'Stun Grenades',
-    desc: 'Every 4 s toss a stun grenade into the nearest crowd: it dazes the dead, knocks them back and clears their spit.',
-    max: 3,
-    apply() {
-      S.pulse++;
-    },
-  },
-  {
-    id: 'molotov',
-    short: 'Throws a firebomb at the biggest crowd every 7 s',
-    cat: 'Gear',
-    name: 'Molotovs',
-    desc: 'Every 7 s lob a firebomb into the biggest crowd. Burning zombies spread the fire.',
-    max: 3,
-    apply() {
-      S.molo = (S.molo || 0) + 1;
-    },
-  },
+
   {
     id: 'buddy',
     short: 'A survivor joins you and fights beside you',
@@ -423,7 +403,7 @@ export const EVOS = [
     short: 'Anything you set on fire burns twice as long, 50% hotter',
     name: 'Inferno',
     lock: 'boss1',
-    need: { arc: 2, molotov: 2 },
+    need: { arc: 3 },
     desc: 'Whatever you set alight burns twice as long and 50% hotter.',
     apply() {
       S.evo.inferno = 1;
@@ -523,17 +503,7 @@ export const EVOS = [
       S.pierce += 1;
     },
   },
-  {
-    id: 'nova',
-    short: 'Stun grenades every 2 s; each zombie they hit heals you 2',
-    name: 'Combat Medic',
-    need: { pulse: 2, regen: 2 },
-    desc: 'Stun grenades go out every 2 s and heal 2 health per zombie they hit.',
-    apply() {
-      S.pulseCd = 2;
-      S.evo.nova = 1;
-    },
-  },
+
   {
     id: 'swarm',
     short: 'Pipe bombs twice as often; your backup fires twice as fast',
@@ -766,6 +736,7 @@ export function offerUpgrades(source = 'level') {
         : 'Pick your gear';
   hideCallouts();
   GS.state = 'levelup';
+  levelUpOpened();
   $('levelup').hidden = false;
   sfx.level();
   GS.luOpenT = performance.now() + 650;
@@ -808,6 +779,7 @@ export function offerGuns(gs) {
   $('luTitle').textContent = 'Take one gun';
   hideCallouts();
   GS.state = 'levelup';
+  levelUpOpened();
   $('levelup').hidden = false;
   sfx.pump();
   GS.luOpenT = performance.now() + 650;
@@ -829,6 +801,7 @@ export function offerKits(ids) {
   $('luTitle').textContent = 'Fit one';
   hideCallouts();
   GS.state = 'levelup';
+  levelUpOpened();
   $('levelup').hidden = false;
   sfx.pump();
   GS.luOpenT = performance.now() + 650;

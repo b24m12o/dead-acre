@@ -49,7 +49,6 @@ import { comeRound, sieging, updateEnemy } from '../actors/enemy-ai.js';
 import { AIMON, aimPoint, firePlayer, updateBang, updateMortar, updatePBullet } from '../actors/player-weapons.js';
 import { bossProj } from '../actors/projectiles.js';
 import { BILE } from '../render/draw-enemies.js';
-import { throwMolotov } from '../world/fire.js';
 import { alarmTick } from '../game/noise.js';
 import { FINAL_NIGHT, INF } from '../game/districts.js';
 import {
@@ -344,10 +343,6 @@ export function update(dt) {
   )
     firePlayer(cwx, cwy, p, target);
   rope(p, dt, p.x - Math.cos(p.bodyA) * 9, p.y - Math.sin(p.bodyA) * 9);
-  if (S.molo && !p.ride) {
-    p.moloT = (p.moloT ?? 2) - dt;
-    if (p.moloT <= 0) p.moloT = throwMolotov(p) ? 7 / (1 + 0.3 * (S.molo - 1)) : 0.5;
-  }
   if (S.darts && !p.ride) {
     p.dartT -= dt;
     if (p.dartT <= 0) {
@@ -381,46 +376,6 @@ export function update(dt) {
         }
         sfx.swap();
       } else p.dartT = 0.4;
-    }
-  }
-  if (S.pulse && !p.ride) {
-    p.pulseT -= dt;
-    if (p.pulseT <= 0) {
-      let best = null,
-        bn = 0;
-      query(p.x, p.y, 320 * GK, e => {
-        if (e.dead || e.emerge < 1) return;
-        let n = 0;
-        query(e.x, e.y, 110 * GK, o => {
-          if (!o.dead && d2(o.x, o.y, e.x, e.y) < (110 * GK) ** 2) n++;
-        });
-        if (n > bn) {
-          bn = n;
-          best = e;
-        }
-      });
-      if (best && roofStop(p.x, p.y, best.x, best.y)) best = null; // a roof in the way: it waits
-      if (best) {
-        p.pulseT = S.pulseCd;
-        const tx = best.x + best.vx * 0.3,
-          ty = best.y + best.vy * 0.3,
-          d = Math.hypot(tx - p.x, ty - p.y);
-        thrown(p, Math.atan2(ty - p.y, tx - p.x), true);
-        GS.bangs.push({
-          x0: p.x,
-          y0: p.y,
-          x: p.x,
-          y: p.y,
-          tx,
-          ty,
-          t: 0,
-          dur: clamp(d / (520 * GK), 0.25, 0.6),
-          z: 0,
-          spin: rand(0, TAU),
-          fuse: 0.4,
-        });
-        sfx.swap();
-      } else p.pulseT = 0.5;
     }
   }
   for (const g of GS.bangs) updateBang(g, dt, p);

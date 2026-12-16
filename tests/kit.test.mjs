@@ -5,7 +5,7 @@
 // ability, and starts with the pistol alone.
 import { openGame, check } from './lib/harness.mjs';
 
-export const name = 'kit: six abilities opened by challenges, perks, no loadouts, no Armory';
+export const name = 'kit: five abilities opened by challenges, perks, no loadouts, no Armory';
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
   const o = await ev(`(() => {
@@ -53,7 +53,7 @@ export async function run(b) {
   check(o.noArmory, 'there should be no Armory and no loadouts');
   check(o.setup, 'Your kit should open from the setup screen');
   check(
-    o.abs === 'flash+ flare- dyn- claymore- rapid- mortar-' && o.on === 'flash' && /Flashbang/.test(o.note),
+    o.abs === 'flash+ flare- dyn- claymore- mortar-' && o.on === 'flash' && /Flashbang/.test(o.note),
     `six abilities, the flashbang open and picked, the rest locked: ${o.abs}, ${o.on}, "${o.note}"`
   );
   check(o.mortarLocked, 'a locked ability should not be picked');

@@ -287,14 +287,6 @@ export const PERKS = [
     cost: () => 350,
     req: 'rifle300',
   },
-  {
-    id: 'molo',
-    name: 'Molotov Start',
-    desc: 'Begin every run with the Molotovs gear.',
-    max: 1,
-    cost: () => 300,
-    req: 'fire100',
-  },
   { id: 'medic', name: 'Trauma Training', desc: 'Medkits heal 50% more.', max: 1, cost: () => 200, req: 'obj10' },
   { id: 'vault', name: 'Stash Box', desc: '+15% scrap earned per run.', max: 3, cost: l => 150 + l * 150 },
 ];

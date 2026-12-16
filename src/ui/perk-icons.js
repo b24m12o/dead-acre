@@ -688,6 +688,25 @@ const P = {
       }
     },
   },
+  grenade: {
+    // Frag grenade: the ribbed body, the spoon down its side, the pin's ring
+    shape: c => {
+      c.moveTo(33, 31);
+      c.ellipse(22, 31, 11, 13, 0, 0, TAU);
+      rr(c, 17, 13, 10, 6, 1.5);
+      poly(c, 27, 14, 31, 14, 34, 29, 31, 29);
+    },
+    cut: c => {
+      line(c, 11, 27, 33, 27);
+      line(c, 11, 35, 33, 35);
+      line(c, 22, 19, 22, 44);
+    },
+    str: c => {
+      c.moveTo(16, 14);
+      c.arc(12, 14, 4, 0, TAU);
+    },
+    sw: 1.8,
+  },
   // ---- the combos ----
   inferno: {
     // Inferno: a fire that has got going: one big flame with another inside it

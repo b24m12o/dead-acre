@@ -1,12 +1,10 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { engineBlast } from '../actors/chief-moves.js';
-import { roofStop } from './roofs.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { TAU, clamp, d2, lerp, rand } from '../core/util.js';
 import { quad, viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
-import { thrown } from '../render/draw-player.js';
 import { MH, MW, TILE, cars, fires, houses, ttype } from './map.js';
 import { query } from './nav.js';
 import { AC, noise, noiseBuf, sfxBus, spat } from '../audio/audio.js';
@@ -495,41 +493,6 @@ export function updateFire(dt) {
     }
   }
   GS.molos = GS.molos.filter(m => !m.done);
-}
-export function throwMolotov(p) {
-  const r = 62 + 16 * S.molo,
-    clear = (r + 40) * GK + p.r; // never where its own fire would reach you: it used to land on crowds 90 px out, led toward you
-  let best = null,
-    bn = 0;
-  query(p.x, p.y, 470 * GK, e => {
-    if (e.dead || e.emerge < 1 || d2(e.x + e.vx * 0.3, e.y + e.vy * 0.3, p.x, p.y) < clear * clear) return;
-    let n = 0;
-    query(e.x, e.y, 95 * GK, o => {
-      if (!o.dead && d2(o.x, o.y, e.x, e.y) < (95 * GK) ** 2) n++;
-    });
-    if (n > bn) {
-      bn = n;
-      best = e;
-    }
-  });
-  if (!best || roofStop(p.x, p.y, best.x, best.y)) return false; // a roof between you and them: not this time (roofs.js)
-  const d = Math.hypot(best.x - p.x, best.y - p.y);
-  thrown(p, Math.atan2(best.y - p.y, best.x - p.x), true); // (gear: off hand)
-  GS.molos.push({
-    x0: p.x,
-    y0: p.y,
-    x: p.x,
-    y: p.y,
-    tx: best.x + best.vx * 0.3,
-    ty: best.y + best.vy * 0.3,
-    t: 0,
-    dur: clamp(d / 520, 0.35, 0.9),
-    z: 0,
-    spin: 0,
-    r,
-  });
-  sfx.swap();
-  return true;
 }
 export function burnTick(e, dt) {
   if (!(e.burn > 0)) return;
