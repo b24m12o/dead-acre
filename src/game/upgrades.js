@@ -851,7 +851,6 @@ export function choose(i) {
   if (lvl) spendLevel();
   if (!u.job) LV[u.id] = (LV[u.id] || 0) + 1;
   u.apply();
-  flyCard($('card' + i), u);
   $('levelup').hidden = true;
   GS.state = 'play';
   GS.P.inv = Math.max(GS.P.inv, 0.6);
@@ -863,61 +862,6 @@ export function choose(i) {
   if (lvl && lvCan())
     openLevel(); // more banked: the next set straight away, one stop for all of them
   else if (GS.pickSource === 'boss' && --GS.cratePicks > 0) offerUpgrades('boss'); // a boss's crate: the next pick straight away
-}
-// the card you took: the stamp comes down on it and it goes into your kit, down to the level bar, while the game goes on
-function flyCard(c, u) {
-  if (!c || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const r = c.getBoundingClientRect(),
-    t = $('lv').getBoundingClientRect(),
-    g = c.cloneNode(true);
-  if (!r.width) return;
-  g.removeAttribute('id');
-  g.classList.remove('sel');
-  g.classList.add('ghost');
-  Object.assign(g.style, {
-    position: 'fixed',
-    left: r.left + 'px',
-    top: r.top + 'px',
-    width: r.width + 'px',
-    height: r.height + 'px',
-    margin: '0',
-    zIndex: '60',
-    pointerEvents: 'none',
-    animation: 'none',
-  });
-  const from = c.querySelectorAll('canvas'),
-    to = g.querySelectorAll('canvas');
-  from.forEach((cv, k) => to[k] && to[k].getContext('2d').drawImage(cv, 0, 0)); // (a cloned canvas comes blank)
-  const st = document.createElement('b');
-  st.className = 'stamp';
-  st.textContent = u.evo ? 'Combo' : u.job ? 'Taken' : 'Packed';
-  g.appendChild(st);
-  // the ghost sits in the level-up box's place, the box itself is gone: same look as the card it was
-  const host = document.createElement('div');
-  host.id = 'levelupGhost';
-  host.appendChild(g);
-  document.body.appendChild(host);
-  sfx.thump(GS.P ? GS.P.x : 0, GS.P ? GS.P.y : 0);
-  st.animate(
-    [
-      { transform: 'translate(-50%,-50%) rotate(-12deg) scale(2.2)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 0.9 },
-    ],
-    { duration: 150, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'forwards' }
-  );
-  const dx = t.left + t.width / 2 - (r.left + r.width / 2),
-    dy = t.top + t.height / 2 - (r.top + r.height / 2);
-  g.animate(
-    [
-      { transform: `rotate(${g.style.getPropertyValue('--tilt') || '0deg'})`, opacity: 1 },
-      { offset: 0.3, transform: 'scale(1.04)', opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.08) rotate(-24deg)`, opacity: 0.25 },
-    ],
-    { duration: 720, delay: 160, easing: 'cubic-bezier(.55,0,.8,.2)', fill: 'forwards' }
-  ).finished.then(
-    () => host.remove(),
-    () => host.remove()
-  );
 }
 export function renderMods() {
   // the Pause screen: every pick so far, its icon, its rank and the full text of what it does
