@@ -371,6 +371,11 @@ export function travelStep() {
     /* no storage: nothing to clear */
   }
   void how;
+  if (GS.P && GS.P.ride === 'truck') {
+    GS.P.ride = false;
+    GS.P.inv = 1;
+    if (GS.truck) GS.truck.gone = true;
+  } // (only if moving on failed and you play on where you were: off the truck, mortal again)
   fade(false);
   arrive();
 }

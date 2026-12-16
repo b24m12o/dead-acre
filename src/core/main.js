@@ -27,6 +27,7 @@ import { PREG } from '../render/draw-props.js';
 import { render } from '../render/render.js';
 import { updateHud } from '../ui/hud.js';
 import { tickWorld } from '../world/tick.js';
+import { rollOut } from '../game/journey.js';
 import { menuInit, menuListKeys, menuQuiet, menuUpdate } from '../ui/menu.js';
 import { padTick } from './gamepad.js';
 let last = performance.now(),
@@ -109,6 +110,9 @@ function frame(now) {
   } else if (GS.state === 'menu') {
     menuUpdate(dt); // (the title screen's camera is closer in: zoomK, back to 1 for anything else)
     tickWorld(dt);
+  } else if (GS.state === 'travel') {
+    rollOut(dt); // (off the truck at the next place: it rolls on under the fade)
+    tickWorld(0);
   } else if (GS.state === 'over') {
     GS.time += sdt;
     runLater(sdt);

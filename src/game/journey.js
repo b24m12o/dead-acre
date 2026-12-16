@@ -1163,6 +1163,7 @@ function tickRide(dt, onLeave) {
   const T = GS.truck,
     r = T.ride,
     P = GS.P;
+  if (r.out) return;
   r.t += dt;
   if (GS.RUN.chase) tickChase(dt, T, r);
   const B = r.block && r.block.hp > 0 ? r.block : null,
@@ -1416,15 +1417,26 @@ function tickRide(dt, onLeave) {
   if (r.s >= r.path.len - 1) {
     endChase(); // (a chase: its night is over with the ride)
     for (const z of GS.enemies) z.cling = null;
-    T.gone = true;
-    P.ride = false;
-    P.inv = 1;
-    P.vx = P.vy = 0;
+    r.out = true; // (the truck and you in it stay to the end of the fade, rolling on out of the place: rollOut)
     GS.buddies = T.bud || [];
     const k = GS.kills - r.kills0;
     if (k) floatText(P.x, P.y - 50, `${k} from the back of the truck`, '#ffd08a', 15);
     onLeave('truck');
   }
+}
+// the end of the ride, under the fade to the next place: the truck doesn't stop dead and vanish with you left
+// standing in the road; it rolls on out at the pace it came in, you in the back (the next place is a new run of the
+// world: the truck and the rider are gone with this one)
+export function rollOut(dt) {
+  const T = GS.truck,
+    r = T && T.ride,
+    P = GS.P;
+  if (!r || !r.out || !P) return;
+  const v = Math.max(90, r.v || 0);
+  T.x += Math.cos(T.a) * v * dt;
+  T.y += Math.sin(T.a) * v * dt;
+  P.x = T.x - Math.cos(T.a) * 30;
+  P.y = T.y - Math.sin(T.a) * 30;
 }
 // the gun in the truck bed: where you aim, while you hold it, until it overheats
 function mountedGun(r, P, dt) {
