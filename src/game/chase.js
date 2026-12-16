@@ -15,7 +15,7 @@ import { chips, flashLight, floatText, shake, sparks } from '../render/effects.j
 import { smoke } from '../world/fire.js';
 import { freeAround, chaseEntrance } from './boss-flow.js';
 import { STOPS } from './route.js';
-import { along, stopNow } from './journey.js';
+import { along, jumpDown, stopNow } from './journey.js';
 import { banner } from './waves.js';
 import { MUS, noise } from '../audio/audio.js';
 
@@ -85,8 +85,8 @@ export function tickChase(dt, T, r) {
     if (T.stall) {
       T.stall = false;
       T.hp = Math.max(T.hp, T.max * 0.25);
-      GS.later.push({ t: 2.2, fn: () => showStreak('He gets it going again', 'On to the bridge') });
-    } // (it coughs back into life: there's no one left to stop it)
+      GS.later.push({ t: 2.2, fn: () => showStreak('He gets it going again', 'Climb back on at the back') });
+    } // (it coughs back into life: there's no one left to stop it; it waits for you: journey.js)
   }
   // the first thing it throws: you can shoot it down (said once, as it comes)
   if (e && !C.toldShoot && GS.ebullets.some(q => q.owner === e && (q.k === 'sign' || q.k === 'tire') && !q.shot)) {
@@ -210,8 +210,8 @@ export function truckHit(dmg, x, y) {
     T.stall = true;
     noise(0.7, 0.1, 300, 80, 'lowpass');
     shake(0.6);
-    showStreak('The engine’s dead', 'We’re not going anywhere · kill it', true);
-    GS.P.inv = 0; // (on a dead truck it can reach you)
+    showStreak('The engine’s dead', 'Off the truck · fight it on foot', true);
+    jumpDown(T);
   }
 }
 // the ride is over: the night is too (journey.js, before it takes you on)
@@ -251,6 +251,11 @@ export function chaseTarget(e) {
     tx = T.x - Math.cos(T.a) * (TLH + gap);
     ty = T.y - Math.sin(T.a) * (TLH + gap);
   }
+  if (e.weaveT > GS.time && !C.hold && !T.stall) {
+    const w = Math.sin(GS.time * 2.6 + e.id) * 58;
+    tx += -Math.sin(T.a) * w;
+    ty += Math.cos(T.a) * w;
+  } // weaving under the gun (bosses.js): side to side across the road
   return {
     T,
     r,

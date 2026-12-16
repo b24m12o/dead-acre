@@ -209,7 +209,7 @@ export function bossHint(e) {
   // the hint follows the fight: once the sign, the lantern or the tank is gone, it says what to do next
   if (e.chase)
     return e.sign
-      ? 'It throws the sign at the truck · rifles punch through it · shoot it loose and it stumbles'
+      ? 'Shoot down what it throws · a screaming car pulls it off the truck · shoot one as you pass'
       : 'No sign · it pulls another off the verge in a moment · pour it on now';
   if (e.btype === 'pz' && e.mut)
     return 'Changed · no pole now · it throws itself at where you’re going · roll as it lands';
@@ -661,6 +661,43 @@ export function bossRoadkillChase(dt, e, ph) {
   e.kx *= 0.2;
   e.ky *= 0.2; // (the gun on the roof doesn't hold it back: it shrugs the rounds off as it runs)
   if (chaseCatchUp(e, X)) return;
+  // under the gun, it weaves: rounds pouring into it, it breaks side to side across the road for a few seconds
+  // (chaseTarget), its sign up in front, and you have to track it
+  {
+    const lost = Math.max(0, (e.hpSeen ?? e.hp) - e.hp);
+    e.hpSeen = e.hp;
+    e.fireAcc = (e.fireAcc || 0) * Math.exp(-1.2 * dt) + lost;
+    if (e.fireAcc > e.maxHp * 0.03 && GS.time > (e.weaveCd || 0)) {
+      e.weaveT = GS.time + 2.8;
+      e.weaveCd = GS.time + 6.5;
+      e.fireAcc = 0;
+    }
+  }
+  // a screaming car near it: it can't leave one alone, even with the truck getting away. It rears, goes through
+  // the car, and stands there stunned while the truck pulls away: shoot a car as you pass and buy the truck a lead
+  if (!C.hold && !X.T.stall && (e.baitT = (e.baitT || 0) - dt) <= 0) {
+    const car = cars
+      .filter(c => c.alarm > 0 && !c.dead && d2(c.x, c.y, e.x, e.y) < 600 ** 2)
+      .sort((a, b) => d2(a.x, a.y, e.x, e.y) - d2(b.x, b.y, e.x, e.y))[0];
+    if (car) {
+      const a = Math.atan2(car.y - e.y, car.x - e.x);
+      e.bait = car;
+      e.baitT = 5;
+      e.st = 'rear';
+      e.stT = 0.6;
+      e.busyT = 0.6 + 2.2;
+      e.lx = Math.cos(a);
+      e.ly = Math.sin(a);
+      e.face = a;
+      sfx.roar(e.x, e.y);
+      sfx.signClang(e.x, e.y);
+      if (!C.toldBait) {
+        C.toldBait = true;
+        showStreak('It went for the alarm', 'A screaming car pulls it off the truck · shoot one as you pass');
+      }
+      return;
+    }
+  }
   chasePace(e, X, true);
   e.st = 'move';
   // a new sign off the verge as it runs

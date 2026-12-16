@@ -20,7 +20,7 @@ import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
-import { chips, flashLight, floatText, part, shake, sparks } from '../render/effects.js';
+import { chips, dust, flashLight, floatText, part, shake, sparks } from '../render/effects.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { freeSpot, makeSurvivor } from '../actors/backups.js';
 import { npcSay } from '../audio/barks.js';
@@ -30,7 +30,7 @@ import { mouse } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
-import { flow, query } from '../world/nav.js';
+import { flow, query, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -476,6 +476,64 @@ function diesel(T, P, dt, k = 1) {
   noise(0.2, 0.1 * near, 170, 90, 'lowpass');
   tone(46 + 10 * near, 0.18, 'sawtooth', 0.05 * near, 1, 0, 240);
 }
+// you can't walk through it (out by the shorter way; as it pulls out of the garage, always to the side: it doesn't
+// shove you ahead of it into whatever is in front)
+function keepOff(T, P) {
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    rx = P.x - T.x,
+    ry = P.y - T.y,
+    u = rx * c + ry * s,
+    v = -rx * s + ry * c,
+    hu = TL / 2 + P.r * 0.6,
+    hv = TW_ / 2 + P.r * 0.6;
+  if (Math.abs(u) < hu && Math.abs(v) < hv) {
+    let nu = u,
+      nv = v;
+    if (T.climb)
+      nu = u; // (climbing in over the tailgate: not pushed back off it)
+    else if (hu - Math.abs(u) < hv - Math.abs(v) && !(T.drive && T.garage)) nu = Math.sign(u || 1) * hu;
+    else nv = Math.sign(v || 1) * hv;
+    P.x = T.x + nu * c - nv * s;
+    P.y = T.y + nu * s + nv * c;
+  }
+}
+// the engine's dead in the chase: you jump down off the back, on the side away from it, and fight it on foot (your
+// own guns, the roll, the shove); it stops running after a truck and fights you the way it does on any street
+export function jumpDown(T) {
+  const P = GS.P;
+  if (!P || P.ride !== 'truck') return;
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    B = GS.boss,
+    side = B ? (-(B.x - T.x) * s + (B.y - T.y) * c < 0 ? 1 : -1) : 1;
+  let at = null;
+  for (const [u, v] of [
+    [-TL / 2 + 20, side * (TW_ / 2 + 22)],
+    [0, side * (TW_ / 2 + 22)],
+    [-TL / 2 - 26, 0],
+    [-TL / 2 + 20, -side * (TW_ / 2 + 22)],
+  ]) {
+    const x = T.x + u * c - v * s,
+      y = T.y + u * s + v * c;
+    if (!solidPt(x, y)) {
+      at = [x, y];
+      break;
+    }
+  }
+  if (!at) at = [T.x - c * (TL / 2 + 26), T.y - s * (TL / 2 + 26)];
+  for (const z of GS.enemies) z.cling = null;
+  P.ride = false;
+  P.x = at[0];
+  P.y = at[1];
+  P.vx = P.vy = 0;
+  P.inv = 0.8;
+  P.ant.x = P.x;
+  P.ant.y = P.y;
+  dust(P.x, P.y, 6, 60, 1, 0.8);
+  sfx.thump(P.x, P.y);
+  if (B) B.chase = false; // (no truck to run after: the street fight, sign, charges, alarms and all)
+}
 function tickTruck(dt) {
   const T = GS.truck,
     P = GS.P;
@@ -521,27 +579,7 @@ function tickTruck(dt) {
     if (T.garage) showStreak('The truck is running', `${nextStop().name} is next · climb in the back`, true);
     else showStreak('The truck is here', `${nextStop().name} is next · walk to it to climb aboard`, true);
   }
-  // you can't walk through it
-  {
-    const c = Math.cos(T.a),
-      s = Math.sin(T.a),
-      rx = P.x - T.x,
-      ry = P.y - T.y,
-      u = rx * c + ry * s,
-      v = -rx * s + ry * c,
-      hu = TL / 2 + P.r * 0.6,
-      hv = TW_ / 2 + P.r * 0.6;
-    if (Math.abs(u) < hu && Math.abs(v) < hv) {
-      let nu = u,
-        nv = v;
-      if (T.climb)
-        nu = u; // (climbing in over the tailgate: not pushed back off it)
-      else if (hu - Math.abs(u) < hv - Math.abs(v) && !(T.drive && T.garage)) nu = Math.sign(u || 1) * hu;
-      else nv = Math.sign(v || 1) * hv; // out by the shorter way; as it pulls out of the garage, always to the side: it doesn't shove you ahead of it into whatever is in front
-      P.x = T.x + nu * c - nv * s;
-      P.y = T.y + nu * s + nv * c;
-    }
-  }
+  keepOff(T, P);
   if (T.parked && T.climb) {
     // climbing on: round to the ladder up its back doors, up it a rung at a time (a hand on the rungs, the gun down in
     // the other), and over the top onto the roof of the box (fig3d.js poses it: P._lad, and lifts him: _climbZ)
@@ -1176,7 +1214,8 @@ function tickRide(dt, onLeave) {
       RIDE_V *
       clamp(1.15 - turn * 0.85, 0.42, 1) *
       (r.s > r.path.len - 200 ? 0.6 : 1) *
-      (GS.RUN.chase ? chaseSpeedK(T) : 1); // (chased: slower as it's hurt, stopped if it's wrecked)
+      (GS.RUN.chase ? chaseSpeedK(T) : 1) * // (chased: slower as it's hurt, stopped if it's wrecked)
+      (P.ride ? 1 : 0); // (and it waits for you to get back on)
   r.v = r.v ?? 0;
   r.v += (vw - r.v) * damp(vw < r.v ? 3 : 0.9, dt);
   let v = r.v;
@@ -1297,6 +1336,24 @@ function tickRide(dt, onLeave) {
         d.down = true;
         d.fa = fold(d.x, d.y);
       }
+  }
+  if (!P.ride) {
+    // down off it (the engine died in the chase): it's in the way like any truck; once it's going again it waits for
+    // you to climb back on at the back
+    keepOff(T, P);
+    if (!T.stall && !(GS.boss && !GS.boss.dead && GS.RUN.chase && GS.RUN.chase.came)) {
+      r.board = atBack(T, P) && P.hp > 0 && !(P.dashT > 0) && !P.held ? (r.board || 0) + dt : 0;
+      if (r.board >= BOARD) {
+        r.board = 0;
+        P.ride = 'truck';
+        P.inv = 1e9;
+        P.vx = P.vy = 0;
+        sfx.ammo();
+        honk(0.6);
+        showStreak('On the gun', 'On to the bridge', true);
+      }
+    }
+    return;
   }
   // you ride in the bed, behind the cab
   P.x = T.x - Math.cos(T.a) * 30;
@@ -1509,6 +1566,10 @@ export function tickJourney(dt, onLeave) {
 // where your way on is, for the markers, the radar and the boarding ring
 export function wayOut() {
   const T = GS.truck;
+  if (T && !T.gone && T.ride && !GS.P.ride && !T.stall && !(GS.boss && !GS.boss.dead)) {
+    const [x, y] = rearOf(T, GS.P);
+    return { x, y, label: 'CLIMB IN', short: 'TRUCK', board: (T.ride.board || 0) / BOARD };
+  } // off it in the chase, and it's going again: back on at the back
   if (T && !T.gone && !T.ride && T.parked) {
     const [x, y] = rearOf(T, GS.P);
     return { x, y, label: 'CLIMB IN', short: 'TRUCK', board: T.climb ? 1 : T.board / BOARD };

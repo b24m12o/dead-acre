@@ -234,7 +234,11 @@ export function updateQueen(e, dt, ux, uy, dist) {
       const a = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
       e.lx = Math.cos(a);
       e.ly = Math.sin(a);
-    }
+    } else if (e.bait && !e.bait.dead && e.chase) {
+      const a = Math.atan2(e.bait.y - e.y, e.bait.x - e.x);
+      e.lx = Math.cos(a);
+      e.ly = Math.sin(a);
+    } // (on the road it's running as it paws: it keeps the car in its eye)
     e.face = Math.atan2(e.ly, e.lx);
     if (e.stT <= 0 && !e.bait && GS.state === 'play') {
       const pv = Math.hypot(GS.P.vx, GS.P.vy),
@@ -246,7 +250,8 @@ export function updateQueen(e, dt, ux, uy, dist) {
     } // it watches you the whole time it paws the ground, and goes where you are heading: running sideways is not enough, roll as it comes
     if (e.stT <= 0) {
       e.st = 'charge';
-      e.stT = 0.95;
+      e.stT =
+        e.bait && !e.bait.dead ? clamp(Math.hypot(e.bait.x - e.x, e.bait.y - e.y) / (760 * GK) + 0.25, 0.6, 2.2) : 0.95; // (far enough to reach the car it's after)
       sfx.roar(e.x, e.y);
     }
     return;
