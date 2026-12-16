@@ -173,17 +173,6 @@ export const UP = [
       addAmmo(1);
     },
   },
-  {
-    id: 'darts',
-    short: 'Throws a pipe bomb into a crowd every 2.5 s',
-    cat: 'Gear',
-    name: 'Pipe Bombs',
-    desc: 'Toss a homemade pipe bomb into the crowd every 2.5 s. One more per level.',
-    max: 4,
-    apply() {
-      S.darts++;
-    },
-  },
 
   {
     id: 'buddy',
@@ -506,12 +495,11 @@ export const EVOS = [
 
   {
     id: 'swarm',
-    short: 'Pipe bombs twice as often; your backup fires twice as fast',
-    name: 'Demolition Crew',
-    need: { darts: 2, buddy: 2 },
-    desc: 'Pipe bombs go out twice as often and your backup fires twice as fast.',
+    short: 'Your backup fires twice as fast',
+    name: 'Fire Team',
+    need: { buddy: 2, reload: 2 },
+    desc: 'Your backup fires twice as fast: drilled, and never caught reloading.',
     apply() {
-      S.dartCd = 1.25;
       S.buddyCd = 0.27;
     },
   },

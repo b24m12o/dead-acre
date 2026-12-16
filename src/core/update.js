@@ -4,7 +4,6 @@ import { GK, gaitOfSpeed } from '../core/scale.js';
 import { DAWN_IDLE, dawnBusy } from '../game/night-flow.js';
 import { takePouch } from '../game/pockets.js';
 import { BOON, boonOn, tickBoons } from '../game/boons.js';
-import { roofStop } from '../world/roofs.js';
 import { shutDoorAcross, tickDoors } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
 import { pileSlow } from '../world/piles.js';
@@ -13,14 +12,14 @@ import { kn } from './binds.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
 import { GS } from './gs.js';
-import { thrown, throwing } from '../render/draw-player.js';
+import { throwing } from '../render/draw-player.js';
 import { $ } from './errors.js';
-import { TAU, angDiff, clamp, d2, damp, keepIf, lerp, pick, rand, randi } from './util.js';
+import { TAU, angDiff, clamp, d2, damp, keepIf, lerp, rand, randi } from './util.js';
 import { GUNS } from '../game/arsenal.js';
 import { ZOOM, viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { MW, TILE, WH, WW, isWall } from '../world/map.js';
-import { N8, buildFlow, collide, flow, los, query, rebuildHash, solidPt } from '../world/nav.js';
+import { N8, buildFlow, collide, flow, los, rebuildHash, solidPt } from '../world/nav.js';
 import { SBV, noise, playS, spat, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import {
@@ -343,41 +342,6 @@ export function update(dt) {
   )
     firePlayer(cwx, cwy, p, target);
   rope(p, dt, p.x - Math.cos(p.bodyA) * 9, p.y - Math.sin(p.bodyA) * 9);
-  if (S.darts && !p.ride) {
-    p.dartT -= dt;
-    if (p.dartT <= 0) {
-      const tg = [];
-      query(p.x, p.y, 430 * GK, e => {
-        if (!e.dead && e.emerge >= 1 && d2(e.x, e.y, p.x, p.y) > (70 * GK) ** 2 && !roofStop(p.x, p.y, e.x, e.y))
-          tg.push(e); // not through a roof (roofs.js)
-      });
-      if (tg.length) {
-        p.dartT = S.dartCd;
-        for (let i = 0; i < S.darts; i++) {
-          const e = pick(tg),
-            tx = e.x + e.vx * 0.4 + rand(-20, 20) * GK,
-            ty = e.y + e.vy * 0.4 + rand(-20, 20) * GK,
-            d = Math.hypot(tx - p.x, ty - p.y);
-          if (!i) thrown(p, Math.atan2(ty - p.y, tx - p.x), true); // (off hand, a flick: the gun keeps firing)
-          GS.darts.push({
-            x0: p.x,
-            y0: p.y,
-            x: p.x,
-            y: p.y,
-            tx,
-            ty,
-            t: -i * 0.12,
-            dur: clamp(d / (480 * GK), 0.35, 0.9),
-            z: 0,
-            spin: rand(0, TAU),
-            fuse: 0.45,
-            life: 9,
-          });
-        }
-        sfx.swap();
-      } else p.dartT = 0.4;
-    }
-  }
   for (const g of GS.bangs) updateBang(g, dt, p);
   keepIf(GS.bangs, g => !g.done);
   tickGadgets(dt);

@@ -886,24 +886,27 @@ const P = {
     },
   },
   swarm: {
-    // Demolition Crew: a survivor, a pipe bomb in hand
+    // Fire Team: two of your people, shoulder to shoulder, both firing
     shape: c => {
-      ring(c, 18, 13, 6.5);
-      c.moveTo(4, 44);
-      c.quadraticCurveTo(5, 23, 18, 23);
-      c.quadraticCurveTo(31, 23, 32, 44);
+      ring(c, 13, 14, 5.5);
+      c.moveTo(2, 44);
+      c.quadraticCurveTo(3, 25, 13, 25);
+      c.quadraticCurveTo(23, 25, 24, 44);
       c.closePath();
-      c.save();
-      c.translate(36, 24);
-      c.rotate(-0.6);
-      rr(c, -4, -9, 8, 18, 1.5);
-      rect(c, -5, -10, 10, 3);
-      rect(c, -5, 7, 10, 3);
-      c.restore();
+      ring(c, 26, 17, 5.5);
+      c.moveTo(16, 44);
+      c.quadraticCurveTo(17, 28, 26, 28);
+      c.quadraticCurveTo(35, 28, 36, 44);
+      c.closePath();
+      rect(c, 22, 30, 18, 3);
     },
     str: c => {
-      c.moveTo(41, 15);
-      c.quadraticCurveTo(42, 8, 46, 6);
+      c.moveTo(42, 31.5);
+      c.lineTo(47, 31.5);
+      c.moveTo(42, 28);
+      c.lineTo(46, 24);
+      c.moveTo(42, 35);
+      c.lineTo(46, 39);
     },
     sw: 1.6,
     halo: c => {
