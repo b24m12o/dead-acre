@@ -1042,7 +1042,7 @@ const FOE_NAME = {
   hound: 'a dog',
   egg: 'a hatchling',
 };
-const BOSS_THE = {
+export const BOSS_THE = {
   abom: 'the Abomination',
   roadkill: 'Roadkill',
   grave: 'the Gravekeeper',

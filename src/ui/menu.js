@@ -22,7 +22,9 @@ import { muzzleOf } from '../actors/player-weapons.js';
 import { PK, cleanRun } from './hangar.js';
 import { rope } from '../core/later.js';
 import { FINAL_NIGHT, INFECTION } from '../game/districts.js';
-import { chalDone, stopOpen } from '../game/challenges.js';
+import { chalDone, stat, stopOpen } from '../game/challenges.js';
+import { drawCounty } from './countymap.js';
+import { savedRun } from '../game/save.js';
 import { STOPS } from '../game/route.js';
 // the setup screen is for the campaign, or for Horde Mode, which is fought on any place the campaign has taken
 // you to: pick the ground
@@ -49,6 +51,16 @@ export function renderDistricts() {
     ? 'Wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
     : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.`;
   $('startBtn').textContent = hm ? 'Bring them on' : 'Hold the line';
+  // the campaign's map of the road out, with your furthest night pinned on it
+  $('countyMap').hidden = hm;
+  if (!hm) {
+    const d = savedRun();
+    drawCounty($('countyMap'), {
+      best: stat('maxNight') || 0,
+      evacs: stat('evacs') || 0,
+      saved: d && !d.RUN.hm ? d.wave : 0,
+    });
+  }
   $('districts').innerHTML = STOPS.map((s, i) => {
     const open = stopOpen(i),
       on = GS.meta.hmPlace === s.id;

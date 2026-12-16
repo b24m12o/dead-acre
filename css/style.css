@@ -4221,14 +4221,14 @@ body[data-st='cine'] #bossBox {
 /* the setup screen: the road on the left; on the right your kit and the run's rules, each one button saying what
    it comes to, and a big Hold the line. The kit and the rules open over the screen at full size (ui/screens.js) */
 #survSetup > .panel.setup {
-  width: min(1000px, calc(100vw - 32px));
+  width: min(1080px, calc(100vw - 32px));
   display: block;
   position: relative;
   padding: 34px clamp(24px, 4vw, 44px);
 }
 #survSetup .smain {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: clamp(24px, 4vw, 48px);
   align-items: center;
 }
@@ -4845,6 +4845,267 @@ body[data-st='cine'] #bossBox {
 @media (prefers-reduced-motion: reduce) {
   .ch9h i,
   .ch9.live .sig u {
+    animation: none;
+  }
+}
+
+/* ---- the setup screen's county map (ui/countymap.js): a worn paper road map, printed in faded inks, with pencil
+   over it ---- */
+.cmapbox {
+  margin-top: 4px;
+}
+.cmapbox[hidden] {
+  display: none;
+}
+.cmap {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(-0.8deg);
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.5));
+}
+.cmap text {
+  font-family: var(--font-hud);
+}
+.cm-shadow {
+  fill: rgba(0, 0, 0, 0.35);
+}
+.cm-paper {
+  fill: #d8cba9;
+}
+.cm-grid {
+  stroke: rgba(120, 90, 60, 0.12);
+  stroke-width: 0.6;
+}
+.cm-wood {
+  fill: rgba(112, 138, 92, 0.24);
+}
+.cm-river {
+  fill: none;
+  stroke: #7f9aa0;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.cm-river.in {
+  stroke: #a8bdbd;
+  stroke-width: 5;
+}
+.cm-water {
+  fill: #5e7d86;
+  font-style: italic;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+}
+.cm-contour {
+  fill: none;
+  stroke: rgba(150, 100, 60, 0.45);
+  stroke-width: 0.7;
+}
+.cm-contour.idx {
+  stroke-width: 1.2;
+}
+.cm-urban {
+  fill: rgba(196, 120, 110, 0.22);
+}
+.cm-block {
+  fill: rgba(70, 50, 40, 0.55);
+}
+.cm-back {
+  fill: none;
+  stroke: rgba(70, 55, 40, 0.5);
+  stroke-width: 1;
+  stroke-dasharray: 4 2.5;
+}
+.cm-road {
+  fill: none;
+  stroke: #dba54a;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.cm-road.case {
+  stroke: #3b2b20;
+  stroke-width: 5;
+}
+.cm-shield path {
+  fill: #f3ead3;
+  stroke: #3b2b20;
+  stroke-width: 1.2;
+}
+.cm-shield text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #2a1f17;
+  text-anchor: middle;
+}
+.cm-dot {
+  fill: #f3ead3;
+  stroke: #2a1f17;
+  stroke-width: 1.4;
+}
+.cm-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: #2a1f17;
+  text-anchor: middle;
+}
+.cm-nights {
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px;
+  fill: rgba(60, 44, 30, 0.75);
+  text-anchor: middle;
+}
+.cm-area {
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  fill: rgba(90, 60, 40, 0.38);
+  text-anchor: middle;
+}
+.cm-hosp rect {
+  fill: #f3ead3;
+  stroke: #8a2a22;
+  stroke-width: 1.1;
+}
+.cm-hosp path {
+  stroke: #8a2a22;
+  stroke-width: 1.8;
+}
+.cm-cart rect {
+  fill: rgba(243, 234, 211, 0.7);
+  stroke: #3b2b20;
+  stroke-width: 0.8;
+}
+.cm-cart text {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  fill: #3b2b20;
+}
+.cm-cart text.big {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.cm-scale path,
+.cm-north path {
+  fill: none;
+  stroke: #3b2b20;
+  stroke-width: 1;
+}
+.cm-north path {
+  fill: #3b2b20;
+}
+.cm-scale text,
+.cm-north text {
+  font-size: 7px;
+  fill: #3b2b20;
+  text-anchor: middle;
+}
+.cm-fold {
+  stroke: rgba(60, 40, 20, 0.22);
+  stroke-width: 1.2;
+}
+.cm-fold.lit {
+  stroke: rgba(255, 250, 235, 0.35);
+}
+.cm-ring {
+  fill: none;
+  stroke: rgba(110, 70, 30, 0.18);
+  stroke-width: 3;
+}
+.cm-trace {
+  fill: none;
+  stroke: #a3241c;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: 0.7;
+  animation: cmTrace 1.4s 0.3s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes cmTrace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.cm-boss path {
+  stroke: rgba(150, 30, 24, 0.55);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  fill: none;
+}
+.cm-boss path.lead {
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+}
+.cm-boss text {
+  font-family: var(--font-display) !important;
+  font-style: italic;
+  font-size: 9.5px;
+  fill: rgba(150, 30, 24, 0.55);
+}
+.cm-boss.met path {
+  stroke: #a3241c;
+}
+.cm-boss.met text {
+  fill: #a3241c;
+}
+.cm-pin {
+  animation: cmPin 0.5s 1.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes cmPin {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+.cm-pin .sh {
+  fill: rgba(0, 0, 0, 0.3);
+}
+.cm-pin .needle {
+  stroke: #8c8c8c;
+  stroke-width: 1.1;
+}
+.cm-pin .head {
+  fill: #d23a2c;
+  stroke: #7a1610;
+  stroke-width: 0.8;
+}
+.cm-pin .hi {
+  fill: rgba(255, 255, 255, 0.6);
+}
+.cm-tag rect {
+  fill: rgba(250, 244, 222, 0.92);
+  stroke: rgba(60, 40, 20, 0.3);
+  stroke-width: 0.6;
+}
+.cm-tag text {
+  font-family: var(--font-display) !important;
+  font-style: italic;
+  font-size: 10px;
+  fill: #8a1e16;
+}
+.cm-circle {
+  fill: none;
+  stroke: #b3241c;
+  stroke-width: 1.4;
+}
+.cm-van rect {
+  fill: #4a5a3c;
+  stroke: #1d2416;
+  stroke-width: 0.8;
+}
+.cm-van text {
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px;
+  fill: #1d2416;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-trace,
+  .cm-pin {
     animation: none;
   }
 }
