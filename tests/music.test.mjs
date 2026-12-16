@@ -14,7 +14,7 @@ export async function run(b) {
     const out = { bad: [] }, bad = out.bad;
     GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play'; GS.queue = []; GS.enemies.length = 0; GS.nightLive = false; GS.interT = 999;
     const { RIFFS, SONGS } = GS.musDbg;
-    const DR = ['std', 'gallop', 'thrash', 'open', 'half', 'boss', 'blast', 'doom', 'heart', 'march', 'rock', 'drive', 'stop', 'calm', 'none'];
+    const DR = ['std', 'gallop', 'thrash', 'open', 'half', 'boss', 'blast', 'doom', 'heart', 'march', 'rock', 'drive', 'stop', 'calm', 'pound', 'none'];
     const LD = [undefined, 'rock', 'hook', 'build', 'boss', 'solo', 'bells', 'arp', 'siren'];
     for (const [n, r] of Object.entries(RIFFS)) {
       if (r.length !== 64) bad.push(n + ': ' + r.length + ' steps');
@@ -31,17 +31,18 @@ export async function run(b) {
     // each ground, each kind of night: the whole song in order, and two parts of it actually played
     out.tempo = {}; out.drums = {}; out.keys = {};
     MUS.ride = false; MUS.heat = 0.9;
-    for (const dist of ['town', 'highway', 'cemetery'])
+    // (the grounds, then the two places with songs of their own: the quarry and bridge's, the hospital's)
+    for (const [dist, own] of [['town'], ['highway'], ['cemetery'], ['highway', 'pit'], ['cemetery', 'finale']])
       for (const sig of [null, 'fog', 'blackout', 'blood', 'siege', 'horde']) {
-        MUS.level = MUS.want = 'fight'; MUS.dist = dist; MUS.sig = sig; MUS.pos = { fight: 0, boss: 0, calm: 0, ride: 0 }; MUS.sec = null;
-        const id = dist + '/' + (sig || 'plain'), song = SONGS['fight_' + dist] || SONGS.fight, seen = new Set(), keys = [];
+        MUS.level = MUS.want = 'fight'; MUS.dist = dist; MUS.song = own || null; MUS.sig = sig; MUS.pos = { fight: 0, boss: 0, calm: 0, ride: 0 }; MUS.sec = null;
+        const id = (own || dist) + '/' + (sig || 'plain'), song = SONGS['fight_' + (own || dist)] || SONGS.fight, seen = new Set(), keys = [];
         out.tempo[id] = Math.round(tempoOf('fight'));
         for (let i = 0; i < song.length * 2; i++) {
           nextSection('fight');
           if (!MUS.sec || !MUS.sec.riff || MUS.sec.riff.length !== 64) bad.push(id + ': part ' + i + ' has no riff');
           else { seen.add(MUS.sec.drums); if (i < song.length * 2) keys.push(MUS.sec.key - song[i >> 1][2]); if (!DR.includes(MUS.sec.drums)) bad.push(id + ': drums ' + MUS.sec.drums); }
         }
-        out.drums[id] = [...seen].sort(); out.keys[id] = Math.min(...keys);
+        out.drums[id] = [...seen].sort(); out.keys[id] = Math.min(...keys); out.riffs = out.riffs || {}; out.riffs[id] = MUS.sec && Object.keys(RIFFS).find(k => RIFFS[k] === MUS.sec.riff);
         MUS.pos = { fight: 0, boss: 0, calm: 0, ride: 0 }; MUS.sec = null;
         try { for (let st = 0; st < 128; st++) playStep(st & 63, AC.currentTime + 0.3 + st * 0.02); } catch (e) { bad.push(id + ': ' + e.message); }
       }
@@ -52,6 +53,7 @@ export async function run(b) {
       GS.RUN.journey = true; GS.RUN.hm = false; GS.RUN.layout = id === 'main' ? '' : id; GS.RUN.district = fam[id]; GS.RUN.stop = STOPS.findIndex(s => s.id === id);
       newRun(); GS.state = 'play'; GS.queue = []; GS.enemies.length = 0;
       tickAmbience(0.1); out.beds[id] = GS.amb.bed; out['place_' + id] = placeId();
+      tickWorld(0); out['song_' + id] = MUS.song;
     }
     // far-off sounds: on foot yes, with a boss up no
     GS.wave = 2; GS.RUN.district = 'town'; GS.boss = null;
@@ -110,6 +112,27 @@ export async function run(b) {
   );
   check(o.withBoss === 0, 'nothing far off should sound with a boss up');
   check(o.menuBed === null, 'the place’s sound should stop at the menu');
+  check(
+    o.song_quarry === 'pit' && o.song_bridge === 'pit' && o.song_hospital === 'finale' && !o.song_main && !o.song_motel,
+    `the quarry and the bridge share a song, the hospital has its own, the rest go by their ground: ${['main', 'motel', 'quarry', 'bridge', 'hospital'].map(k => o['song_' + k]).join(', ')}`
+  );
+  check(
+    o.songs.includes('fight_pit') &&
+      o.songs.includes('fight_finale') &&
+      /^q_/.test(o.riffs['pit/plain']) &&
+      /^z_/.test(o.riffs['finale/plain']),
+    `the pit and the finale play their own riffs: ${o.riffs['pit/plain']}, ${o.riffs['finale/plain']}`
+  );
+  check(
+    T['pit/plain'] < T['highway/plain'] &&
+      T['finale/plain'] > T['cemetery/plain'] &&
+      T['finale/plain'] > T['town/plain'],
+    `the pit heavier than the road, the finale the fastest: ${T['pit/plain']} / ${T['finale/plain']}`
+  );
+  check(
+    o.drums['pit/plain'].includes('pound') && o.drums['finale/plain'].includes('heart'),
+    `the pit pounds, the finale starts on the monitor: ${o.drums['pit/plain']} / ${o.drums['finale/plain']}`
+  );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `fight songs at ${T['town/plain']} / ${T['highway/plain']} / ${T['cemetery/plain']} bpm; fog ${T['town/fog']}, blood moon ${T['town/blood']}; beds ${Object.values(o.beds).filter(Boolean).join(', ')}; far off: ${[...new Set(o.far)].join(', ')}`;
+  return `fight songs at ${T['town/plain']} / ${T['highway/plain']} / ${T['cemetery/plain']} bpm, the pit ${T['pit/plain']}, the finale ${T['finale/plain']}; fog ${T['town/fog']}, blood moon ${T['town/blood']}; beds ${Object.values(o.beds).filter(Boolean).join(', ')}; far off: ${[...new Set(o.far)].join(', ')}`;
 }

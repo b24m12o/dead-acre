@@ -24,6 +24,7 @@ const TEMPO = { none: 70, menu: 70, title: 56, calm: 84, fight: 160, boss: 172 }
 const BOSS_TEMPO = { abom: 1, roadkill: 1.1, grave: 0.74, chief: 0.94, pz: 0.88 }; // each boss gets its own take on the boss theme: Roadkill gallops, the Gravekeeper drags
 // each kind of ground has its own fight song (below) at its own pace, and a night with a signature plays it its own way
 const DIST_TEMPO = { highway: 1.05, cemetery: 0.88 };
+const SONG_TEMPO = { pit: 0.94, finale: 1.07 }; // the places with a song of their own (route.js), at its own pace
 export const NIGHT_ARR = {
   fog: {
     tempo: 0.92,
@@ -38,7 +39,10 @@ export const NIGHT_ARR = {
 };
 const arrOf = L => (L === 'fight' && !MUS.ride && MUS.sig && NIGHT_ARR[MUS.sig]) || null;
 function tempoOf(L) {
-  if (L === 'fight') return TEMPO.fight * ((!MUS.ride && DIST_TEMPO[MUS.dist]) || 1) * ((arrOf(L) || {}).tempo || 1);
+  if (L === 'fight')
+    return (
+      TEMPO.fight * ((!MUS.ride && (SONG_TEMPO[MUS.song] || DIST_TEMPO[MUS.dist])) || 1) * ((arrOf(L) || {}).tempo || 1)
+    );
   if (L !== 'boss') return TEMPO[L];
   return TEMPO.boss * (BOSS_TEMPO[MUS.bt] || 1) * (1 + 0.04 * (MUS.bph || 0));
 }
@@ -874,7 +878,14 @@ function mPluck(m, t, vol) {
   o.stop(t + 1.5);
 }
 function nextSection(L) {
-  const P = L === 'fight' && MUS.ride ? 'ride' : L === 'fight' && SONGS['fight_' + MUS.dist] ? 'fight_' + MUS.dist : L,
+  const P =
+      L === 'fight' && MUS.ride
+        ? 'ride'
+        : L === 'fight' && SONGS['fight_' + MUS.song]
+          ? 'fight_' + MUS.song
+          : L === 'fight' && SONGS['fight_' + MUS.dist]
+            ? 'fight_' + MUS.dist
+            : L,
     song = (L === 'boss' && SONGS['boss_' + MUS.bt]) || SONGS[P];
   if (!song) {
     MUS.sec = null;
@@ -1102,6 +1113,12 @@ function playStep(st, t) {
       if (s % 2 === 0) mHat(t, 0.08, s % 4 === 2);
       if ((s === 8 && bar % 2 === 1) || (s === 0 && (MUS.heat || 0) > 0.5)) mCrash(t, 0.09);
       break; // the chorus: four on the floor under it, the hats opened up
+    case 'pound':
+      if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) mKick(t, s === 0 || s === 8 ? 0.66 : 0.5);
+      if (s === 4 || s === 12) mSnare(t, 0.46);
+      if (s % 4 === 0) mHat(t, 0.07, s === 8);
+      if (MS && s === 6 && bar % 2 === 1) mTom(t, 0.4, true);
+      break; // the pit: the kick in threes against the backbeat, a floor tom on the off bar
     case 'stop':
       if (tok && tok[0] === 'o') {
         mKick(t, 0.7);
@@ -1252,6 +1269,34 @@ export function init() {
     g_rage: RF(
       `p0 p0 p0 . p0 p0 p0 . o1 . p0 p0 o3 . p0 p0  p0 p0 p0 . p0 p0 p0 . o8 . p0 p0 o7 . p0 p0  p0 p0 p0 . p0 p0 p0 . o1 . p0 p0 o3 . p0 p0  o5 . o5 . o3 . o3 . o1 . o1 . o0 . . .`
     ),
+    // the quarry and the bridge: the pit. Down a step, in threes against the four (3 + 3 + 2), the flat second
+    // grinding like the crusher, and over the river big open chords climbing out of it
+    q_grind: RF(
+      `p0 . . p0 . . p0 . o1 . . . p0 p0 o1 .  p0 . . p0 . . p0 . o5 . . . o3 . o1 .  p0 . . p0 . . p0 . o1 . . . p0 p0 o1 .  p0 . . p0 . . p0 . o7 . o6 . o5 . o1 .`
+    ),
+    q_lurch: RF(
+      `o0 . . . . . . . . . o1 . . . . .  o0 . . . . . . . o6 . . . o5 . . .  o0 . . . . . . . . . o1 . . . . .  o3 . . . o1 . . . p0 p0 p0 p0 p0 p0 p0 p0`
+    ),
+    q_hammer: RF(
+      `p0 p0 p0 o0 p0 p0 o0 p0 p0 p0 p0 o0 p0 p0 o1 p0  p0 p0 p0 o0 p0 p0 o0 p0 p0 p0 p0 o5 p0 p0 o3 p0  p0 p0 p0 o0 p0 p0 o0 p0 p0 p0 p0 o0 p0 p0 o1 p0  o6 . . o5 . . o3 . . o1 . . o0 . . .`
+    ),
+    q_rise: RF(
+      `o0 . . o0 . . o3 . o5 . . o5 . . o3 .  o8 . . o8 . . o7 . o5 . . o5 . . o3 .  o0 . . o0 . . o3 . o5 . . o5 . . o7 .  o8 . . . . . o10 . . . . . o12 . . .`
+    ),
+    // the hospital, the last night: the heart monitor, then the long climb (i, VI, VII, III) with the whole band and
+    // the orchestra under it, going up a key as it goes round
+    z_pulse: RF(
+      `p0 . . p0 . . . . p0 . . p0 . . . .  p0 . . p0 . . . . p0 . . p0 . . . .  p8 . . p8 . . . . p8 . . p8 . . . .  p0 . . p0 . . . . o8 . . . o10 . . .`
+    ),
+    z_surge: RF(
+      `p0 . p0 p0 p0 . p0 p0 p0 . p0 p0 o0 . . .  p8 . p8 p8 p8 . p8 p8 p10 . p10 p10 o10 . . .  p0 . p0 p0 p0 . p0 p0 p0 . p0 p0 o0 . . .  p3 . p3 p3 p3 . p3 p3 o5 . . . o10 . . .`
+    ),
+    z_anthem: RF(
+      `o0 . . . . . . . . . . . o0 . . .  o8 . . . . . . . . . . . o8 . . .  o10 . . . . . . . . . . . o10 . . .  o3 . . . . . . . o10 . . . o12 . . .`
+    ),
+    z_climb: RF(
+      `p0 p0 o3 . p0 p0 o5 . p0 p0 o7 . p0 p0 o8 .  p0 p0 o10 . p0 p0 o8 . p0 p0 o7 . p0 p0 o5 .  p0 p0 o3 . p0 p0 o5 . p0 p0 o7 . p0 p0 o8 .  o8 . . . o10 . . . o12 . . . o12 . . .`
+    ),
     // boss
     b_main: RF(
       `p0 p0 p0 p0 p1 p1 p1 p1 p0 p0 p0 p0 p4 p4 p3 p3  p0 p0 p0 p0 p1 p1 p1 p1 p0 p0 p0 p0 p6 p6 p5 p5  o0 . . . o1 . . . o6 . . . o5 . . .  o0 . . . o1 . . . o3 . o4 . o6 . o7 .`
@@ -1331,6 +1376,32 @@ export function init() {
       ['g_march', 'march', 0, 'hook'],
       ['f_break', 'half', 0, 'build'],
       ['g_rise', 'drive', 0, 'hook'],
+    ],
+    fight_pit: [
+      ['q_lurch', 'doom', -2],
+      ['q_grind', 'pound', -2],
+      ['q_grind', 'pound', -2, 'rock'],
+      ['q_hammer', 'thrash', -2],
+      ['q_rise', 'open', -2, 'hook'],
+      ['q_lurch', 'half', -2, 'build'],
+      ['q_grind', 'pound', 3, 'hook'],
+      ['q_hammer', 'drive', 3, 'rock'],
+      ['q_rise', 'open', 3, 'solo'],
+      ['q_hammer', 'thrash', -2, 'solo'],
+      ['q_rise', 'open', -2, 'hook'],
+    ],
+    fight_finale: [
+      ['z_pulse', 'heart', 0],
+      ['z_pulse', 'heart', 0, 'bells'],
+      ['z_surge', 'gallop', 0],
+      ['z_surge', 'gallop', 0, 'hook'],
+      ['z_anthem', 'open', 0, 'solo'],
+      ['z_climb', 'drive', 0, 'build'],
+      ['z_surge', 'thrash', 2, 'hook'],
+      ['z_anthem', 'open', 2, 'solo'],
+      ['z_pulse', 'half', 2, 'bells'],
+      ['z_climb', 'drive', 3, 'rock'],
+      ['z_anthem', 'drive', 3, 'hook'],
     ],
     ride: [
       ['r_stomp', 'drive', 0, 'hook'],

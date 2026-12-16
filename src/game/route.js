@@ -53,6 +53,7 @@ export const STOPS = [
     to: 9,
     leave: 'truck',
     chase: 'roadkill', // the truck goes at the dawn after night 9, and night 10 is the ride, Roadkill after it (chase.js)
+    song: 'pit', // its own fight song, the quarry's and the bridge's (audio/music.js); the rest go by their ground
     desc: 'The pit off Route 9 where the convoy stopped for fuel.',
   },
   {
@@ -63,6 +64,7 @@ export const STOPS = [
     map: 'highway',
     to: 12,
     leave: 'foot',
+    song: 'pit',
     desc: 'The only way over the river for thirty miles.',
   },
   {
@@ -82,6 +84,7 @@ export const STOPS = [
     short: 'Hospital',
     map: 'cemetery',
     to: 15,
+    song: 'finale', // the last night's own
     desc: 'Where it began. The helipad is on the lawn past the east wing.',
   },
 ];

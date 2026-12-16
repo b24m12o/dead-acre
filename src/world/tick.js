@@ -28,6 +28,7 @@ import { updateEvac } from '../game/evac.js';
 import { bossNight } from '../game/waves.js';
 import { updateWeather } from './weather.js';
 import { GK } from '../core/scale.js';
+import { STOPS } from '../game/route.js';
 import { tickLife } from './life.js';
 export function tickWorld(dt) {
   sightTick(dt);
@@ -331,6 +332,10 @@ export function tickWorld(dt) {
     }
   } // the wind fades in once you are out there, and is gone the moment you are back at the menu
   MUS.dist = GS.RUN ? GS.RUN.district : null; // the ground you are on picks the fight song
+  {
+    const at = GS.RUN && STOPS.find(s => s.id === GS.RUN.layout);
+    MUS.song = (at && at.song) || null; // unless the place has its own (the quarry and the bridge, the hospital)
+  }
   MUS.sig = GS.RUN && GS.nightLive ? GS.RUN.sig : null; // and tonight's signature, how it is played
   MUS.want =
     GS.state === 'menu'
