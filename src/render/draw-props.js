@@ -466,7 +466,6 @@ export function drawCasters() {
   }
   for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
-  if (GS.obj && GS.obj.type === 'fuel') for (const c of GS.obj.cans) if (!c.got) push(c.y, drawCan, c);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
   DQ.sort((a, b) => a.y - b.y);

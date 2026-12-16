@@ -4,7 +4,7 @@ import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
 import { pick, rand } from '../core/util.js';
 import { renderPicks } from './upgrades.js';
-import { hideCallouts } from '../ui/callouts.js';
+import { hideCallouts, showStreak } from '../ui/callouts.js';
 import { bossNight, lastNight } from './waves.js';
 import { updateHint } from '../ui/settings-ui.js';
 import { cars } from '../world/map.js';
@@ -103,7 +103,8 @@ export function nightSetup() {
   GS.RUN.job = null;
   GS.RUN.jobPend = false;
   GS.RUN.low = false; // tonight's work is the job you took at dawn; most nights have none
-  if (J && !boss && !last) {
+  if (J && !boss && !last && J.t !== 'fuel') {
+    // (a run saved on the dawn of the cut fuel job: that night simply has none)
     if (J.t === 'low') {
       GS.RUN.low = true;
       GS.queue = GS.queue.filter((_, i) => i % 5 !== 4);
@@ -137,18 +138,13 @@ function makeObj(type) {
   } else if (type === 'rescue') {
     const [x, y] = freeSpot(550, 900);
     GS.obj = { type, s: makeSurvivor(x, y), state: 'wait' };
-  } else {
-    GS.obj = { type: 'fuel', need: 5, cans: [], got: 0 };
-    for (let i = 0; i < GS.obj.need; i++) {
-      const [x, y] = freeSpot(260, 1100);
-      GS.obj.cans.push({ x, y, got: false, t: rand(0, 5) });
-    }
   }
 }
 export const objKey = () => GS.obj.job || GS.obj.type,
   objName = () => GS.obj.title || OBJ_NAME[GS.obj.type];
 // ---- Channel 9 jobs: on a few dawns (never before a boss) the convoy offers work for the coming night. Take one for its pay, or lie low.
-// Three kinds, each a different way to fight the night: hold one spot, go out for someone and bring them back, roam for the cans
+// Two kinds, each a different way to fight the night: hold one spot, or go out for someone and bring them back. The
+// convoy's own two (Hale, the relay) aren't offered: they're the story, and the radio just gives you them
 const JOB_RW = { crate: 'Supply drop', scrap: '+50 scrap', reroll: '+2 rerolls' };
 const JOBS = {
   gen: {
@@ -157,11 +153,6 @@ const JOBS = {
     risk: 'Hold ground',
   },
   rescue: { name: 'Rescue the survivor', desc: 'Reach them, then keep them alive till dawn.', risk: 'Escort' },
-  fuel: {
-    name: 'Collect 5 fuel cans',
-    desc: 'Five cans spread over the district. You will have to roam.',
-    risk: 'On the move',
-  },
   hale: {
     name: 'Bring in Dr. Hale',
     desc: 'The convoy doctor is cut off near you. Reach her and keep her alive till dawn.',
@@ -210,9 +201,20 @@ export function openJobs() {
     if (GS.state === 'levelup' || GS.state === 'pause') GS.later.push({ t: 0.4, fn: openJobs });
     return;
   }
-  const fi0 = GS.RUN.endless ? -1 : (GS.RUN.jobN || []).indexOf(GS.wave + 1),
-    fb = { hale: 'rescue', relay: 'gen' }[FAVOURS[fi0]]; // never her favour and the same kind of job side by side
-  const pool = ['gen', 'rescue', 'fuel'].filter(t => t !== GS.RUN.lastJob && t !== fb),
+  const fi0 = GS.RUN.endless ? -1 : (GS.RUN.jobN || []).indexOf(GS.wave + 1);
+  {
+    const ft = FAVOURS[fi0];
+    if (ft) {
+      const rw = ft === 'hale' ? { nm: 'Dr. Hale', tr: 'medic' } : pick(['crate', 'scrap', 'reroll']);
+      GS.RUN.job = { t: ft, rw };
+      GS.RUN.jobPend = false;
+      GS.RUN.lastJob = ft;
+      radio(RADIO.favour[ft](), null, 2);
+      showStreak(JOBS[ft].name, jobPay(ft, rw), true);
+      return;
+    } // the convoy's own ask: no menu, it's what tonight is (and what it pays, said once)
+  }
+  const pool = ['gen', 'rescue'],
     rws = ['crate', 'scrap', 'reroll'];
   for (let i = rws.length - 1; i > 0; i--) {
     const j = (Math.random() * (i + 1)) | 0;
@@ -236,10 +238,6 @@ export function openJobs() {
     },
   });
   GS.picks = [];
-  {
-    const ft = FAVOURS[fi0];
-    if (ft) GS.picks.push(mk(ft, ft === 'hale' ? { nm: 'Dr. Hale', tr: 'medic' } : rws.pop() || 'scrap'));
-  } // her favour takes one of the two job slots (first, so a rescue rolled for the other isn't thrown away)
   while (GS.picks.length < 2 && pool.length) {
     const t = pool.splice((Math.random() * pool.length) | 0, 1)[0];
     GS.picks.push(mk(t, t === 'rescue' ? rollBud(GS.wave + 1) : rws.pop()));

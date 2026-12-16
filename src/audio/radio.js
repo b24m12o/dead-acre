@@ -66,7 +66,6 @@ export const RADIO = {
     relay: 'That generator is the only thing keeping this channel alive. Stay by it.',
     gen: 'There is a generator on your block. Keep it running and the lights stay on.',
     rescue: 'We have a civilian calling from near you. Bring them in.',
-    fuel: 'Five cans of fuel out there. The trucks need every drop.',
   },
   ok: {
     hale: 'Hale is safe with you? I could kiss you, nine.',
@@ -74,7 +73,6 @@ export const RADIO = {
     gen: 'Lights held all night. Nice work, nine.',
     rescue: 'Good. They are with you now. Look after each other.',
     siege: 'That house stood because you stood in the door. Bring them with you, nine.',
-    fuel: 'Fuel is ours. The trucks thank you.',
   },
   fail: {
     hale: 'We lost Hale. God.',
@@ -82,7 +80,6 @@ export const RADIO = {
     gen: 'We lost your generator. You are in the dark.',
     rescue: 'We lost the civilian. Nothing more you could have done.',
     siege: 'We lost the civilian. Nothing more you could have done.',
-    fuel: 'Not all the fuel. We will make do.',
   },
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',
@@ -91,6 +88,15 @@ export const RADIO = {
     relay: 'Relay is down to battery. I will have to come in slow.',
   },
   jobOk: 'Copy that, nine. Job is yours. Pay on delivery.',
+  // the convoy's own asks, at their dawns: no menu, the radio gives you the night (objectives.js openJobs)
+  favour: {
+    hale: () =>
+      'Nine, our doctor is cut off a few streets from you. Hale. Bring her in tonight and keep her breathing till dawn.',
+    relay: () =>
+      GS.RUN.voice === 'Hawk'
+        ? 'Nine, Hawk. The relay generator is on your block. Hold it till sunrise, or I come in blind.'
+        : 'Nine, the relay generator is on your block. Hold it till sunrise, or the pilot comes in blind.',
+  },
   jobLow: 'Understood. Keep your head down tonight, nine.',
   dawn: [
     'Sun is up, nine. Breathe while you can.',

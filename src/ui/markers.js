@@ -44,8 +44,6 @@ export function drawObjectiveGlow() {
     if (GS.evac.hold > 0) quad(R.glow, GS.evac.x, GS.evac.y, 0, 1.2, 1.2, 0, 0, 0, 0.35, 0.08, 0.35, 0.12, 0);
     quad(R.glow, GS.evac.x + 40, GS.evac.y + 30, 0, 0.4 + Math.random() * 0.1, 0.4, 0, 0, 0, 1, 1.5, 0.25, 0.18, 0);
   }
-  if (GS.obj && GS.obj.type === 'fuel')
-    for (const c of GS.obj.cans) if (!c.got) quad(R.glow, c.x, c.y, 0, 0.6, 0.6, 0, 0, 0, 1, 0.6, 0.4, 0.1, 0);
   for (const c of truckCans()) quad(R.glow, c.x, c.y, 0, 0.6, 0.6, 0, 0, 0, 1, 0.6, 0.4, 0.1, 0);
   if (roadOutLive()) {
     // the road out: a stretch of road marked out in pale light, its edges dashed, and chevrons running east along it
@@ -257,17 +255,6 @@ export function markerList() {
     } // the way in, until you're in
     if (GS.obj.type === 'rescue' && !GS.obj.joined)
       m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' });
-    if (GS.obj.type === 'fuel')
-      for (const c of GS.obj.cans)
-        if (!c.got) {
-          m.push({
-            x: c.x,
-            y: c.y,
-            col: c.reg === 'medkit' ? '#8ef0a0' : '#ffb070',
-            label: c.label || 'FUEL',
-            low: true,
-          });
-        }
   }
   return m;
 }

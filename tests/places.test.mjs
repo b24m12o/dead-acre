@@ -42,7 +42,7 @@ const PLACES = String.raw`(() => {
           GS.truck = null;
         }
       } // the truck's garage: its door can be walked to, and so can every can of fuel for it
-      for (const job of ['fuel', 'rescue', 'gen']) {
+      for (const job of ['rescue', 'gen']) {
         GS.P.x = P0[0]; GS.P.y = P0[1]; GS.wave = 3; GS.queue = ['skitter']; GS.RUN.job = { t: job }; GS.RUN.nextSig = null;
         GS.obj = null; GS.wrecks.length = 0; nightSetup();
         const o = GS.obj;

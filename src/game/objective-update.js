@@ -266,17 +266,6 @@ export function updateObjective(dt) {
       sfx.gib(s.x, s.y);
       finishObjective(false, "The survivor didn't make it");
     }
-  } else if (GS.obj.type === 'fuel') {
-    for (const c of GS.obj.cans) {
-      c.t += dt;
-      if (!c.got && d2(c.x, c.y, GS.P.x, GS.P.y) < (38 * GK) ** 2) {
-        c.got = true;
-        GS.obj.got++;
-        sfx.ammo();
-        floatText(c.x, c.y - 30, `${GS.obj.name || 'Fuel'} ${GS.obj.got} / ${GS.obj.need || 5}`, '#ffd08a', 16);
-        if (GS.obj.got >= (GS.obj.need || 5)) finishObjective(true);
-      }
-    }
   }
 }
 /* ---------- evac ---------- */

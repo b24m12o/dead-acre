@@ -18,12 +18,10 @@ export const OBJ_TIP = {
   gen: 'Keep the dead off it till dawn. If it blows, the lamps go dark',
   siege: 'Keep the dead off the boards till dawn. Stand still by a broken one to nail it back',
   rescue: 'Reach them, then keep them alive till dawn. They join your backup',
-  fuel: 'Grab all 5 cans before dawn',
 };
 export const OBJ_NAME = {
   gen: 'Defend the generator',
   rescue: 'Rescue the survivor',
-  fuel: 'Collect 5 fuel cans',
   siege: 'Hold the house',
 };
 export function objText() {
@@ -166,7 +164,6 @@ export function finishObjective(ok, why) {
       } else extra += ' · they head for the convoy';
       GS.obj.civ = []; // the rest go off to the convoy
     } // the ones you kept alive: scrap and thanks, and one who stays to fight
-    if (GS.obj.type === 'fuel') GS.xp += 20;
     radio(
       objKey() === 'hale' && !GS.obj.joined
         ? 'Hale made it to the trucks. I could kiss you, nine.'

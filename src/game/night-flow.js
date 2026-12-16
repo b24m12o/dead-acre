@@ -178,8 +178,7 @@ export function nightCleared() {
       st.a = 0.8;
     } // by dawn the night's blood has dried dark
   if (GS.obj && !GS.obj.done) {
-    if (GS.obj.type === 'fuel') finishObjective(GS.obj.got >= GS.obj.need, 'Not all the fuel was found');
-    else if (GS.obj.type === 'rescue')
+    if (GS.obj.type === 'rescue')
       finishObjective(GS.obj.state === 'follow' && GS.obj.s.hp > 0, 'You never reached them');
     else if (GS.obj.type === 'siege') finishObjective(GS.obj.inside > 0, 'They got inside. Nobody left');
     else finishObjective(GS.obj.hp > 0);
