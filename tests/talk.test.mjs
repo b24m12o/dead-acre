@@ -18,7 +18,7 @@ export async function run(b) {
     GS.time += 20; const q0 = GS.radioQ.length; radio('A line.'); out.radioQuiet = GS.radioQ.length === q0; radio('The story.', null, 2); out.radioStory = GS.radioQ.length === q0 + 1;
     updateHud(); out.top = $('waveSub').textContent;
     GS.combo = 12; GS.comboT = 2; updateHud(); out.chain = $('chain').classList.contains('on') ? $('chain').textContent : '';
-    const counts = {}; for (let i = 0; i < 80; i++) { const n = surgeCuts(200).length; counts[n] = (counts[n] || 0) + 1; } out.cuts = counts;
+    const counts = {}; for (let i = 0; i < 80; i++) { const n = surgeCuts(200, 1 + (i % 14)).length; counts[n] = (counts[n] || 0) + 1; } out.cuts = counts;
     GS.nightDone = true; out.dawn = say('Doors');
     return out;
   })()`);
@@ -35,7 +35,8 @@ export async function run(b) {
   check(/12/.test(o.chain) && /×1\.5/.test(o.chain), `the chain beside the score: "${o.chain}"`);
   check(
     Object.keys(o.cuts).length >= 2,
-    'every night breaks into the same number of surges: ' + JSON.stringify(o.cuts)
+    'every night of the run breaks into the same number of surges (the first two have one breather, the rest two): ' +
+      JSON.stringify(o.cuts)
   );
   check(o.dawn[0], 'at dawn the news should be in the middle as before');
   check(!errs.length, 'page errors: ' + errs.join(' | '));

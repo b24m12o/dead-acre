@@ -209,7 +209,7 @@ export function openJobs() {
       GS.RUN.job = { t: ft, rw };
       GS.RUN.jobPend = false;
       GS.RUN.lastJob = ft;
-      radio(RADIO.favour[ft](), null, 2);
+      radio(RADIO.favour[ft](), null, 2, { keep: true }); // (about tonight: still said if you start it straight away)
       showStreak(JOBS[ft].name, jobPay(ft, rw), true);
       return;
     } // the convoy's own ask: no menu, it's what tonight is (and what it pays, said once)

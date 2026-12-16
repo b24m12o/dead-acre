@@ -40,7 +40,7 @@ import { LAMPV } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { startAlarm } from './noise.js';
 import { DISTRICTS, FINAL_NIGHT, INF } from './districts.js';
-import { radio, tip } from '../audio/radio.js';
+import { radio, radioCut, tip } from '../audio/radio.js';
 import { PRACTICE_SET } from './practice.js';
 import { nightCleared } from './night-flow.js';
 import { startEvac } from './evac.js';
@@ -434,7 +434,7 @@ export function bossEntrance(bt, quick) {
   // nothing just digs up any more: each boss announces itself its own way, and the camera leans toward it
   GS.bossDue = true;
   const L = BOSS_RADIO[bt];
-  if (L) for (const l of [].concat(L.pre)) radio(l, null, 2);
+  if (L) radioCut(L.pre); // said now, over whatever was on, so the warning comes before the thing (and through its entrance)
   GS.later.push({ t: quick ? 0.6 : 2.2, fn: whenPlay(() => (ENTRANCE[bt] || ENTRANCE.walk)(bt)) });
 }
 function gzSecond() {

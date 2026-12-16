@@ -244,7 +244,7 @@ export const ARRIVE = {
 };
 export function storyArrive(stop) {
   const a = ARRIVE[stop];
-  if (a && !GS.RUN.practice) GS.later.push({ t: 2.2, fn: () => radio(a[1], a[0], 2) });
+  if (a && !GS.RUN.practice) GS.later.push({ t: 2.2, fn: () => radio(a[1], a[0], 2, { story: true }) });
 }
 const haleAlive = () => GS.RUN.haleOk && !(GS.RUN.lost || []).includes('Dr. Hale');
 const haleOut = () => haleAlive() && !GS.buddies.some(b => b.nm === 'Dr. Hale'); // aboard, or safe with the convoy; not left behind
@@ -253,8 +253,8 @@ export function storyDawn(w) {
   const S9 = (GS.RUN.journey && STORY_J[w]) || STORY[w];
   if (!S9) return;
   const t = typeof S9[1] === 'function' ? S9[1]() : S9[1];
-  radio(t, S9[0], 2);
-  if (S9[2]) radio(S9[2][1], S9[2][0], 2);
+  radio(t, S9[0], 2, { story: true });
+  if (S9[2]) radio(S9[2][1], S9[2][0], 2, { story: true });
   if (w === 10) GS.RUN.voice = 'Hawk';
   if (w === 13) GS.RUN.voice = 'Reyes';
 }
@@ -492,10 +492,19 @@ export function radioKey() {
   sr.start(t, rand(0, 1));
   sr.stop(t + 0.2);
 } /* just the click and burst of a handset keying up */
-export function radio(line, who, pri = 1) {
+// opt: { story } a line of the run's story (held over to the next dawn, never said into a fight it isn't about);
+// { keep } about the coming night, so it's still worth saying once the night has begun
+export function radio(line, who, pri = 1, opt = null) {
   if (!line) return;
   if (inFight() && pri < 2 && GS.time - (GS.nightT0 ?? -99) > 8) return; // once a night is under way the radio keeps quiet, but for the story and the bosses
-  GS.radioQ.push({ t: line, who: who || (GS.RUN && GS.RUN.voice) || 'Reyes', pri, at: GS.time });
+  GS.radioQ.push({
+    t: line,
+    who: who || (GS.RUN && GS.RUN.voice) || 'Reyes',
+    pri,
+    at: GS.time,
+    ph: GS.radioPh || 'dawn',
+    ...opt,
+  });
   while (GS.radioQ.length > 4) {
     let k = 0;
     for (let i = 1; i < GS.radioQ.length; i++) if ((GS.radioQ[i].pri ?? 1) < (GS.radioQ[k].pri ?? 1)) k = i;
@@ -518,6 +527,51 @@ export function tip(id) {
   if (inFight() || (GS.pad && GS.pad.on && KEYED_TIP.test(T[0]))) ticker(keyText(T[0]));
   else radio(T[0], null, 0);
 }
+// the radio talks about now: when the dawn ends and the night begins (or the night ends), what was waiting to be said
+// about the one before goes. A line of the story keeps for the next dawn; a line about the night ahead (keep) goes
+// on into it; and at dawn, what came in the last few seconds of the night (the boss going down, the job done) stays.
+// Without this a long dawn line held up the queue and the boss's warning was said a quarter of a minute into its fight
+export function radioPhase(ph) {
+  if (GS.radioPh === ph) return;
+  GS.radioPh = ph;
+  if (GS.RUN && GS.RUN.tut) return; // (the training talks you through in its own order: tutorial.js waits on it)
+  const held = (GS.RUN && (GS.RUN.radioHeld = GS.RUN.radioHeld || [])) || [];
+  GS.radioQ = GS.radioQ.filter(q => {
+    if (q.ph === ph || q.keep) return true;
+    if (q.story && ph === 'night') {
+      held.push({ ...q, ph: 'dawn' });
+      return false;
+    }
+    return ph === 'dawn' && q.pri >= 2 && GS.time - q.at < 8;
+  });
+  if (ph === 'dawn' && held.length) {
+    GS.radioQ.unshift(...held.splice(0).map(q => ({ ...q, at: GS.time })));
+    while (GS.radioQ.length > 4) GS.radioQ.pop();
+  } // last dawn's story, before this one's
+}
+// said now, cutting off whatever is on the air: a boss's warning, so it comes before the thing it warns of. These may
+// be said through the boss's entrance (the rest of the radio waits for the play to resume)
+export function radioCut(lines, who) {
+  lines = [].concat(lines);
+  const cur = GS.radioCur;
+  if (cur && cur.story && GS.radioT > 1 && GS.RUN)
+    (GS.RUN.radioHeld = GS.RUN.radioHeld || []).push({ ...cur, ph: 'dawn' }); // (a story line cut off: said again, whole, next dawn)
+  offAir(0.15);
+  GS.radioQ = GS.radioQ.filter(q => q.pri >= 2 && q.ph === GS.radioPh);
+  GS.radioQ.unshift(
+    ...lines.map(t => ({
+      t,
+      who: who || (GS.RUN && GS.RUN.voice) || 'Reyes',
+      pri: 3,
+      at: GS.time,
+      ph: GS.radioPh || 'night',
+      cine: true,
+    }))
+  );
+  GS.radioT = -1;
+  const el = $('radio');
+  if (el) el.classList.remove('show');
+}
 export function radioTick(dt) {
   const el = $('radio');
   if (!el) return;
@@ -526,14 +580,19 @@ export function radioTick(dt) {
     if (GS.radioT <= 0) el.classList.remove('show');
     return;
   }
-  if (!GS.radioQ.length || GS.state !== 'play' || $('hint').classList.contains('show')) return;
+  if (
+    !GS.radioQ.length ||
+    !(GS.state === 'play' || (GS.state === 'cine' && GS.radioQ[0].cine)) ||
+    $('hint').classList.contains('show')
+  )
+    return;
   if (GS.radioT > -0.7) {
     GS.radioT -= dt;
     return;
   }
   while (GS.radioQ.length && GS.radioQ[0].pri === 0 && GS.time - GS.radioQ[0].at > 20) GS.radioQ.shift();
   if (!GS.radioQ.length) return; // a tip that waited too long is no longer about anything
-  const q = GS.radioQ.shift(),
+  const q = (GS.radioCur = GS.radioQ.shift()),
     l = typeof q === 'string' ? q : q.t,
     who = typeof q === 'string' ? '' : q.who;
   el.innerHTML = `<b>CH 9${who ? ' · ' + who.toUpperCase() : ''}</b>“${keyText(l)}”`; // (the keys you have: binds.js)

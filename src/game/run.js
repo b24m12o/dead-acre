@@ -38,6 +38,7 @@ export function newRun(forMenu = false) {
     HUDF.t = 0;
   }
   GS.radioQ = [];
+  GS.radioPh = 'dawn';
   GS.radioT = -1;
   {
     const el = $('radio');

@@ -18,7 +18,7 @@ import { startAlarm } from './noise.js';
 import { FINAL_NIGHT } from './districts.js';
 import { statMax } from './challenges.js';
 import { nightSetup, objKey, objName } from './objectives.js';
-import { EV_NAME, RADIO, radio, tip } from '../audio/radio.js';
+import { EV_NAME, RADIO, radio, radioPhase, tip } from '../audio/radio.js';
 import { OBJ_TIP } from './objective-flow.js';
 import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
 import { digPits } from '../actors/grave-pits.js';
@@ -173,6 +173,7 @@ export function hordeSpot(H) {
   return spawnPoint(460, false);
 }
 export function startWave() {
+  radioPhase('night'); // (what the dawn still had to say goes, or keeps for the next one: radio.js)
   for (const c of GS.crates) if (c.dawn) c.dawn = false; // last dawn's drop is just a crate now
   GS.nightLive = true;
   GS.nightT0 = GS.time; // when tonight began: the radio has its say at the start, then keeps quiet (radio.js)
@@ -226,7 +227,7 @@ export function startWave() {
     radio(
       GS.wave === 1 && !GS.RUN.endless
         ? RADIO.n1
-        : last
+        : last && !qb // (the last night is a boss's: its warning is the line, the banner says it's the last)
           ? RADIO.last
           : qb
             ? null

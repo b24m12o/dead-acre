@@ -18,7 +18,7 @@ import { DISTRICTS, FINAL_NIGHT } from './districts.js';
 import { bump, checkChal, statMax } from './challenges.js';
 import { budMax } from '../actors/backups.js';
 import { SIG, jobNight, openJobs, planSig } from './objectives.js';
-import { RADIO, STORY, radio, storyArrive, storyDawn, tip } from '../audio/radio.js';
+import { RADIO, STORY, radio, radioPhase, storyArrive, storyDawn, tip } from '../audio/radio.js';
 import { finishObjective } from './objective-flow.js';
 import { practiceReport } from './practice.js';
 import { endHorde } from './horde.js';
@@ -159,6 +159,7 @@ export function nightCleared() {
   }
   if (GS.nightDone) return;
   GS.nightDone = true;
+  radioPhase('dawn');
   GS.RUN.lvHold = Math.max(GS.RUN.lvHold || 0, GS.time + 2); // the night's cards (held through the fight) come up a beat after it's cleared
   {
     const up = GS.buddies.filter(b => !(b.down > 0));

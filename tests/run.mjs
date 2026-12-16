@@ -9,6 +9,7 @@ const ALL = [
   'countymap',
   'menus',
   'jobs',
+  'radiotime',
   'kinds',
   'trapkit',
   'names',
