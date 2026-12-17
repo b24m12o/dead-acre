@@ -8,7 +8,8 @@
 //   through it; you can't.
 // - Engine 4. The engine he came in is part of the fight: its lights strobe red the whole time; at his first turn it
 //   catches and burns, slowly; shot (or burnt) through, it goes up, and if he's beside it then it throws him down and
-//   takes a piece of him with it.
+//   takes a piece of him with it. His road flares are kept in it: he carries four, and when they're gone he walks back
+//   to it for more (a moment at its locker with his back to you); once it's gone, so are the flares.
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, d2, rand } from '../core/util.js';
@@ -19,6 +20,7 @@ import { breakTile } from '../world/physics.js';
 import { firePool } from '../world/fire.js';
 import { flashLight, floatText, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
+import { showStreak } from '../ui/callouts.js';
 
 export const CHIEF = {
   // forcible entry: how much longer than straight at you the way round must be before he goes through instead (in
@@ -36,6 +38,14 @@ export const CHIEF = {
   // Engine 4 burning: the share of its body it loses a second (a parked car on fire goes in a few seconds; this one
   // burns for half a minute), and what its blast does to him if he's within reach of it
   engineBurn: 0.03,
+  // the flares: how many he carries, thrown two at a time (every flareEvery by phase); at the engine's locker, how long
+  // he takes over the new ones, and how long he tries to get there before he gives it up for a while (giveFor)
+  flares: 4,
+  flareEvery: [4.5, 3.8, 3.2],
+  restock: 1.8,
+  restockTry: 14,
+  restockFar: 1200, // (further from his engine than this, he doesn't go back: the axe and the rush will do)
+  giveFor: 12,
   blastR: 280,
   blastHurt: 0.08,
   blastStun: 2.2,
@@ -163,6 +173,51 @@ export function chiefChopWall(e) {
 }
 // Engine 4, while it stands
 export const engineOf = () => cars.find(c => c.engine && !c.dead) || null;
+// called as he walks (queen.js), out of flares: the way to Engine 4's locker, or null. There, he takes four more,
+// his back to you (an opening). Not with you in his face (he fights), and not for ever if he can't get to it
+export function chiefRestock(e, dt, dist) {
+  if (!(e.flares <= 0) || GS.state !== 'play' || !GS.P) return null;
+  const T = engineOf();
+  if (!T || dist < 200 * GK || d2(T.x, T.y, e.x, e.y) > (CHIEF.restockFar * GK) ** 2) return null;
+  if ((e.rsGive = (e.rsGive || 0) - dt) > 0) return null;
+  if ((e.rsT = (e.rsT || 0) + dt) > CHIEF.restockTry) {
+    e.rsT = 0;
+    e.rsGive = CHIEF.giveFor;
+    return null;
+  }
+  if (!GS.RUN.flareTold) {
+    GS.RUN.flareTold = true;
+    showStreak('Out of flares', 'He’s going back to Engine 4 for more · blow it up beside him');
+  }
+  // the locker: halfway along the engine's body, on the side he's on
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    sd = -(e.x - T.x) * s + (e.y - T.y) * c >= 0 ? 1 : -1,
+    w = sd * (22 + e.r + 6),
+    lx = T.x - c * 15 - s * w,
+    ly = T.y - s * 15 + c * w,
+    dx = lx - e.x,
+    dy = ly - e.y,
+    d = Math.hypot(dx, dy) || 1;
+  if (d < 20 && !(e.busyT > 0) && !(e.recT > 0)) {
+    e.rsT = 0;
+    e.st = 'act';
+    e.act = 'restock';
+    e.stT = CHIEF.restock;
+    e.actFace = Math.atan2(T.y - e.y, T.x - e.x);
+    e.actRec = 0.6;
+    e.busyT = CHIEF.restock + 0.5;
+    e.clawW = e.clawT = CHIEF.restock;
+    sfx.signClang(e.x, e.y); // (the locker's roller door going up)
+    e.actFn = () => {
+      if (!engineOf()) return; // (it went up while he stood at it)
+      e.flares = CHIEF.flares;
+      sfx.flareLight(e.x, e.y);
+    };
+    return null;
+  }
+  return [dx / d, dy / d];
+}
 let strobeT = 0;
 // every frame of his fight (bossChief): the engine's lights, and the blaze creeping
 export function chiefTick(e, dt, ph) {

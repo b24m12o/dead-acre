@@ -833,6 +833,40 @@ export function updateMortar(m, dt, p) {
   m.x = lerp(m.x0, m.tx, t);
   m.y = lerp(m.y0, m.ty, t);
   m.z = Math.sin(t * Math.PI) * 220 * GK;
+  if (m.flare && t < 1) {
+    // a road flare in the air: its lit end sputters sparks and trails a thin smoke (draw-props.js draws the stick)
+    const hx = m.x + Math.cos(GS.time * 9) * 4,
+      hy = m.y - m.z + Math.sin(GS.time * 9) * 4; // (its lit end, as it tumbles: render.js)
+    if (Math.random() < dt * 40)
+      part({
+        k: 1,
+        x: hx,
+        y: hy,
+        vx: rand(-60, 60),
+        vy: rand(-60, 40),
+        life: rand(0.15, 0.3),
+        max: 0.3,
+        size: rand(0.3, 0.5),
+        drag: 2,
+        c: [1, rand(0.5, 0.75), 0.35],
+      });
+    if (Math.random() < dt * 14)
+      part({
+        k: 2,
+        x: hx,
+        y: hy,
+        vx: rand(-8, 8),
+        vy: rand(-20, -6),
+        life: rand(0.5, 0.8),
+        max: 0.8,
+        size: rand(0.25, 0.4),
+        grow: 1.4,
+        drag: 1.5,
+        rot: rand(0, TAU),
+        vr: rand(-1, 1),
+        c: [0.5, 0.42, 0.42],
+      });
+  }
   if (t >= 1 && m.slab) {
     m.done = true;
     sfx.crunch(m.tx, m.ty);

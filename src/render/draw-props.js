@@ -753,16 +753,16 @@ export function drawCasters() {
         m.y - m.z,
         GS.time * 9,
         5,
-        1.6,
-        0.8,
-        0.12,
+        1.3,
+        0.62,
         0.1,
+        0.08,
         1,
-        2.6,
-        0.5,
-        0.35,
+        0.25,
+        0.04,
+        0.03,
         0
-      );
+      ); // the stick: red paper, lit only at its end (render.js)
       continue;
     }
     if (m.ext)

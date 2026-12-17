@@ -1,5 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { chiefBreach } from './chief-moves.js';
+import { chiefBreach, chiefRestock } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, rand, randi } from '../core/util.js';
@@ -40,6 +40,7 @@ import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
 import { chaseTarget } from '../game/chase.js';
 import { pitStep, tickPit } from './grave-pits.js';
+const FOOT_DUST = [0.42, 0.39, 0.35];
 export function updateQueen(e, dt, ux, uy, dist) {
   GS.curBoss = e;
   bossVoice(e, dt);
@@ -134,9 +135,11 @@ export function updateQueen(e, dt, ux, uy, dist) {
           2,
           30,
           0.8,
-          0.6
+          0.6,
+          FOOT_DUST
         );
-      } // kicked up beside the foot, not over the body
+      } // kicked up beside the foot, not over the body: the street's own grey-brown (white dust glowed pink under
+      // Engine 4's red strobe)
       if (thr('gstep', 160)) noise(0.14, 0.12 * clamp(1 - d / 900, 0, 1), 180, 50, 'lowpass', 0, spat(e.x, e.y));
     }
   } // weight: every footfall
@@ -472,7 +475,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
         chips(fg.x, fg.y, 6, [0.4, 0.3, 0.2], 4, 200);
         sfx.dig(fg.x, fg.y);
       } // a hand out of a fresh grave
-  const br = bt === 'chief' ? chiefBreach(e, dt) : null; // the Fire Chief: straight at the wall you're behind, and through it
+  const br = bt === 'chief' ? chiefBreach(e, dt) || chiefRestock(e, dt, dist) : null; // the Fire Chief: straight at the wall you're behind, and through it; out of flares, back to his engine for more
   if (br) [ux, uy] = br;
   const k = br ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
     slow =

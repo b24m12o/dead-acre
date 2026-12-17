@@ -1,5 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { chiefChopWall, chiefTick } from './chief-moves.js';
+import { CHIEF, chiefChopWall, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
@@ -29,7 +29,7 @@ import {
 } from '../render/effects.js';
 import { crushCrystals, hurtPlayer } from '../game/combat.js';
 import { bossSlam, queenTail, toWorld } from './projectiles.js';
-import { BILE, BLOOD, ZSKIN } from '../render/draw-enemies.js';
+import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { hsh } from '../render/blocks.js';
 import { carAt, damageCar, firePool, ignite, smoke } from '../world/fire.js';
 import { makeNoise, startAlarm } from '../game/noise.js';
@@ -449,9 +449,38 @@ export const ABOM = {
   far: 600,
   farSp: 1.7,
 };
-// the Gravekeeper kept off: in his first part he only throws headstones at range (throwR, every throwEvery by
-// phase), and he strides after you faster (far, farSp). At the old size of things (core/scale.js)
-export const GRAVE = { throwR: 320, throwEvery: [5.5, 6.5, 5], far: 600, farSp: 1.45 };
+// the Gravekeeper kept off: in his first part he throws headstones at range (throwR, every throwEvery by phase), he
+// strides after you faster (far, farSp: still slower than you), and he rings for the dead (the knell: past knellR,
+// every knellEvery by phase, knellN of the graves nearest you open, knellLead after the ground cracks over them,
+// never nearer you than knellMin nor further than knellMax). At the old size of things (core/scale.js)
+export const GRAVE = {
+  throwR: 320,
+  throwEvery: [5.5, 6.5, 5],
+  far: 380,
+  farSp: 1.45,
+  knellR: 380,
+  knellEvery: [9, 8, 7],
+  knellN: [2, 3, 3],
+  knellLead: 1.1,
+  knellMin: 100,
+  knellMax: 340,
+};
+// the graves nearest you for the knell: real ones (a headstone), the spot in front of each where the dead come up
+function knellGraves(n) {
+  const P = GS.P,
+    R = GRAVE.knellMax * GK,
+    out = [];
+  for (let ty = Math.floor((P.y - R) / TILE); ty <= Math.floor((P.y + R) / TILE); ty++)
+    for (let tx = Math.floor((P.x - R) / TILE); tx <= Math.floor((P.x + R) / TILE); tx++) {
+      if (tx < 3 || ty < 3 || tx >= MW - 3 || ty >= MH - 3 || ttype[ty * MW + tx] !== 8) continue;
+      const x = (tx + 0.5) * TILE,
+        y = (ty + 0.5) * TILE + 22,
+        d = d2(x, y, P.x, P.y);
+      if (d < (GRAVE.knellMin * GK) ** 2 || d > R * R || solidPt(x, y)) continue;
+      out.push({ x, y, d });
+    }
+  return out.sort((a, b) => a.d - b.d).slice(0, n);
+}
 export const WIND_ST = new Set(['act', 'crouch', 'rear', 'brace', 'gslam', 'chop', 'inhale', 'pswing']);
 export function bossAbom(dist, dt, e, lead, ph) {
   if (e.tailLimp > 0) e.tailLimp -= dt;
@@ -988,6 +1017,51 @@ export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
   return;
 }
 export function bossGrave(dist, dt, e, lead, ph) {
+  if ((e.knT = (e.knT ?? 4) - dt) <= 0 && dist > GRAVE.knellR * GK) {
+    e.knT = GRAVE.knellEvery[ph] * rand(0.9, 1.1);
+    // the knell: kept away from, he rings his spade on a headstone and the graves round you open. The ground cracks
+    // over them first (a moment to move), then the dead climb out: a gravekeeper raising his graves
+    const G = knellGraves(GRAVE.knellN[ph]);
+    if (G.length) {
+      bossAct(
+        e,
+        'knell',
+        0.7,
+        () => {
+          sfx.bell(e.x, e.y);
+          sfx.signClang(e.x, e.y);
+          sparks(e.x + Math.cos(e.face) * 60 * GK, e.y + Math.sin(e.face) * 60 * GK, [1, 0.9, 0.7], 6, 160);
+          if (!GS.RUN.knellTold) {
+            GS.RUN.knellTold = true;
+            showStreak('He rings for the dead', 'Keep away from him and the graves round you open');
+          }
+          for (const g of G) {
+            bossWarn({ x: g.x, y: g.y, r: 44, dur: GRAVE.knellLead, k: 'dead' });
+            dust(g.x, g.y, 3, 40, 1, 0.6);
+            chips(g.x, g.y, 4, [0.42, 0.34, 0.24], 4, 120);
+            GS.later.push({
+              t: GRAVE.knellLead,
+              fn: () => {
+                if (e.dead || GS.state !== 'play') return;
+                if (GS.enemies.length < 40) {
+                  const z = makeEnemy(Math.random() < 0.5 ? 'mini' : 'skitter', g.x, g.y);
+                  z.emerge = 0;
+                  z.aw = 9;
+                }
+                decal(R.hole, g.x, g.y, 0.9, [0.55, 0.42, 0.3, 0.9], [0, 0, 0], 120);
+                dust(g.x, g.y, 6, 60, 1, 0.8);
+                chips(g.x, g.y, 6, [0.42, 0.34, 0.24], 4, 200);
+                sfx.dig(g.x, g.y);
+              },
+            });
+          }
+        },
+        { arm: true, busy: 0.6 }
+      );
+      return;
+    }
+    e.knT = 2;
+  }
   if (e.mortT <= 0 && dist < 420 * GK) {
     e.mortT = [7, 5.5, 4.2][ph];
     e.ga = e.face;
@@ -1213,9 +1287,11 @@ export function bossChief(dist, dt, e, lead, ph) {
       });
     return;
   }
-  if (e.tailT <= 0 && dist > 140 * GK) {
-    e.tailT = [2.8, 2.3, 1.9][ph];
-    const n = ph >= 2 ? 2 : 1;
+  if (e.flares === undefined) e.flares = CHIEF.flares;
+  if (e.tailT <= 0 && dist > 140 * GK && e.flares > 0) {
+    e.tailT = CHIEF.flareEvery[ph];
+    const n = Math.min(2, e.flares); // (two at a time, of the four he carries: chief-moves.js chiefRestock for more)
+    e.flares -= n;
     e.clawW = 0.75;
     e.clawT = Math.max(e.clawT, 0.75);
     sfx.flareLight(e.x, e.y); // road flares: struck, then lobbed where you're heading; the ground burns for a few seconds and it walks straight through
@@ -1359,9 +1435,9 @@ export function bossPz(dist, dt, e, lead, ph) {
     return;
   }
   if (e.tailT <= 0 && dist > 180 * GK && dist < 720 * GK) {
-    e.tailT = [4.5, 3.8, 3.2][ph]; // it grabs one of the dead and throws it at you
+    // it grabs one of the dead within its reach and throws it at you; with none near, it has nothing to throw
     let z = null,
-      zd = (220 * GK) ** 2;
+      zd = (175 * GK) ** 2; // (an arm's length: its reach, changed or not)
     for (const o of GS.enemies)
       if (!o.dead && (o.type === 'skitter' || o.type === 'mini') && !o.big && o.emerge >= 1) {
         const dd = d2(o.x, o.y, e.x, e.y);
@@ -1370,16 +1446,14 @@ export function bossPz(dist, dt, e, lead, ph) {
           z = o;
         }
       }
-    const look = z
-      ? { v: z.v, hv: z.hv, sk: z.sk }
-      : { v: randi(0, 2), hv: randi(0, 2), sk: randi(0, ZSKIN.length - 1) };
-    if (z) {
-      z.dead = true;
-      dust(z.x, z.y, 4, 40, 1, 0.6);
-    } else {
-      dust(e.x + 40, e.y, 6, 50, 1, 0.8);
-      chips(e.x + 40, e.y, 6, null, 4, 140);
+    if (!z) {
+      e.tailT = 1.2; // (it looks again in a moment: the other moves have their turn)
+      return;
     }
+    e.tailT = [4.5, 3.8, 3.2][ph];
+    const look = { v: z.v, hv: z.hv, sk: z.sk };
+    z.dead = true;
+    dust(z.x, z.y, 4, 40, 1, 0.6);
     bossAct(
       e,
       'grab',

@@ -18,7 +18,7 @@ export async function run(b) {
     const q = GS.boss; if (!q || q.btype !== 'grave') return { err: 'no Gravekeeper: ' + (q && q.btype) };
     for (let i = 0; i < 600 && (q.emerge < 1 || q.st !== 'move'); i++) st(1);
     const p = GS.pits[0];
-    const quiet = () => { q.mortT = q.hkT = q.k2T = q.tailT = 99; q.busyT = 0; };
+    const quiet = () => { q.mortT = q.hkT = q.k2T = q.tailT = q.knT = 99; q.busyT = 0; };
     const inside = () => Math.abs(q.x - p.x) < TILE / 2 && Math.abs(q.y - p.y) < TILE;
     // seeing: you across the grave from it, it comes for you, and round
     P.x = p.x; P.y = p.y + 3 * TILE; q.x = p.x + 4; q.y = p.y - 4 * TILE; q.st = 'move'; q.recT = 0; quiet();

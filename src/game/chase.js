@@ -243,14 +243,15 @@ export function chaseTarget(e) {
       s = Math.sin(T.a),
       u = (e.x - T.x) * c + (e.y - T.y) * s,
       w = -(e.x - T.x) * s + (e.y - T.y) * c;
-    if (u < TLH + 50) {
+    if (u < TLH + 20) {
       const side = w < 0 ? -1 : 1,
-        u2 = Math.min(u + 120, TLH + 110),
+        u2 = Math.min(u + 120, TLH + 70),
         w2 = side * (TWH + 80);
       tx = T.x + c * u2 - s * w2;
       ty = T.y + s * u2 + c * w2;
     } // round the side of it, not through it
-    else [tx, ty] = along(r.path, Math.min(r.path.len, r.s + TLH + 110));
+    else [tx, ty] = along(r.path, Math.min(r.path.len, r.s + TLH + 40)); // up to the bumper: near enough to bring the
+    // sign down on the cab (bosses.js), not stood off it out of reach of everything it has
   } else if (r.s - TLH - gap > 0) [tx, ty] = along(r.path, r.s - TLH - gap);
   else {
     tx = T.x - Math.cos(T.a) * (TLH + gap);
