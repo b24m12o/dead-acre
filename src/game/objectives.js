@@ -2,7 +2,7 @@
 import { levelUpOpened } from '../core/input.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { pick, rand } from '../core/util.js';
+import { pick } from '../core/util.js';
 import { renderPicks } from './upgrades.js';
 import { hideCallouts, showStreak } from '../ui/callouts.js';
 import { bossNight, lastNight } from './waves.js';

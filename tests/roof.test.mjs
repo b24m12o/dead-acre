@@ -2,7 +2,6 @@
 // A roof stops a throw. From inside a roofed house a mine or a grenade only leaves by the doorway: aimed
 // at the wall it drops at the wall's foot inside. Over a house it merely passes, and over the walls of a roofless
 // ruin, it still flies.
-import { GK } from '../src/core/scale.js';
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'roof: nothing is thrown through one';

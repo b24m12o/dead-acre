@@ -7,7 +7,7 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'cards: fewer level-ups, gun cards for the gun you use, Fast Hands and Double Tap';
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  const { errs, ev } = await openGame(b, { noFrames: true });
   const o = await ev(`(() => {
     const out = {};
     initAudio(); GS.meta.tutDone = true; GS.meta.hero = 'ranger'; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play';
