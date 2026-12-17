@@ -217,11 +217,30 @@ export const HUMAN = { skitter: 1, wasp: 1, flower: 1, beetle: 1, mini: 1 };
 export function bloodOf(e) {
   return e.type === 'hopper' || e.type === 'egg' ? BILE : BLOOD;
 }
+// blood out of a wound: a short spray of small dark drops along the way the round went (they splat where they land:
+// world/tick.js), and a puff of dark mist at the wound that's gone in a moment. Not big bright beads
 export function bleed(x, y, z, dx, dy, n, col, sp = 260, size = 1) {
   if (!opt.gore) n = Math.ceil(n * 0.4);
   const dl = Math.hypot(dx, dy) || 1;
   dx /= dl;
   dy /= dl;
+  const dk = [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72];
+  if (n >= 3)
+    part({
+      k: 2,
+      x: x + dx * 4,
+      y: y - z + dy * 4,
+      vx: dx * 40 * size,
+      vy: dy * 40 * size,
+      life: 0.3,
+      max: 0.3,
+      size: rand(0.35, 0.5) * Math.min(1.6, size),
+      grow: 1.3,
+      drag: 4,
+      rot: rand(0, TAU),
+      vr: 0,
+      c: [col[0] * 0.5, col[1] * 0.5, col[2] * 0.5],
+    });
   for (let i = 0; i < n; i++) {
     const s = rand(0.25, 1) * sp;
     part({
@@ -234,11 +253,11 @@ export function bleed(x, y, z, dx, dy, n, col, sp = 260, size = 1) {
       vy: dy * s + rand(-70, 70),
       life: 3,
       max: 3,
-      size: rand(0.55, 1.15) * size,
+      size: rand(0.28, 0.6) * size,
       rot: 0,
       vr: 0,
       drag: 1.4,
-      c: col,
+      c: dk,
     });
   }
 }

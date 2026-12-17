@@ -541,8 +541,11 @@ export const sfx = {
   }, // a round glancing off armour plate
   crit(x, y) {
     if (!thr('crit', 60)) return;
-    tone(1500, 0.07, 'sine', 0.04, 1.5, 0, 0, spat(x, y));
-  },
+    const b = spat(x, y);
+    noise(0.03, 0.06, rand(2400, 3200), 1600, 'bandpass', 0, b); // bone giving way: a short dry crack
+    noise(0.07, 0.05, 700, 160, 'lowpass', 0.006, b); // and the wet under it
+    tone(rand(120, 160), 0.06, 'sine', 0.035, 0.5, 0, 0, b);
+  }, // a good hit: heard as a crack of bone under the gunfire, not a game's beep
   squelch(x, y) {
     if (!thr('squelch', 400)) return;
     const b = spat(x, y);

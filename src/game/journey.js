@@ -1415,7 +1415,8 @@ function tickRide(dt, onLeave) {
   for (const z of GS.enemies) if (z.cling && !z.dead) cl++;
   query(T.x, T.y, TL / 2 + 40, z => {
     if (z.dead || z.type === 'queen' || z.fly || z.cling) return;
-    if (outOfBox(T, z, z.r * 0.7) && !z.crawl && cl < 6 && Math.random() < (v < 60 ? 0.08 : 0.02)) {
+    if (outOfBox(T, z, z.r * 0.7) && !z.crawl && cl < 6 && Math.random() < dt * (v < 60 ? 1.5 : 0.4)) {
+      // (a hold, now and then: about once in two-thirds of a second against a slow truck, in two and a half moving)
       const c = Math.cos(T.a),
         sn = Math.sin(T.a),
         rx = z.x - T.x,
@@ -1453,7 +1454,8 @@ function tickRide(dt, onLeave) {
     z.vx = P.vx;
     z.vy = P.vy;
     z.a = Math.atan2(P.y - z.y, P.x - z.x);
-    if ((g.hitT -= dt) <= 0) {
+    if ((g.hitT -= dt) <= 0 && Math.hypot(z.x - P.x, z.y - P.y) < CLING.reach + z.r) {
+      // (only one with a hold near where you stand can reach you: the rest hang on along the side, there to be shot)
       g.hitT = rand(0.9, 1.3);
       const dmg = 5 + GS.wave * 0.6;
       if (P.hp - dmg * 1.6 > S.maxHp * 0.35) {

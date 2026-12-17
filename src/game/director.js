@@ -7,11 +7,15 @@
 // Its two hands: the queue still to come (held back in a breather, a special brought forward when you cruise), and the
 // crowd already out, which is most of a night (the queue empties fast): in a breather the far ones, out of sight, close
 // in at half pace; while you cruise they come on a little quicker. Those near you, or that see you, are never touched.
+// And cruising while you back off (a walker goes at a third of your pace: kept moving, nothing ever catches you), the
+// next lot comes up out of sight where you're heading, ahead of you or on the side you're making for: running doesn't
+// empty a town. Nothing is added, and you never see one appear.
 // It works inside the surges (surges.js), on the nights that have them: not on a boss's night, a horde's, or the tutorial.
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { TAU, clamp, d2, rand } from '../core/util.js';
 import { S } from './state.js';
+import { spawnRing } from './waves.js';
 import { sfx } from '../audio/sfx.js';
 
 export const DIR = {
@@ -28,6 +32,9 @@ export const DIR = {
   far: 450 * GK, // the crowd's pace is only ever changed this far from you, and out of sight
   slow: 0.7, // in a breather they close in at this pace
   hurry: 1.15, // and at this while you cruise
+  ahead: 4, // cruising this long, and moving at least aheadV of your pace: the next lot comes up where you're heading
+  aheadV: 0.4,
+  aheadSide: 0.9, // that much either side of your way (radians): ahead, or off to the side you're making for
 };
 // the ordinary dead: anything else in the queue is a special, and a special is what a cruise brings forward
 const PLAIN = new Set(['skitter', 'runpack', 'hopper', 'wasp', 'mini', 'beetle', 'hound', 'flower', 'queen']);
@@ -115,6 +122,15 @@ export function dirPace(e, pd2) {
   if (!D || !GS.RUN.sg || GS.RUN.sg.horde || e.los || pd2 < DIR.far * DIR.far) return 1;
   if (D.ph === 'relax') return DIR.slow;
   return D.ph === 'build' && D.low > 4 ? DIR.hurry : 1;
+}
+// where the next one comes from while you cruise and back off: out of sight, the way you're going (or null: anywhere)
+export function aheadSpot() {
+  const D = GS.dir,
+    P = GS.P,
+    SG = GS.RUN.sg;
+  if (!D || !P || !SG || SG.horde || D.ph !== 'build' || D.low < DIR.ahead) return null;
+  if (Math.hypot(P.vx, P.vy) < S.speed * DIR.aheadV) return null;
+  return spawnRing(560, 900, Math.atan2(P.vy, P.vx) + rand(-DIR.aheadSide, DIR.aheadSide), 0.2);
 }
 // and the spawns come quicker while you cruise
 export const dirRate = () => (GS.dir && GS.dir.ph === 'build' && GS.dir.low > 4 ? DIR.quick : 1);

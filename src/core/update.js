@@ -65,7 +65,7 @@ import { radioTick } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
 import { BREATH_MAX, hordeSpot, pairSpot, startWave, surgeLull, surgeRate } from '../game/surges.js';
-import { dirHold, dirRate, dirTick } from '../game/director.js';
+import { aheadSpot, dirHold, dirRate, dirTick } from '../game/director.js';
 import { objHold, updateObjective } from '../game/objective-update.js';
 import { heliVolume, startEvac, updateEvac } from '../game/evac.js';
 import { tickGadgets } from '../game/gadgets.js';
@@ -662,7 +662,7 @@ export function update(dt) {
             ? hordeSpot(SG.horde)
             : t === 'queen' || edge
               ? spawnPoint(520, edge)
-              : pairSpot(SG, t0) || spawnRing(); // just out of sight, so they are on you in seconds
+              : pairSpot(SG, t0) || aheadSpot() || spawnRing(); // just out of sight, so they are on you in seconds (backing off with nothing near: where you're heading, director.js)
       if (SG) {
         SG.n++;
         if (SG.i < SG.cuts.length && (SG.m || 0) - GS.queue.length >= SG.cuts[SG.i] && GS.queue.length) {

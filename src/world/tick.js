@@ -84,7 +84,7 @@ export function tickWorld(dt) {
               R['splat' + randi(0, 3)],
               q.x,
               q.y,
-              q.size0 * rand(0.1, 0.2),
+              q.size0 * rand(0.19, 0.38), // (the drops are small now: the splat they leave as big as before)
               [q.c[0], q.c[1], q.c[2], 0.9],
               [0, 0, 0],
               40
