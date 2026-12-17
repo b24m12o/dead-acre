@@ -32,7 +32,7 @@ export async function run(b) {
     out.boss = !!boss && !boss.dead && GS.enemies.includes(boss);
     out.back = GS.state === 'play' && !document.body.classList.contains('cine');
     out.card = $('cineCard').firstChild.textContent;
-    // its crate is graded: quick and clean, 5 picks; slow and costly, 1
+    // its crate is graded: quick and clean, 3 picks; slow and costly, 1
     boss.t0 = GS.time - 20; boss.took = 0; bossDown(boss, true); out.best = GS.RUN.bossPicks;
     boss.t0 = GS.time - 400; boss.took = S.maxHp; bossDown(boss, true); out.worst = GS.RUN.bossPicks;
     // the second time: short, and a key skips it
@@ -54,8 +54,8 @@ export async function run(b) {
   check(o.boss && o.back, `it should come out, and the fight go on after: boss ${o.boss}, back ${o.back}`);
   check(o.card === 'Abomination', 'its name on the card: ' + o.card);
   check(
-    o.best === 5 && o.worst === 1,
-    `its crate: 5 picks for a quick clean kill, 1 for a slow costly one: ${o.best}, ${o.worst}`
+    o.best === 3 && o.worst === 1,
+    `its crate: 3 picks for a quick clean kill, 1 for a slow costly one: ${o.best}, ${o.worst}`
   );
   check(o.len >= 3 && o.len <= 7, `the first time the whole thing (3-7 s): ${o.len} s`);
   check(o.len2 <= 2.2, `after that only the moment it comes out: ${o.len2} s`);

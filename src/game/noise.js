@@ -17,7 +17,6 @@ import { RADIO, radio } from '../audio/radio.js';
 export let NOISE = { x: 0, y: 0, t: -9 }; // where the last gunshot rang out: the dead turn toward it
 /* Noise: the dead amble until something tells them where you are. A gunshot wakes every zombie within earshot of that gun,
    explosions wake half the map, and a car alarm pulls the crowd to the car instead of to you. */
-export const SUPP = { pistol: 1, smg: 1, rifle: 1 };
 export const LOUD = {
   pistol: 620,
   smg: 700,

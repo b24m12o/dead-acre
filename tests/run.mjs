@@ -32,6 +32,7 @@ const ALL = [
   'quiet',
   'music',
   'heroes',
+  'cards',
   'companions',
   'pacing',
   'title',

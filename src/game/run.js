@@ -200,6 +200,7 @@ export function newRun(forMenu = false) {
   GS.streakQ = [];
   GS.streakCur = null;
 }
-export const need = l => Math.floor(6 + l * 5 + l * l * 0.6);
+// about one level a night once the first few are in: fewer cards, each worth more (a run ends around level 16)
+export const need = l => Math.floor(4 + l * 6 + l * l * 1.5 + l ** 3 * 0.15);
 
 /* ---------- Upgrades ---------- */

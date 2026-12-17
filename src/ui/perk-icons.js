@@ -260,18 +260,6 @@ const P = {
       line(c, 22.5, 18, 22.5, 30);
     },
   },
-  quiet: {
-    // Suppressor: the can, threaded onto a pistol's barrel
-    shape: c => {
-      rr(c, 12, 15, 34, 18, 3); // the can
-      rect(c, 2, 20.5, 11, 7); // the barrel it threads onto
-    },
-    cut: c => {
-      for (let x = 18; x < 44; x += 5) line(c, x, 16, x, 32);
-      line(c, 12, 19, 46, 19);
-    },
-    hole: c => ring(c, 44, 24, 1.6),
-  },
   ambush: {
     // Ambush: an eye that hasn't seen you, crossed out
     shape: c => {
@@ -510,24 +498,6 @@ const P = {
         rect(c, 2, y, l, 1.6);
     },
   },
-  magnet: {
-    // Long Reach: a hand reaching out, a box drawn in to it
-    shape: c => {
-      rr(c, 6, 20, 13, 14, 3); // the palm
-      for (const [y, l] of [
-        [20, 14],
-        [24, 15],
-        [28, 14],
-        [32, 11],
-      ])
-        rr(c, 15, y, l, 3.2, 1.6); // the fingers, reaching
-      poly(c, 9, 20, 15, 13, 18, 15, 14, 21); // the thumb
-      rr(c, 36, 17, 10, 8, 1); // the ammo box
-    },
-    str: c => line(c, 32, 21, 34.5, 21),
-    sw: 1.4,
-    cut: c => line(c, 36, 20, 46, 20),
-  },
   wind: {
     // Second Wind: a heart nearly empty, filling back up
     shape: c => {
@@ -708,15 +678,6 @@ const P = {
     sw: 1.8,
   },
   // ---- the combos ----
-  inferno: {
-    // Inferno: a fire that has got going: one big flame with another inside it
-    shape: c => {
-      flame(c, 24, 44, 40, 26);
-      rect(c, 6, 42, 36, 3); // the ground it's on
-    },
-    hole: c => flame(c, 24, 40, 22, 13),
-    dot: c => flame(c, 24, 39, 12, 6),
-  },
   dtap: {
     // Double Tap: two rounds side by side, fired as one
     shape: c => {
@@ -842,29 +803,6 @@ const P = {
       for (let x = 9; x < 18; x += 3) line(c, x, 18, x, 30);
     },
   },
-  overclock: {
-    // Gunsmith: a wrench across a round
-    shape: c => {
-      c.save();
-      c.translate(24, 24);
-      c.rotate(-Math.PI / 4);
-      rr(c, -18, -3, 30, 6, 2);
-      ring(c, 15, 0, 7);
-      c.restore();
-      c.save();
-      c.translate(24, 24);
-      c.rotate(Math.PI / 4);
-      round(c, 0, -4, 17, 7, 10);
-      c.restore();
-    },
-    hole: c => {
-      c.save();
-      c.translate(24, 24);
-      c.rotate(-Math.PI / 4);
-      rect(c, 13, -2.5, 10, 5); // the jaw
-      c.restore();
-    },
-  },
   nova: {
     // Combat Medic: the cross, light bursting off it
     shape: c => {
@@ -917,21 +855,6 @@ const P = {
       c.restore();
     },
   },
-  speedload: {
-    // Speed Loader: six rounds held round a knob, ready to drop in
-    shape: c => {
-      ring(c, 24, 24, 17);
-      rect(c, 20, 2, 8, 6); // the knob
-    },
-    hole: c => ring(c, 24, 24, 2),
-    dot: c => {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU - Math.PI / 2;
-        ring(c, 24 + Math.cos(a) * 10, 24 + Math.sin(a) * 10, 3.6);
-      }
-    },
-    dotCut: true, // the rounds' heads, ringed so they stand out on the loader
-  },
   storm: {
     // Buck and Ball: a shotgun shell, the ball and the buckshot leaving it
     shape: c => {
@@ -965,23 +888,6 @@ const P = {
       line(c, 8, 35.5, 18, 35.5);
       line(c, 29, 35.5, 40, 35.5);
       line(c, 17, 24.5, 29, 24.5);
-    },
-  },
-  setfeet: {
-    // Planted Feet: two boot soles, square on
-    shape: c => {
-      rr(c, 7, 6, 14, 24, 6);
-      rr(c, 8, 32, 12, 10, 3);
-      rr(c, 27, 6, 14, 24, 6);
-      rr(c, 28, 32, 12, 10, 3);
-    },
-    cut: c => {
-      for (let y = 11; y < 28; y += 4) {
-        line(c, 10, y, 18, y);
-        line(c, 30, y, 38, y);
-      }
-      line(c, 10, 37, 18, 37);
-      line(c, 30, 37, 38, 37);
     },
   },
   riotline: {

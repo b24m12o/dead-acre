@@ -18,8 +18,8 @@ import { PERK_ICONS, perkIcon } from '../ui/perk-icons.js';
 import { icon as gunIcon, iconId } from '../ui/icons.js';
 import { need } from './run.js';
 import { bark } from '../audio/barks.js';
-const DMG_STEP = [1.25, 1.22, 1.18, 1.15, 1.12, 1.1],
-  RATE_STEP = [1.18, 1.15, 1.12, 1.1, 1.08, 1.06]; // each rank of these two adds a little less than the last: strong early, no runaway late
+const DMG_STEP = [1.38, 1.3, 1.22, 1.17],
+  RATE_STEP = [1.25, 1.2, 1.15, 1.11]; // each rank of these two adds a little less than the last: strong early, no runaway late
 export const UP = [
   {
     id: 'dmg',
@@ -29,7 +29,7 @@ export const UP = [
     cat: 'Gun mod',
     name: 'Hollow Points',
     desc: () => `+${Math.round((DMG_STEP[LV.dmg || 0] - 1) * 100)}% damage.`,
-    max: 6,
+    max: 4,
     apply() {
       S.dmg *= DMG_STEP[(LV.dmg || 1) - 1];
     },
@@ -42,7 +42,7 @@ export const UP = [
     cat: 'Gun mod',
     name: 'Light Trigger',
     desc: () => `+${Math.round((RATE_STEP[LV.rate || 0] - 1) * 100)}% fire rate.`,
-    max: 6,
+    max: 4,
     apply() {
       S.rate *= RATE_STEP[(LV.rate || 1) - 1];
     },
@@ -127,18 +127,6 @@ export const UP = [
     },
   },
   {
-    id: 'quiet',
-    short: 'Pistol, SMG and rifle are heard half as far',
-    cat: 'Gun mod',
-    name: 'Suppressor',
-    only: ['pistol', 'smg', 'rifle'],
-    desc: 'Pistol, SMG and assault rifle shots carry less than half as far, so fewer of the dead hear you coming.',
-    max: 1,
-    apply() {
-      S.quiet = 1;
-    },
-  },
-  {
     id: 'ambush',
     short: "+80% damage to zombies that haven't seen you",
     cat: 'Gun mod',
@@ -151,13 +139,14 @@ export const UP = [
   },
   {
     id: 'reload',
-    short: 'Reload 30% faster',
+    short: () => (LV.reload === 2 ? 'Reloads take half as long' : 'Reload 30% faster'),
+    have: () => `Reloads ${['', '30% faster', '69% faster', 'take 30% of the time'][LV.reload || 0]}.`,
     cat: 'Gun mod',
     name: 'Fast Hands',
-    desc: 'Reload 30% faster.',
+    desc: () => (LV.reload === 2 ? 'Reloads take half as long again.' : 'Reload 30% faster.'),
     max: 3,
     apply() {
-      S.reloadK *= 1.3;
+      S.reloadK *= LV.reload === 3 ? 2 : 1.3; // the third rank: a speed loader, half the time again
     },
   },
   {
@@ -282,17 +271,6 @@ export const UP = [
       S.dashCd *= 0.75;
     },
   },
-  {
-    id: 'magnet',
-    short: 'Pick up ammo and medkits from 60% further',
-    cat: 'Body',
-    name: 'Long Reach',
-    desc: 'Grab ammo and medkits from 60% further away.',
-    max: 3,
-    apply() {
-      S.magnet *= 1.6;
-    },
-  },
   // the Field Manual: gear that only turns up in runs once a challenge has taught it to you (the challenges say which)
   {
     id: 'wind',
@@ -322,22 +300,16 @@ export const UP = [
   {
     id: 'dugin',
     hero: 'ranger',
-    short: 'Braced shots hit 10% harder again',
+    short: () =>
+      LV.dugin ? 'Braced shots hit 10% harder again' : 'Brace twice as fast, and braced shots hit 10% harder',
     cat: 'Soldier',
     name: 'Dug In',
-    desc: 'Braced (standing still), every shot hits a further 10% harder.',
+    desc: () =>
+      LV.dugin
+        ? 'Braced (standing still), every shot hits a further 10% harder.'
+        : 'You are braced a quarter of a second after you stop, not half, and every braced shot hits 10% harder.',
     have: () => `Braced shots hit +${20 + 10 * (LV.dugin || 0)}% in all.`,
     max: 3,
-    apply() {},
-  },
-  {
-    id: 'setfeet',
-    hero: 'ranger',
-    short: 'Brace in half the time',
-    cat: 'Soldier',
-    name: 'Planted Feet',
-    desc: 'You are braced a quarter of a second after you stop, not half.',
-    max: 1,
     apply() {},
   },
   // Ruiz and Boone's own: offered only while that one is at your side (actors/backups.js)
@@ -387,24 +359,14 @@ export const UP = [
   },
 ];
 export const EVOS = [
-  {
-    id: 'inferno',
-    short: 'Anything you set on fire burns twice as long, 50% hotter',
-    name: 'Inferno',
-    lock: 'boss1',
-    need: { arc: 3 },
-    desc: 'Whatever you set alight burns twice as long and 50% hotter.',
-    apply() {
-      S.evo.inferno = 1;
-    },
-  },
   // the guns' own combos: a gun from a case plus the gear that suits it
   {
     id: 'dtap',
-    short: 'Every pistol shot fires two rounds',
+    short: 'The first shot after every reload fires twice',
     name: 'Double Tap',
     need: { crit: 2, rate: 1 },
-    desc: 'Every pistol shot is two: a second round follows the first.',
+    when: () => GS.P && GS.P.owned.some(g => g !== 'pistol'), // once there's more than the pistol to put it in
+    desc: 'The first shot from a fresh magazine is two: a second round follows right behind the first. Any gun.',
     apply() {
       S.evo.dtap = 1;
     },
@@ -474,25 +436,13 @@ export const EVOS = [
     id: 'tempest',
     short: 'Every hit sets zombies on fire, and it burns twice as long',
     name: "Dragon's Breath",
+    lock: 'boss1',
     need: { arc: 2, frag: 2 },
     desc: 'Every hit sets zombies on fire, and the fire burns twice as long.',
     apply() {
       S.evo.tempest = 1;
     },
   },
-  {
-    id: 'overclock',
-    short: '+25% fire rate and damage; rounds go through one more zombie',
-    name: 'Gunsmith',
-    need: { rate: 3, dmg: 3 },
-    desc: '+25% fire rate and damage, and every round goes through one more zombie.',
-    apply() {
-      S.rate *= 1.25;
-      S.dmg *= 1.25;
-      S.pierce += 1;
-    },
-  },
-
   {
     id: 'swarm',
     short: 'Your backup fires twice as fast',
@@ -501,17 +451,6 @@ export const EVOS = [
     desc: 'Your backup fires twice as fast: drilled, and never caught reloading.',
     apply() {
       S.buddyCd = 0.27;
-    },
-  },
-  {
-    id: 'speedload',
-    short: 'Reloads take half the time and heal you 3',
-    name: 'Speed Loader',
-    need: { reload: 2, mags: 2 },
-    desc: 'Reloads take half as long and every finished reload heals 3 health.',
-    apply() {
-      S.reloadK *= 2;
-      S.evo.medload = 1;
     },
   },
   {
@@ -527,6 +466,20 @@ export const EVOS = [
   },
 ];
 GS.picks = [];
+// the guns a card for one gun is worth offering for: the one in your hands, and the one you've fired most of late
+// (surges.js halves the count every night). A shotgun from the first case that rides in the wheel isn't one
+export function yourGuns() {
+  const P = GS.P;
+  if (!P) return [S.weapon];
+  const F = (GS.RUN && GS.RUN.fired) || {},
+    top = P.owned.filter(g => g !== P.temp && F[g] > 0).sort((a, b) => F[b] - F[a])[0];
+  return [P.gun === P.temp ? P.lastGun : P.gun, top].filter(Boolean);
+}
+// a combo that could come now: taught, its gun one of yours, and anything else it waits on
+const evoOpen = (v, mine) =>
+  (!v.lock || chalDone(v.lock)) &&
+  (!v.when || v.when()) &&
+  Object.keys(v.need).every(k => !k.startsWith('gun_') || mine.includes(k.slice(4)));
 export function upgradePool() {
   const w = S.weapon,
     pool = UP.filter(
@@ -536,16 +489,15 @@ export function upgradePool() {
         !(u.hero && !(GS.RUN && GS.RUN.hero === u.hero)) && // the hero's own picks (below): nobody else is offered them
         !(u.buddy && !GS.buddies.some(b => b.tr === u.buddy && b.hp > 0)) && // Ruiz's and Boone's, while they're with you
         !(u.not && u.not.includes(w)) &&
-        !(u.only && !((GS.P && GS.P.owned) || [w]).some(g => u.only.includes(g)))
+        !(u.only && !yourGuns().some(g => u.only.includes(g)))
     );
   return pool;
 }
 function rollPicks() {
   const pool = upgradePool();
   GS.picks = [];
-  const evo = EVOS.find(
-    v => !LV[v.id] && (!v.lock || chalDone(v.lock)) && Object.entries(v.need).every(([k, n]) => (LV[k] || 0) >= n)
-  );
+  const mine = yourGuns(),
+    evo = EVOS.find(v => !LV[v.id] && evoOpen(v, mine) && Object.entries(v.need).every(([k, n]) => (LV[k] || 0) >= n));
   if (evo) GS.picks.push(Object.assign({ evo: true, cat: 'Combo', max: 1 }, evo));
   const wt = u => {
     let w = 1;
@@ -555,14 +507,13 @@ function rollPicks() {
       EVOS.some(
         v =>
           !LV[v.id] &&
+          evoOpen(v, mine) &&
           v.need[u.id] &&
           lv < v.need[u.id] &&
           Object.entries(v.need).some(([k, m]) => k !== u.id && (LV[k] || 0) > 0)
       )
     )
       w *= 1.7; // half a combo already in hand
-    if (u.only && u.only.some(g => (g === 'pistol' ? GS.P && GS.P.gun === 'pistol' : GS.P && GS.P.owned.includes(g))))
-      w *= 1.4; // made for a gun you carry
     if (u.id === 'buddy' && !GS.buddies.length && GS.wave >= 4) w *= 1.3;
     return w;
   };
@@ -606,7 +557,7 @@ export function renderPicks() {
     b.id = 'card' + i;
     const lv = LV[u.id] || 0;
     const ds = txt(u.short) || txt(u.desc), // the one line; the full text is on hover and in the Pause screen
-      cb = EVOS.find(v => !LV[v.id] && v.need[u.id] && (LV[u.id] || 0) < v.need[u.id]); // say which combo this card builds toward
+      cb = EVOS.find(v => !LV[v.id] && v.need[u.id] && (LV[u.id] || 0) < v.need[u.id] && evoOpen(v, yourGuns())); // say which combo this card builds toward
     if (u.job) {
       b.className = 'card job' + (u.job === 'low' ? ' low' : '') + (FAVOURS.includes(u.job) ? ' fav' : '');
       b.innerHTML = `<span class="k"><span>${i + 1} · ${u.cat}</span><em>${u.risk}</em></span><span class="nm">${u.name}</span><span class="ds">${u.desc}</span><span class="need pay">Pays · ${u.pay}</span>`;

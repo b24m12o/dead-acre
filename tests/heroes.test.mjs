@@ -2,7 +2,7 @@
 // Each of the three does something the others can't. The Soldier braces: half a second standing still and every
 // shot hits harder and goes through one more, gone the moment he moves. The Deputy's shove comes back sooner and
 // hits three times as hard. A roll reloads the Gunslinger's revolver and SMG (from what he carries), and no other gun.
-// The Soldier has two picks of his own on the level-up cards that build on it, offered to nobody else (the Deputy's
+// The Soldier has a pick of his own on the level-up cards that builds on it, offered to nobody else (the Deputy's
 // and the Gunslinger's picks are now for Ruiz and Boone at your side: companions.test.mjs).
 import { openGame, check } from './lib/harness.mjs';
 
@@ -27,11 +27,11 @@ export async function run(b) {
     out.bOther = heroGun('shotgun').dmg; // any gun, braced
     for (let i = 0; i < 12; i++) { P.vx = 200 * GK; fr(1); }
     out.moved = braced(); out.mDmg = heroGun('rifle').dmg; out.mPierce = heroGun('rifle').pierce;
-    // his own picks: Dug In and Planted Feet
+    // his own pick: Dug In, which also braces him twice as fast
     out.poolS = upgradePool().filter(u => u.hero).map(u => u.id).sort().join();
     LV.dugin = 2; P.vx = P.vy = 0; fr(45);
     out.dugin = heroGun('rifle').dmg;
-    LV.setfeet = 1; P.vx = 200 * GK; fr(2); P.vx = P.vy = 0; fr(20);
+    P.vx = 200 * GK; fr(2); P.vx = P.vy = 0; fr(20);
     out.setfeet = braced();
     // the Deputy
     P = start('breacher');
@@ -82,11 +82,11 @@ export async function run(b) {
   check(o.rifle === 0, `but not a rifle: ${o.rifle}`);
   check(o.soldierRoll === 0, `and nobody else's roll reloads: ${o.soldierRoll}`);
   check(
-    o.poolS === 'dugin,setfeet' && o.poolD === '' && o.poolG === '',
-    `the Soldier should be offered his own two picks and nobody else's (the Deputy's and the Gunslinger's are for Ruiz and Boone at your side now): ${o.poolS} / ${o.poolD} / ${o.poolG}`
+    o.poolS === 'dugin' && o.poolD === '' && o.poolG === '',
+    `the Soldier should be offered his own pick and nobody else's (the Deputy's and the Gunslinger's are for Ruiz and Boone at your side now): ${o.poolS} / ${o.poolD} / ${o.poolG}`
   );
   check(Math.abs(o.dugin - 1.2 * 1.4) < 0.001, `Dug In twice should make braced rifle shots ×1.68: ×${o.dugin}`);
-  check(o.setfeet, 'Planted Feet should brace within a third of a second of stopping');
+  check(o.setfeet, 'Dug In should brace within a third of a second of stopping');
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return `braced ×${o.bDmg.toFixed(2)} and through one more; Deputy's shove ×${o.cd} cooldown, ${o.shoveDmg} damage; roll loads revolver and SMG only`;
 }

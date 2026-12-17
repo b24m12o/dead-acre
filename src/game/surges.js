@@ -178,6 +178,7 @@ export function startWave() {
   GS.nightLive = true;
   GS.nightT0 = GS.time; // when tonight began: the radio has its say at the start, then keeps quiet (radio.js)
   GS.wave++;
+  for (const g in GS.RUN.fired || {}) GS.RUN.fired[g] *= 0.5; // what you fired most of late counts most (upgrades.js yourGuns)
   GS.queue = buildWave(GS.wave);
   GS.spawnT = 0.3;
   const qb = bossNight(GS.wave),

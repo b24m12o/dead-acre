@@ -227,7 +227,7 @@ import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { grassIgnite } from '../world/physics.js';
 import { DECOR, decorShot } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
-import { LOUD, SUPP, makeNoise } from '../game/noise.js';
+import { LOUD, makeNoise } from '../game/noise.js';
 import { dynamiteBlast, startFlare } from '../game/gadgets.js';
 // a round hits an electrical box anywhere on its picture: from its foot up to its painted top (life size, scale.js)
 const boxHit = (c, x, y) => {
@@ -241,7 +241,23 @@ export function firePlayer(cwx, cwy, p, target) {
   // over a few frames; the shot snaps it there)
   if (Number.isFinite(target) && !GUNS[p.gun].lob && (AIMON.e || d2(cwx, cwy, p.x, p.y) > (40 * GK) ** 2))
     p.aimA = target;
+  const g = p.gun,
+    tap = S.evo.dtap && p.tap && p.mag[g] > 0;
   firePlayer0(cwx, cwy, p, target);
+  if (tap && GS.pbullets.length > nB) {
+    // Double Tap: the first shot from a fresh magazine is two, the second right behind the first and on the house
+    p.tap = 0;
+    GS.later.push({
+      t: 0.07,
+      fn: () => {
+        if (GS.P !== p || GS.state !== 'play' || p.gun !== g || p.reload > 0) return;
+        const cd = p.fireCd;
+        p.mag[g]++;
+        firePlayer0(cwx, cwy, p, p.aimA);
+        p.fireCd = cd;
+      },
+    });
+  }
   const ax = cam.x + mouse.x / ZOOM,
     ay = cam.y + mouse.y / ZOOM;
   // each round: out of the barrel at its height, to the height you aimed at where you aimed (roundH); what's drawn of
@@ -275,6 +291,7 @@ function firePlayer0(cwx, cwy, p, target) {
     p.lastShotT = GS.time;
     camKick(p.aimA, g);
     if (GS.RUN && GS.RUN.metrics) GS.RUN.metrics.triggers++;
+    if (GS.RUN) (GS.RUN.fired ||= {})[g] = (GS.RUN.fired[g] || 0) + 1; // the gun you use (upgrades.js yourGuns)
     const rate = G.rate * S.rate * hb.rate * (g === 'lmg' && (braced || S.evo.walkfire) ? 1.15 : 1);
     p.fireCd = Math.max(p.fireCd, -1 / 60) + 1 / rate; // carry at most a frame of overshoot: idle time must not bank a second shot
     const duty = boonOn('duty'),
@@ -449,13 +466,6 @@ function firePlayer0(cwx, cwy, p, target) {
         });
       };
       shot(base, 1);
-      if (g === 'pistol' && S.evo.dtap)
-        GS.later.push({
-          t: 0.07,
-          fn: () => {
-            if (GS.P && GS.state === 'play' && GS.P.gun === 'pistol') shot(GS.P.aimA, 0.85);
-          },
-        }); // Double Tap: a second round right behind the first
       for (let i = 1; i < n; i++)
         GS.later.push({
           t: i * 0.055,
@@ -497,11 +507,9 @@ function firePlayer0(cwx, cwy, p, target) {
     }
     p.recoil = G.kick;
     if (!G.pellets) p.heat = Math.min(1, (p.heat || 0) + 0.16);
-    const sup = S.quiet && SUPP[g];
-    if (sup) sfx.supp();
-    else sfx[G.snd]();
+    sfx[G.snd]();
     if (g === 'shotgun') p.pumpT = 0.56;
-    makeNoise(p.x, p.y, (LOUD[g] || 700) * (sup ? 0.45 : 1));
+    makeNoise(p.x, p.y, LOUD[g] || 700);
     GS.flashes.push({
       x: M.x + c * 2 * GK,
       y: M.y + s * 2 * GK,

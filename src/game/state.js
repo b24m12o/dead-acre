@@ -96,7 +96,7 @@ export function resetStats() {
     crit: 0.05,
     maxHp: h.hp,
     regen: 0,
-    magnet: 120 * GK,
+    magnet: 145 * GK,
     speed: h.speed * GK, // life size (core/scale.js)
     dashCd: 1.3,
     darts: 0,
@@ -159,7 +159,7 @@ export function braceTick(p, dt) {
   if (p.rollHot > 0) p.rollHot -= dt;
   if (!GS.RUN || GS.RUN.hero !== 'ranger') return;
   const still = Math.hypot(p.vx || 0, p.vy || 0) < HERO_TRAIT.brace.still && !(p.dashT > 0) && !p.held && !p.ride;
-  p.brace = still ? Math.min(1, (p.brace || 0) + dt / (HERO_TRAIT.brace.time * (LV.setfeet ? 0.5 : 1))) : 0; // Planted Feet
+  p.brace = still ? Math.min(1, (p.brace || 0) + dt / (HERO_TRAIT.brace.time * (LV.dugin ? 0.5 : 1))) : 0; // Dug In: braced in half the time
 }
 export function armGuns(p) {
   setSidearm(GS.RUN && GS.RUN.hero);

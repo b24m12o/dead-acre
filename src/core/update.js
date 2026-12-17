@@ -318,7 +318,7 @@ export function update(dt) {
           if (g === 'lever' && SBV.leverAct) playS('leverAct', 0.6, 1, 0, 0.08);
           else sfx.pump();
           p.pumpT = 0.24;
-          if (S.evo.medload) p.hp = Math.min(S.maxHp, p.hp + 3);
+          p.tap = 1; // a fresh magazine (Double Tap)
         }
       } else {
         const take = G.ammo ? Math.min(n - p.mag[g], p.ammo[G.ammo]) : n - p.mag[g];
@@ -327,7 +327,7 @@ export function update(dt) {
         p.reload = 0;
         sfx.reloadEnd(p);
         p.rackT = 0.32;
-        if (S.evo.medload) p.hp = Math.min(S.maxHp, p.hp + 3);
+        p.tap = 1; // a fresh magazine (Double Tap)
       }
     }
   }

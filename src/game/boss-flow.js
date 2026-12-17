@@ -1495,10 +1495,10 @@ export function bossDown(e, alone) {
         ? 99
         : 4.8) /* any other night the win ending rings straight into the quiet; on the last night the silence holds until the evac fight starts */; // the band stops dead with it
   // the kill is graded: quick (inside its par) and clean (it cost you under a quarter of your health). Its crate holds
-  // 5 picks for both, 3 for either, 1 otherwise
+  // 3 picks for both, 2 for either, 1 otherwise
   const fast = secs <= (BOSS_PAR[bt] || 90),
     clean = (e.took || 0) < S.maxHp * 0.25,
-    picks = fast && clean ? 5 : fast || clean ? 3 : 1,
+    picks = fast && clean ? 3 : fast || clean ? 2 : 1,
     grade = fast && clean ? 'Flawless' : clean ? 'Clean kill' : fast ? 'Quick kill' : '';
   GS.RUN.bossPicks = picks;
   if (!GS.RUN.practice) {

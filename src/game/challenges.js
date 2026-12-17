@@ -168,8 +168,8 @@ export const CHAL = [
     ['siegeAll', 1, 100],
   ]),
   ...fam('Survival', 'Veteran', 'maxLevel', g => `Reach level ${g} in one run`, '', [
-    ['lv20', 20, 150],
-    ['lv30', 30, 150],
+    ['lv20', 12, 150], // (the ids are older than the fewer, bigger level-ups: a run now ends around level 16)
+    ['lv30', 16, 150],
   ]),
   // ---- bosses and hordes ----
   ...fam(
