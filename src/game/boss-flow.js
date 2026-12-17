@@ -7,7 +7,7 @@ import { CLIP_END, boss3dOn, clipAbom } from '../render/boss3d.js';
 import { placeStage } from './setpieces.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU, d2, rand, randi } from '../core/util.js';
+import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { R } from '../render/atlas.js';
 import { LAYOUT, MH, MW, TILE, WH, WW, cars, houses, lamps, roofs, trees, ttype } from '../world/map.js';
@@ -698,24 +698,53 @@ function engineIn(bt) {
     [0.1, () => sfx.siren(x, y, 2.4)],
     [DRV - 0.35, () => noise(0.5, 0.07, 1400, 500, 'bandpass')], // the brakes
   ];
-  // the driver's door, by the cab on its left: it climbs down out of the cab (from in it, under its roof: out of the
-  // dark of the cab), steps clear of it and turns on you, dragging the axe. The engine isn't solid till it's out
-  // (it joins the street's cars then: a car you stand in shoves you out of it)
-  // (out of the cab door on your side of it, never over the engine: he starts in its doorway, beside the cab, not
-  // inside the truck, where he was drawn standing on top of it; steps down and out, clear of it, and on at you)
-  const cabX = x + c * 30,
-    cabY = y + s * 30,
-    sd = (GS.P.x - cabX) * s - (GS.P.y - cabY) * c >= 0 ? 1 : -1, // (its left side: s, -c)
+  // the cab door on your side of it swings open (the engine's doors are on bones of their own: fig3d.js poseCar), and
+  // it is there in the doorway, up on the cab's step, ducking out from under the roof: down onto the street, clear of
+  // the door, and it turns on you, dragging the axe. The engine isn't solid till it's out (it joins the street's cars
+  // then: a car you stand in shoves you out of it)
+  const CABX = 41, // (the doorway's middle, back from the hinge: tools/mesh/vehicles.mjs ENGINE_DOOR, x 36 to 54)
+    cabX = x + c * CABX,
+    cabY = y + s * CABX,
+    sd = (GS.P.x - cabX) * s - (GS.P.y - cabY) * c >= 0 ? 1 : -1, // (its left side: s, -c; that door's bone 1)
     lx = s * sd,
     ly = -c * sd,
-    seat = [cabX + lx * (25 + 14), cabY + ly * (25 + 14)],
-    door = [cabX + lx * (25 + 50), cabY + ly * (25 + 50)],
+    seat = [cabX + lx * 22, cabY + ly * 22], // in the open doorway, on the step
+    door = [cabX + lx * 48, cabY + ly * 48], // down and out past the open door
+    DOOR0 = DRV + 0.2, // the door: opening for 0.4 s
     tR = DRV + 0.45,
     toY = toYou(door[0], door[1]),
     on = [door[0] + Math.cos(toY) * 110, door[1] + Math.sin(toY) * 110],
     SPC = 62,
     tOut = (Math.hypot(door[0] - seat[0], door[1] - seat[1]) + 110) / SPC;
-  steps.push([DRV + 0.25, () => noise(0.14, 0.09, 420, 140, 'lowpass')]); // the cab door
+  T.door = [0, 0];
+  // the cab is full of smoke (the fire on Main): the door lets it out in a thick roll, and it steps out through it
+  const puff = (k, big) => {
+    const u = rand(18, 34),
+      w = rand(-12, 12);
+    part({
+      k: 2,
+      x: cabX + lx * u + c * w,
+      y: cabY + ly * u + s * w - rand(0, 50), // (up the screen: as high as a man stands, round him as he comes)
+      vx: lx * rand(20, 46) + rand(-8, 8),
+      vy: ly * rand(20, 46) + rand(-22, -6),
+      life: rand(1.6, 2.6) * k,
+      max: 2.6 * k,
+      size: big ? rand(1.3, 1.9) : rand(0.8, 1.3),
+      grow: 1.6,
+      drag: 0.8,
+      rot: rand(0, TAU),
+      vr: rand(-1, 1),
+      c: [0.24, 0.23, 0.22],
+    });
+  };
+  steps.push([
+    DOOR0 + 0.08,
+    () => {
+      for (let i = 0; i < 10; i++) puff(1, true);
+    },
+  ]);
+  let pf = 0;
+  steps.push([DRV + 0.2, () => noise(0.14, 0.09, 420, 140, 'lowpass')]); // the cab door
   steps.push([tR + 0.25, () => (sfx.thump(door[0], door[1]), dust(door[0], door[1], 4, 40, 0.8, 0.8))]); // his boots on the street
   let scr = 0;
   const solid = () => {
@@ -748,8 +777,8 @@ function engineIn(bt) {
             sfx.scrape(ax, ay);
           }
         },
-        0.05,
-        1.1,
+        0.5,
+        0.9,
         true
       );
       Object.assign(e.cine, { path: [door, on], i: 0, sp: SPC });
@@ -769,6 +798,12 @@ function engineIn(bt) {
   };
   const tick = t => {
     place(t);
+    const u = clamp((t - DOOR0) / 0.4, 0, 1);
+    T.door[sd > 0 ? 0 : 1] = u * (2 - u); // swung out, slowing to a stop
+    if (t > DOOR0 && t < tR + 0.9 && (pf -= 1 / 60) <= 0) {
+      pf = 0.09;
+      puff(0.8, false);
+    } // still rolling out of the doorway as it comes
     const on = Math.floor(t * 6) % 2,
       fx = T.x + c * 40,
       fy = T.y + s * 40;

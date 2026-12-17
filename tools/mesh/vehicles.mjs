@@ -66,8 +66,10 @@ float rim(vec3 p, float cx){ float cy=W-TY-1.0, r=length(vec2(p.x-cx,p.z-WR));
   return smax(t,-max(r-(WR-3.4),(cy+TY-2.2)-abs(p.y)),0.3); }
 float tyres(vec3 p){ float t=1e3; ${C.BURNT ? axles.replaceAll('tyre(', 'rim(') : axles} return t; }
 ${X.glsl || 'float extra(vec3 p){ return 1e3; } int extraReg(vec3 p, vec3 n){ return -1; }'}
+${X.doors || ''}
 float shell(vec3 p){
   float d=smin(body(p),green(p),1.3);
+  ${X.doors ? 'd=smax(d,-doorHole(p),0.3); // the doorways the cab doors close into' : ''}
   ${C.BED ? 'd=smax(d,-sbx(p,vec3((XO-L+1.8+XR0-1.4)*0.5,0.0,BELT+3.0),vec3((XR0-1.4-(XO-L+1.8))*0.5,W-3.1,BELT+3.0-CLR-5.2),0.8),0.4); // the open bed, its walls left standing' : ''}
   ${C.BURNT ? 'd-=(vn(p.xy*0.11+3.0)-0.5)*0.7+(vn(p.xy*0.23+9.0)-0.5)*0.25; // the panels gently bowed and dished by the heat' : ''}
   return d; }
@@ -77,6 +79,7 @@ float model(vec3 p){
   ${C.BURNT ? '' : 'for(int s=-1;s<=1;s+=2) d=min(d,sbx(p,vec3(XF0-2.4,float(s)*(W-0.2),BELT+1.7),vec3(1.5,1.6,1.05),0.6)); // the mirrors'}
   ${C.POL ? 'd=min(d,sbx(p,vec3((XF1+XR1)*0.5+1.0,0.0,ROOF+0.7),vec3(2.0,9.6,0.95),0.6)); // the light bar' : ''}
   d=min(d,tyres(p)); d=min(d,extra(p));
+  ${X.doors ? 'd=min(d,doors(p));' : ''}
   return max(d,SINK-p.z); }
 void attrs(vec3 p){ gPart=0; gU=0.5; vec2 e=vec2(0.05,0.0);
   vec3 n=normalize(vec3(model(p+e.xyy)-model(p-e.xyy),model(p+e.yxy)-model(p-e.yxy),model(p+e.yyx)-model(p-e.yyx)));
@@ -92,11 +95,13 @@ void attrs(vec3 p){ gPart=0; gU=0.5; vec2 e=vec2(0.05,0.0);
     if(n.x>0.2&&p.x>XO+L-8.0&&ay>W*0.48&&ay<W-1.3&&p.z>NOSE-3.0&&p.z<NOSE-0.6) r=34; // the headlamps
     if(n.x<-0.2&&p.x<XO-L+7.0&&ay>W*0.38&&p.z>TAIL-3.6&&p.z<TAIL-0.7) r=35; // the tail lamps
     ${C.POL ? 'if(ay>W-4.5&&p.x>DS2&&p.x<DS0&&p.z>CLR+2.3&&p.z<BELT+0.3) r=36; // the white doors' : ''}
+    ${C.BAND ? 'if(r==30&&ay>W-2.6&&p.z>9.6&&p.z<12.0) r=36; // a white band along its flanks' : ''}
     ${C.BED ? 'if(p.x<XR0-1.0&&p.x>XO-L+1.2&&ay<W-2.4&&p.z<BELT+0.3&&n.z<0.98) r=37; if(p.x<XR0-1.0&&ay<W-2.4&&n.z>0.9&&p.z<BELT-1.0) r=37; /* the bed liner */' : ''} }
   ${C.POL ? 'if(sbx(p,vec3((XF1+XR1)*0.5+1.0,0.0,ROOF+0.7),vec3(2.0,9.6,0.95),0.6)<0.3) r=abs(p.y)<1.6?32:p.y>0.0?35:44;' : ''}
   if(tyres(p)<0.3){ r=33; float cy=W-TY-1.0; for(int i=0;i<${C.AX.length};i++){ float cx=float[${C.AX.length}](${C.AX.map(f).join(',')})[i]; if(length(vec2(p.x-cx,p.z-WR))<WR-2.1&&ay>cy+0.6) r=38; } } // the rims
   int xr=extraReg(p,n); if(xr>=0&&extra(p)<shell(p)&&extra(p)<0.4) r=xr;
   ${C.BURNT ? 'r=r==33?40:r==31?32:40;' : ''}
+  ${X.doors ? 'if(doors(p)<0.5&&doors(p)<shell(p)){ gPart=p.y<0.0?1:2; r=doorReg(p,n); } // a door, on its own bone (left 1, right 2)' : ''}
   gReg=r; }
 `;
   return GLSL;
@@ -310,6 +315,48 @@ int extraReg(vec3 p, vec3 n){ if(tank(p)<0.4&&p.z>11.6) return abs(p.z-21.5)<1.1
     }
   ),
 };
+// Engine 4, the Fire Chief's (boss-flow.js engineIn): the box truck's cab with a fire engine behind it, its body red
+// with roll-up aluminium lockers down both sides and a white band under them, a ladder racked along its roof, a red
+// light bar on the cab and a chrome bumper. Its two cab doors are pieces of their own on bones of their own, hinged at
+// their front edges (ENGINE_DOOR), so one can swing open and someone climb down out of it
+export const ENGINE_DOOR = { x: 54.0, y: CAB.W - 0.9, len: 18.0 };
+const DOORX = ENGINE_DOOR.x - ENGINE_DOOR.len / 2;
+TRUCKS.v_engine = vehicle(
+  { ...CAB, AX: [46.0, -28.0, -40.0], PAINT: 30, BAND: 1 },
+  {
+    glsl: `float ebody(vec3 p){ return sbx(p,vec3(-15.0,0.0,24.5),vec3(45.5,20.6,15.5),1.0); }
+float lockers(vec3 p){ float x=p.x; return (x>-58.0&&x<-41.0)||(x>-38.0&&x<-21.0)||(x>-18.0&&x<-1.0)||(x>2.0&&x<27.5)?1.0:0.0; }
+float extra(vec3 p){ float d=ebody(p);
+  d+=0.22*lockers(p)*step(20.0,abs(p.y))*step(12.5,p.z)*step(p.z,37.0)*smoothstep(0.6,1.0,abs(fract(p.z/1.9)*2.0-1.0)); // the roll-up doors' slats
+  ${rails(-6.0, 52.0, 12.0)}
+  for(int s=-1;s<=1;s+=2){ d=min(d,sbx(p,vec3(-11.0,float(s)*10.0,42.6),vec3(51.0,0.75,1.0),0.3)); // the ladder on its rack: its rails
+    d=min(d,sbx(p,vec3(37.5,float(s)*10.0,38.5),vec3(0.8,0.8,4.1),0.3)); } // its rack's posts over the cab
+  { float x=clamp(floor((p.x+60.0)/5.0+0.5),0.0,19.0)*5.0-60.0; d=min(d,max(length(vec2(p.x-x,p.z-42.6))-0.55,abs(p.y)-10.0)); } // and its rungs
+  d=min(d,sbx(p,vec3(46.5,0.0,ROOF+0.8),vec3(2.2,9.4,0.95),0.5)); // the light bar
+  d=min(d,sbx(p,vec3(61.6,0.0,6.4),vec3(1.8,19.6,2.8),0.8)); // the bumper
+  d=min(d,sbx(p,vec3(-61.4,0.0,6.0),vec3(1.4,18.0,1.8),0.6)); // the tail step
+  return d; }
+int extraReg(vec3 p, vec3 n){
+  if(p.z>ROOF-0.4&&abs(p.x-46.5)<2.8&&abs(p.y)<10.0) return abs(p.y)<1.4?32:35; // the light bar, red either side
+  if(p.z>36.4&&p.x>-62.0&&(p.z>40.8||p.x>36.0)) return 38; // the ladder and its rack
+  if(p.x>59.0) return 38; // the bumper, chrome
+  if(p.z<9.4) return 32;
+  if(n.x<-0.5&&p.x<-59.5&&abs(p.y)>15.0&&p.z>12.0&&p.z<16.0) return 35; // the tail lamps
+  if(abs(p.y)>19.8&&p.z<12.2) return 36; // the white band
+  if(abs(p.y)>19.8&&lockers(p)>0.5&&p.z>12.5&&p.z<37.0) return 38; // the lockers
+  return 30; }`,
+    doors: `const float DX=${f(DOORX)}, DL=${f(ENGINE_DOOR.len / 2)};
+float doors(vec3 p){ float ay=abs(p.y);
+  vec3 q=vec3(p.x,ay,p.z);
+  float d=sbx(q,vec3(DX,W-0.9,13.0),vec3(DL,0.8,6.6),0.4); // the panel, below the waist
+  return min(d,sbx(q,vec3(DX,W-2.4,27.3),vec3(DL,0.6,6.9),0.4)); } // the window's frame and glass
+float doorHole(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z);
+  return min(sbx(q,vec3(DX,W,13.0),vec3(DL+1.0,3.0,7.4),0.3),sbx(q,vec3(DX,W-2.0,27.3),vec3(DL+1.0,2.5,7.6),0.3)); }
+int doorReg(vec3 p, vec3 n){
+  if(p.z>21.0) return abs(p.x-DX)<DL-1.4&&p.z<33.0&&p.z>21.8?31:32; // the glass in its black frame
+  return p.z<12.0&&p.z>9.6?36:30; } // the band across it`,
+  }
+);
 const model = (GLSL, B, mres = 0.7) => ({
   BONES,
   BOUNDS: B,
@@ -331,6 +378,16 @@ export const VEHICLES = {
   ...Object.fromEntries(Object.entries(BODIES).map(([n, C]) => [n, model(vehicle(C), CARB)])),
   v_truck: model(TRUCKS.v_truck, TRUCKB, 1.05),
   v_tanker: model(TRUCKS.v_tanker, TRUCKB, 1.05),
+  v_engine: {
+    ...model(TRUCKS.v_engine, TRUCKB, 1.05),
+    // the cab doors on bones of their own, hinged at their front edges: left (y < 0), right
+    BONES: [
+      BONES[0],
+      ['doorL', 0, [ENGINE_DOOR.x, -ENGINE_DOOR.y, 0], [DOORX, -ENGINE_DOOR.y, 0]],
+      ['doorR', 0, [ENGINE_DOOR.x, ENGINE_DOOR.y, 0], [DOORX, ENGINE_DOOR.y, 0]],
+      ...BONES.slice(3),
+    ],
+  },
   v_fuelvan: model(
     TRUCKS.v_fuelvan,
     [

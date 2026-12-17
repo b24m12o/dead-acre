@@ -3109,23 +3109,25 @@ function poseGun(g, D, o) {
 // ---------- the cars and trucks: one rigid bone, at their true size, each in its own paint ----------
 // which model a car is drawn with
 export const vehOf = c =>
-  c.burnt || c.fire > 0.5
-    ? c.truck
-      ? c.tanker
-        ? 'v_tanker'
-        : 'v_truck'
-      : c.tanker
-        ? 'v_fuelvan'
-        : 'v_burnt'
-    : c.tanker
+  c.engine && FIG.models.v_engine
+    ? 'v_engine' // Engine 4 (boss-flow.js), burnt or not: its shape is its own
+    : c.burnt || c.fire > 0.5
       ? c.truck
-        ? 'v_tanker'
-        : 'v_fuelvan'
-      : c.police
-        ? 'v_police'
-        : c.truck
-          ? 'v_truck'
-          : { hatchback: 'v_hatch', wagon: 'v_wagon', pickup: 'v_pickup', suv: 'v_suv' }[c.body] || 'v_car';
+        ? c.tanker
+          ? 'v_tanker'
+          : 'v_truck'
+        : c.tanker
+          ? 'v_fuelvan'
+          : 'v_burnt'
+      : c.tanker
+        ? c.truck
+          ? 'v_tanker'
+          : 'v_fuelvan'
+        : c.police
+          ? 'v_police'
+          : c.truck
+            ? 'v_truck'
+            : { hatchback: 'v_hatch', wagon: 'v_wagon', pickup: 'v_pickup', suv: 'v_suv' }[c.body] || 'v_car';
 function poseCar(c, D, o) {
   poolReset();
   c._kits = null;
@@ -3135,6 +3137,16 @@ function poseCar(c, D, o) {
   const burnt = c.burnt || c.fire > 0.5;
   bone(D, o, 0, mul3(Rz(c.a || 0), [1, 1 - 0.2 * (c.crush || 0)]), [c.x, c.y, 0], REST[0]); // (stove in from above: lower)
   for (let b = 1; b < REST.length; b++) bone(D, o, b, [0, 0, 0, 0, 0, 0, 0, 0, 0], [c.x, c.y, 0], REST[b]);
+  if (c.veh3d === 'v_engine')
+    for (const b of [1, 2]) {
+      // its cab doors, each about its hinge at its front edge, swung out by c.door (0 shut, 1 wide open): the left
+      // (bone 1) turning one way, the right the other (tools/mesh/vehicles.mjs: ENGINE_DOOR)
+      const j = REST[b],
+        ca = Math.cos(c.a || 0),
+        sa = Math.sin(c.a || 0),
+        op = ((c.door && c.door[b - 1]) || 0) * 1.25 * (b === 1 ? 1 : -1);
+      bone(D, o, b, Rz((c.a || 0) + op), [c.x + ca * j[0] - sa * j[1], c.y + sa * j[0] + ca * j[1], j[2]], j);
+    }
   const q = o + NB * 12,
     t = c.police ? [0.07, 0.08, 0.1] : c.tint || [0.8, 0.8, 0.8],
     pk = c.police ? 1 : 0.82, // the paint: its tint over a pale grey, as the pictures have it

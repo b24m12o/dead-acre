@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Fire Chief's own fight (actors/chief-moves.js): a house is no hiding place from it, it takes the wall down and
 // comes through; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it
-// down. It always comes in Engine 4.
+// down. It always comes in Engine 4, out of its cab's open door.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'chief: through walls, the blaze, Engine 4';
@@ -19,7 +19,7 @@ export async function run(b) {
       if (GS.state === 'cine') { update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); } else st(1);
       q0 = GS.enemies.find(e => e.type === 'queen');
     }
-    { const T = (GS.vehIn && GS.vehIn[0]) || engineOf(); if (T && q0) out.side = Math.round(Math.abs(-(q0.x - T.x) * Math.sin(T.a) + (q0.y - T.y) * Math.cos(T.a))); }
+    { const T = (GS.vehIn && GS.vehIn[0]) || engineOf(); if (T && q0) { out.side = Math.round(Math.abs(-(q0.x - T.x) * Math.sin(T.a) + (q0.y - T.y) * Math.cos(T.a))); out.along = Math.round((q0.x - T.x) * Math.cos(T.a) + (q0.y - T.y) * Math.sin(T.a)); out.cabDoor = +Math.max(...(T.door || [0])).toFixed(2); } }
     for (let i = 0; i < 1500 && (!GS.boss || GS.state === 'cine'); i++) st(1);
     out.engine = !!engineOf();
     const q = GS.boss; if (!q || q.btype !== 'chief') return { err: 'no Chief: ' + (q && q.btype) };
@@ -54,8 +54,8 @@ export async function run(b) {
   check(!o.err, o.err);
   check(o.engine, 'it should come in Engine 4');
   check(
-    o.side >= 32,
-    `it should step out beside the engine's cab, not in or on top of it: ${o.side} px from its middle line`
+    o.side >= 20 && o.along >= 34 && o.along <= 56 && o.cabDoor > 0.5,
+    `it should be first seen in the cab's open doorway (out past the cab's side, 20, between 34 and 56 along it), not in or on top of the engine: ${o.side} px out, ${o.along} along, the door ${o.cabDoor} open`
   );
   check(
     o.broke >= 2 || o.door,
