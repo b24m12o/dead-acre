@@ -35,16 +35,17 @@ export async function run(b) {
     startWave();
     for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0; GS.queue.length = 0; GS.dir = null;
     const [sx, sy] = spawnRing(1250, 1450);
-    const e = makeEnemy('hopper', sx, sy); e.emerge = 1; e.hp = e.maxHp = 1e6; e.dmg = 0; GS.enemies.push(e);
-    let at = -1;
-    for (let i = 0; i < 60 * 12 && at < 0; i++) {
-      e.x = sx; e.y = sy; e.vx = e.vy = 0; e.lastPD = 1e9; // hanging back: not stuck, just not coming
+    const e = makeEnemy('hopper', sx, sy); e.emerge = 1; e.hp = e.maxHp = 1e6; e.dmg = 0; e.sg = null; // (makeEnemy puts it on the list; not one of a siege's: those stay at the house on purpose)
+    let at = -1, nearT = -1;
+    for (let i = 0; i < 60 * 12 && nearT < 0; i++) {
+      if (e.roundT == null) { e.x = sx; e.y = sy; e.vx = e.vy = 0; e.lastPD = 1e9; } // hanging back, not stuck, just not coming: until it's brought round, then it comes
       update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60);
       if (GS.state === 'cine') cineSkip();
-      if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } P.hp = S.maxHp; P.inv = 9;
-      if (Math.hypot(e.x - P.x, e.y - P.y) < 700 * GK) at = i / 60;
+      if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } GS.P.hp = S.maxHp; GS.P.inv = 9;
+      if (at < 0 && e.roundT != null) at = i / 60; // brought round
+      if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 700 * GK) nearT = i / 60; // and with you (GS.P: each begin() above made a new you)
     }
-    out.st = GS.state + ' ' + e.st + ' ' + (e.dead ? 'dead' : 'alive'); out.back = at; out.backD = Math.round(Math.hypot(e.x - P.x, e.y - P.y));
+    out.st = GS.state + ' ' + e.st + ' ' + (e.dead ? 'dead' : 'alive'); out.back = at; out.withT = nearT; out.backD = Math.round(Math.hypot(e.x - GS.P.x, e.y - GS.P.y));
     // the surges: two on the second night, three after, the last the biggest; each builds, slow to quick
     out.cuts2 = surgeCuts(100, 2).length; const c6 = surgeCuts(100, 6); out.cuts6 = c6.length; out.lastSz = 100 - c6[1];
     { const SG = { m: 100, i: 0, cuts: [22, 50], horde: null }; GS.queue = Array(100).fill('skitter'); out.r0 = surgeRate(SG);
@@ -75,7 +76,7 @@ export async function run(b) {
     o.back > 0 && o.back < 6,
     `one of the last few hanging back out of sight should come round soon: ${o.back} s (${o.st})`
   );
-  check(o.backD < 700 * GK, `and come round near you: ${o.backD} px`);
+  check(o.withT >= 0 && o.backD <= Math.ceil(700 * GK), `and then come to you: ${o.backD} px off at the end`);
   check(o.cuts2 === 1 && o.cuts6 === 2, `two surges on night 2, three after: ${o.cuts2 + 1}, ${o.cuts6 + 1}`);
   check(o.lastSz >= 40, `the last surge should be the biggest, near half the night: ${o.lastSz}%`);
   check(
@@ -87,5 +88,5 @@ export async function run(b) {
     `a far lurker playing dead should get up once only a few are left: ${o.lie0}, ${o.up} s`
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `spawns ${Math.round(560 * GK)}-${Math.round(980 * GK)} px off, none in sight; night 2: ${o.sigs.join(', ')}; Hale on 6 or 7; a straggler back after ${o.back.toFixed(1)} s, ${o.backD} px off; three surges, the last ${o.lastSz}%; a far lurker up in ${o.up.toFixed(1)} s`;
+  return `spawns ${Math.round(560 * GK)}-${Math.round(980 * GK)} px off, none in sight; night 2: ${o.sigs.join(', ')}; Hale on 6 or 7; a straggler brought round after ${o.back.toFixed(1)} s, with you at ${o.withT.toFixed(1)} s; three surges, the last ${o.lastSz}%; a far lurker up in ${o.up.toFixed(1)} s`;
 }

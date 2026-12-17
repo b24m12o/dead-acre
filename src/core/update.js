@@ -138,6 +138,27 @@ function separate(L) {
         }
   }
 }
+// your footsteps (a step every gap, the last n kept), and how near you must be for your people to follow them
+const FOOT = { gap: 24 * GK, n: 100, near: 1300 * GK }; // (about 1,000 px of trail, followed from up to a screen away)
+// the newest of your footsteps one of your people can see from where it stands (and isn't standing on): its next step
+function footStep(s, p) {
+  const T = p.trail || [];
+  for (let i = T.length - 1; i >= 0; i--) {
+    const c = T[i];
+    if (Math.hypot(c.x - s.x, c.y - s.y) < 10 * GK) return null; // (it's at the newest it can see: nothing newer in sight)
+    if (clearWay(s, c.x, c.y)) return c;
+  }
+  return null;
+}
+// a clear way straight there as wide as one of your people, not just a line of sight past a wreck's corner
+function clearWay(s, x, y) {
+  const dx = x - s.x,
+    dy = y - s.y,
+    dl = Math.hypot(dx, dy) || 1,
+    ox = (-dy / dl) * s.r,
+    oy = (dx / dl) * s.r;
+  return los(s.x, s.y, x, y) && los(s.x + ox, s.y + oy, x + ox, y + oy) && los(s.x - ox, s.y - oy, x - ox, y - oy);
+}
 export function update(dt) {
   if (GS.state === 'cine') return cineTick(dt); // a boss's entrance: everything holds still but it
   if (GS.fxTr && GS.fxTr.length) {
@@ -357,6 +378,14 @@ export function update(dt) {
   if (p.formA === undefined) p.formA = p.moveA;
   if (pspd > 60 * GK) p.formA += angDiff(p.formA, p.moveA) * damp(2.5, dt);
   const setOff = pspd > 60 * GK && (p.spdWas || 0) <= 60 * GK; // you just started walking: each of your people takes a moment to react
+  {
+    const T = (p.trail = p.trail || []),
+      L = T[T.length - 1];
+    if (!L || Math.hypot(p.x - L.x, p.y - L.y) > FOOT.gap) {
+      T.push({ x: p.x, y: p.y });
+      if (T.length > FOOT.n) T.shift();
+    }
+  } // your footsteps, the last few dozen: where your people can follow you through a gap the map's tiles call shut
   p.spdWas = pspd;
   {
     p.__slots = [];
@@ -431,7 +460,17 @@ export function update(dt) {
     if (dd > 22 * GK && !(s.react > 0 && dd < 160 * GK)) {
       let ux = dx / dd,
         uy = dy / dd;
-      if (pd > 110 * GK && (s.flowT > 0 || !los(s.x, s.y, tx, ty))) {
+      const shut = !clearWay(s, tx, ty), // (no way as wide as they are straight to their spot)
+        foot = pd > 110 * GK && pd < FOOT.near && (s.flowT > 0 || shut) ? footStep(s, p) : null;
+      if (foot) {
+        const gx = foot.x - s.x,
+          gy = foot.y - s.y,
+          g = Math.hypot(gx, gy) || 1;
+        ux = gx / g;
+        uy = gy / g;
+      } // you're near but out of their sight: they follow your footsteps, the way you went (squeezed past a wreck's end,
+      // say, where the map's tiles call it shut and the flow field would take them the long way back round)
+      else if (pd > 110 * GK && (s.flowT > 0 || shut)) {
         const cx = Math.floor(s.x / TILE), // the flow field leads to you, so it only helps from further out
           cy = Math.floor(s.y / TILE);
         let best = flow[cy * MW + cx],
