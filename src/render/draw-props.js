@@ -18,6 +18,7 @@ import { drawBlock } from './blocks.js';
 import { carKey, drawCar, drawWreck } from './cars.js';
 import { decorKey, drawDecor, drawGrave, drawLampPole, drawPole, drawProp, drawTrunk, propShadow } from './decor.js';
 import { HATCHES } from '../world/sewers.js';
+import { liveBlock, wreckPose } from '../world/nav.js';
 import { truckCans } from '../game/journey.js';
 const DQ = [];
 const MOON_CAP = 90; // past this many zombies on screen, the furthest throw a simple shadow
@@ -420,9 +421,7 @@ export function drawCasters() {
   for (const f of fires) if (vis(f.x, f.y)) push(f.y + 12, drawBurnBarrel, f);
   for (const b of GS.barrels) if (!b.dead && vis(b.x, b.y)) push(b.y + 10, drawBarrel, b);
   {
-    const B =
-      (GS.truck && GS.truck.ride && !GS.truck.gone && GS.truck.ride.block) ||
-      (GS.blockade && GS.blockade.cars && !(GS.truck && GS.truck.ride) ? GS.blockade : null);
+    const B = liveBlock();
     if (B) for (const c of B.cars) if (vis(c.x, c.y)) push(c.y + 20, drawRoadblock, [c, B]);
   } // the wrecks across the convoy's road: there from the moment you arrive at a place you'll leave by truck
   if (!GS.SHMODE) for (const h of HATCHES) if (h.open > 0 && h.open < 1 && vis(h.x, h.y)) push(h.y - 60, drawHatch, h); // (a lid being shoved off, lifted as it goes: with the street's things; lying flat, with the street: drawFlatHatches)
@@ -1015,11 +1014,7 @@ function drawHatch0(h) {
   );
 }
 function drawRoadblock([c, B]) {
-  const d = B.push * c.k,
-    f = B.fwd || 0,
-    x = c.x + c.px * d + (B.dx || 0) * f,
-    y = c.y + c.py * d + (B.dy || 0) * f,
-    a = c.a + d * 0.005; // (turned a little as it's shoved, not spun)
+  const { x, y, a } = wreckPose(c, B); // (where it blocks too: nav.js)
   // a burnt-out car, in 3D as the street's others are (fig3d.js), shoved along as the truck rams it
   const v = c._v || (c._v = { burnt: true, hp: 1, max: 1 });
   v.x = x;

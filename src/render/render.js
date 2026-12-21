@@ -104,7 +104,7 @@ import { fireBeds } from '../world/fire.js';
 import { drawPuddles } from '../world/weather.js';
 import { WXV, drawFog } from '../world/weather.js';
 import { drawObjectiveGlow, objectiveLights } from '../ui/markers.js';
-import { journeyLights, riding } from '../game/journey.js';
+import { journeyLights } from '../game/journey.js';
 import { victims } from '../actors/feeding.js';
 import { roundLift } from '../actors/player-weapons.js';
 // the flashlight is a light in a hand, not a fixed cone: it bobs with your stride, jolts with every shot and,
@@ -146,7 +146,7 @@ export const YOU_AO = { a: 0.34 };
 // (about a metre and a half across: wide enough that you stand in it, the camera's tilt standing you up out of its middle)
 export const YOU_RING = { r: 36 * PEOPLE, up: 8, c: [0.3, 1, 0.36], a: 0.6, glow: 0.42 };
 export function youRing(p, f = 1) {
-  if (p.dead || p.hp <= 0 || GS.state === 'cine' || riding()) return;
+  if (p.dead || p.hp <= 0 || GS.state === 'cine' || p.ride) return; // (down off the truck in the chase, on foot: you)
   const Y = YOU_RING,
     s = Y.r / 26,
     thick = GS.ev === 'fog' || GS.ev === 'storm' ? 1.5 : 1, // (fog and rain flatten everyone: the ring speaks up)
@@ -561,7 +561,7 @@ export function render() {
       const em = (q.em || 0) * a; // spores glow faintly sick, so you can see the cloud in the dark and keep out of it
       quad(R.dust, q.x, q.y, q.rot, sc, sc, tc[0], tc[1], tc[2], q.c ? a * 0.9 : a, em, em, em * 0.45, 0);
     }
-  if (GS.boss && !GS.boss.dead && GS.boss.signAt) {
+  if (GS.boss && !GS.boss.dead && GS.boss.signAt && !(GS.boss.st === 'act' && GS.boss.act === 'pull')) {
     const sa = GS.boss.signAt,
       hk = 0.5 + 0.4 * clamp((sa.hp ?? 1) / (sa.max || 1), 0, 1);
     if (drawSign3D('stuck', sa.x, sa.y, sa.a)) figFlush();
@@ -569,7 +569,7 @@ export function render() {
       setH(3);
       scaled(sa.x, sa.y, BOSS, quad, R.rk_sign, sa.x, sa.y, sa.a, 1.05, 1.05, hk, hk, hk, 1, 0.2, 0.2, 0.2, 0);
     }
-  } // the STOP sign stuck in the road, waiting for it to come back
+  } // the STOP sign stuck in the road, waiting for it to come back (being pulled out: in its fists, fig3d.js)
   for (const b of GS.ebullets) {
     const pu = 1 + Math.sin(GS.time * 18 + b.x) * 0.08;
     if (b.k === 'tire') {

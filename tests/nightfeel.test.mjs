@@ -15,7 +15,7 @@ export async function run(b) {
       JSON.parse(
         await ev(`(() => {
       initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.journey = false; GS.RUN.district = 'town'; newRun(); GS.state = 'play'; __god();
-      GS.wave = 6; GS.queue = []; GS.enemies.length = 0; GS.interT = 99; startWave(); GS.RUN.sg.pair = null;
+      GS.wave = 6; GS.queue = []; GS.enemies.length = 0; GS.interT = 99; GS.RUN.nextSig = { w: 6, s: null }; startWave(); if (GS.RUN.sg) GS.RUN.sg.pair = null; // (a plain night: a random one may have no surges)
       for (let i = 0; i < 30; i++) { update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); }
       const P = GS.P, o = {};
       const cruise = () => { GS.dir.ph = 'build'; GS.dir.low = 10; };

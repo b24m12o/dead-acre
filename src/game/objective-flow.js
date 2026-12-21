@@ -28,6 +28,7 @@ export function objText() {
   if (chaseOn()) {
     const T = GS.truck,
       k = Math.round((100 * Math.max(0, T.hp)) / (T.max || 1));
+    if (GS.RUN.chase.done) return GS.P.ride ? `Truck ${k}% · on to the bridge` : 'Climb back on · the truck is waiting'; // (it's dead)
     return T.stall ? 'The truck is dead · kill it' : `Truck ${k}% · keep it off the truck`;
   } // (the run for the bridge: chase.js)
   if (GS.evac && GS.evac.leave) return '';

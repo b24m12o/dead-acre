@@ -26,6 +26,12 @@ export const CHASE = {
   slam: 18, // the sign brought down on it
   gap: [270, 240, 210], // how far behind it it runs, by its phase (far enough that what it throws is in the air a while)
   hold: 330, // from the end of the road: the truck stops here while it's still up (it comes round in front)
+  signReach: 240, // a sign it threw, or one on the verge, this near: it goes and pulls it out (bosses.js)
+  signEdge: 4, // with none near for this long past due, it tears one out of the road's edge where it is
+  pull: 0.8, // seconds heaving it out (on foot, with you not running off, it takes its time: 1.5)
+  afterBlock: 450, // open road at least, from the roadblock to there (about 12 s at its pace): journey.js blockOn
+  slamFront: 12, // in front of the stopped truck it works the cab over less hard, and less often (every s), than
+  frontEvery: 3, // the sign brought down on the box from behind: the stand is a race a gunner who stayed on it wins
 };
 const TLH = 63, // the box truck's half length and half width (its model, vehicles.mjs)
   TWH = 24;
@@ -105,6 +111,10 @@ export function tickChase(dt, T, r) {
   }
   // the roadblock's fuel drum: shot, it blows the wrecks clear
   const B = r.block;
+  if (B && B.hp > 0 && B.drum && !B.drum.dead && !C.toldDrum && B.s - r.s < 520 && GS.P.ride) {
+    C.toldDrum = true;
+    showStreak('Fuel drum in the gap', 'Shoot it and the wrecks blow clear', true);
+  } // (as the wrecks come into view: the camera looks ahead at them from here, camera.js. Nothing said it before)
   if (B && B.drum && B.drum.dead && B.hp > 0) {
     B.hp = 0;
     B.pv = 300;

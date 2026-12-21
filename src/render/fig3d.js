@@ -3864,10 +3864,11 @@ function roadkillTarget(e, t) {
     e._held = s > RK_TY.tBack - 0.04 && s < RK_TY.wind && i < (e.tyreN || 1); // (in his hand from his shoulder to the let-go)
     if (e.sign) return T(RK.carry, 90);
   }
+  if (act === 'pull') return T([...RK.pull.slice(0, 2), RK.pull[2] + Math.sin(t * 7) * 0.04, ...RK.pull.slice(3)], 120); // (heaving a sign
+  // up out of the road or off its post: in his fists already, before he has it. Asked after the sign it was never seen)
   if (!e.sign) return T(RK.none, 60);
   if (e.smashT != null && GS.time - e.smashT < 1.1)
     return GS.time - e.smashT < 0.45 ? T(RK.roar, 150) : T(RK.slam, 900); // (on its way in: up, and down on the car)
-  if (act === 'pull') return T([...RK.pull.slice(0, 2), RK.pull[2] + Math.sin(t * 7) * 0.04, ...RK.pull.slice(3)], 120);
   if (act === 'signthrow') return T(RK.throw, 160);
   if (act === 'stomp' || st === 'rear' || st === 'roar') return T(RK.roar, 90);
   if (act === 'bolt') return T(RK.bolt, 110);
@@ -3947,9 +3948,9 @@ export const GIANT3D = {
     model: 'roadkill',
     prop: 'stopsign',
     grip: 1.3, // (his fists closed round the post: their size, as the model's made)
-    k: 1.29, // (the sign the size it was drawn flat: a giant's, not a man's, but not as tall as he is)
+    k: 1.45, // (a head over the box truck's roof he brings the sign down on; the sign a giant's, not as tall as he is)
     tgt: roadkillTarget,
-    has: e => !!e.sign,
+    has: e => !!e.sign || (e.st === 'act' && e.act === 'pull'), // (the one he's pulling out, in his fists)
     sh: true, // (posed from his shoulders, the plate's face set)
     // wheels on a chain over his left shoulder, on his back (where in his rest, model units; their axles)
     sling: [

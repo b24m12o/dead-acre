@@ -329,6 +329,7 @@ export function drawDecor(d) {
 }
 function drawDecor0(d) {
   const k = d.kind;
+  if (d.taken) return; // (a stop sign Roadkill tore off the verge, post and all: in its fists now)
   if (d.down && (k === 'tlight' || k === 'stop')) {
     if (GS.SHMODE) return;
     const h = k === 'tlight' ? 64 : 40,

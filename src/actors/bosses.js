@@ -727,19 +727,52 @@ export function bossRoadkillChase(dt, e, ph) {
       return;
     }
   }
+  // a new sign, from somewhere you can see: the one it threw and missed, stuck in the road near it; a stop sign on the
+  // verge; or, with neither about, one torn up out of the road's edge at its feet. It goes to it and heaves it out
+  // (it used to be in its hands from nowhere)
+  if (!e.sign && GS.time > (C.signBack || 0)) {
+    const R = CHASE.signReach,
+      near = (x, y, r) => d2(x, y, e.x, e.y) < r * r,
+      sa = e.signAt && near(e.signAt.x, e.signAt.y, R) ? e.signAt : null,
+      post = sa ? null : GS.decor.find(d => d.kind === 'stop' && !d.down && near(d.x, d.y, R)),
+      at = sa || post || (GS.time > C.signBack + CHASE.signEdge ? e : null);
+    if (at) {
+      const a = Math.atan2(at.y - e.y, at.x - e.x);
+      if (at !== e && !near(at.x, at.y, e.r + 26)) {
+        const sp = Math.max(X.v * 1.05, 120) + 110;
+        e.tvx = Math.cos(a) * sp;
+        e.tvy = Math.sin(a) * sp;
+        e.face = a;
+        e.chaseRun = true;
+        e.st = 'move';
+        return;
+      } // (on its way: off its line after the truck a moment)
+      if (post) post.taken = post.down = true; // (in its fists now: decor.js draws the hole)
+      bossAct(
+        e,
+        'pull',
+        CHASE.pull,
+        () => {
+          e.sign = true;
+          e.signGone = false;
+          e.signAt = null;
+          chips(at.x, at.y, 10, [0.45, 0.45, 0.45], 4, 220);
+          dust(at.x, at.y, 6, 60, 1, 0.8);
+          sfx.signClang(e.x, e.y);
+          floatText(e.x, e.y - 110, sa ? 'It has the sign again' : 'It has another sign', '#ffb070', 14);
+        },
+        { face: at === e ? e.face : a, busy: 0.2 }
+      );
+      sfx.grunt(e.x, e.y);
+      return;
+    }
+  }
   chasePace(e, X, true);
   e.st = 'move';
-  // a new sign off the verge as it runs
-  if (!e.sign && GS.time > (C.signBack || 0)) {
-    e.sign = true;
-    e.signGone = false;
-    chips(e.x, e.y, 8, [0.45, 0.45, 0.45], 4, 200);
-    sfx.signClang(e.x, e.y);
-    floatText(e.x, e.y - 110, 'It has another sign', '#ffb070', 14);
-  }
   // up against it while it's slow or stopped: the sign comes down on the truck
   if (X.near && (X.v < 70 || X.front) && GS.time > (e.slamCd || 0) && e.sign) {
-    e.slamCd = GS.time + [2.6, 2.2, 1.8][ph];
+    const fr = X.front; // (in front of the stopped truck, at the end of the road: chase.js CHASE.frontEvery)
+    e.slamCd = GS.time + (fr ? CHASE.frontEvery : [2.6, 2.2, 1.8][ph]);
     const a = Math.atan2(X.T.y - e.y, X.T.x - e.x);
     e.smashT = GS.time; // (the sign up over its head, and down: fig3d.js)
     sfx.windup(e.x, e.y);
@@ -752,7 +785,7 @@ export function bossRoadkillChase(dt, e, ph) {
         if (!T || !T.ride || d2(e.x, e.y, T.x, T.y) > 130 ** 2) return; // (it's pulled away)
         const hx = e.x + Math.cos(a) * 46,
           hy = e.y + Math.sin(a) * 46;
-        truckHit(CHASE.slam, hx, hy);
+        truckHit(fr ? CHASE.slamFront : CHASE.slam, hx, hy);
         sfx.signClang(hx, hy);
         GS.hitstop = Math.max(GS.hitstop, 0.05);
         if (T.stall && d2(e.x, e.y, GS.P.x, GS.P.y) < 140 ** 2) {
@@ -1558,7 +1591,11 @@ export function bossCharge(G, bt, dt, e, ph) {
         e.stunT = (baited ? 2.6 : 1.6) + (e.signGone ? 1 : 0);
         e.turnT = 1;
         e.vx = e.vy = 0;
-        if (baited) showStreak('Pinned', 'It is stuck in the wreck · get behind it');
+        if (baited)
+          showStreak(
+            'Pinned',
+            GS.P.ride ? 'It is stuck in the wreck · the truck gets a lead' : 'It is stuck in the wreck · get behind it'
+          ); // (on the truck there's no getting behind it)
         return;
       }
     }

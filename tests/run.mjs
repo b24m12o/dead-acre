@@ -36,6 +36,7 @@ const ALL = [
   'bossmoves',
   'nightfeel',
   'follow',
+  'rideblock',
   'companions',
   'pacing',
   'title',

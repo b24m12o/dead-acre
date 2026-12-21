@@ -71,21 +71,40 @@ let CM = null,
 // the roadblock's wrecks are cars too: solid by their boxes as drawn, where they stand now (rammed, they move). They
 // weren't in the street's cars, so the tiles under them fell back to the round post every other prop is, 20 px round
 // each tile's middle, standing out past the wrecks into the road and onto the kerb where nothing is drawn
-const blockSig = () => {
+// the roadblock that's there: on the ride, the one the truck is ramming (shoved along and apart, it blocks where it's
+// drawn, not where it first stood); otherwise the one across the way out from the moment you arrive
+export const liveBlock = () =>
+  (GS.truck && GS.truck.ride && !GS.truck.gone && GS.truck.ride.block) ||
+  (GS.blockade && GS.blockade.cars && !(GS.truck && GS.truck.ride) ? GS.blockade : null);
+// where a wreck of it stands now: shoved apart across the road and on down it by the rams (draw-props.js draws it here)
+export function wreckPose(c, B) {
+  const d = (B.push || 0) * c.k,
+    f = B.fwd || 0,
+    o = c._at || (c._at = { x: 0, y: 0, a: 0 });
+  o.x = c.x + c.px * d + (B.dx || 0) * f;
+  o.y = c.y + c.py * d + (B.dy || 0) * f;
+  o.a = c.a + d * 0.005; // (turned a little as it's shoved, not spun)
+  return o;
+}
+const blockSig = B => {
   let s = 1;
-  for (const c of GS.blockade.cars) s += (c.x | 0) * 7 + (c.y | 0) * 13 + ((c.a * 100) | 0) * 31;
+  for (const c of B.cars) {
+    const o = wreckPose(c, B);
+    s += (o.x | 0) * 7 + (o.y | 0) * 13 + ((o.a * 100) | 0) * 31;
+  }
   return s;
 };
 // (which tiles a car's box reaches into: the cars near each, looked up by tile)
 function carsNear(tx, ty) {
-  const sig = GS.blockade && GS.blockade.cars ? blockSig() : 0;
+  const B = liveBlock(),
+    sig = B ? blockSig(B) : 0;
   if (CMfor !== cars || CMn !== cars.length || CMb !== sig || !CM) {
     CMfor = cars;
     CMn = cars.length;
     CMb = sig;
     CM = new Int32Array(MW * MH).fill(-1);
     CMl = [];
-    for (const c of sig ? cars.concat(GS.blockade.cars) : cars) {
+    for (const c of B ? cars.concat(B.cars.map(w => w._at)) : cars) {
       const [hl, hw] = carHalf(c),
         R = Math.hypot(hl, hw) + 2;
       for (let y = Math.floor((c.y - R) / TILE); y <= Math.floor((c.y + R) / TILE); y++)

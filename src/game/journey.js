@@ -32,7 +32,7 @@ import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
 import { flow, query, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
-import { chaseSpeedK, endChase, startChase, tickChase } from './chase.js';
+import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { carTop } from '../render/fig3d.js';
 
@@ -1024,10 +1024,12 @@ function startRide(T) {
         bs = q;
       }
     }
-    if (bd < (60 * GK) ** 2) {
+    if (bd < 90 ** 2) {
       BL.s = bs;
       r.block = BL;
-    } // the wrecks that have stood there since you arrived: the route goes through them (ridePath via)
+    } // the wrecks that have stood there since you arrived: the route goes through them (ridePath via: it passes
+    // within a car's length of their middle, 36-43 px off on the quarry's road). Not another pair somewhere else
+    // while these vanish and stay solid where they stood
   } else if (r.path.len > 1100 && !GS.blockade) r.block = blockOn(r.path); // no plan for this place: one now
   if (chase && !r.block && r.path.len > 900) r.block = blockOn(r.path); // (chased, there's always one in the way)
   if (chase && r.block) {
@@ -1073,7 +1075,11 @@ function blockOn(path, skip = []) {
       });
     },
     spots = [];
-  for (let s0 = 480; s0 <= path.len - 360; s0 += 30) spots.push(s0);
+  // (chased, a stretch of open road after it before the end, where it gets round in front (chase.js CHASE.hold): the
+  // two came on top of each other, the stand starting as the truck cleared the wrecks. A road too short for both has
+  // no roadblock)
+  const last = chaseStop() ? path.len - CHASE.hold - CHASE.afterBlock : path.len - 360;
+  for (let s0 = 480; s0 <= last; s0 += 30) spots.push(s0);
   spots.sort((p, q) => Math.abs(p - path.len * 0.52) - Math.abs(q - path.len * 0.52));
   const open = spots.filter(q => clearAt(q) && !skip.some(k => Math.abs(k - q) < 150)); // (not where one wouldn't do)
   let bs = open.find(q => bend(q) <= 0.1); // the straight nearest halfway
@@ -1228,7 +1234,8 @@ function tickRide(dt, onLeave) {
       B.on = true;
       honk(1);
       showStreak('Roadblock', 'Hold them off while he rams through', true);
-      r.rush = 26 + 3 * Math.min(6, GS.wave >> 1); // they heard the horn
+      r.rush = (26 + 3 * Math.min(6, GS.wave >> 1)) * (GS.RUN.chase ? 0.25 : 1); // they heard the horn (chased, a
+      // few: the thing at the bumper is the fight; a full rush left 140 dead round the truck for when you jump down)
     }
     B.t += dt;
     const ph = B.t % 1.7;
@@ -1252,6 +1259,10 @@ function tickRide(dt, onLeave) {
       B.push += B.hp ? 6 : 0;
       B.fwd += B.hp ? 7 : 4; // each ram shoves them on a little; he follows them up
       if (!B.hp) B.pv = 210; // the last one throws them apart: hard, then dragging to a stop on their rims
+      if (!B.hp && B.drum && !B.drum.dead && !B.drum.roll)
+        B.drum.roll = { x: B.drum.x, y: B.drum.y, p0: B.push, k: Math.random() < 0.5 ? 1 : -1 }; // and the drum in the
+      // gap is shoved off with them by the bumper, down the road and to the side: not left standing in the way the
+      // truck just went (it stopped you on foot short of the gap)
       const [fx, fy] = along(r.path, r.s + TL / 2);
       query(fx, fy, 70 * GK, z => {
         if (!z.dead && z.dying === undefined && z.type !== 'queen')
@@ -1267,6 +1278,14 @@ function tickRide(dt, onLeave) {
   if (r.block && r.block.hp <= 0 && r.block.pv > 0.5) {
     r.block.push += r.block.pv * dt;
     r.block.pv *= Math.exp(-5.2 * dt);
+    const D = r.block.drum,
+      R = D && !D.dead && D.roll,
+      c0 = r.block.cars[0];
+    if (R) {
+      const q = r.block.push - R.p0; // (about 40 by the time they stop)
+      D.x = R.x + c0.px * R.k * q * 1.4 + r.block.dx * q * 1.2;
+      D.y = R.y + c0.py * R.k * q * 1.4 + r.block.dy * q * 1.2;
+    }
   } // shoved aside as he goes through, scraping to a stop (about 40 more: a gap the truck's width and more)
   {
     const [fx, fy] = alongX(r.path, r.s - back + AXF),
@@ -1386,10 +1405,12 @@ function tickRide(dt, onLeave) {
   if (r.surge > 0) r.surge -= dt;
   const wk = 1 + 0.06 * Math.min(10, GS.wave); // later nights, more of them
   r.spawnT -= dt;
-  if (r.spawnT <= 0 && GS.enemies.length < 140 && r.s < r.path.len - 300) {
+  const held = GS.RUN.chase && r.v < 8 && !(r.rush > 0); // (chased and stood still, at the wrecks or in front of it:
+  // nobody new off the side streets; the ones the horn called still come)
+  if (r.spawnT <= 0 && !held && GS.enemies.length < 140 && r.s < r.path.len - 300) {
     const rush = r.rush > 0,
       surge = r.surge > 0;
-    r.spawnT = ((rush ? 0.26 : surge ? 0.2 : 0.34) / wk) * (GS.RUN.chase ? 2.2 : 1); // (chased: the thing behind is the fight)
+    r.spawnT = ((rush ? 0.26 : surge ? 0.2 : 0.34) / wk) * (GS.RUN.chase ? 4.4 : 1); // (chased: the thing behind is the fight)
     if (rush) r.rush -= 2;
     const spots = surge
       ? [sideSpot(r, 260, 700, 150, 420), sideSpot(r, 260, 700, 150, 420)]

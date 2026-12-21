@@ -479,7 +479,7 @@ export function drawMarkersUI(toS) {
       ui.stroke();
     }
   } // at a building's breaker cabinet, alarm panel or shutter (game/inside.js): how far along
-  const gunR = GS.evac && GS.evac.ride ? GS.evac.ride : riding() ? GS.truck.ride : null;
+  const gunR = GS.evac && GS.evac.ride ? GS.evac.ride : riding() && GS.P.ride ? GS.truck.ride : null; // (down off the truck on foot: your own gun, no heat)
   if (gunR && GS.state === 'play') {
     const r = gunR,
       k = TS(),
