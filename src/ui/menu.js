@@ -45,14 +45,12 @@ export function renderDistricts() {
   $('distWrap').hidden = !hm;
   // the campaign: where it starts and where it ends, from the road itself (route.js), so a stop added or taken out
   // changes nothing here
-  $('survEye').hidden = !hm; // (the campaign's lede says it already: the chopper on the last night)
-  $('survEye').textContent = 'Horde Mode';
   $('survTitle').textContent = hm ? 'Pick your ground' : 'The road out';
   $('survLede').innerHTML = hm
-    ? 'Wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
+    ? 'Horde mode: wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
     : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.`;
   $('startBtn').querySelector('b').textContent = hm ? 'Bring them on' : 'Hold the line';
-  $('startSub').textContent = hm ? 'Horde 1' : `Night 1 of ${FINAL_NIGHT} · ${STOPS[0].name}`;
+  $('startSub').textContent = hm ? 'Horde 1' : `Night 1 of ${FINAL_NIGHT}, ${STOPS[0].name}`;
   // the campaign's map of the road out, with your furthest night pinned on it
   $('countyMap').hidden = hm;
   if (!hm) {
@@ -66,12 +64,12 @@ export function renderDistricts() {
   $('districts').innerHTML = STOPS.map((s, i) => {
     const open = stopOpen(i),
       on = GS.meta.hmPlace === s.id;
-    return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" class="place${on ? ' on' : ''}${open ? '' : ' locked'}" data-p="${s.id}" data-i="${i}" aria-describedby="placeDesc"${open ? '' : ' aria-disabled="true" title="Reach it in the campaign to fight here"'}><b>${s.name}</b><span>${open ? s.area : 'Locked · reach it first'}</span></button>`;
+    return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" class="place${on ? ' on' : ''}${open ? '' : ' locked'}" data-p="${s.id}" data-i="${i}" aria-describedby="placeDesc"${open ? '' : ' aria-disabled="true" title="Reach it in the campaign to fight here"'}><b>${s.name}</b><span>${open ? s.area : 'Locked: reach it first'}</span></button>`;
   }).join('');
   {
     const S = STOPS.find(s => s.id === GS.meta.hmPlace) || STOPS[0];
     $('placeDesc').innerHTML =
-      `<b>${S.name}</b> · ${S.desc}${STOPS.some((s, i) => !stopOpen(i)) ? ' The locked places open as the campaign takes you there.' : ''}`;
+      `<b>${S.name}.</b> ${S.desc}${STOPS.some((s, i) => !stopOpen(i)) ? ' The locked places open as the campaign takes you there.' : ''}`;
   } // one description, for the place picked
   const pickPlace = id => {
     if (GS.meta.hmPlace !== id) {
@@ -115,16 +113,16 @@ export function renderDistricts() {
   renderRules();
   const n = GS.meta.inf || 0;
   $('infDesc').innerHTML = n
-    ? `<b>${INFECTION[n].name}</b> · ${INFECTION[n].desc}${n > 1 ? ' Plus every level below.' : ''} · +${n * 12}% scrap`
+    ? `<b>${INFECTION[n].name}.</b> ${INFECTION[n].desc}${n > 1 ? ' Plus every level below.' : ''} Pays ${n * 12}% more scrap.`
     : mx
       ? 'Clean run. Turn up the Infection for more scrap.'
       : 'Make the evac to unlock Infection levels.';
-  if (cleanRun()) $('infDesc').innerHTML += ' · <b>No perks</b> · +25% scrap';
+  if (cleanRun()) $('infDesc').innerHTML += ' With no perks on: 25% more scrap.';
 }
 export const DIFF_DESC = {
-  relaxed: 'Relaxed · zombies have 20% less health and hit 40% softer · you earn 30% less scrap',
-  normal: 'Normal · the game as it was built to be played',
-  hard: 'Hard · zombies have 30% more health and hit 40% harder · you earn 50% more scrap',
+  relaxed: 'The dead have 20% less health and hit 40% softer. You earn 30% less scrap.',
+  normal: 'The game as it was built to be played.',
+  hard: 'The dead have 30% more health and hit 40% harder. You earn 50% more scrap.',
 };
 function runScrapK() {
   const pk = PK();
@@ -150,9 +148,8 @@ export function affordNow() {
 function renderRules() {
   const diff = { relaxed: 'Relaxed', normal: 'Normal', hard: 'Hard' }[GS.meta.diff] || 'Normal',
     inf = Math.min(GS.meta.inf || 0, GS.meta.infMax || 0);
-  $('rulesSum').textContent = `${diff} · infection ${inf} · scrap ×${runScrapK().toFixed(2)}`;
-  $('twDesc').innerHTML =
-    `This run: <b>${diff}</b> difficulty · Infection <b>${inf}</b> · scrap <b>×${runScrapK().toFixed(2)}</b>`;
+  $('rulesSum').textContent = `${diff}${inf ? `, infection ${inf}` : ''}, scrap ×${runScrapK().toFixed(2)}`;
+  $('twDesc').innerHTML = `This run pays <b>×${runScrapK().toFixed(2)}</b> scrap.`;
 }
 // a row of chips with one line under it that says what the chosen one does, and what one does when you point at it or
 // tab to it; the line keeps the height of the longest, so nothing moves under the pointer
@@ -543,10 +540,8 @@ export function menuUpdate(dt) {
   // closer in than the game's own view, and you right of the middle, clear of the title: the camera drifts slowly
   // round the crossroads and leans in and out, as if from a long way up, so the street is never a still picture
   zoomK(1.4 + 0.07 * Math.sin(menuT * 0.05));
-  // (before you've tuned in, the name is in the middle: you're down under it, and the camera glides over once in)
-  const g = GS.titleGate,
-    tx = GS.P.x + Math.cos(menuT * 0.045) * (g ? 26 : 110) + Math.cos(menuT * 0.15) * 14 - viewW * (g ? 0.5 : 0.63),
-    ty = GS.P.y + Math.sin(menuT * 0.033) * (g ? 10 : 70) + Math.sin(menuT * 0.12) * 6 - viewH * (g ? 0.88 : 0.5);
+  const tx = GS.P.x + Math.cos(menuT * 0.045) * 110 + Math.cos(menuT * 0.15) * 14 - viewW * 0.63,
+    ty = GS.P.y + Math.sin(menuT * 0.033) * 70 + Math.sin(menuT * 0.12) * 6 - viewH * 0.5;
   cam.x += (tx - cam.x) * damp(1.5, dt);
   cam.y += (ty - cam.y) * damp(1.5, dt);
 }
@@ -556,7 +551,7 @@ export function menuUpdate(dt) {
 // the title's and the setup's menus: lists, walked with the arrow keys (up and down, wrapping round), the pointer
 // over a line takes the focus too, so there is only ever one line lit
 export function menuListKeys() {
-  for (const nav of document.querySelectorAll('.tmenu')) {
+  for (const nav of document.querySelectorAll('.rail')) {
     const lines = () => [...nav.querySelectorAll('.tm')].filter(b => !b.hidden && !b.disabled && b.offsetParent);
     nav.addEventListener('keydown', e => {
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -565,7 +560,9 @@ export function menuListKeys() {
         i = L.indexOf(document.activeElement);
       if (!L.length) return;
       e.preventDefault();
-      L[(i + d + L.length) % L.length].focus({ preventScroll: true });
+      const to = L[(i + d + L.length) % L.length];
+      to.focus({ preventScroll: true });
+      if (to.getAttribute('role') === 'tab') to.click(); // (a section of the settings, a kind of challenge: shown as you come to it)
     });
     nav.addEventListener('pointerover', e => {
       const b = e.target.closest('.tm');

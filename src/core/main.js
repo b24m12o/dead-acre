@@ -1,10 +1,10 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { cinePad } from '../game/cine.js';
 import { savedRun } from '../game/save.js';
-import { breathe, loadStep, watchSounds } from '../ui/loading.js';
+import { breathe, loadStep, loadedAway, watchSounds } from '../ui/loading.js';
+import { fitOverlays } from '../ui/fit.js';
 import { GS } from './gs.js';
 import { $, fatalStopped } from './errors.js';
-import { clamp } from './util.js';
 import { opt, saveMeta } from './settings.js';
 import { setTilt } from './scale.js';
 import { gl, glc } from '../render/gl.js';
@@ -169,7 +169,7 @@ async function boot() {
       d.id = 'glLost';
       d.style.zIndex = 99;
       d.innerHTML =
-        '<div class="panel"><div class="eyebrow">Graphics reset</div><h2>The screen went dark</h2><p class="lede">Your browser reset the graphics card, so the game can\'t draw any more. Reload the page to keep playing. Your scrap, unlocks and settings are saved' +
+        '<div class="panel"><h2>The screen went dark</h2><p class="lede">Your browser reset the graphics card, so the game can\'t draw any more. Reload the page to keep playing. Your scrap, unlocks and settings are saved' +
         (savedRun()
           ? ', and so is this run as it was at the last dawn: press Continue on the menu.'
           : '; the current run is lost.') +
@@ -232,7 +232,6 @@ async function boot() {
   menuInit();
   loadStep('Ready', 1);
   await breathe(); // the bar reaches the end before the menu takes over
-  $('loading').hidden = true;
   $('menu').hidden = !!$('glLost'); // a reset during loading keeps its message up alone
   watchSounds();
   GS.booted = true;
@@ -242,6 +241,7 @@ async function boot() {
   });
   menuListKeys();
   enterGate();
+  loadedAway();
 }
 // a page can't make a sound, or take the keys, until it's clicked or a key is pressed: the browser's rule, on every
 // website this runs on (the desktop app has no such rule). So the game doesn't come up silent and deaf: the title's
@@ -258,7 +258,6 @@ function enterGate() {
   menu.classList.add('gate');
   GS.titleGate = true;
   $('tGate').hidden = false;
-  $('gTip').textContent = ($('ldTip') && $('ldTip').textContent) || '';
   const done = e => {
     if (e && e.type === 'keydown' && ['Tab', 'Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) return;
     if (e) {
@@ -275,43 +274,10 @@ function enterGate() {
     $('tGate').hidden = true;
     menu.classList.remove('gate');
     GS.titleGate = false;
-    fitOverlays(); // (the menu's panel was out of the page while the gate was up: measured again now it's back)
     first();
   };
   addEventListener('pointerdown', done, true);
   addEventListener('keydown', done, true);
-}
-function fitOverlays() {
-  // every menu screen is scaled to fit the window: nothing hangs off a short laptop screen, and a big monitor doesn't get a postage stamp
-  for (const o of document.querySelectorAll('.overlay')) {
-    if (o.hidden) continue;
-    const pn = o.firstElementChild;
-    if (!pn) continue;
-    pn.style.zoom = '';
-    let h = pn.scrollHeight;
-    if (pn.dataset.pg) {
-      // the end screen's two pages (ui/summary.js): one scale for both, the taller's, and one height, so turning the
-      // page moves nothing on it (centred, a shorter page would pull the tabs out from under the pointer)
-      const pg = pn.dataset.pg;
-      pn.style.minHeight = '';
-      for (const k of ['1', '2']) {
-        pn.dataset.pg = k;
-        h = Math.max(h, pn.scrollHeight);
-      }
-      pn.dataset.pg = pg;
-      pn.style.minHeight = h + 'px';
-    }
-    const w = pn.offsetWidth;
-    if (!h || !w) continue;
-    const up = innerHeight >= 1250 && innerWidth >= 1500 ? Math.min(1.35, innerHeight / 1080) : 1,
-      browse = ['chal', 'settings', 'practice'].includes(o.id),
-      z = clamp(
-        Math.min(browse ? Math.max((innerHeight - 56) / h, 0.94) : (innerHeight - 56) / h, (innerWidth - 24) / w, up),
-        0.62,
-        1.35
-      ); // a long list you browse scrolls rather than shrinking its text; a screen with a decision on it still fits whole
-    if (Math.abs(z - 1) > 0.004) pn.style.zoom = z.toFixed(3);
-  }
 }
 let fontsReady;
 // touch-only phones and tablets get a notice instead of the game: it needs a keyboard and mouse
@@ -353,6 +319,7 @@ function start() {
 
 // runs once, in order with every other part's init, when the game starts (see src/index.js)
 export function init() {
+  fitOverlays(); // (the loading screen is up already)
   {
     let fq = 0;
     const fitSoon = () => {

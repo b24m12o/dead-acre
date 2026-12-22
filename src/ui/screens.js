@@ -24,11 +24,18 @@ import { stopHeli } from '../game/evac.js';
 import { SETUP, affordNow, menuInit, renderDistricts, setSetup } from './menu.js';
 import { STOPS, stopAt } from '../game/route.js';
 GS.glDead = false;
+const whereNow = () =>
+  GS.RUN.practice
+    ? 'Boss practice'
+    : GS.RUN.hm
+      ? `Horde ${GS.wave}`
+      : `Night ${Math.max(1, GS.wave)} of ${FINAL_NIGHT}${GS.RUN.journey ? ', ' + STOPS[Number.isInteger(GS.RUN.stop) ? GS.RUN.stop : stopAt(GS.wave)].name : ''}`;
 export function setPause(p) {
   if (!p && GS.glDead) return;
   if (p && GS.state === 'play') {
     GS.state = 'pause';
     renderPauseGuns();
+    $('pauseAt').textContent = whereNow();
     $('pause').hidden = false;
     $('resumeBtn').focus({ preventScroll: true });
     sleepAudio();
@@ -65,8 +72,8 @@ export function gameOver() {
   GS.hitstop = 0.3; // the HUD stops updating once you're dead: show the zero
 
   stopHeli();
-  $('over').querySelector('.eyebrow').textContent = `Killed by ${GS.P.lastBy || 'the dead'} · The radio is still on`;
-  $('againBtn').textContent = back ? `Retry night ${back.wave + 1}` : 'Try again';
+  $('oWhy').textContent = `Killed by ${GS.P.lastBy || 'the dead'}. The radio is still on.`;
+  $('againBtn').querySelector('b').textContent = back ? `Retry night ${back.wave + 1}` : 'Try again';
   $('againBtn').dataset.retry = back ? '1' : '';
   $('newRunBtn').hidden = !back;
   $('oScoreL').textContent = 'Score';
@@ -95,7 +102,7 @@ export function gameOver() {
     $('oSeeds').innerHTML =
       `<b>${GS.meta.seeds.toLocaleString()}</b> scrap banked` +
       (af.length
-        ? `<br><span class="afford">Your kit can now buy: ${af.slice(0, 3).join(' · ')}${af.length > 3 ? ` · and ${af.length - 3} more` : ''}</span>`
+        ? `. Your kit can now buy ${af.slice(0, 3).join(', ')}${af.length > 3 ? ` and ${af.length - 3} more` : ''}.`
         : '');
   }
   const nb = GS.score > rec.score,
@@ -131,14 +138,14 @@ export function gameOver() {
     const who = GS.RUN.voice || 'Reyes';
     $('oRadio').innerHTML = GS.RUN.practice
       ? ''
-      : `<b>CH 9 · ${who.toUpperCase()}</b>“${who === 'Hawk' ? 'Nine? Nine, I have lost your signal. Nine, come in.' : GS.wave >= 10 ? 'Nine, come in. Nine? We heard the shooting stop.' : 'Nine? Nine, come in. Somebody pick up the relay.'}”`;
+      : `<b>Channel 9, ${who}</b>“${who === 'Hawk' ? 'Nine? Nine, I have lost your signal. Nine, come in.' : GS.wave >= 10 ? 'Nine, come in. Nine? We heard the shooting stop.' : 'Nine? Nine, come in. Somebody pick up the relay.'}”`;
     $('oRadio').hidden = !!GS.RUN.practice;
   }
   $('oChal').innerHTML =
     chalRunSummary() + '<div><button class="opt" id="oChalBtn" type="button">See all challenges</button></div>';
   $('oChalBtn').onclick = () => openChal('over');
   $('oRec').innerHTML =
-    `${nb || nw ? '<span class="newrec">New record · </span>' : ''}Best score <b>${rec.score.toLocaleString()}</b> · furthest night <b>${rec.wave}</b>` +
+    `${nb || nw ? '<span class="newrec">A new record.</span> ' : ''}Best score <b>${rec.score.toLocaleString()}</b>, furthest night <b>${rec.wave}</b>` +
     bossLogHtml();
   $('bossBox').hidden = true;
   setTimeout(() => {
@@ -171,8 +178,8 @@ export function renderRunReport(id) {
 }
 export function showMenuRec() {
   $('menuRec').innerHTML =
-    (rec.score ? `Best <b>${rec.score.toLocaleString()}</b> · furthest night <b>${rec.wave}</b> of 15` : '') +
-    (GS.meta.seeds ? `${rec.score ? ' · ' : ''}scrap <b>${GS.meta.seeds.toLocaleString()}</b>` : '');
+    (rec.score ? `Best <b>${rec.score.toLocaleString()}</b>, furthest night <b>${rec.wave}</b> of 15` : '') +
+    (GS.meta.seeds ? `${rec.score ? '. ' : ''}<b>${GS.meta.seeds.toLocaleString()}</b> scrap to spend` : '');
   $('menuNote').textContent = GS.meta.heroRefund
     ? `${GS.meta.heroRefund.toLocaleString()} scrap back from the Deputy and the Gunslinger: they join you on the road now`
     : '';
@@ -185,7 +192,7 @@ export function showMenuRec() {
     if (d)
       $('contSub').textContent = d.RUN.hm
         ? `horde ${d.wave + 1}`
-        : `night ${d.wave + 1}${d.RUN.journey ? ' · ' + STOPS[Number.isInteger(d.RUN.stop) ? d.RUN.stop : stopAt(d.wave + 1)].name : ''}`;
+        : `night ${d.wave + 1}${d.RUN.journey ? ', ' + STOPS[Number.isInteger(d.RUN.stop) ? d.RUN.stop : stopAt(d.wave + 1)].name : ''}`;
     {
       const n = CHAL.filter(c => chalDone(c.id)).length;
       $('chalSub').textContent = n ? `${n} of ${CHAL.length}` : '';
@@ -199,6 +206,11 @@ export function showMenuRec() {
 }
 
 // runs once, in order with every other part's init, when the game starts (see src/index.js)
+function quitSays(t, sub) {
+  $('quitBtn').querySelector('b').textContent = t;
+  $('quitSub').textContent = sub;
+  $('quitBtn').classList.toggle('sure', !!sub);
+}
 export function init() {
   $('startBtn').addEventListener('click', () => {
     GS.HM = SETUP === 'hm' ? true : null;
@@ -226,31 +238,40 @@ export function init() {
     offAir(); // (the title's Channel 9 stays on the title)
     renderDistricts();
     syncOpts();
-    for (const d of ['kitDrawer', 'rulesDrawer']) $(d).hidden = true;
+    showDrawer(null);
     $('survSetup').hidden = false;
     renderKit(); // (the summary on its button; the kit itself is drawn again when it's opened, to measure its lines)
     $('startBtn').focus({ preventScroll: true });
   }
-  // the setup screen's two tucked-away panels: your kit, and the run's rules, each over the screen at full size
-  const drawer = (id, btn, then) => {
+  // the setup's kit and rules: each opens beside the list, in the map's place, with its line lit; that line again, Done
+  // or Escape puts the map back
+  const DR = { kitDrawer: 'kitBtn', rulesDrawer: 'rulesBtn' };
+  const showDrawer = id => {
+    for (const [d, b] of Object.entries(DR)) {
+      const on = d === id;
+      $(d).hidden = !on;
+      $(b).classList.toggle('on', on);
+      $(b).setAttribute('aria-expanded', on);
+    }
+    $('setupMain').hidden = !!id;
+    $('survSetup').querySelector('.stage').scrollTop = 0;
+  };
+  for (const [id, btn] of Object.entries(DR)) {
     $(btn).addEventListener('click', () => {
       initAudio();
-      const d = $(id);
-      d.hidden = false;
-      d.scrollTop = 0;
-      then && then();
-      const f = d.querySelector('.chip.on, .seg .on, button:not([data-close])');
+      if (!$(id).hidden) return showDrawer(null);
+      showDrawer(id);
+      if (id === 'kitDrawer') renderKit();
+      const f = $(id).querySelector('.chip.on, .seg .on, button:not([data-close])');
       if (f) f.focus({ preventScroll: true });
     });
     $(id)
       .querySelector('[data-close]')
       .addEventListener('click', () => {
-        $(id).hidden = true;
+        showDrawer(null);
         $(btn).focus({ preventScroll: true });
       });
-  };
-  drawer('kitDrawer', 'kitBtn', renderKit);
-  drawer('rulesDrawer', 'rulesBtn');
+  }
   addEventListener(
     'keydown',
     e => {
@@ -290,15 +311,15 @@ export function init() {
     const qb = $('quitBtn');
     if (qb.dataset.sure !== '1') {
       qb.dataset.sure = '1';
-      qb.textContent = 'Quit? The run ends: its scrap and its dawn save are lost';
+      quitSays('Quit the run?', 'Press again. Its scrap and its dawn save are lost.');
       setTimeout(() => {
         qb.dataset.sure = '';
-        qb.textContent = 'Quit run';
+        quitSays('Quit run', '');
       }, 3000);
       return;
     }
     qb.dataset.sure = '';
-    qb.textContent = 'Quit run';
+    quitSays('Quit run', '');
     hushBarks();
     cutRun(); // what the run had playing when you paused must not play out on your next click in the menu
     GS.state = 'menu'; // (before the wake: the sound doesn't wake while paused)

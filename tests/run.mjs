@@ -8,6 +8,7 @@ const ALL = [
   'hud',
   'countymap',
   'menus',
+  'screens',
   'jobs',
   'radiotime',
   'shootdown',

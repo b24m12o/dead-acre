@@ -24,6 +24,8 @@ import { startPractice } from '../game/practice.js';
 import { chipNote, menuInit, renderDistricts } from './menu.js';
 import { keysIn } from '../core/binds.js';
 import { JOBS_J, STOPS } from '../game/route.js';
+import { TRAP, TRAP_ORDER, have } from '../game/traps.js';
+import { gunPic, picWidth } from './gunpics.js';
 export function PK() {
   const o = {},
     off = GS.meta.perkOff || {};
@@ -43,13 +45,14 @@ export function kitSum() {
   const el = $('kitSum');
   if (!el) return;
   const on = PERKS.filter(pk => (GS.meta.perks[pk.id] || 0) > 0 && !(GS.meta.perkOff || {})[pk.id]).length;
-  el.textContent = `${AB().name} · ${on ? on + ' perk' + (on > 1 ? 's' : '') + ' on' : 'no perks'}`;
+  el.textContent = `${AB().name}, ${on ? on + ' perk' + (on > 1 ? 's' : '') + ' on' : 'no perks yet'}`;
 }
 // your kit, on the setup screen (there was an Armory for it): the loadout you take, the E ability, the perks your
 // scrap buys, and the scrap
 export function renderKit() {
   checkChal(true);
   $('hangarSeeds').innerHTML = seedsLine();
+  document.querySelector('#kitCol .abkey').textContent = keysIn('{ability}');
   kitSum();
   {
     // the E ability: six to pick from, the flashbang yours from the start, the rest opened by challenges (the mortar
@@ -59,12 +62,12 @@ export function renderKit() {
     box.innerHTML = AB_IDS.map(id => {
       const open = abOpen(id),
         on = id === cur;
-      return `<button type="button" class="chip${on ? ' on' : ''}${open ? '' : ' lockd'}" data-k="${id}" aria-pressed="${on}" ${open ? '' : 'aria-disabled="true"'}><b>${abDef(id).name}</b>${open ? '' : '<em>locked</em>'}</button>`;
+      return `<button type="button" class="chip${on ? ' on' : ''}${open ? '' : ' lockd'}" data-k="${id}" aria-pressed="${on}" ${open ? '' : 'aria-disabled="true"'}><b>${abDef(id).name}</b></button>`;
     }).join('');
     chipNote(
       box,
       $('abDesc'),
-      id => `<b>${abDef(id).name}</b> · ${abDef(id).desc}${abOpen(id) ? '' : ' ' + lockLine(ABILITIES[id].req)}`,
+      id => `<b>${abDef(id).name}.</b> ${abDef(id).desc}${abOpen(id) ? '' : ' ' + lockLine(ABILITIES[id].req)}`,
       cur
     );
     for (const b of box.children)
@@ -254,10 +257,10 @@ export function renderPauseGuns() {
     .map((g, i) => {
       const G = GUNS[g],
         am = G.ammo
-          ? `${Math.floor(GS.P.mag[g] ?? 0)} · ${Math.floor(GS.P.ammo[G.ammo] || 0)} ${AMMO_NAME[G.ammo] || ''}`
-          : `${Math.floor(GS.P.mag[g] ?? 0)} · unlimited`;
+          ? `${Math.floor(GS.P.mag[g] ?? 0)} loaded, ${Math.floor(GS.P.ammo[G.ammo] || 0)} ${AMMO_NAME[G.ammo] || 'more'}`
+          : 'Never runs dry';
       const kt = (GS.RUN.kits || []).filter(k => KITS[k] && KITS[k].gun === g).map(k => KITS[k].name);
-      return `<div class="g${g === GS.P.gun ? ' on' : ''}"><kbd>${i < 9 ? i + 1 : '·'}</kbd><span class="n"><b>${esc(G.name)}</b><i>${esc(am)}${kt.length ? ' · ' + esc(kt.join(', ')) : ''}</i></span></div>`;
+      return `<div class="g${g === GS.P.gun ? ' on' : ''}"><canvas data-g="${g}" aria-hidden="true"></canvas><span class="n">${i < 9 ? `<kbd>${i + 1}</kbd>` : '<span></span>'}<b>${esc(G.name)}</b><i>${esc(am)}${kt.length ? '. ' + esc(kt.join(', ')) : ''}</i></span></div>`;
     })
     .join('');
   if (!GS.RUN.endless) {
@@ -266,9 +269,22 @@ export function renderPauseGuns() {
       .filter(n => n > GS.wave)
       .sort((a, b) => a - b)[GS.RUN.lcase && nextGuns().length ? 1 : 0]; // the first case went to the loadout gun
     const left = nextGuns().length || kitOffer().length;
-    h += `<div class="next">${nx && left ? (GS.nightDone && nx === GS.wave + 1 ? 'A weapon case comes down this dawn' : `Next weapon case: at dawn after night ${nx - 1}`) : 'No more weapon cases this run'} · ${keysIn('tap {wheel} for your last gun, hold {wheel} for the wheel')}</div>`;
+    h += `<div class="next">${nx && left ? (GS.nightDone && nx === GS.wave + 1 ? 'A weapon case comes down this dawn' : `Next weapon case: at dawn after night ${nx - 1}`) : 'No more weapon cases this run'}.</div>`;
   }
+  const T = TRAP_ORDER.filter(t => have()[t] > 0);
+  if (T.length)
+    h += `<div class="next">On your belt: ${T.map(t => `${have()[t]}× ${TRAP[t].name.toLowerCase()}`).join(', ')}.</div>`;
   el.innerHTML = h;
+  // each gun as it lies on the wheel (gunpics.js)
+  for (const c of el.querySelectorAll('canvas')) {
+    const P = gunPic(c.dataset.g);
+    if (!P) continue;
+    c.width = 480;
+    c.height = 156;
+    const w = Math.min(picWidth(P, 440), (150 * P.w) / P.h),
+      hh = (w * P.h) / P.w;
+    c.getContext('2d').drawImage(P.img, 0, (156 - hh) / 2, w, hh);
+  }
 }
 
 // runs once, in order with every other part's init, when the game starts (see src/index.js)

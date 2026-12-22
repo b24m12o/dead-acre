@@ -116,15 +116,15 @@ export function renderSummary(id, won) {
   el.innerHTML =
     (GS.RUN.journey ? '<div class="road sumroad"></div>' : '') +
     `<div class="sumcols">${list(
-      'Build',
-      [`<b>${esc(D.hero)}</b>${D.ability ? ` · ${esc(D.ability)}` : ''}`]
+      'What you carried',
+      [`<b>${esc(D.hero)}</b>${D.ability ? `, ${esc(D.ability)}` : ''}`]
         .concat([
-          D.guns.map(g => esc(g.name) + (g.kits.length ? ` <i>(${esc(g.kits.join(', '))})</i>` : '')).join(' · '),
+          D.guns.map(g => esc(g.name) + (g.kits.length ? ` <i>(${esc(g.kits.join(', '))})</i>` : '')).join(', '),
         ])
-        .concat(D.ups.length ? [`<i>${D.ups.map(u => `${esc(u.name)} ${u.lv}`).join(' · ')}</i>`] : []),
+        .concat(D.ups.length ? [`<i>${D.ups.map(u => `${esc(u.name)} ${u.lv}`).join(', ')}</i>`] : []),
       ''
     )}${list(
-      'Your people',
+      'Who was with you',
       D.with.map(n => esc(n)).concat(D.lost.map(n => `<s>${esc(n)}</s> <i>lost</i>`)),
       'Nobody joined you'
     )}<div class="sumfoot"><button class="opt" type="button" data-copy>Copy summary</button><span class="copied" hidden>Copied</span></div></div>`;

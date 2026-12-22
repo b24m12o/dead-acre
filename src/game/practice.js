@@ -12,23 +12,28 @@ import { hideCallouts } from '../ui/callouts.js';
 import { banner } from './waves.js';
 import { begin } from '../ui/hangar.js';
 import { bossEntrance, bossName, fmtT } from './boss-flow.js';
-import { districtOpen } from './challenges.js';
+import { BOSS_J, STOPS, stopAt } from './route.js';
 const met = night => ((GS.meta.stats && GS.meta.stats.maxNight) || 0) >= night - 1; // got as far as that night in a run
+// the nights and the places the road has them (route.js), so moving a boss there moves it here
+const at = bt => +Object.keys(BOSS_J).find(n => BOSS_J[n] === bt);
 export const PRACTICE_SET = [
-  { bt: 'abom', name: 'Abomination', d: 'town', night: 5, where: 'Dead Acre · night 5' },
-  { bt: 'roadkill', name: 'Roadkill', d: 'highway', night: 5, where: 'Route 9 · night 5' },
-  { bt: 'grave', name: 'Gravekeeper', d: 'cemetery', night: 5, where: 'Hollow Hill · night 5' },
-  { bt: 'chief', name: 'Fire Chief', d: 'town', night: 10, where: 'Dead Acre · night 10' },
-  { bt: 'pz', name: 'Patient Zero', d: 'town', night: 15, where: 'Dead Acre · night 15, the last night' },
-];
+  { bt: 'abom', name: 'Abomination', d: 'town' },
+  { bt: 'chief', name: 'Fire Chief', d: 'town' },
+  { bt: 'roadkill', name: 'Roadkill', d: 'highway' },
+  { bt: 'grave', name: 'Gravekeeper', d: 'cemetery' },
+  { bt: 'pz', name: 'Patient Zero', d: 'town' },
+]
+  .map(o => ({ ...o, night: at(o.bt) }))
+  .sort((a, b) => a.night - b.night)
+  .map(o => ({ ...o, where: `Night ${o.night}, ${STOPS[stopAt(o.night)].name}` }));
 export function openPractice(from) {
   PRACTICE_FROM = from;
   for (const id of ['menu', 'settings']) $(id).hidden = true;
   $('practiceList').innerHTML = PRACTICE_SET.map(o => {
-    const open = districtOpen(o.d) && (o.night <= 5 || (GS.meta.trophies || {})[o.bt] || met(o.night));
+    const open = o.night <= 5 || (GS.meta.trophies || {})[o.bt] || met(o.night);
     return open
       ? `<div class="perk"><span class="nm">${o.name}</span><button type="button" class="buy" data-bt="${o.bt}">Fight</button><span class="ds">${o.where}${trophyLine(o.bt)}</span></div>`
-      : `<div class="perk"><span class="nm">Unknown</span><button type="button" class="buy" disabled>Locked</button><span class="ds">${o.where} · reach it in a run first</span></div>`;
+      : `<div class="perk"><span class="nm">Unknown</span><button type="button" class="buy" disabled>Locked</button><span class="ds">${o.where}. Reach it in a run first.</span></div>`;
   }).join(''); // only the bosses you could have met: the others stay a surprise
   for (const b of $('practiceList').querySelectorAll('.buy:not([disabled])'))
     b.addEventListener('click', () => startPractice(b.dataset.bt));
@@ -133,7 +138,7 @@ export function practiceReport(won) {
         $('oSum').hidden = true;
         $('oBreakdown').hidden = true;
       }
-      $('againBtn').textContent = 'Fight again';
+      $('againBtn').querySelector('b').textContent = 'Fight again';
       $('bossBox').hidden = true;
       setTimeout(
         () => {

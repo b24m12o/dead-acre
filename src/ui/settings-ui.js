@@ -161,6 +161,7 @@ export function syncOpts() {
   $('volMaster').value = Math.round(GS.meta.vol.master * 100);
   $('volMusic').value = Math.round((GS.meta.vol.music / 0.6) * 100);
   $('volSfx').value = Math.round((GS.meta.vol.sfx / 0.8) * 100);
+  for (const id of ['volMaster', 'volMusic', 'volSfx']) $(id).style.setProperty('--v', $(id).value + '%');
   // in a run the difficulty is the run's, set when it began: shown, not changeable until it's over
   const runDiff = GS.state !== 'menu' && GS.RUN && GS.RUN.diff,
     dNow = runDiff || GS.meta.diff;
@@ -379,6 +380,8 @@ export function init() {
     store.set('rr_flash', opt.flash ? '1' : '0');
     syncOpts();
   });
+  for (const id of ['volMaster', 'volMusic', 'volSfx'])
+    $(id).addEventListener('input', e => e.target.style.setProperty('--v', e.target.value + '%')); // (the red as far as the knob)
   $('volMaster').addEventListener('input', e => {
     GS.meta.vol.master = e.target.value / 100;
     applyVol();

@@ -212,9 +212,10 @@ export function drawWheel() {
     });
     ui.textAlign = 'center';
   } else {
-    ui.font = F(700, 20 * k);
-    ui.fillStyle = own ? amber : 'rgba(242,234,216,0.4)';
-    ui.fillText(`×${have()[id]}`, W.cx, W.cy + 14 * k);
+    // (none of a kind you've never carried isn't a nought: it's nothing at all)
+    ui.font = F(700, (own ? 20 : 13) * k);
+    ui.fillStyle = own ? amber : 'rgba(242,234,216,0.5)';
+    ui.fillText(own ? `×${have()[id]}` : 'None left', W.cx, W.cy + 14 * k);
   }
   // and under the ring, in a sentence
   const line = !id

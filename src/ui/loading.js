@@ -33,7 +33,18 @@ export function loadStep(text, frac) {
   const s = $('ldStat'),
     f = $('ldFill');
   if (s) s.textContent = text;
-  if (f && frac != null) f.style.transform = `scaleX(${Math.max(0, Math.min(1, frac)).toFixed(3)})`;
+  if (f && frac != null) {
+    const p = Math.max(0, Math.min(1, frac)).toFixed(3);
+    f.style.transform = `scaleX(${p})`;
+    $('loading').style.setProperty('--p', p); // (and the street lamps come up with it)
+  }
+}
+// the game is in: the still of the crossroads gives way to the crossroads
+export function loadedAway() {
+  const l = $('loading');
+  if (navigator.webdriver) return void (l.hidden = true);
+  l.classList.add('done');
+  setTimeout(() => (l.hidden = true), 1000);
 }
 // gives the browser a moment to draw the screen before a long piece of work
 export const breathe = () => new Promise(r => setTimeout(r, 30));
@@ -60,7 +71,7 @@ export function watchSounds() {
     if (performance.now() - shownT > WAIT_MAX) given = true;
     const wait = p.pend && !given,
       pct = p.size ? Math.floor((p.got / p.size) * 100) : 0,
-      txt = `Sound still coming in · ${pct}% · ${mb(p.got)} of ${mb(p.size)} MB. Start waits for it, so the guns, radio and music don’t change mid-fight.`;
+      txt = `The sound is still coming in: ${mb(p.got)} of ${mb(p.size)} MB. A night waits for it, so the guns and the radio don’t change mid-fight.`;
     for (const id of ['loadSnd', 'loadSnd2', 'loadSnd3']) {
       const l = $(id);
       if (!l) continue;

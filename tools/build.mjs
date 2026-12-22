@@ -48,10 +48,12 @@ const data = {
   gun: pack.gun.list.map(([n, o, l]) => [n, gun.subarray(o, o + l).toString('base64')]),
   mus: pack.mus.list.map(([n, o, l, ...x]) => [n, mus.subarray(o, o + l).toString('base64'), ...x]),
 };
-const cssFull = css.replace(
-  /url\(\.\.\/assets\/fonts\/([\w.-]+)\)/g,
-  (_, f) => 'url(data:font/woff2;base64,' + b64('assets/fonts/' + f) + ')'
-);
+const cssFull = css
+  .replace(
+    /url\(\.\.\/assets\/fonts\/([\w.-]+)\)/g,
+    (_, f) => 'url(data:font/woff2;base64,' + b64('assets/fonts/' + f) + ')'
+  )
+  .replace('url(../assets/title.avif)', 'url(data:image/avif;base64,' + b64('assets/title.avif') + ')'); // (the loading screen's still)
 const full = await bundle();
 wr(
   'build/dead-acre.html',

@@ -26,7 +26,7 @@ export async function run(b) {
   await pg.waitForTimeout(100);
   const sdown = await walk(4, 'ArrowDown');
   const s = await ev(
-    `(() => ({ eye: $('survEye').hidden, start: $('startBtn').querySelector('b').textContent, sub: $('startSub').textContent, kit: $('kitSum').textContent, rules: $('rulesSum').textContent }))()`
+    `(() => ({ start: $('startBtn').querySelector('b').textContent, sub: $('startSub').textContent, kit: $('kitSum').textContent, rules: $('rulesSum').textContent }))()`
   );
   await pg.close();
   check(
@@ -40,7 +40,7 @@ export async function run(b) {
   );
   check(sdown.join() === 'survBack,kitBtn,rulesBtn,startBtn', `the setup's list from Hold the line: ${sdown}`);
   check(
-    s.eye && s.start === 'Hold the line' && /Night 1 of 15/.test(s.sub) && s.kit && s.rules,
+    s.start === 'Hold the line' && /Night 1 of 15/.test(s.sub) && s.kit && s.rules,
     `the setup says what you take: ${JSON.stringify(s)}`
   );
   check(!errs.length, errs.join('; '));

@@ -427,7 +427,7 @@ function winRun() {
   $('wCrew').innerHTML =
     out.length || left.length
       ? (out.length
-          ? `Made it out with you: <b>${out.map(b => `${b.nm} (${TRAITS[b.tr].name.toLowerCase()})`).join(', ')}</b> · +${40 * out.length} scrap.`
+          ? `Made it out with you: <b>${out.map(b => `${b.nm} (${TRAITS[b.tr].name.toLowerCase()})`).join(', ')}</b>, +${40 * out.length} scrap.`
           : 'Nobody else made it aboard.') +
         (left.length ? ` Left behind: ${left.map(b => b.nm).join(', ')}.` : '') +
         ((GS.RUN.lost || []).length ? ` Lost on the way: ${GS.RUN.lost.join(', ')}.` : '')
@@ -445,7 +445,7 @@ function winRun() {
   $('wCrew').hidden = !$('wCrew').innerHTML;
   {
     const [who, t] = storyEnd();
-    $('wRadio').innerHTML = `<b>CH 9 · ${who.toUpperCase()} · LAST TRANSMISSION</b>“${t}”`;
+    $('wRadio').innerHTML = `<b>Channel 9, ${who}, last transmission</b>“${t}”`;
     setTimeout(() => {
       if (GS.state === 'won') radioVoice(t, who);
     }, 1100);
@@ -470,7 +470,7 @@ function winRun() {
   $('wKills').textContent = GS.kills;
   $('wLevel').textContent = GS.level;
   $('wInf').textContent = inf ? inf : 'Clean';
-  $('wSeeds').innerHTML = `+${earned.toLocaleString()} scrap · <b>${GS.meta.seeds.toLocaleString()}</b> banked`;
+  $('wSeeds').innerHTML = `<b>+${earned.toLocaleString()}</b> scrap, <b>${GS.meta.seeds.toLocaleString()}</b> banked`;
   renderRunReport('wBreakdown');
   renderSummary('wSum', true);
   $('wUnlock').innerHTML =

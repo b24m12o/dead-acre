@@ -265,15 +265,21 @@ export function setGearLocks(fn) {
   gearLockedBy = fn;
 }
 function rewardChips(c) {
-  let h = `<span class="tag t-scrap">+${c.scrap} scrap</span>`;
+  const h = [`${c.scrap} scrap`];
   for (const u of unlocks(c)) {
     const [k, n] = UNLOCK_KIND[u];
-    h += `<span class="tag t-${k}">${k}: ${n}</span><span class="note">${k === 'perk' ? 'then buy it in your kit before a run' : k === 'ability' ? 'pick it in your kit before a run' : 'pick it when you choose where to fight'}</span>`;
+    h.push(
+      k === 'perk'
+        ? `the ${n} perk, to buy in your kit`
+        : k === 'ability'
+          ? `the ${n} ability, to pick in your kit`
+          : `${n}, to pick when you choose where to fight`
+    );
   }
-  for (const n of gearLockedBy(c.id))
-    h += `<span class="tag t-perk">gear: ${n}</span><span class="note">it can turn up in level-up picks</span>`;
-  return h;
+  for (const n of gearLockedBy(c.id)) h.push(`${n}, which can then turn up in your level-up cards`);
+  return h.length > 1 ? `Earns ${h.slice(0, -1).join(', ')} and ${h[h.length - 1]}` : `Earns ${h[0]}`;
 }
+let chalGrp = '';
 function renderChalScreen() {
   checkChal(true);
   const done = CHAL.filter(c => chalDone(c.id)).length,
@@ -281,13 +287,33 @@ function renderChalScreen() {
       (a, b) => chalValue(b) / b.goal - chalValue(a) / a.goal
     );
   $('chalSum').innerHTML =
-    `<b>${done}</b> of <b>${CHAL.length}</b> done${open.length ? ` · closest: <b>${open[0].name}</b> (${Math.floor(Math.min(1, chalValue(open[0]) / open[0].goal) * 100)}%)` : ' · all done!'}`;
+    `<b>${done}</b> of <b>${CHAL.length}</b> done.` +
+    (open.length
+      ? ` Closest: <b>${open[0].name}</b>, ${Math.floor(Math.min(1, chalValue(open[0]) / open[0].goal) * 100)}%.`
+      : ' Every one of them.');
   const groups = [...new Set(CHAL.map(c => c.grp))],
     fams = [...new Set(CHAL.map(c => c.fam))];
+  // a kind at a time, picked from the list on the left
+  if (!groups.includes(chalGrp)) chalGrp = open.length ? open[0].grp : groups[0];
+  $('chalTabs').innerHTML = groups
+    .map(g => {
+      const G = CHAL.filter(c => c.grp === g);
+      return `<button type="button" class="tm${g === chalGrp ? ' on' : ''}" role="tab" aria-selected="${g === chalGrp}" data-g="${g}"><b>${g}</b><small>${G.filter(c => chalDone(c.id)).length} of ${G.length}</small></button>`;
+    })
+    .join('');
+  for (const b of $('chalTabs').children)
+    b.onclick = () => {
+      chalGrp = b.dataset.g;
+      for (const o of $('chalTabs').children) {
+        o.classList.toggle('on', o === b);
+        o.setAttribute('aria-selected', o === b);
+      }
+      for (const o of $('chalList').children) o.hidden = o.dataset.g !== chalGrp;
+    };
   $('chalList').innerHTML = groups
     .map(
       g =>
-        `<div class="chal-grp">${g}</div><div class="chal-grid">` +
+        `<div class="chal-grid" role="tabpanel" aria-label="${g}" data-g="${g}"${g === chalGrp ? '' : ' hidden'}>` +
         fams
           .filter(f => CHAL.find(c => c.fam === f).grp === g)
           .map(f => {
@@ -299,7 +325,7 @@ function renderChalScreen() {
                 T.length > 1
                   ? `<span class="tiers">${T.map(t => `<i class="${chalDone(t.id) ? 'on' : ''}">${ROM[t.tier - 1]}</i>`).join('')}</span>`
                   : '';
-            return `<div class="ch${all ? ' done' : ''}"><span class="nm">${c.name}${pips}</span><span class="how">${c.desc}.${c.hint ? ' ' + c.hint : ''}</span><span class="bar"><i style="width:${(v / c.goal) * 100}%"></i></span><span class="num">${fmt(v)} / ${fmt(c.goal)}</span><span class="rw">${all ? '<span class="tag t-scrap">All tiers done</span>' : rewardChips(c)}</span></div>`;
+            return `<div class="ch${all ? ' done' : ''}"><span class="nm">${c.name}${pips}</span><span class="num">${fmt(v)} of ${fmt(c.goal)}</span><span class="how">${c.desc}.${c.hint ? ' ' + c.hint : ''}</span><span class="bar"><i style="width:${(v / c.goal) * 100}%"></i></span><span class="rw">${all ? 'All of it done' : rewardChips(c)}</span></div>`;
           })
           .join('') +
         '</div>'
@@ -333,12 +359,12 @@ export function chalRunSummary() {
       .slice(0, 4);
   if (!moved.length) return '';
   return (
-    '<div class="sec" style="margin:0 0 4px">Challenge progress this run</div>' +
+    '<h3 class="sec">Challenges you moved on</h3>' +
     moved
       .map(c =>
         chalDone(c.id)
-          ? `<div class="ok">✓ <b>${c.name}</b> complete · +${c.scrap} scrap${unlocks(c).length ? ' · ' + unlocks(c).join(', ') + ' unlocked' : ''}</div>`
-          : `<div><b>${c.name}</b> · ${Math.min(c.goal, chalValue(c)).toLocaleString()} / ${c.goal.toLocaleString()} (+${(chalValue(c) - (chalAtStart[c.id] || 0)).toLocaleString()} this run)</div>`
+          ? `<div class="ok">✓ <b>${c.name}</b> complete: +${c.scrap} scrap${unlocks(c).length ? ', ' + unlocks(c).join(', ') + ' unlocked' : ''}</div>`
+          : `<div><b>${c.name}</b>, ${Math.min(c.goal, chalValue(c)).toLocaleString()} of ${c.goal.toLocaleString()} (+${(chalValue(c) - (chalAtStart[c.id] || 0)).toLocaleString()} this run)</div>`
       )
       .join('')
   );

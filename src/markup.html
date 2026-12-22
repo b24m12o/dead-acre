@@ -2,11 +2,14 @@
 <canvas id="gl" role="img" aria-label="Dead Acre game world"></canvas>
 <canvas id="ui" aria-hidden="true"></canvas>
 <div id="loading">
-  <div class="ldbox">
-    <div class="ldtitle">Dead <span>Acre</span></div>
-    <div class="ldbar"><i id="ldFill"></i></div>
-    <div class="ldstat" id="ldStat">Checking the perimeter…</div>
-    <p class="ldtip" id="ldTip"></p>
+  <div class="ldpic" aria-hidden="true"></div>
+  <div class="frame" id="ldFrame">
+    <div class="rail">
+      <div class="mark">Dead <span>Acre</span></div>
+      <div class="ldbar" role="progressbar" aria-labelledby="ldStat"><i id="ldFill"></i></div>
+      <div class="ldstat" id="ldStat">Checking the perimeter</div>
+      <p class="ldtip" id="ldTip"></p>
+    </div>
   </div>
 </div>
 
@@ -93,114 +96,106 @@
 </div>
 <div id="banner"></div>
 
-<div class="overlay title" id="menu" hidden>
-  <div class="panel">
-    <div class="eyebrow">Dead Acre County · Day 3 of the outbreak</div>
-    <h1>Dead <span>Acre</span></h1>
-    <p class="lede">
-      The county went dark three days ago. The Guard has promised a chopper on the fifteenth night. Stay alive till it
-      lands.
-    </p>
-    <div class="ch9" aria-hidden="true">
-      <div class="ch9h">
-        <i></i><b>Ch 9</b><em>147.300 MHz · convoy</em><s class="sig"><u></u><u></u><u></u><u></u><u></u></s>
+<div class="overlay sheet" id="menu" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h1 class="mark">Dead <span>Acre</span></h1>
+      <div class="tgate" id="tGate" hidden>
+        <p class="gogo">Click anywhere to tune in</p>
+        <p class="gsub">Or press any key. The radio, the guns and the music come on with it.</p>
       </div>
-      <span id="ch9t"></span>
+      <p class="lede">
+        The county went dark three days ago. The Guard has promised a chopper on the fifteenth night. Stay alive till it
+        lands.
+      </p>
+      <nav class="tmenu" aria-label="Title menu">
+        <button class="tm main" id="contBtn" type="button" hidden><b>Continue</b><small id="contSub"></small></button>
+        <button class="tm main" id="survBtn" type="button"><b>New game</b><small id="newSub"></small></button>
+        <button class="tm" id="hmBtn" type="button"><b>Horde mode</b><small id="hmSub"></small></button>
+        <button class="tm" id="chalBtn" type="button"><b>Challenges</b><small id="chalSub"></small></button>
+        <button class="tm" id="settingsBtn" type="button"><b>Settings</b></button>
+      </nav>
+      <p class="loadsnd" id="loadSnd" hidden></p>
+      <div class="railfoot">
+        <div class="ch9" aria-hidden="true">
+          <div class="ch9h">
+            <i></i><b>Channel 9</b><s class="sig"><u></u><u></u><u></u><u></u><u></u></s>
+          </div>
+          <span id="ch9t"></span>
+        </div>
+        <p class="menufoot"><span id="menuRec"></span><span id="menuNote"></span></p>
+      </div>
     </div>
-    <nav class="tmenu" aria-label="Title menu">
-      <button class="tm main" id="contBtn" type="button" hidden><b>Continue</b><small id="contSub"></small></button>
-      <button class="tm main" id="survBtn" type="button"><b>New game</b><small id="newSub"></small></button>
-      <button class="tm" id="hmBtn" type="button"><b>Horde mode</b><small id="hmSub"></small></button>
-      <button class="tm" id="chalBtn" type="button"><b>Challenges</b><small id="chalSub"></small></button>
-      <button class="tm" id="settingsBtn" type="button"><b>Settings</b></button>
-    </nav>
-    <p class="loadsnd" id="loadSnd" hidden></p>
-    <p class="menufoot"><span id="menuRec"></span><span id="menuNote"></span></p>
-  </div>
-  <div class="tgate" id="tGate" hidden>
-    <div class="eyebrow">Dead Acre County · Day 3 of the outbreak</div>
-    <div class="gtitle">Dead <span>Acre</span></div>
-    <p class="gogo">
-      <i></i>Click anywhere to tune in<s class="sig"><u></u><u></u><u></u><u></u></s>
-    </p>
-    <p class="gsub">Sound on · or press any key</p>
-    <p class="gtip" id="gTip"></p>
   </div>
 </div>
 
-<div class="overlay" id="survSetup" hidden>
-  <div class="panel setup">
-    <div class="smain">
-      <div class="scol">
-        <div class="eyebrow" id="survEye" hidden></div>
-        <h2 id="survTitle">The road out</h2>
-        <p class="lede small" id="survLede"></p>
+<div class="overlay sheet" id="survSetup" hidden>
+  <div class="panel frame setup">
+    <div class="rail">
+      <h2 id="survTitle">The road out</h2>
+      <p class="lede" id="survLede"></p>
+      <nav class="tmenu setl" aria-label="Before you go">
+        <button class="tm" id="kitBtn" type="button" aria-controls="kitDrawer" aria-expanded="false">
+          <b>Your kit</b><small id="kitSum"></small>
+        </button>
+        <button class="tm" id="rulesBtn" type="button" aria-controls="rulesDrawer" aria-expanded="false">
+          <b>Run rules</b><small id="rulesSum"></small>
+        </button>
+        <button class="tm main" id="startBtn" type="button"><b>Hold the line</b><small id="startSub"></small></button>
+        <button class="tm back" id="survBack" type="button"><b>Back</b><small>Esc</small></button>
+      </nav>
+      <p class="loadsnd" id="newRunWarn" hidden></p>
+      <p class="loadsnd" id="loadSnd2" hidden></p>
+    </div>
+    <div class="stage">
+      <div id="setupMain">
         <div class="cmapbox" id="countyMap"></div>
         <div id="distWrap">
-          <div class="sec">Ground</div>
+          <h3 class="sec">Ground</h3>
           <div class="places" id="districts" role="radiogroup" aria-label="Ground"></div>
           <p class="note" id="placeDesc"></p>
         </div>
       </div>
-      <div class="scol go">
-        <nav class="tmenu setl" aria-label="Before you go">
-          <button class="tm" id="kitBtn" type="button" aria-haspopup="dialog">
-            <b>Your kit</b><small id="kitSum"></small>
-          </button>
-          <button class="tm" id="rulesBtn" type="button" aria-haspopup="dialog">
-            <b>Run rules</b><small id="rulesSum"></small>
-          </button>
-          <button class="tm main" id="startBtn" type="button"><b>Hold the line</b><small id="startSub"></small></button>
-          <button class="tm back" id="survBack" type="button"><b>Back</b><small>Esc</small></button>
-        </nav>
-        <p class="loadsnd" id="newRunWarn" hidden></p>
-        <p class="loadsnd" id="loadSnd2" hidden></p>
-      </div>
-    </div>
-    <div class="drawer kit" id="kitDrawer" role="dialog" aria-labelledby="kitH" hidden>
-      <div class="dhead">
-        <h3 id="kitH">Your kit</h3>
-        <span class="seeds" id="hangarSeeds"></span>
-        <button class="btn ghost" type="button" data-close>Done</button>
-      </div>
-      <div class="dbody" id="kitCol">
-        <div class="sec">Ability · E</div>
-        <div class="chips" id="hangarAbs" role="group" aria-label="Ability"></div>
-        <p class="note" id="abDesc"></p>
-        <div class="sec">Perks</div>
-        <div class="kitlist" id="hangarPerks"></div>
-        <p class="note" id="perkNote"></p>
-      </div>
-    </div>
-    <div class="drawer" id="rulesDrawer" role="dialog" aria-labelledby="rulesH" hidden>
-      <div class="dhead">
-        <h3 id="rulesH">Run rules</h3>
-        <button class="btn ghost" type="button" data-close>Done</button>
-      </div>
-      <div class="dbody">
-        <div class="infrow">
-          <span class="sec">Infection</span>
-          <div class="seg" id="infSeg" role="group" aria-label="Infection level"></div>
+      <section class="drawer" id="kitDrawer" aria-labelledby="kitH" hidden>
+        <div class="dhead">
+          <h3 id="kitH">Your kit</h3>
+          <span class="seeds" id="hangarSeeds"></span>
+          <button class="btn ghost" type="button" data-close>Done</button>
         </div>
-        <p class="note" id="infDesc"></p>
-        <div class="infrow">
-          <span class="sec">Difficulty</span>
+        <div class="dbody" id="kitCol">
+          <h4 class="sec">Ability, on <kbd class="abkey">E</kbd></h4>
+          <div class="chips" id="hangarAbs" role="group" aria-label="Ability"></div>
+          <p class="note" id="abDesc"></p>
+          <h4 class="sec">Perks</h4>
+          <div class="kitlist" id="hangarPerks"></div>
+          <p class="note" id="perkNote"></p>
+        </div>
+      </section>
+      <section class="drawer" id="rulesDrawer" aria-labelledby="rulesH" hidden>
+        <div class="dhead">
+          <h3 id="rulesH">Run rules</h3>
+          <button class="btn ghost" type="button" data-close>Done</button>
+        </div>
+        <div class="dbody">
+          <h4 class="sec">Difficulty</h4>
           <div class="seg diffSeg" id="diffSeg2" role="group" aria-label="Difficulty">
-            <button type="button" data-d="relaxed">Relaxed · ×0.7 scrap</button
-            ><button type="button" data-d="normal">Normal</button
-            ><button type="button" data-d="hard">Hard · ×1.5 scrap</button>
+            <button type="button" data-d="relaxed">Relaxed</button><button type="button" data-d="normal">Normal</button
+            ><button type="button" data-d="hard">Hard</button>
           </div>
+          <p class="note diffDesc" id="diffDesc2"></p>
+          <h4 class="sec">Infection</h4>
+          <div class="seg" id="infSeg" role="group" aria-label="Infection level"></div>
+          <p class="note" id="infDesc"></p>
+          <p class="note sum" id="twDesc"></p>
         </div>
-        <p class="note diffDesc" id="diffDesc2"></p>
-        <p class="note sum" id="twDesc"></p>
-      </div>
+      </section>
     </div>
   </div>
 </div>
 <div id="fade" aria-hidden="true"></div>
 <div class="overlay" id="levelup" hidden>
   <div class="panel">
-    <div class="eyebrow" id="luEye">Level 2</div>
+    <div class="lueye" id="luEye">Level 2</div>
     <h2 id="luTitle">Pick your gear</h2>
     <div class="cards" id="cards"></div>
     <div class="lu-foot">
@@ -211,266 +206,288 @@
   </div>
 </div>
 
-<div class="overlay" id="pause" hidden>
-  <div class="panel">
-    <div class="eyebrow">Catching your breath</div>
-    <h2>Paused</h2>
-    <div class="sec">Your guns</div>
-    <div id="pGuns"></div>
-    <div class="sec">Your gear</div>
-    <div id="mods"><span class="none">Nothing picked up yet</span></div>
-    <p class="rec" id="pauseHint" hidden></p>
-    <div class="btns">
-      <span class="seg"
-        ><button id="musicBtn" class="tog" type="button">Music</button
-        ><button id="muteBtn" class="tog" type="button">Sound</button></span
-      >
+<div class="overlay sheet" id="pause" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2>Paused</h2>
+      <p class="lede" id="pauseAt"></p>
+      <nav class="tmenu" aria-label="Paused">
+        <button class="tm main" id="resumeBtn" type="button"><b>Resume</b><small>Esc</small></button>
+        <button class="tm" id="settingsBtn2" type="button"><b>Settings</b></button>
+        <button class="tm" id="quitBtn" type="button"><b>Quit run</b><small id="quitSub"></small></button>
+      </nav>
+      <div class="railfoot">
+        <div class="seg">
+          <button id="musicBtn" class="tog" type="button">Music</button
+          ><button id="muteBtn" class="tog" type="button">Sound</button>
+        </div>
+        <p class="keyline" id="pauseHint"></p>
+      </div>
     </div>
-    <div class="btns">
-      <button class="btn" id="resumeBtn" type="button">Resume</button>
-      <button class="btn ghost" id="settingsBtn2" type="button">Settings</button>
-      <button class="btn ghost" id="quitBtn" type="button">Quit run</button>
+    <div class="stage">
+      <h3 class="sec">Your guns</h3>
+      <div id="pGuns"></div>
+      <h3 class="sec">Your gear</h3>
+      <div id="mods"><span class="none">Nothing picked up yet</span></div>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="over" hidden>
-  <div class="panel">
-    <div class="eyebrow">They got you · The radio is still on</div>
-    <h2 id="overTitle">Eaten on night 4 of 15</h2>
-    <div class="sumtabs" role="tablist" aria-label="End of the run">
-      <button type="button" role="tab" data-pg="1">The run</button
-      ><button type="button" role="tab" data-pg="2">Numbers</button>
+<div class="overlay sheet" id="over" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2 id="overTitle">Eaten on night 4 of 15</h2>
+      <p class="lede" id="oWhy"></p>
+      <p class="lastcall" id="oRadio"></p>
+      <nav class="tmenu" aria-label="What next">
+        <button class="tm main" id="againBtn" type="button"><b>Try again</b></button>
+        <button class="tm" id="newRunBtn" type="button" hidden><b>New game</b></button>
+        <button class="tm" id="toMenuBtn" type="button"><b>Main menu</b></button>
+      </nav>
+      <div class="railfoot"><p class="note" id="oRec"></p></div>
     </div>
-    <dl class="stats pg1">
-      <div>
-        <dt id="oScoreL">Score</dt>
-        <dd id="oScore">0</dd>
+    <div class="stage">
+      <div class="sumtabs" role="tablist" aria-label="End of the run">
+        <button type="button" role="tab" data-pg="1">The run</button
+        ><button type="button" role="tab" data-pg="2">Numbers</button>
       </div>
-      <div>
-        <dt id="oWaveL">Night</dt>
-        <dd id="oWave">0</dd>
-      </div>
-      <div>
-        <dt>Kills</dt>
-        <dd id="oKills">0</dd>
-      </div>
-      <div>
-        <dt>Level</dt>
-        <dd id="oLevel">1</dd>
-      </div>
-    </dl>
-    <div class="seeds pg1" id="oSeeds"></div>
-    <p class="rec plain pg1" id="oCrew" hidden></p>
-    <p class="lastcall pg1" id="oRadio" hidden></p>
-    <div class="rec pg1" id="oRec"></div>
-    <div class="runsum pg1" id="oSum" aria-label="Run summary"></div>
-    <div class="runreport pg2" id="oBreakdown" aria-label="Run performance"></div>
-    <div class="pg2" id="oChal"></div>
-    <div class="btns">
-      <button class="btn" id="againBtn" type="button">Try again</button
-      ><button class="btn ghost" id="newRunBtn" type="button" hidden>New game</button
-      ><button class="btn ghost" id="toMenuBtn" type="button">Menu</button>
-    </div>
-  </div>
-</div>
-<div class="overlay" id="won" hidden>
-  <div class="panel">
-    <div class="eyebrow">Evac complete · The rotors are still spinning</div>
-    <h2 id="wTitle">You made it out</h2>
-    <div class="sumtabs" role="tablist" aria-label="End of the run">
-      <button type="button" role="tab" data-pg="1">The run</button
-      ><button type="button" role="tab" data-pg="2">Numbers</button>
-    </div>
-    <dl class="stats pg1">
-      <div>
-        <dt>Score</dt>
-        <dd id="wScore">0</dd>
-      </div>
-      <div>
-        <dt>Kills</dt>
-        <dd id="wKills">0</dd>
-      </div>
-      <div>
-        <dt>Level</dt>
-        <dd id="wLevel">1</dd>
-      </div>
-      <div>
-        <dt>Infection</dt>
-        <dd id="wInf">0</dd>
-      </div>
-    </dl>
-    <div class="seeds pg1" id="wSeeds"></div>
-    <p class="rec plain pg1" id="wCrew" hidden></p>
-    <p class="lastcall pg1" id="wRadio"></p>
-    <div class="runsum pg1" id="wSum" aria-label="Run summary"></div>
-    <div class="runreport pg2" id="wBreakdown" aria-label="Run performance"></div>
-    <p class="rec plain pg2" id="wUnlock"></p>
-    <div class="btns">
-      <button class="btn" id="wonMenuBtn" type="button">Play again</button
-      ><button class="btn ghost" id="wonHomeBtn" type="button">Menu</button>
+      <dl class="stats pg1">
+        <div>
+          <dt id="oScoreL">Score</dt>
+          <dd id="oScore">0</dd>
+        </div>
+        <div>
+          <dt id="oWaveL">Night</dt>
+          <dd id="oWave">0</dd>
+        </div>
+        <div>
+          <dt>Kills</dt>
+          <dd id="oKills">0</dd>
+        </div>
+        <div>
+          <dt>Level</dt>
+          <dd id="oLevel">1</dd>
+        </div>
+      </dl>
+      <div class="runsum pg1" id="oSum" aria-label="Run summary"></div>
+      <p class="note pg1" id="oCrew" hidden></p>
+      <p class="note pg1" id="oSeeds"></p>
+      <div class="runreport pg2" id="oBreakdown" aria-label="Run performance"></div>
+      <div class="pg2" id="oChal"></div>
     </div>
   </div>
 </div>
-<div class="overlay" id="chal" hidden>
-  <div class="panel">
-    <div class="eyebrow">Notes scrawled on the back-room wall</div>
-    <h2>Challenges</h2>
-    <p class="chal-intro">
-      Challenges count across <b>every run</b>, even ones where you die. Most come in tiers, I to III: finish one and
-      you get its scrap straight away, and the next tier opens. Some also open something new for your kit: a
-      <span class="tag t-perk">perk</span> to buy before a run, or an <span class="tag t-ability">ability</span>.
-    </p>
-    <div class="chal-sum" id="chalSum"></div>
-    <div id="chalList"></div>
-    <div class="btns"><button class="btn ghost" id="chalBack" type="button">Back</button></div>
-  </div>
-</div>
-<div class="overlay" id="practice" hidden>
-  <div class="panel">
-    <div class="eyebrow">Practice · no scrap and no challenge progress</div>
-    <h2>Boss practice</h2>
-    <p class="lede small">
-      Straight into a boss fight with the guns and the level you would normally have by that night. Your perks and kit
-      apply.
-    </p>
-    <div class="perks" id="practiceList"></div>
-    <p class="loadsnd" id="loadSnd3" hidden></p>
-    <div class="btns"><button class="btn ghost" id="practiceBack" type="button">Back</button></div>
-  </div>
-</div>
-<div class="overlay" id="settings" hidden>
-  <div class="panel setpanel">
-    <div class="eyebrow">Field settings</div>
-    <h2>Settings</h2>
-    <div class="settabs" id="setTabs" role="tablist" aria-label="Settings sections">
-      <button type="button" role="tab" data-tab="audio">Audio</button
-      ><button type="button" role="tab" data-tab="display">Display &amp; HUD</button
-      ><button type="button" role="tab" data-tab="controls">Controls</button
-      ><button type="button" role="tab" data-tab="access">Accessibility</button
-      ><button type="button" role="tab" data-tab="game">Gameplay</button>
+<div class="overlay sheet" id="won" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2 id="wTitle">You made it out</h2>
+      <p class="lede">Evac complete. The rotors are still spinning.</p>
+      <p class="lastcall" id="wRadio"></p>
+      <nav class="tmenu" aria-label="What next">
+        <button class="tm main" id="wonMenuBtn" type="button"><b>Play again</b></button>
+        <button class="tm" id="wonHomeBtn" type="button"><b>Main menu</b></button>
+      </nav>
+      <div class="railfoot"><p class="note" id="wSeeds"></p></div>
     </div>
-    <div class="set" data-sec="audio" role="tabpanel">
-      <label for="volMaster">Master</label><input type="range" id="volMaster" min="0" max="100" />
-      <label for="volMusic">Music</label><input type="range" id="volMusic" min="0" max="100" />
-      <label for="volSfx">Effects</label><input type="range" id="volSfx" min="0" max="100" />
-      <label>Playing</label>
-      <div class="seg">
-        <button type="button" class="tog" id="musicBtn2">Music</button
-        ><button type="button" class="tog" id="muteBtn2">Sound</button
-        ><span class="segnote">M mutes · N music, any time</span>
+    <div class="stage">
+      <div class="sumtabs" role="tablist" aria-label="End of the run">
+        <button type="button" role="tab" data-pg="1">The run</button
+        ><button type="button" role="tab" data-pg="2">Numbers</button>
       </div>
-      <p class="rec setnote">
-        Gun recordings (Walther PPQ 9mm, AR-15, Benelli Nova, Tikka .30-06 and more): The Free Firearm Sound Library by
-        Still North Media (CC0)
+      <dl class="stats pg1">
+        <div>
+          <dt>Score</dt>
+          <dd id="wScore">0</dd>
+        </div>
+        <div>
+          <dt>Kills</dt>
+          <dd id="wKills">0</dd>
+        </div>
+        <div>
+          <dt>Level</dt>
+          <dd id="wLevel">1</dd>
+        </div>
+        <div>
+          <dt>Infection</dt>
+          <dd id="wInf">0</dd>
+        </div>
+      </dl>
+      <div class="runsum pg1" id="wSum" aria-label="Run summary"></div>
+      <p class="note pg1" id="wCrew" hidden></p>
+      <div class="runreport pg2" id="wBreakdown" aria-label="Run performance"></div>
+      <p class="note pg2" id="wUnlock"></p>
+    </div>
+  </div>
+</div>
+<div class="overlay sheet" id="chal" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2>Challenges</h2>
+      <p class="lede">
+        They count across every run, even the ones you don't survive. Finish one for its scrap; some also open a perk or
+        an ability for your kit.
       </p>
+      <nav class="tmenu tabs" id="chalTabs" role="tablist" aria-label="Kinds of challenge"></nav>
+      <nav class="tmenu">
+        <button class="tm back" id="chalBack" type="button"><b>Back</b><small>Esc</small></button>
+      </nav>
+      <div class="railfoot"><p class="note" id="chalSum"></p></div>
     </div>
-    <div class="set" data-sec="display" role="tabpanel" hidden>
-      <label>Crosshair</label>
-      <div class="seg" id="chCol" role="group" aria-label="Crosshair color">
-        <button type="button" data-c="white">White</button><button type="button" data-c="amber">Amber</button
-        ><button type="button" data-c="red">Red</button><button type="button" data-c="green">Green</button>
-      </div>
-      <canvas id="chPrev" aria-label="Crosshair preview" title="Preview"></canvas> <label>Crosshair size</label>
-      <div class="seg" id="chSize" role="group" aria-label="Crosshair size">
-        <button type="button" data-s="0.9">Small</button><button type="button" data-s="1.15">Medium</button
-        ><button type="button" data-s="1.45">Large</button>
-      </div>
-      <label>HUD</label>
-      <div class="seg" id="hudSize" role="group" aria-label="HUD layout">
-        <button type="button" data-h="compact">Compact</button
-        ><button type="button" data-h="full">Full weapon list</button>
-      </div>
-      <label>HUD opacity</label>
-      <div class="seg" id="hudOp" role="group" aria-label="HUD opacity">
-        <button type="button" data-o="1">100%</button><button type="button" data-o="0.8">80%</button
-        ><button type="button" data-o="0.6">60%</button>
-      </div>
-      <label>Graphics</label>
-      <div class="seg" id="gfxSeg" role="group" aria-label="Graphics quality">
-        <button type="button" data-g="ultra">Ultra</button><button type="button" data-g="balanced">Balanced</button
-        ><button type="button" class="tog" id="fpsBtn">Show FPS</button
-        ><span class="segnote">Balanced suits older laptops</span>
-      </div>
-      <label>Frame rate</label>
-      <div class="seg" id="fpsCapSeg" role="group" aria-label="Frame rate limit">
-        <button type="button" data-f="30">30</button><button type="button" data-f="60">60</button
-        ><button type="button" data-f="0">Screen's own</button
-        ><span class="segnote">60 keeps a laptop cool; on a 120 Hz screen, Screen's own is twice the work</span>
-      </div>
-      <label>Look</label>
-      <div class="seg">
-        <button type="button" class="tog" id="goreBtn">Full gore</button
-        ><button type="button" class="tog" id="grainBtn">Film grain</button>
-      </div>
-    </div>
-    <div class="set" data-sec="controls" role="tabpanel" hidden>
-      <div class="keycard edit" id="keyEdit"></div>
-      <div class="seg">
-        <button type="button" id="keyReset">Reset to defaults</button
-        ><span class="segnote" id="keyNote">Click a key, then press the new one · Esc cancels</span>
-      </div>
-    </div>
-    <div class="set" data-sec="access" role="tabpanel" hidden>
-      <label>Text size</label>
-      <div class="seg" id="hudTs" role="group" aria-label="Text size">
-        <button type="button" data-t="1">100%</button><button type="button" data-t="1.25">125%</button
-        ><button type="button" data-t="1.5">150%</button><button type="button" data-t="1.75">175%</button>
-      </div>
-      <span></span>
-      <p class="segnote setnote2">
-        Radio, prompts and markers grow fully; the corner panels as far as the screen allows
+    <div class="stage"><div id="chalList"></div></div>
+  </div>
+</div>
+<div class="overlay sheet" id="practice" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2>Boss practice</h2>
+      <p class="lede">
+        Straight into the fight, with the guns and the level you'd have by that night. It earns no scrap and doesn't
+        count toward challenges.
       </p>
-      <label>Motion</label>
-      <div class="seg">
-        <button type="button" class="tog" id="leanBtn">Camera lean</button
-        ><button type="button" class="tog" id="shakeBtn">Screen shake</button>
-      </div>
-      <label>Flashes</label>
-      <div class="seg">
-        <button type="button" class="tog" id="flashBtn">Reduce flashes</button
-        ><span class="segnote">Gentler white-outs and lightning, a steady flashlight</span>
-      </div>
-      <label>Figures</label>
-      <div class="seg">
-        <button type="button" class="tog" id="b3dBtn">3D models</button
-        ><span class="segnote">Bosses and the dead in 3D. Off: flat pictures, lighter on a slow machine</span>
-      </div>
-      <label>Camera</label>
-      <div class="seg">
-        <button type="button" class="tog" id="tiltBtn">Tilted</button
-        ><span class="segnote">Seen at an angle, so people and cars stand up. Off: straight down</span>
-      </div>
-      <label>Readouts</label>
-      <div class="seg"><button type="button" class="tog" id="dmgBtn">Damage numbers</button></div>
-      <span></span>
-      <p class="segnote setnote2" id="motionNote" hidden>
-        Your system asks for reduced motion, so lean, shake and flashes started off
-      </p>
+      <nav class="tmenu">
+        <button class="tm back" id="practiceBack" type="button"><b>Back</b><small>Esc</small></button>
+      </nav>
+      <p class="loadsnd" id="loadSnd3" hidden></p>
     </div>
-    <div class="set" data-sec="game" role="tabpanel" hidden>
-      <label>Difficulty</label>
-      <div class="seg diffSeg" id="diffSeg" role="group" aria-label="Difficulty">
-        <button type="button" data-d="relaxed">Relaxed · ×0.7 scrap</button
-        ><button type="button" data-d="normal">Normal</button
-        ><button type="button" data-d="hard">Hard · ×1.5 scrap</button>
+    <div class="stage"><div class="perks" id="practiceList"></div></div>
+  </div>
+</div>
+<div class="overlay sheet" id="settings" hidden>
+  <div class="panel frame">
+    <div class="rail">
+      <h2>Settings</h2>
+      <nav class="tmenu tabs" id="setTabs" role="tablist" aria-label="Settings sections">
+        <button type="button" class="tm" role="tab" data-tab="audio"><b>Audio</b></button>
+        <button type="button" class="tm" role="tab" data-tab="display"><b>Display &amp; HUD</b></button>
+        <button type="button" class="tm" role="tab" data-tab="controls"><b>Controls</b></button>
+        <button type="button" class="tm" role="tab" data-tab="access"><b>Accessibility</b></button>
+        <button type="button" class="tm" role="tab" data-tab="game"><b>Gameplay</b></button>
+      </nav>
+      <nav class="tmenu">
+        <button class="tm back" id="settingsBack" type="button"><b>Back</b><small>Esc</small></button>
+      </nav>
+    </div>
+    <div class="stage">
+      <div class="set" data-sec="audio" role="tabpanel">
+        <label for="volMaster">Master</label><input type="range" id="volMaster" min="0" max="100" />
+        <label for="volMusic">Music</label><input type="range" id="volMusic" min="0" max="100" />
+        <label for="volSfx">Effects</label><input type="range" id="volSfx" min="0" max="100" />
+        <label>Playing</label>
+        <div class="seg">
+          <button type="button" class="tog" id="musicBtn2">Music</button
+          ><button type="button" class="tog" id="muteBtn2">Sound</button
+          ><span class="segnote">M and N switch them at any time</span>
+        </div>
+        <p class="segnote setnote credit">
+          Gun recordings (Walther PPQ 9mm, AR-15, Benelli Nova, Tikka .30-06 and more) from the Free Firearm Sound
+          Library by Still North Media, CC0.
+        </p>
       </div>
-      <span></span>
-      <p class="segnote setnote2 diffDesc" id="diffDesc"></p>
-      <label>Sight</label>
-      <div class="seg">
-        <button type="button" class="tog" id="losBtn">Line of sight</button
-        ><span class="segnote">Walls hide whatever is behind them</span>
+      <div class="set" data-sec="display" role="tabpanel" hidden>
+        <label>Crosshair</label>
+        <div class="seg" id="chCol" role="group" aria-label="Crosshair color">
+          <button type="button" data-c="white">White</button><button type="button" data-c="amber">Amber</button
+          ><button type="button" data-c="red">Red</button><button type="button" data-c="green">Green</button>
+        </div>
+        <canvas id="chPrev" aria-label="Crosshair preview" title="Preview"></canvas> <label>Crosshair size</label>
+        <div class="seg" id="chSize" role="group" aria-label="Crosshair size">
+          <button type="button" data-s="0.9">Small</button><button type="button" data-s="1.15">Medium</button
+          ><button type="button" data-s="1.45">Large</button>
+        </div>
+        <label>HUD</label>
+        <div class="seg" id="hudSize" role="group" aria-label="HUD layout">
+          <button type="button" data-h="compact">Compact</button
+          ><button type="button" data-h="full">Full weapon list</button>
+        </div>
+        <label>HUD opacity</label>
+        <div class="seg" id="hudOp" role="group" aria-label="HUD opacity">
+          <button type="button" data-o="1">100%</button><button type="button" data-o="0.8">80%</button
+          ><button type="button" data-o="0.6">60%</button>
+        </div>
+        <label>Graphics</label>
+        <div class="seg" id="gfxSeg" role="group" aria-label="Graphics quality">
+          <button type="button" data-g="ultra">Ultra</button><button type="button" data-g="balanced">Balanced</button
+          ><button type="button" class="tog" id="fpsBtn">Show FPS</button
+          ><span class="segnote">Balanced suits older laptops</span>
+        </div>
+        <label>Frame rate</label>
+        <div class="seg" id="fpsCapSeg" role="group" aria-label="Frame rate limit">
+          <button type="button" data-f="30">30</button><button type="button" data-f="60">60</button
+          ><button type="button" data-f="0">Screen's own</button
+          ><span class="segnote">60 keeps a laptop cool; on a 120 Hz screen, Screen's own is twice the work</span>
+        </div>
+        <label>Look</label>
+        <div class="seg">
+          <button type="button" class="tog" id="goreBtn">Full gore</button
+          ><button type="button" class="tog" id="grainBtn">Film grain</button>
+        </div>
       </div>
-      <label>Training</label>
-      <div class="seg"><button type="button" class="tog" id="tutBtn">Training on next run</button></div>
-      <label class="pracRow">Practice</label>
-      <div class="seg pracRow">
-        <button type="button" id="practiceBtn">Boss practice</button
-        ><span class="segnote">Fight any boss you have faced, straight away</span>
+      <div class="set" data-sec="controls" role="tabpanel" hidden>
+        <div class="keycard edit" id="keyEdit"></div>
+        <div class="seg">
+          <button type="button" id="keyReset">Reset to defaults</button
+          ><span class="segnote" id="keyNote">Click a key, then press the new one. Esc cancels.</span>
+        </div>
+      </div>
+      <div class="set" data-sec="access" role="tabpanel" hidden>
+        <label>Text size</label>
+        <div class="seg" id="hudTs" role="group" aria-label="Text size">
+          <button type="button" data-t="1">100%</button><button type="button" data-t="1.25">125%</button
+          ><button type="button" data-t="1.5">150%</button><button type="button" data-t="1.75">175%</button>
+        </div>
+        <span></span>
+        <p class="segnote setnote2">
+          Radio, prompts and markers grow fully; the corner panels as far as the screen allows
+        </p>
+        <label>Motion</label>
+        <div class="seg">
+          <button type="button" class="tog" id="leanBtn">Camera lean</button
+          ><button type="button" class="tog" id="shakeBtn">Screen shake</button>
+        </div>
+        <label>Flashes</label>
+        <div class="seg">
+          <button type="button" class="tog" id="flashBtn">Reduce flashes</button
+          ><span class="segnote">Gentler white-outs and lightning, a steady flashlight</span>
+        </div>
+        <label>Figures</label>
+        <div class="seg">
+          <button type="button" class="tog" id="b3dBtn">3D models</button
+          ><span class="segnote">Bosses and the dead in 3D. Off: flat pictures, lighter on a slow machine</span>
+        </div>
+        <label>Camera</label>
+        <div class="seg">
+          <button type="button" class="tog" id="tiltBtn">Tilted</button
+          ><span class="segnote">Seen at an angle, so people and cars stand up. Off: straight down</span>
+        </div>
+        <label>Readouts</label>
+        <div class="seg"><button type="button" class="tog" id="dmgBtn">Damage numbers</button></div>
+        <span></span>
+        <p class="segnote setnote2" id="motionNote" hidden>
+          Your system asks for reduced motion, so lean, shake and flashes started off
+        </p>
+      </div>
+      <div class="set" data-sec="game" role="tabpanel" hidden>
+        <label>Difficulty</label>
+        <div class="seg diffSeg" id="diffSeg" role="group" aria-label="Difficulty">
+          <button type="button" data-d="relaxed">Relaxed</button><button type="button" data-d="normal">Normal</button
+          ><button type="button" data-d="hard">Hard</button>
+        </div>
+        <span></span>
+        <p class="segnote setnote2 diffDesc" id="diffDesc"></p>
+        <label>Sight</label>
+        <div class="seg">
+          <button type="button" class="tog" id="losBtn">Line of sight</button
+          ><span class="segnote">Walls hide whatever is behind them</span>
+        </div>
+        <label>Training</label>
+        <div class="seg"><button type="button" class="tog" id="tutBtn">Training on next run</button></div>
+        <label class="pracRow">Practice</label>
+        <div class="seg pracRow">
+          <button type="button" id="practiceBtn">Boss practice</button
+          ><span class="segnote">Fight any boss you have faced, straight away</span>
+        </div>
       </div>
     </div>
-    <div class="btns"><button class="btn ghost" id="settingsBack" type="button">Back</button></div>
   </div>
 </div>
 <div id="streak"></div>
@@ -478,8 +495,7 @@
 <div id="ticker"></div>
 <div class="overlay" id="deskOnly" hidden>
   <div class="panel">
-    <div class="eyebrow">Dead Acre County · Radio Channel 9</div>
-    <h1>Dead <span>Acre</span></h1>
+    <h1 class="mark">Dead <span>Acre</span></h1>
     <p class="lede">
       This game is built for a computer with a keyboard and mouse. There are no touch controls, so it won't run on a
       phone or tablet.

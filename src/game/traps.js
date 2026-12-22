@@ -223,6 +223,7 @@ export function tickTraps(dt) {
   } // the kit panel goes after a while, or as the night starts
   if (GS.RUN && GS.RUN.kitLit && GS.nightLive && !GS.nightDone) GS.RUN.kitLit = false;
   trapPill();
+  if (GS.kitT > 0) placeKit(); // (after the belt's own line under the gun, which makes the plate taller)
 }
 // the car the rig would go on: only while the rig is the trap you hold
 export const rigTarget = () =>
@@ -250,6 +251,16 @@ function trapPill() {
   }
   el.classList.toggle('lit', !!(on && GS.RUN && GS.RUN.kitLit)); // a new kit: the belt glows till the first one is set
 }
+// the kit's panel sits under the plate it's about (your health, gun and people), however tall that has grown; with no
+// room left under it, beside it. It used to stand at a fixed height, and the plate, with a companion on it, ran under it
+function placeKit() {
+  const el = $('kitPanel'),
+    g = $('gauge').getBoundingClientRect(),
+    z = +getComputedStyle(el).zoom || 1,
+    under = g.bottom + 10 + el.offsetHeight * z < innerHeight - 60;
+  el.style.left = (under ? g.left : g.right + 12) / z + 'px';
+  el.style.top = (under ? g.bottom + 10 : g.top) / z + 'px';
+}
 // a kit is shown, not just added: a panel of what came and how to use it, and the belt lit until you set the first
 export function trapKitShow(kit) {
   const el = $('kitPanel');
@@ -263,6 +274,7 @@ export function trapKitShow(kit) {
     .join('');
   el.innerHTML = `<h4>Trap kit</h4><ul>${rows}</ul><p><kbd>${kn('wheel')}</kbd> wheel to pick · <kbd>${kn('trap')}</kbd> to set · <kbd>${kn('trapNext')}</kbd> next</p>`;
   el.hidden = false;
+  placeKit();
   el.classList.remove('in');
   void el.offsetWidth;
   el.classList.add('in');
