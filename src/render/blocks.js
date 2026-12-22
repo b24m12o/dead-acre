@@ -4,6 +4,7 @@ import { lineQ, quad, setH } from './sprites.js';
 import { R } from './atlas.js';
 import { GROUND } from './ground.js';
 import { GARAGE, MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
+import { drawEdge, isBarrier } from '../world/edge.js';
 import { WBURN, WHOLES } from '../world/wear.js';
 import { WB_SIZES } from './bake.js';
 /* =====================================================================
@@ -94,7 +95,9 @@ export function drawBlock(i) {
     y = (ty + 0.5) * TILE,
     st = WSTN[WST[i]],
     H = WHT[i];
+  if (ttype[i] === 1) return drawEdge(i, !!GS.SHMODE); // the place's edge: fences and checkpoints, not a wall (world/edge.js)
   if (st === 'bord' && GROUND.on) return;
+  if (st === 'barr' && isBarrier(i)) return; // (concrete barriers, stood there as things: world/edge.js)
   if (GS.SHMODE) {
     setH(H);
     if (st === 'fence') {

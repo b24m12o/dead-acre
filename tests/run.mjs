@@ -39,6 +39,7 @@ const ALL = [
   'nightfeel',
   'follow',
   'crew',
+  'edge',
   'rideblock',
   'ground',
   'looks',

@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { buildEdge } from './edge.js';
 import { GROUND, groundMap } from '../render/ground.js';
 import { GS } from '../core/gs.js';
 import { paintMarks, paintSchool } from './marks.js';
@@ -811,6 +812,7 @@ export function generateMap() {
       }
   }
   genDecor();
+  buildEdge();
   buildCarMap();
   prepBlocks();
   resetWear();
@@ -1119,7 +1121,7 @@ function bakeMap() {
           a.stroke();
         }
     }
-  // lane markings
+  // lane markings (they run on off the edge, as the road does: edge.js)
   const inter = (v, list) => list.some(r => Math.abs(r - v) <= 2),
     painted = LAYOUT !== 'quarry'; // the quarry's haul road is gravel: no paint on it
   if (!painted) a.globalAlpha = 0;
@@ -1128,8 +1130,8 @@ function bakeMap() {
   a.strokeStyle = 'rgba(214,176,70,0.75)';
   for (const rx of RX) {
     let y0 = null;
-    for (let y = 2; y <= MH - 2; y++) {
-      const blocked = y === MH - 2 || inter(y, RY);
+    for (let y = 0; y <= MH; y++) {
+      const blocked = y === MH || inter(y, RY);
       if (!blocked && y0 === null) y0 = y;
       if (blocked && y0 !== null) {
         a.beginPath();
@@ -1142,8 +1144,8 @@ function bakeMap() {
   }
   for (const ry of RY) {
     let x0 = null;
-    for (let x = 2; x <= MW - 2; x++) {
-      const blocked = x === MW - 2 || inter(x, RX);
+    for (let x = 0; x <= MW; x++) {
+      const blocked = x === MW || inter(x, RX);
       if (!blocked && x0 === null) x0 = x;
       if (blocked && x0 !== null) {
         a.beginPath();
@@ -1163,8 +1165,8 @@ function bakeMap() {
     for (const off of [-1.5, 1.5, -2.5, 2.5]) {
       if (Math.abs(off) > 2) continue;
       a.beginPath();
-      a.moveTo(2 * TILE, (30.5 + off) * TILE);
-      a.lineTo(WW - 2 * TILE, (30.5 + off) * TILE);
+      a.moveTo(0, (30.5 + off) * TILE);
+      a.lineTo(WW, (30.5 + off) * TILE);
       a.stroke();
     }
     a.setLineDash([]);
@@ -1172,16 +1174,16 @@ function bakeMap() {
     a.lineWidth = 2.5;
     for (const yy of [26.98, 34.02]) {
       a.beginPath();
-      a.moveTo(2 * TILE, yy * TILE);
-      a.lineTo(WW - 2 * TILE, yy * TILE);
+      a.moveTo(0, yy * TILE);
+      a.lineTo(WW, yy * TILE);
       a.stroke();
     }
     a.strokeStyle = 'rgba(214,176,70,0.85)';
     a.lineWidth = 2.5;
     for (const yy of [30.4, 30.6]) {
       a.beginPath();
-      a.moveTo(2 * TILE, yy * TILE);
-      a.lineTo(WW - 2 * TILE, yy * TILE);
+      a.moveTo(0, yy * TILE);
+      a.lineTo(WW, yy * TILE);
       a.stroke();
     }
     for (let i = 0; i < 40; i++) {
@@ -1777,7 +1779,7 @@ function bakeMap() {
     const W = (i, j) => {
       if (i < 0 || j < 0 || i >= MW || j >= MH) return true;
       const t = ttype[j * MW + i];
-      return t === 1 || t === 5;
+      return t === 5 || (t === 1 && !GROUND.on);
     };
     const band = (x0, y0, x1, y1, rx, ry, rw, rh, k) => {
       const g = a.createLinearGradient(x0, y0, x1, y1);

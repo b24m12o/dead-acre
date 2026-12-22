@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { isBarrier } from './edge.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
 import { MH, MW, TILE, grid, ttype } from './map.js';
@@ -60,5 +61,5 @@ export function sightTick(dt) {
 // runs once, in order with every other part's init, when the game starts (see src/index.js)
 export function init() {
   GS.visOn = 0;
-  opaqueT = i => grid[i] === 1 && (ttype[i] === 1 || ttype[i] === 5 || ttype[i] === 13); // (13: tall furniture)
+  opaqueT = i => grid[i] === 1 && ((ttype[i] === 5 && !isBarrier(i)) || ttype[i] === 13); // (13: tall furniture)
 }

@@ -78,7 +78,8 @@ export const SIGHT = { half: 1.92, behind: 60 * GK };
 // one of the dead going for the siege house, while there is still a siege: once it's over (won or lost) they are
 // just the night's dead again, and any that can't reach you come round nearer like the rest (a siege-bound straggler
 // used to wander the map for good, and the last lurkers lay waiting on it, so the night never ended)
-export const sieging = e => !!e.sg && !!GS.obj && GS.obj.type === 'siege' && !GS.obj.done;
+// (nor one that's been stuck out there, getting no nearer the house: that one comes round too)
+export const sieging = e => !!e.sg && !!GS.obj && GS.obj.type === 'siege' && !GS.obj.done && !((e.sgT || 0) > 12);
 // one that can't or won't come (stuck behind something, lost in a corner, milling where its horde gathered): it climbs
 // back out of the dark just out of sight of you, and comes for you this time, not back to whatever noise it stood at
 // how fast a body on its feet can come round, radians a second: a hound's quick, the big ones slow; a runner's quicker
@@ -118,6 +119,7 @@ export function comeRound(e, r0 = 420, r1 = 560) {
     e.stT = 0.6;
   }
   e.noProg = 0;
+  e.sgT = 0;
   e.lastPD = 1e9;
 }
 export function updateEnemy(e, dt, p) {
@@ -479,6 +481,13 @@ export function updateEnemy(e, dt, p) {
     if (e.progT >= 1) {
       e.progT = 0;
       const d = Math.sqrt(pd2);
+      if (e.sg && GS.obj && GS.obj.type === 'siege') {
+        // bound for the siege house: seconds it's been no nearer to it, and not at it (wedged across the map: a siege
+        // night with one of those never ended, since all of them counted as busy with the house)
+        const h = Math.hypot(e.x - GS.obj.cx, e.y - GS.obj.cy);
+        e.sgT = h > 260 && h > (e.lastHD ?? 1e9) - 12 ? (e.sgT || 0) + 1 : 0;
+        e.lastHD = h;
+      }
       const busy = sieging(e) || GS.time - (e.boardT ?? -9) < 2; // at the siege house, or pounding on a door or a board: where it means to be
       e.noProg =
         !busy && !dirRelax() && (d > 260 * GK || !e.los) && d > (e.lastPD ?? 1e9) - 25 ? (e.noProg || 0) + 1 : 0; // far off, or near but walled off from you (two were left 240 px away behind a wall all night)

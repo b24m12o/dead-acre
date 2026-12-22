@@ -5,6 +5,7 @@
 // it; past that the light comes down over the wall again. So a house's back yard is dark, the inside of a house is
 // not lit through its walls, and a wall is somewhere to stand unseen: lampHid() answers the same question for the
 // game (how the dead see you, lights.js), from the same numbers. Built when the map is, and again when a wall goes.
+import { isBarrier } from '../world/edge.js';
 import { gl } from './gl.js';
 import { MH, MW, TILE, lamps, ttype } from '../world/map.js';
 
@@ -26,8 +27,7 @@ const wallAt = (x, y) => {
   const i = Math.floor(x / TILE),
     j = Math.floor(y / TILE);
   if (i < 0 || j < 0 || i >= MW || j >= MH) return true;
-  const t = ttype[j * MW + i];
-  return t === 1 || t === 5;
+  return ttype[j * MW + i] === 5 && !isBarrier(j * MW + i); // (not the place's edge: a wire fence; nor a waist-high barrier)
 };
 function build() {
   dirty = false;

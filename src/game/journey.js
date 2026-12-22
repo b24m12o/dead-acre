@@ -26,6 +26,7 @@ import { freeSpot, makeSurvivor } from '../actors/backups.js';
 import { pourer } from '../actors/posts.js';
 import { npcSay } from '../audio/barks.js';
 import { smoke } from '../world/fire.js';
+import { openWay, ramWay, roadMouth } from '../world/edge.js';
 import { DRIVER } from '../audio/hero-lines.js';
 import { mouse } from '../core/input.js';
 import { opt } from '../core/settings.js';
@@ -148,6 +149,7 @@ function tickRoadOut(dt, onLeave) {
   const O = GS.roadOut,
     P = GS.P;
   O.t += dt;
+  if (O.east) openWay('e', dt); // (the barricades up the road pulled aside for you)
   if (P.hp > 0 && inRoadOut(P.x, P.y)) {
     O.gone = true;
     onLeave('foot');
@@ -841,7 +843,9 @@ function ridePath(T, via = null) {
     N = MW * MH,
     shut = new Uint8Array(N), // the road just driven, behind the truck: no turning round on it
     s0 = Math.floor(T.y / TILE) * MW + Math.floor(T.x / TILE),
-    edge = i => (side > 0 ? i % MW >= MW - 6 : i % MW <= 5),
+    mouth = roadMouth(side > 0 ? 'e' : 'w'), // where the road leaves on that side, through its checkpoint (world/edge.js)
+    brink = i => (side > 0 ? i % MW >= MW - 6 : i % MW <= 5),
+    outBy = i => brink(i) && Math.abs(((i / MW) | 0) - Math.floor(mouth.c / TILE)) < 1,
     base = new Float32Array(N),
     poles = new Uint8Array(N); // lamp posts, traffic lights, stop signs: it steers round them where it can
   for (const L of lamps) if (!L.down && !L.lantern) poles[Math.floor(L.by / TILE) * MW + Math.floor(L.bx / TILE)] = 1;
@@ -909,7 +913,9 @@ function ridePath(T, via = null) {
     cost = new Float32Array(N),
     from = new Int32Array(N),
     done = new Uint8Array(N);
-  const leg = (from0, goal) => {
+  const edge = 'edge',
+    leg = (from0, goal) => (goal !== edge ? go(from0, goal) : (mouth && go(from0, outBy)) || go(from0, brink));
+  const go = (from0, goal) => {
     cost.fill(1e9);
     from.fill(-1);
     done.fill(0);
@@ -1014,7 +1020,9 @@ function ridePath(T, via = null) {
     pts = [
       [T.x, T.y],
       [T.x + Math.cos(T.a) * 600, T.y + Math.sin(T.a) * 600],
-    ]; // nowhere to go: straight on
+    ];
+  // nowhere to go: straight on
+  else if (mouth) pts.push([side > 0 ? WW - 110 : 110, mouth.c], [side > 0 ? WW + 10 : -10, mouth.c]); // and out along it, through the barricades
   pts[0] = [T.x, T.y];
   {
     const c = Math.cos(T.a),
@@ -1483,6 +1491,7 @@ function tickRide(dt, onLeave) {
         L.fa = fold(L.bx, L.by);
         flashLight(L.hx, L.hy, 160, [1.3, 1.15, 0.8], 0.12);
       }
+    ramWay(T, hitPole);
     for (const d of GS.decor)
       if ((d.kind === 'tlight' || d.kind === 'stop') && !d.down && hitPole(d.x, d.y)) {
         d.down = true;

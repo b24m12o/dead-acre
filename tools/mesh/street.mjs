@@ -114,7 +114,54 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float w=fbm(p.xz*0.7+p.y), m=model
   [10.6, 8, 53.5],
   0.34
 );
+// a concrete road barrier: a wide foot, steep flanks and a narrow crown, cast in lengths with a slot under each end for
+// the forks and a steel loop to pin it to the next; stained down its sides, its corners knocked off, scraped where
+// something ran along it
+const JERSEY = of(
+  HEAD +
+    `
+float wid(float z){ return z<2.2?6.2:z<6.5?6.2-(z-2.2)*0.72:3.1-(z-6.5)*0.09; }
+float body(vec3 p){ float d=max(max((abs(p.y)-wid(p.z))*0.82,abs(p.x)-26.0),max(p.z-16.0,-p.z)); 
+  d=max(d,-sdBox(p,vec3(-14.0,0.0,0.0),vec3(3.4,9.0,1.5),0.2)); d=max(d,-sdBox(p,vec3(14.0,0.0,0.0),vec3(3.4,9.0,1.5),0.2));
+  float c=length(vec3(abs(p.x)-27.2,(p.y-2.6)*0.8,p.z-16.6))-3.0+0.9*fbm(p.xy*0.7+p.z); return max(d,-c)+0.22*fbm(p.xz*0.35+p.y*0.3); }
+float loops(vec3 p){ vec3 q=vec3(abs(p.x)-26.4,p.y,p.z); float a=length(vec2(length(q.xy)-1.5,q.z-11.5))-0.34, b=length(vec2(length(q.xy)-1.5,q.z-5.0))-0.34; return min(a,b); }
+float model(vec3 p){ return min(body(p),loops(p)); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float w=fbm(p.xz*0.22+p.y*0.2), f=fbm(p.xz*1.3+p.y);
+  gCol=mix(hx(0x8f8b82),hx(0x6b6861),w)*(0.82+0.3*f);
+  float run=fbm(vec2(p.x*0.9+7.0,p.z*0.06)); gCol*=1.0-0.42*smoothstep(0.5,0.72,run)*smoothstep(16.0,6.0,p.z); /* rain-black runs */
+  gCol*=0.62+0.38*smoothstep(0.0,3.4,p.z); /* road dirt splashed up its foot */
+  float sc=smoothstep(0.62,0.7,fbm(vec2(p.x*0.12+3.0,p.z*2.2)))*step(7.0,p.z)*step(p.z,13.5); gCol=mix(gCol,hx(0xa8a49a),0.55*sc);
+  if(abs(p.z-13.4)<0.9&&abs(abs(p.x)-21.0)<1.6&&abs(p.y)>1.6) gCol=hx(0xc06a1c)*(0.7+0.4*f); /* a reflector each end */
+  if(loops(p)<=body(p)) gCol=hx(0x5a3a26); }
+`,
+  [-29, -7, -0.4],
+  [29, 7, 17],
+  0.6
+);
+// a road-closed barricade: two folding frames, two planks across them striped orange and white, a sandbag on each foot,
+// and an amber lamp at each end of the top plank
+const HORSE = of(
+  HEAD +
+    `
+float frame(vec3 p, float x){ vec3 q=vec3(p.x-x,abs(p.y),p.z); return sdCap(q,vec3(0.0,5.4,0.0),vec3(0.0,0.9,19.5),0.62,0.62); }
+float legs(vec3 p){ float d=min(frame(p,-16.0),frame(p,16.0)); vec3 q=vec3(abs(p.x)-16.0,abs(p.y),p.z); return min(d,sdBox(q,vec3(0.0,0.0,7.0),vec3(0.35,4.0,0.45),0.05)); }
+float plank(vec3 p){ float a=sdBox(p,vec3(0.0,1.9,17.0),vec3(21.0,0.5,2.7),0.12), b=sdBox(p,vec3(0.0,3.2,10.2),vec3(21.0,0.5,2.5),0.12); return min(a,b); }
+float bags(vec3 p){ vec3 q=vec3(abs(p.x)-16.0,p.y,p.z); return sdEll(q,vec3(0.3,-1.0,1.7),vec3(5.2,3.4,1.9))+0.25*fbm(p.xy*0.8); }
+float lamps(vec3 p){ vec3 q=vec3(abs(p.x)-18.0,p.y-1.6,p.z); float d=sdBox(q,vec3(0.0,0.0,20.4),vec3(1.5,0.8,0.9),0.2); return min(d,max(length(q.xz-vec2(0.0,23.2))-2.1,abs(q.y)-0.9)); }
+float model(vec3 p){ return min(min(legs(p),plank(p)),min(bags(p),lamps(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float w=fbm(p.xz*0.5+p.y), m=model(p);
+  gCol=mix(hx(0x8a8c88),hx(0x5c5e5c),w);
+  if(plank(p)<=m+0.02){ float st=fract((p.x+p.z)*0.115); gCol=st<0.5?hx(0xd8611a):hx(0xe6e2d4); gCol*=0.72+0.4*w; gCol=mix(gCol,hx(0x6a4a30),0.8*smoothstep(0.6,0.7,fbm(p.xz*0.9+5.0))); }
+  if(bags(p)<=m+0.02) gCol=mix(hx(0x8a7a58),hx(0x5c5038),w);
+  if(lamps(p)<=m+0.02) gCol=p.z>21.4?hx(0xe08a1a):hx(0x2a2a28); }
+`,
+  [-22, -7, -0.4],
+  [22, 7, 26],
+  0.42
+);
 export const STREET = {
+  st_jersey: JERSEY,
+  st_horse: HORSE,
   st_hydrant: part(PR, 0, [-10, -8, -0.4], [10, 10.5, 14.5], 0.42),
   st_bin: part(PR, 1, [-9, -9, -0.4], [9, 9, 16], 0.5),
   st_drum: part(PR, 2, [-14.5, -14.5, -0.4], [14.5, 14.5, 17], 0.6),

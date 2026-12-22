@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { edgeLights, horseLamps } from '../world/edge.js';
 import { GROUND, drawTree } from './ground.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, pick, rand, randi } from '../core/util.js';
@@ -399,6 +400,8 @@ const ST = {
   tlight: ['tl', 2],
   stop: ['stop', 1.2],
   bus: ['shelter', 0],
+  jersey: ['jersey', 6],
+  horse: ['horse', 4],
 };
 const FALL = 0.5; // seconds to come down
 function street3D(d) {
@@ -428,7 +431,8 @@ function street3D(d) {
     M[1] * s * q
   );
   if (GS.SHMODE) return true;
-  if ((tl && !d.down) || d.kind === 'bus') figFlush(); // (what's drawn over it, after it)
+  if ((tl && !d.down) || d.kind === 'bus' || d.kind === 'horse') figFlush(); // (what's drawn over it, after it)
+  if (d.kind === 'horse') horseLamps(d);
   if (tl && !d.down) {
     const st = tlightState(d);
     if (st >= 0) {
@@ -464,7 +468,28 @@ export function drawDecor(d) {
 }
 function drawDecor0(d) {
   const k = d.kind;
+  if (d.gone || (d.tile !== undefined && !grid[d.tile])) return; // (a barricade the truck went through: world/edge.js)
   if (street3D(d)) return;
+  if (k === 'jersey' || k === 'horse') {
+    // (without the models: a plain block of it)
+    setH(GS.SHMODE ? 16 : 0);
+    const c = GS.SHMODE ? [1, 1, 1] : k === 'jersey' ? [0.5, 0.49, 0.46] : [0.8, 0.42, 0.16];
+    quad(
+      R.pixel,
+      d.x,
+      d.y - (GS.SHMODE ? 0 : 6),
+      d.a,
+      k === 'jersey' ? 13 : 10.5,
+      k === 'jersey' ? 2 : 0.8,
+      ...c,
+      1,
+      0,
+      0,
+      0,
+      0
+    );
+    return;
+  }
   if (d.taken) return; // (a stop sign Roadkill tore off the verge, post and all: in its fists now)
   if (d.down && (k === 'tlight' || k === 'stop')) {
     if (GS.SHMODE) return;
@@ -693,6 +718,7 @@ export function decorLights() {
       fk = 0.75 + Math.sin(GS.time * 11 + g.ph) * 0.25;
     addLight(g.x, g.y, 150, 0.9 * fk, 0.42 * fk, 0.1 * fk);
   }
+  edgeLights();
   for (const d of GS.decor)
     if (d.kind === 'tlight' && !d.down) {
       const s = tlightState(d);

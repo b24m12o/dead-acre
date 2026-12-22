@@ -3,6 +3,7 @@
 // from you, out past the edge of the screen, into a small mask. The mask's red channel dims what is out of sight (the
 // line-of-sight option; far off it never goes fully dark), its green channel stops the flashlight: the beam lights the
 // wall it hits and nothing behind it.
+import { isBarrier } from '../world/edge.js';
 import { GS } from '../core/gs.js';
 import { gl, program } from './gl.js';
 import { VH, VW, viewH, viewW } from './sprites.js';
@@ -25,7 +26,7 @@ let P = null,
 export let visTex = null,
   visW = 1,
   visH = 1;
-const opaque = i => grid[i] === 1 && (ttype[i] === 1 || ttype[i] === 5 || ttype[i] === 13); // (13: a building's tall furniture: shelves, a fridge, a rack) // walls and the map's edge; fences, cars and trees don't block the view
+const opaque = i => grid[i] === 1 && ((ttype[i] === 5 && !isBarrier(i)) || ttype[i] === 13); // (13: a building's tall furniture: shelves, a fridge, a rack) // walls and the map's edge; fences, cars and trees don't block the view
 function setup() {
   P = program(VS, FS);
   vao = gl.createVertexArray();

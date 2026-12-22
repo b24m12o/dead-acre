@@ -506,7 +506,7 @@ export function render() {
             th =
               Math.min(Math.PI / 2, age * 7) +
               (q.z > 0.5 ? 0 : Math.sin(Math.min(1, age * 3) * 9) * 0.06 * Math.max(0, 1 - age)),
-            s = FIG.figk * (FIG.models[q.m3d].scale || 1); // (at the gun's own size, turned about its own middle)
+            s = q.ms || FIG.figk * (FIG.models[q.m3d].scale || 1); // (at the gun's own size, turned about its own middle)
           drawPick3D(
             q,
             q.m3d,
