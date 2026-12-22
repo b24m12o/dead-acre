@@ -451,7 +451,7 @@ function street3D(d) {
       );
     }
   } // the lit lamp, over its dark lens: red on top, amber, green at the bottom
-  if (d.kind === 'bus') {
+  if (d.kind === 'bus' && !d.smashed) {
     const y = d.y + 12 - 16 * TILT;
     quad(R.pixel, d.x - 6, y, 0, 16.5, 28 * TILT * 0.25, 0.55, 0.66, 0.72, 0.2, 0.04, 0.05, 0.06, 0); // the back wall's glass
     quad(R.pixel, d.x + 33, y + 0.2, 0, 2.5, 26 * TILT * 0.25, 1, 0.97, 0.9, 0.1, 0.55, 0.52, 0.45, 0); // and the advert, lit from inside
@@ -592,6 +592,13 @@ export function propShadow(name, x, y, a = 0) {
 // a hydrant or a bin is below the line a round flies along (chest high, at one of them or at the street beyond): it
 // takes the round only when it was what you aimed at
 export const aimedLow = (b, d) => b.ax !== undefined && d2(b.ax, b.ay, d.x, d.y - 8) < 24 * 24;
+export function burstHydrant(d) {
+  if (d.jet > 0) return;
+  d.jet = 8; // (spent, hit again: it bursts again)
+  if (!GS.jets.includes(d)) GS.jets.push(d);
+  playS('dry', 0.2, 0.6, 0, 0);
+  noise(0.6, 0.12, 2400, 1200, 'bandpass');
+}
 export function decorShot(b) {
   if (propShot(b)) return true;
   for (const d of GS.decor) {
@@ -599,13 +606,7 @@ export function decorShot(b) {
     if (!D || !D.shoot || d.down) continue;
     if (d2(b.x, b.y, d.x, d.y - 6) > 13 * 13 || !aimedLow(b, d)) continue;
     if (d.kind === 'hydrant') {
-      if (!(d.jet > 0)) {
-        // (spent, shot again: it bursts again)
-        d.jet = 8;
-        if (!GS.jets.includes(d)) GS.jets.push(d);
-        playS('dry', 0.2, 0.6, 0, 0);
-        noise(0.6, 0.12, 2400, 1200, 'bandpass');
-      }
+      burstHydrant(d);
       sparks(b.x, b.y, [1, 0.9, 0.7], 3, 200);
     } else if (d.kind === 'trash') {
       d.down = true;

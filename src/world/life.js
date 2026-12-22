@@ -376,6 +376,20 @@ function tickRats(dt, P) {
 }
 // sheets of newspaper: blown in from upwind, skidding and tumbling on the gusts, still between them; caught against
 // a wall they flutter there a while and are gone. Only a few, near you
+// a blast: whatever paper is lying about is thrown up and away from it
+export function blowSheets(x, y, r) {
+  for (const s of sheets) {
+    const dx = s.x - x,
+      dy = s.y - y,
+      d = Math.hypot(dx, dy) || 1;
+    if (d > r) continue;
+    const k = 1 - d / r;
+    s.bx = (dx / d) * 260 * k;
+    s.by = (dy / d) * 260 * k;
+    s.z += 14 * k;
+    s.pin = 0;
+  }
+}
 function tickSheets(dt) {
   const W = WINDX || 14,
     dir = W >= 0 ? 1 : -1,
@@ -390,10 +404,15 @@ function tickSheets(dt) {
   for (const s of sheets) {
     const g = Math.pow(Math.max(0, Math.sin(GS.time * 0.55 + s.seed * 6.3)), 2),
       sp = Math.abs(W) * (0.6 + 5 * g),
-      vx = dir * sp,
-      vy = Math.sin(GS.time * 0.8 + s.seed * 9) * 7 * (0.3 + g),
+      vx = dir * sp + (s.bx || 0),
+      vy = Math.sin(GS.time * 0.8 + s.seed * 9) * 7 * (0.3 + g) + (s.by || 0),
       nx = s.x + vx * dt,
       ny = s.y + vy * dt;
+    if (s.bx || s.by) {
+      s.bx *= Math.exp(-2.5 * dt);
+      s.by *= Math.exp(-2.5 * dt);
+      s.rot += s.bx * dt * 0.06;
+    }
     if (blockPt(nx, ny)) {
       s.pin += dt;
       s.rot += Math.sin(GS.time * 23 + s.seed * 5) * dt * 2 * g; // (flapping where it's caught)

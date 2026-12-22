@@ -22,6 +22,7 @@ const ALL = [
   'evac',
   'trigger',
   'blast',
+  'shock',
   'setpieces',
   'impact',
   'shove',

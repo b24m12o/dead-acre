@@ -49,6 +49,7 @@ import { blow } from '../render/draw-player.js';
 import { DOWN_T, downAt, lyAngle, pantsOf, supOK } from '../render/draw-bodies.js';
 import { scorchWalls, wallHit } from '../world/wear.js';
 import { WINDX, blastWorld } from '../world/physics.js';
+import { shockStreet } from '../world/shock.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -1259,6 +1260,8 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
   } // a blast that takes a bunch of them gets a cheer
   makeNoise(x, y, 1300);
   scorchWalls(x, y, Rg);
+  const dig = dmg > 0 && !core;
+  shockStreet(x, y, Rg, dig);
   blastWorld(x, y, Rg, dmg);
   if (GS.boss && GS.boss.signAt && d2(x, y, GS.boss.signAt.x, GS.boss.signAt.y) < (Rg + 20 * GK) ** 2)
     hitSign(GS.boss, dmg);
@@ -1290,9 +1293,9 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
     });
   } // burning bits
   dust(x, y, 10, R0 * 1.4, 1.8, 1.6, [0.3, 0.27, 0.24]); // thrown-up dirt and grit, not a pale cloud
-  chips(x, y, 14, null, 4, 420);
+  if (core) chips(x, y, 14, null, 4, 420); // (one that digs throws up what it dug: shock.js)
   GS.later.push({ t: 0.45, fn: () => smoke(x, y, 9, R0, true) }); // the fireball cools into its own soot first
-  decal(R.scorch, x, y, R0 / 50, [1, 1, 1, 0.9], [0, 0, 0], 40);
+  if (!dig) decal(R.scorch, x, y, R0 / 50, [1, 1, 1, 0.9], [0, 0, 0], 40); // (round a hole it dug, the soot is under it: shock.js)
   ring(x, y, 10, R0 * 1.3, 0.22, [0.5, 0.42, 0.32], 0.22); // the shock front: a faint, quick ripple, the distortion does the rest
   if (dmg > 0) {
     const k0 = GS.kills;

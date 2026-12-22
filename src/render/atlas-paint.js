@@ -2,6 +2,7 @@
 // Paints every picture in the atlas, area by area (src/render/paint/). The order matters: it is the order the
 // regions are packed in, and the order the random details are drawn in
 import { paintBasics } from './paint/basics.js';
+import { paintBlast } from './paint/blast.js';
 import { paintSurvivors } from './paint/survivors.js';
 import { paintBlocks } from './paint/blocks.js';
 import { paintStreet } from './paint/street.js';
@@ -71,5 +72,6 @@ export function paintAtlas() {
       0,
       0
     );
-  paintStreetLife(); // (last: nothing before it moves)
+  paintStreetLife();
+  paintBlast(); // (last: nothing before it moves)
 }

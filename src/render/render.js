@@ -101,6 +101,7 @@ import { drawUI } from '../ui/draw-ui.js';
 import { buildVisGPU, visH, visTex, visW } from './visgpu.js';
 import { LAMPV, POLE_H, decorLights, drawHouseRoofs, roofShadows, streetLampHead } from './decor.js';
 import { fireBeds } from '../world/fire.js';
+import { shockLean, shocking } from '../world/shock.js';
 import { drawPuddles } from '../world/weather.js';
 import { WXV, drawFog } from '../world/weather.js';
 import { drawObjectiveGlow, objectiveLights } from '../ui/markers.js';
@@ -384,6 +385,7 @@ export function render() {
   }
   const G3 = GROUND.on;
   if (G3) thingsOn();
+  const hit = shocking(); // (a blast's front going over the grass: shock.js)
   const tx0 = Math.max(0, Math.floor(GS.camX / TILE) - 1),
     tx1 = Math.min(MW - 1, Math.floor((GS.camX + viewW) / TILE) + 1),
     ty0 = Math.max(0, Math.floor(GS.camY / TILE) - 1),
@@ -405,7 +407,7 @@ export function render() {
         if (G3) {
           const c = g.c,
             fk = g.burn > 0 ? 0.7 + Math.sin(GS.time * 19 + g.ph * 7) * 0.3 : 0,
-            lean = wind * 1.2 + Math.cos(pa) * g.bend * 0.7;
+            lean = wind * 1.2 + Math.cos(pa) * g.bend * 0.7 + (hit ? shockLean(g.x, g.y) * 1.5 : 0);
           if (fk) drawTuft(g, lean * 2, g.bend, 0.25, 0.12, 0.06, fk);
           else if (g.burnt) drawTuft(g, lean * 0.3, 0.9, 0.14, 0.12, 0.11);
           else drawTuft(g, lean, g.bend, c, c, c * 0.97);

@@ -14,10 +14,12 @@ import { startFlare } from '../game/gadgets.js';
 import { sfx } from '../audio/sfx.js';
 import { LAMPV } from '../render/decor.js';
 import { flame, hotSpots } from './fire.js';
+import { dropGlass, resetShock } from './shock.js';
 export let WHOLES = new Map(),
   WBURN = new Float32Array(1);
 export function resetWear() {
   resetPiles();
+  resetShock();
   WHOLES = new Map();
   WBURN = new Float32Array(MW * MH);
   GS.TDMG = new Float32Array(MW * MH);
@@ -47,7 +49,7 @@ export function wallHit(i, x, y) {
 }
 // a window's glass gone: shards out over the pavement, the crash of it; and a shop's alarm bell, sometimes, ringing out
 // and drawing the dead to it (game/gadgets.js: a noise maker's lure, a bell's sound)
-export function breakWindow(i) {
+export function breakWindow(i, bell = true) {
   const tx = i % MW,
     ty = (i / MW) | 0,
     cx = (tx + 0.5) * TILE,
@@ -78,7 +80,8 @@ export function breakWindow(i) {
   playS('shell', 0.4, 0.7, 0, 0);
   playS('shell', 0.3, 1.3, 0.04, 0);
   noise(0.25, 0.1, 6000, 3000, 'highpass');
-  if (w && GS.state === 'play' && Math.random() < GLASS.bell) startFlare(w.x, w.y, true, true);
+  if (WHT[i]) dropGlass(cx, cy + 20 + 11); // what's left of it, lying under the window
+  if (bell && w && GS.state === 'play' && Math.random() < GLASS.bell) startFlare(w.x, w.y, true, true);
 }
 export const GLASS = {
   bell: 0.4, // how often a broken window sets its shop's alarm bell ringing

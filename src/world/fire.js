@@ -13,6 +13,7 @@ import { S, cam } from '../game/state.js';
 import { chips, decal, flashLight, floatText, part, shake, sparks } from '../render/effects.js';
 import { explode, hurtEnemy, hurtPlayer } from '../game/combat.js';
 import { WINDX } from './physics.js';
+import { carBits } from './shock.js';
 import { startAlarm } from '../game/noise.js';
 import { bump } from '../game/challenges.js';
 import { bark, nearestUp } from '../audio/barks.js';
@@ -298,6 +299,7 @@ function blowCar(c) {
   shake(0.6);
   GS.hitstop = Math.max(GS.hitstop, 0.05);
   for (let i = 0; i < 10; i++) chips(c.x, c.y, 1, [0.25, 0.25, 0.27], 3, 520);
+  carBits(c);
   smoke(c.x, c.y, 14, 120);
 }
 GS.wrecks = [];

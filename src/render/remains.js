@@ -25,6 +25,7 @@ export const REMAINS = {
   box: 256, // a patch, in world px
   rest: 6, // a body is painted only once it lies still: under this speed
   age: 20, // brass, burn marks and the like are painted in once they have lain this long
+  soon: 6, // what a blast threw out, sooner: there's a lot of it, and it would crowd out the blood waiting its turn
   shade: 0.2, // how dark its own shadow is painted over and beside a body
 };
 GS.baked = { bodies: 0, marks: 0 };
@@ -47,6 +48,12 @@ const KINDS = () => [
   R.ab_egg,
   R.riotflat,
   R.rockchip,
+  R.chip,
+  R.crater_a,
+  R.crater_c,
+  R.crater_d,
+  R.glassfall,
+  R.bonnet,
 ];
 let kinds = null;
 // a mark that belongs to the ground once it is old: blood, brass, burns. Never a hole the dead climbed out of or
@@ -62,7 +69,7 @@ const markDue = d =>
   markStays(d) &&
   !(d.gs && d.s < d.gs * 0.98) && // a pool still spreading
   !glowing(d) &&
-  (d.life <= 5.2 || (!d.blood && d.max - d.life > REMAINS.age));
+  (d.life <= 5.2 || (!d.blood && d.max - d.life > (d.soon ? REMAINS.soon : REMAINS.age)));
 export const bodyStays = e => (e.keep || 0) >= 8 && e.type !== 'queen' && !e.noBake;
 const bodyStill = e =>
   !(e.z > 0) && !(e.vz > 0) && Math.hypot(e.rvx || 0, e.rvy || 0) < REMAINS.rest && !(e.burn > 0) && e.dying > 1.2;
@@ -138,6 +145,7 @@ function flatten(e) {
       }
   }
 }
+const digs = d => d.reg === R.crater_a || d.reg === R.crater_c || d.reg === R.crater_d;
 function drawMark(d) {
   quad(d.reg, d.x, d.y, d.rot, d.s, d.s, d.tint[0], d.tint[1], d.tint[2], d.tint[3], 0, 0, 0, 0);
 }
@@ -215,7 +223,13 @@ export function bakeRemains() {
         (d.bake || B.some(e => d2(d.x, d.y, e.x, e.y) < (bodyR(e) + markR(d)) ** 2))
     );
     const draw = shade => {
-      for (const d of M) drawMark(d);
+      for (const d of M) if (!digs(d)) drawMark(d);
+      // a hole goes through the surface: no asphalt, no paint and no grass left where it is (as under a body, below)
+      flush();
+      if (shade) gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_REVERSE_SUBTRACT);
+      for (const d of M) if (digs(d)) drawMark(d);
+      flush();
+      gl.blendEquation(gl.FUNC_ADD);
       for (const e of B) if (HUMAN[e.type]) bodyAO(e, 0.26);
       if (shade) {
         // the shadow it lies in: its own shapes in black, pushed off along the moonlight as the shadow pass does, and

@@ -16,6 +16,7 @@ import { gl, program } from './gl.js';
 import { RW, bset, emptyVAO, flush, gfxPreset, quad, setH, viewH, viewW } from './sprites.js';
 import { MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
 import { texFromCanvas } from '../world/nav.js';
+import { shockLean, shocking } from '../world/shock.js';
 
 export const GROUND = {
   on: false,
@@ -59,7 +60,7 @@ void main(){
   float n1=vn(w*0.06), n2=vn(w*0.21+7.0), n3=vn(w*0.9+3.0);
   if(hard){ // the lots' grass comes in over the edge, in tongues
     float r=(k==1?2.0:3.4)*n2+(n1>0.5?22.0*(n1-0.5)*(0.35+n2):0.0)+n3*1.6-0.7; if(k==3) r=r*1.7+7.0*n1;
-    if(r>0.0 && (id(w+vec2(r,0))==0||id(w-vec2(r,0))==0||id(w+vec2(0,r))==0||id(w-vec2(0,r))==0)){ k=0; p=mix(uGr*(0.78+0.3*n1),p,0.25); }
+    if(r>0.0 && (id(w+vec2(r,0))==0||id(w-vec2(r,0))==0||id(w+vec2(0,r))==0||id(w-vec2(0,r))==0)){ k=0; p=mix(uGr*(0.78+0.3*n1),p,mix(1.0,0.25,raw)); }
   }
   float pat=smoothstep(0.42,0.58,vn(w*0.011+20.0)+(n2-0.5)*0.25);
   S s; float str, bump;
@@ -272,7 +273,7 @@ export function drawTree(t, part) {
   if (part === 'shadow') quad(TH['tsh' + t.v], t.x, t.y, 0, s * f, s, 1, 1, 1, 1, 0, 0, 0, 0);
   else if (part === 'bole') quad(TH['bole' + t.v], t.x, t.y - 9 * s, 0, s * f, s, 1, 1, 1, 1, 0, 0, 0, 0);
   else {
-    const w = Math.sin(GS.time * 0.8 + t.sway) * 0.012;
+    const w = Math.sin(GS.time * 0.8 + t.sway) * 0.012 + (shocking() ? shockLean(t.x, t.y) * 0.09 : 0);
     quad(TH['tree' + t.v], t.x + Math.sin(w) * 42 * s, t.y - 42 * s, w, s * f, s, 1, 1, 1, t.fade, 0, 0, 0, 0);
   }
   bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);

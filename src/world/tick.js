@@ -103,16 +103,24 @@ export function tickWorld(dt) {
     }
   }
   for (const q of GS.parts)
-    if ((q.k === 3 || q.k === 4) && q.life > 0 && q.life < dt * 1.5 && GS.decals.length < 380 && Math.random() < 0.35)
-      decal(
-        q.k === 3 ? R.chip : R.rockchip,
+    if (
+      (q.k === 3 || q.k === 4) &&
+      q.life > 0 &&
+      q.life < dt * 1.5 &&
+      GS.decals.length < 380 &&
+      (q.stay || Math.random() < 0.35)
+    ) {
+      const d = decal(
+        q.reg || (q.k === 3 ? R.chip : R.rockchip),
         q.x,
         q.y,
-        q.size0 * 0.8,
+        q.size0 * (q.stay ? 1 : 0.8),
         [(q.c || [1, 1, 1])[0] * 0.8, (q.c || [1, 1, 1])[1] * 0.8, (q.c || [1, 1, 1])[2] * 0.8, 1],
         [0, 0, 0],
         40
       );
+      if (q.stay) (d.rot = q.rot), (d.soon = true); // (a thrown piece: it stays as it came to rest)
+    }
   GS.GIBN = 0;
   for (const q of GS.parts) if (q.k === 9) GS.GIBN++;
   for (const q of GS.parts)

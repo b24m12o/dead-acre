@@ -130,6 +130,21 @@ function inWay(b) {
   }
   return false;
 }
+function doorDown(b) {
+  b.hitT = 0; // a broken door isn't updated any more: nothing left to shake
+  chips(b.x, b.y, 14, [0.36, 0.25, 0.15], 4, 240);
+  sfx.doorBreak(b.x, b.y);
+  if (GS.P && d2(GS.P.x, GS.P.y, b.x, b.y) < (320 * GK) ** 2) floatText(b.x, b.y - 30, 'Door down', '#ff9a6a', 13);
+}
+// a blast at a door takes it off its hinges. Not a roller shutter, or a lock you need the key to (game/inside.js)
+export function blowDoors(x, y, r) {
+  for (const b of GS.doors)
+    if (!b.broken && !b.off && !b.steel && !b.locked && d2(b.x, b.y, x, y) < r * r) {
+      b.broken = true;
+      b.hp = 0;
+      doorDown(b);
+    }
+}
 export function tickDoors(dt) {
   if (!GS.doors.length) return;
   const P = GS.P,
@@ -179,12 +194,7 @@ export function tickDoors(dt) {
   tickBoards(shut, dt, {
     heavy: true,
     rate: DOOR.rate,
-    onBreak: b => {
-      b.hitT = 0; // a broken door isn't updated any more: nothing left to shake
-      chips(b.x, b.y, 14, [0.36, 0.25, 0.15], 4, 240);
-      sfx.doorBreak(b.x, b.y);
-      if (P && d2(P.x, P.y, b.x, b.y) < (320 * GK) ** 2) floatText(b.x, b.y - 30, 'Door down', '#ff9a6a', 13);
-    },
+    onBreak: doorDown,
   });
   for (const b of shut)
     if (b.hitT > 0.2 && !b.told && P && d2(P.x, P.y, b.x, b.y) < (260 * GK) ** 2) {
