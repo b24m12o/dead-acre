@@ -104,6 +104,12 @@ export function updateQueen(e, dt, ux, uy, dist) {
     e.twv = (e.twv || 0) + (-(e.tw || 0) * 110 - (e.twv || 0) * 11) * dt;
     e.tw = clamp((e.tw || 0) + e.twv * dt, -0.24, 0.24);
   }
+  // the Abomination's tail, up over its back to hose and down again (here, every frame: asked only while it wasn't busy, it
+  // never came up, and the acid came out of a tail lying on the street behind it)
+  if (bt === 'abom')
+    e.hoseR =
+      (e.hoseR || 0) +
+      ((e.st === 'act' && (e.act === 'hosewind' || e.act === 'hose') ? 1 : 0) - (e.hoseR || 0)) * Math.min(1, dt * 7);
   if (e.st !== e.stWas) {
     e.stWas = e.st;
     e.stAge = 0;

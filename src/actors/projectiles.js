@@ -139,7 +139,7 @@ export function queenTail(e) {
     r = e.hoseR || 0;
   for (let i = 0; i < 4; i++) {
     pts.push([x, y]);
-    a += sway * (i / 3) + 0.08;
+    a += (sway + (e.tlag || 0)) * (i / 3) + 0.08; // (tlag: swung after its turns, boss3d.js)
     x += Math.cos(a) * 24;
     y += Math.sin(a) * 24;
   }

@@ -205,8 +205,10 @@ const REST = [
   [-66, -98],
   [-66, 98],
 ];
-// the tail as six joints: along its 2D curve (queenTail), heights added
-function tailJoints(e, R, P, z0, up, limp) {
+// the tail as six joints: along its 2D curve (queenTail), heights added: from where it leaves the body, up over its
+// end, a wave running down it; whipping up or down after the body (whip), raised (cock), or reared right over its back
+// to hose (up), its mouth above its shoulders
+function tailJoints(e, R, P, { up = 0, limp = false, cock = 0, whip = 0 }) {
   const pts = queenTail(e),
     seg = [];
   let tot = 0;
@@ -215,7 +217,8 @@ function tailJoints(e, R, P, z0, up, limp) {
     seg.push(l);
     tot += l;
   }
-  const out = [];
+  const out = [],
+    base = xf(R, P, [-70, 0, -4])[2];
   for (let k = 0; k < 6; k++) {
     let d = (k / 5) * tot,
       i = 0;
@@ -225,157 +228,457 @@ function tailJoints(e, R, P, z0, up, limp) {
       ly = lerp(pts[i][1], pts[i + 1][1], f),
       u = k / 5,
       w = xf(R, P, [lx, ly, 0]);
-    w[2] = limp ? 4 + (1 - u) * 6 : z0 + u * 6 + up * 90 * Math.sin(u * Math.PI); // raised to hose: an arc up over its back
+    w[2] = limp
+      ? lerp(base, 5, Math.min(1, u * 2))
+      : lerp(base, Math.max(base, 24), u) +
+        u * u * (26 + cock * 62 + whip) +
+        Math.sin(GS.time * 2.3 - u * 4.2) * 6 * u +
+        up * 104 * Math.sin(u * 2.1);
+    w[2] = Math.max(5, w[2]);
     out.push(w);
   }
   return out;
 }
 // ---------- the pose, from the fight ----------
+// a number on a spring (S.s[key]): what everything of it that has weight moves on. z: how much of the swing is damped
+function spring(S, key, to, K, dt, z = 0.62) {
+  const o = S.s[key] || (S.s[key] = { x: to, v: 0 }),
+    n = Math.max(1, Math.ceil(dt / 0.008)),
+    h = dt / n,
+    c = 2 * z * Math.sqrt(K);
+  for (let i = 0; i < n; i++) {
+    o.v += ((to - o.x) * K - o.v * c) * h;
+    o.x += o.v * h;
+  }
+  return o.x;
+}
+// Its feet, held where they come down on the street: it's drawn smaller than its rig (figK), about its body, so the
+// fight's own feet (e.legs), planted at the rig's size, slid under it as it went. Two at a time, crosswise, quicker as
+// it goes faster
+const LEG_G = [0, 1, 1, 0],
+  REACH = 44;
+function plantFeet(S, e, yaw, P, k, dt, vx, vy) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    sp = Math.hypot(vx, vy),
+    dur = clamp(0.21 - sp * 0.0007, 0.1, 0.21),
+    lead = dur * 0.5 + 0.09,
+    F = S.feet || (S.feet = REST.map(() => ({ t: 1, x: NaN, y: NaN }))),
+    busy = [false, false];
+  F.forEach((L, i) => {
+    if (L.t < 1) busy[LEG_G[i]] = true;
+  });
+  // where each would be put down now, and how far it is from there; the pair that's furthest out goes first (or one pair,
+  // stepping again and again, left the other dragging out behind it)
+  const far = [0, 0],
+    to = F.map((L, i) => {
+      const rx = P[0] + (REST[i][0] * c - REST[i][1] * s) * k,
+        ry = P[1] + (REST[i][0] * s + REST[i][1] * c) * k,
+        g = [rx + vx * lead, ry + vy * lead];
+      if (!(Math.hypot(L.x - rx, L.y - ry) < 190 * k)) {
+        // (first seen, or moved a long way at once)
+        L.x = rx;
+        L.y = ry;
+        L.t = 1;
+      }
+      far[LEG_G[i]] = Math.max(far[LEG_G[i]], Math.hypot(L.x - g[0], L.y - g[1]));
+      return g;
+    }),
+    next = busy[0] || busy[1] ? -1 : far[0] >= far[1] ? 0 : 1;
+  F.forEach((L, i) => {
+    const [gx, gy] = to[i];
+    if (L.t < 1) {
+      L.t = Math.min(1, L.t + dt / dur);
+      const u = sm(L.t);
+      L.x = lerp(L.sx, gx, u);
+      L.y = lerp(L.sy, gy, u);
+    } else if (LEG_G[i] === next && far[next] > REACH * k && Math.hypot(L.x - gx, L.y - gy) > REACH * 0.3 * k) {
+      L.t = 0;
+      L.sx = L.x;
+      L.sy = L.y;
+    }
+  });
+  return F.map(L => (L.t < 1 ? Math.sin(L.t * Math.PI) : 0));
+}
 function poseLive(e) {
   const now = GS.time,
-    S = (e.p3 = e.p3 || { z: STAND, pitch: 0, roll: 0, hp: 0, vx: 0, vy: 0, af: 0, t: now }),
-    dt = clamp(now - S.t, 0, 0.05);
+    // (not drawn a while, off the screen: begun afresh from what it's doing now)
+    S =
+      e.p3 && e.p3.s && Math.abs(now - e.p3.t) < 0.4
+        ? e.p3
+        : (e.p3 = { s: {}, arm: [{ t: 1 }, { t: 1 }], vx: 0, vy: 0, af: 0, t: now, g: 0, st: e.st }),
+    dt = clamp(now - S.t, 0, 0.05),
+    k = figK(e) * (e.sc || 1);
   S.t = now;
-  const k = dt ? Math.min(1, dt * 7) : 0,
-    st = e.st,
+  const st = e.st,
     dying = e.dying !== undefined,
-    df = dying ? sm(e.dying / 1.1) : 0;
-  // what it's doing sets where its body wants to be
+    air = st === 'leap' && !dying,
+    lt = air ? clamp(1 - Math.max(0, e.stT) / (e.ldur || 0.8), 0, 1) : 0,
+    act = st === 'act' ? e.act : null,
+    wind = dying ? 0 : clamp(e.wind || 0, 0, 1),
+    claw = dying ? 0 : clamp(e.claw || 0, 0, 1),
+    first = (e.atk || 0) % 2 ? 1 : -1, // (which blade leads the strike: by turns)
+    free = !(e.stunT > 0) && !(e.recT > 0.25);
+  if (S.act === 'volley' && act !== 'volley') S.spit = now;
+  if (S.st === 'leap' && !air) S.land = now;
+  S.act = act;
+  S.st = st;
+  const spat = now - (S.spit ?? -9) < 0.3,
+    vx = e.vx || 0,
+    vy = e.vy || 0,
+    sp = Math.hypot(vx, vy),
+    crawl = !dying && free && st === 'move' && !(wind > 0) && !(claw > 0) && sp > 12;
+  // galloping (its charge): a bound's phase, by the ground it covers
+  if (st === 'charge') S.g += (sp * dt) / (150 * k);
+  const gal = spring(S, 'gal', st === 'charge' && !dying ? 1 : 0, 120, dt, 1),
+    ga = S.g * Math.PI * 2;
+  // where its body wants to be: its height, nose up or down, tipped to a side, ahead over its feet (fw) or back, its
+  // turn off its way, its head up or down (hp) and round (hy); and how hard it goes there
   let z = STAND,
     pitch = 0,
     roll = 0,
-    hp = Math.sin(now * 0.9) * 0.05;
-  if (st === 'crouch') {
-    z = 17;
-    pitch = -0.2;
-  } else if (st === 'leap') {
-    const t = clamp(1 - Math.max(0, e.stT) / (e.ldur || 0.8), 0, 1);
-    z = STAND + (e.z || 0);
-    pitch = 0.3 * Math.cos(t * Math.PI);
-  } else if (st === 'rear' || st === 'roar') {
-    z = 38;
-    pitch = 0.45;
-    hp = 0.5;
-  } else if (st === 'charge') {
-    z = 26;
-    pitch = -0.14;
-  } else if (st === 'act' && e.act === 'volley') {
-    hp = 0.35 * Math.sin(clamp(1 - e.stT / 0.45, 0, 1) * Math.PI);
-    pitch = 0.1;
-  } else if (st === 'act' && e.act === 'lay') {
-    z = 22;
-    pitch = 0.22;
-  }
+    fw = 0,
+    yo = 0,
+    hp = Math.sin(now * 0.9) * 0.05,
+    hy = Math.sin(now * 0.7) * 0.1 * (crawl ? 0.3 : 1),
+    swell = 1 + Math.sin(now * 2.2) * 0.014,
+    cock = 0,
+    K = 95;
+  const F = S.lift || [0, 0, 0, 0];
   if (e.stunT > 0) {
-    z = 16;
-    pitch = -0.22;
-    roll = 0.24;
-    hp = -0.45;
-  } else if (e.recT > 0.25) {
+    // reeling: it can hardly keep up on its feet
+    z = 15 + 3 * Math.sin(now * 3.1);
+    pitch = -0.2 + 0.07 * Math.sin(now * 2.3);
+    roll = 0.24 * Math.sin(now * 1.9 + 0.8);
+    hp = -0.4;
+    hy = 0.35 * Math.sin(now * 2.7);
+    K = 50;
+  } else if (st === 'crouch') {
+    // gathered to spring: down on its haunches, its weight back, its hindquarters working
+    const q = sm(1 - e.stT / 0.7);
+    z = 13;
+    pitch = -0.17;
+    fw = -34 * q;
+    yo = Math.sin(now * 21) * 0.055 * q;
+    hp = 0.18;
+    cock = 1;
+    K = 130;
+  } else if (st === 'rear') {
+    // reared up at you, pawing, before it comes
+    z = 42;
+    pitch = 0.46;
+    fw = -18;
+    hp = 0.2 + 0.1 * Math.sin(now * 19);
+    hy = 0.12 * Math.sin(now * 9);
+    cock = 0.8;
+  } else if (st === 'roar') {
+    z = 45;
+    pitch = 0.42;
+    roll = 0.03 * Math.sin(now * 43);
+    hp = 0.5;
+    hy = 0.24 * Math.sin(now * 14);
+    swell = 1.05;
+    cock = 1;
+  } else if (act === 'volley') {
+    // it swells and draws its head back, and heaves
+    const u = sm(1 - e.stT / 0.4);
+    z = 30 + 8 * u;
+    pitch = 0.26 * u;
+    fw = -20 * u;
+    hp = 0.55 * u;
+    swell = 1 + 0.08 * u;
+    K = 140;
+  } else if (spat) {
+    z = 23;
+    pitch = -0.17;
+    fw = 26;
+    hp = -0.4;
+    K = 420;
+  } else if (act === 'hosewind' || act === 'hose') {
+    // braced low under its tail as it comes up over, shaken by what goes through it, turning with the sweep
+    z = 21 + (act === 'hose' ? Math.sin(now * 51) * 1.3 : 0);
+    pitch = -0.19;
+    fw = -10;
+    hp = 0.05;
+    if (act === 'hose' && Number.isFinite(e.hoseNow)) yo = clamp(angDiff(e.a, e.hoseNow), -0.9, 0.9) * 0.4;
+    K = 160;
+  } else if (act === 'lay') {
+    // straining, its hindquarters down on the street
+    z = 23;
+    pitch = 0.27 + 0.05 * Math.sin(now * 15);
+    fw = 10;
+    hp = 0.1 * Math.sin(now * 15);
+  } else if (claw > 0) {
+    // down and through behind its blades
     z = 24;
-    pitch = -0.1;
-    hp = -0.2;
+    pitch = -0.17;
+    fw = 34;
+    yo = -first * 0.2;
+    hp = -0.1;
+    K = 420;
+  } else if (wind > 0) {
+    z = 30 + 9 * wind;
+    pitch = 0.27 * wind;
+    fw = -24 * wind;
+    yo = first * 0.16 * wind;
+    hp = 0.1 * wind;
+    cock = 0.5 * wind;
+    K = 130;
+  } else if (e.recT > 0.25) {
+    // spent: leant on its blades, heaving for breath
+    z = 22 + 3 * Math.sin(now * 6);
+    pitch = -0.12;
+    hp = -0.28 + 0.1 * Math.sin(now * 6);
+    swell = 1.01 + 0.03 * Math.sin(now * 6);
+    K = 70;
+  } else if (crawl) {
+    // hauling itself along: it sinks as a pair of feet lifts, its back winds from side to side after them, and the
+    // shoulder of the blade that's reaching comes up
+    const up = (F[0] + F[1] + F[2] + F[3]) / 2,
+      aL = S.arm[0].lift || 0,
+      aR = S.arm[1].lift || 0;
+    z = STAND - 5 * up + 3;
+    yo = 0.1 * (F[0] - F[1]) + 0.05 * (aL - aR);
+    roll = 0.13 * (aR - aL) + 0.05 * (F[1] - F[0]);
+    pitch = 0.035 * Math.sin(now * 3.7) - 0.03;
+    hp = 0.05 - 0.08 * up;
+    hy += -yo * 0.8;
+    K = 130;
+  }
+  if (gal > 0.01) {
+    z = lerp(z, 28 + 12 * Math.sin(ga + 1.1), gal);
+    pitch = lerp(pitch, 0.19 * Math.sin(ga), gal);
+    hp = lerp(hp, -0.13 * Math.sin(ga), gal);
+    fw = lerp(fw, 10, gal);
+    K = lerp(K, 420, gal);
   }
   if (e.ph === 2 && !dying) hp += Math.sin(now * 3.1) * 0.08;
   // weight: it leans into its speed and its turns, and a hit rocks it
   const c = Math.cos(e.a),
     s = Math.sin(e.a),
-    fwd = (e.vx || 0) * c + (e.vy || 0) * s,
+    fwd = vx * c + vy * s,
     fwd0 = S.vx * c + S.vy * s;
   S.af += ((dt ? (fwd - fwd0) / dt : 0) - S.af) * Math.min(1, dt * 6);
-  S.vx = e.vx || 0;
-  S.vy = e.vy || 0;
+  S.vx = vx;
+  S.vy = vy;
   pitch += clamp(-S.af * 0.00035, -0.14, 0.14);
-  roll += clamp(-(e.av || 0) * Math.hypot(e.vx || 0, e.vy || 0) * 0.0009, -0.16, 0.16);
+  roll += clamp(-(e.av || 0) * sp * 0.0009, -0.16, 0.16);
   const rx = e.rcx || 0,
     ry = e.rcy || 0,
     rf = rx * c + ry * s,
     rs = -rx * s + ry * c;
   pitch += rf * -0.03;
   roll += rs * 0.03;
+  const dd = dying ? e.dying : 0;
   if (dying) {
-    z = lerp(STAND, 9, df);
-    pitch = lerp(pitch, -0.12, df);
-    roll = lerp(roll, (e.dieDir || 1) * 0.3, df);
-    hp = lerp(hp, -0.6, df);
+    // shot out from under itself: up on its hind legs with a shriek, over, down on its side with all its weight, and
+    // still, but for a twitch
+    const dir = e.dieDir || 1,
+      tw = dd > 0.9 && dd < 3 ? Math.max(0, Math.sin(dd * 23) * Math.sin(dd * 2.9)) * (3 - dd) * 0.5 : 0;
+    z = dd < 0.32 ? 47 : 9 + tw * 2;
+    pitch = dd < 0.32 ? 0.5 : -0.08;
+    roll = dd < 0.32 ? -dir * 0.12 : dir * 0.42;
+    fw = dd < 0.32 ? -20 : 6;
+    yo = dd < 0.32 ? 0 : dir * 0.16;
+    hp = dd < 0.32 ? 0.55 : -0.42 + tw * 0.4;
+    hy = dd < 0.32 ? 0.3 * Math.sin(dd * 40) : dir * 0.45;
+    swell = 1 - 0.05 * sm((dd - 0.6) / 2);
+    K = dd < 0.32 ? 160 : 260;
   }
-  if (st === 'leap' || dying) S.z = z;
-  else S.z += (z - S.z) * k;
-  S.pitch += (pitch - S.pitch) * k;
-  S.roll += (roll - S.roll) * k;
-  S.hp += (hp - S.hp) * k;
-  const yaw = e.a + (e.tw || 0) * 0.5,
-    br = 1 + Math.sin(now * 2.2) * 0.012,
-    R = rot(yaw, S.pitch, S.roll),
-    P = [e.x + rx * 1.4, e.y + ry * 1.4, S.z];
-  // the legs: down to where the fight has each foot planted, lifted while it steps; tucked in a leap; splayed when it dies
-  const tuck = st === 'leap' ? Math.sin(clamp(1 - Math.max(0, e.stT) / (e.ldur || 0.8), 0, 1) * Math.PI) : 0;
+  if (air) {
+    // off its hind legs, nose up; over the top; down on you nose first
+    S.s.z = { x: STAND + (e.z || 0), v: 0 };
+    pitch = 0.5 * Math.cos(lt * Math.PI) - 0.08;
+    fw = 0;
+    hp = -0.2 + 0.4 * lt;
+    K = 260;
+  } else if (S.land === now && S.s.z) {
+    S.s.z.v = -420; // (it lands hard: down into its legs, and up)
+    S.s.pitch.v = -3;
+  }
+  const bz = spring(S, 'z', air ? S.s.z.x : z, K, dt, dying ? 0.5 : 0.55),
+    bp = spring(S, 'pitch', pitch, K, dt),
+    bro = spring(S, 'roll', roll, K, dt),
+    bf = spring(S, 'fw', fw, K, dt),
+    by = spring(S, 'yo', yo, K, dt),
+    bh = spring(S, 'hp', hp, K * 1.2, dt),
+    bhy = spring(S, 'hy', hy, 70, dt),
+    br = spring(S, 'br', swell, 200, dt),
+    ck = spring(S, 'cock', cock, 60, dt),
+    zv = clamp(S.s.z.v, -300, 300);
+  S.s.z.x = Math.max(8, S.s.z.x);
+  const yaw = e.a + (e.tw || 0) * 0.5 + by,
+    R = rot(yaw, bp, bro),
+    P = [e.x + rx * 1.4 + c * bf * k, e.y + ry * 1.4 + s * bf * k, Math.max(8, bz)],
+    Y = rot(yaw, 0),
+    // a place on the street in the rig's own size (it's drawn smaller, about its body), and one ahead of and beside it
+    rig = (x, y, h) => [P[0] + (x - P[0]) / k, P[1] + (y - P[1]) / k, h],
+    at = (f, o, h) => add([P[0], P[1], h], add(mul(Y[0], f), mul(Y[1], o)));
+  // its tail swings after its turns, and against its back's winding (queenTail reads it: what you see is what you hit)
+  e.tlag = spring(S, 'tl', dying ? 0 : clamp(-(e.av || 0) * 0.35 - by * 1.6, -0.42, 0.42), 40, dt, 0.45);
+  // the legs: down where each foot is on the street, lifted as it steps; bounding, the front pair and then the back
+  // pair; trailing off the ground in a leap, then reaching for it; under it as it dies, two folded, two thrown out
+  const gz = air || dying ? null : plantFeet(S, e, e.a, [e.x, e.y], k, dt, vx, vy);
+  if (gz) S.lift = gz;
+  if (air) S.feet = null;
   const legs = HIPS.map((h, i) => {
     const hip = xf(R, P, h),
-      L = e.legs && e.legs[i],
-      side = h[1] < 0 ? -1 : 1;
-    let foot = L
-      ? [L.fx, L.fy, L.t < 1 ? Math.sin(L.t * Math.PI) * 28 : 0]
-      : xf(rot(yaw, 0), [e.x, e.y, 0], [REST[i][0], REST[i][1], 0]);
-    if (tuck) foot = mix3(foot, xf(R, P, [h[0] * 1.2, h[1] * 1.6, -24]), tuck * 0.85);
-    if (dying) {
-      const out = xf(rot(yaw, 0), [e.x, e.y, 0], [REST[i][0] * 1.3, REST[i][1] * 1.3, 0]);
-      foot = mix3(foot, out, df * 0.8);
-      foot[2] = lerp(foot[2], 0, df);
+      side = h[1] < 0 ? -1 : 1,
+      rest = at(REST[i][0], REST[i][1], 0);
+    let foot = rest;
+    if (air) {
+      const back = xf(R, P, [h[0] - 44, side * 74, -42]),
+        fore = xf(R, P, [REST[i][0] * 0.95, REST[i][1] * 0.92, -44]);
+      foot = mix3(mix3(rest, back, sm(lt / 0.22)), fore, sm((lt - 0.4) / 0.35));
+      foot = mix3(foot, rest, sm((lt - 0.8) / 0.2));
+      S.aired = foot;
+    } else if (S.feet) {
+      const L = S.feet[i];
+      foot = rig(L.x, L.y, gz ? gz[i] * 30 : 0);
+      if (gal > 0.01) {
+        const a = ga + (i < 2 ? 0 : 2.6) + side * 0.25;
+        foot = mix3(foot, at(REST[i][0] + 46 * Math.cos(a), REST[i][1] * 0.86, Math.max(0, Math.sin(a)) * 34), gal);
+      }
     }
-    const pole = nrm(add(mul(R[1], side * 0.7), [0, 0, dying ? 0.4 : 1])),
+    if (dying) {
+      const fold = (i + ((e.dieDir || 1) > 0 ? 0 : 1)) % 2 === 0,
+        tw =
+          dd > 0.8 && dd < 2.8 ? Math.sin(dd * 31 + i * 2) * Math.max(0, Math.sin(dd * 3.3 + i)) * (2.8 - dd) * 5 : 0,
+        to = fold ? at(h[0] * 1.15, side * 66, 9) : at(REST[i][0] * 1.2, REST[i][1] * 1.16, 0);
+      foot = mix3(foot, to, sm((dd - 0.34 - i * 0.05) / (fold ? 0.9 : 0.35)));
+      foot[0] += tw * (fold ? 1 : 0.4);
+      foot[2] = Math.max(0, foot[2] + (fold ? Math.abs(tw) : 0));
+    }
+    const pole = dying ? nrm(add(mul(Y[1], side * 0.5), [0, 0, 1])) : nrm(add(mul(R[1], side * 0.7), [0, 0, 1])), // (dead, on its side: the knees still up, not into the street)
       [knee, f2] = ik(hip, foot, 58, 62, pole);
     return [hip, knee, f2];
   });
-  // the blades: carried out in front, swung in and down to strike, raised high when it rears
-  const cl = dying ? 0 : e.claw || 0,
-    rear = st === 'rear' || st === 'roar' ? 1 : 0;
-  const arms = [-1, 1].map(sd => {
-    const sh = xf(R, P, [40, sd * 52, 6]);
-    let hand, bdir;
+  // the blades: it hauls itself along on them, one and then the other, dug into the street and dragged past; drawn up and
+  // back, and brought down one after the other; braced on; pawing the air; thrown wide as it roars; out before it in a
+  // leap. Each a place for the hand and a way for the blade to point, in its own frame, on springs
+  const arms = [0, 1].map(i => {
+    const sd = i ? 1 : -1,
+      A = S.arm[i],
+      B = S.arm[1 - i],
+      sh = xf(R, P, [40, sd * 52, 6]);
+    let h,
+      b,
+      Kh = 170,
+      dig = false;
+    A.lift = 0;
     if (dying) {
-      hand = xf(rot(yaw, 0), [e.x, e.y, 0], [96, sd * 92, 4]);
-      bdir = nrm(add(mul(rot(yaw, 0)[0], 1), mul(rot(yaw, 0)[1], sd * 0.6)));
+      const up = dd < 0.32;
+      h = up
+        ? [70, sd * 96, 92 + 14 * Math.sin(dd * 50 + i)]
+        : i === (e.dieDir > 0 ? 1 : 0)
+          ? [112, sd * 74, 6]
+          : [58, sd * 104, 8];
+      b = up ? [0.3, 0.6 * sd, 0.8] : i ? [0.75, 0.55 * sd, -0.02] : [0.3, 0.9 * sd, -0.02];
+      Kh = up ? 200 : 140;
+    } else if (e.stunT > 0) {
+      h = [90 + 8 * Math.sin(now * 2.1 + i), sd * 74, 17];
+      b = [0.85, 0.4 * sd, -0.22];
+      Kh = 60;
+    } else if (air) {
+      h = lt < 0.55 ? [128, sd * 42, P[2] + 16] : [134, sd * 60, P[2] - 26];
+      b = lt < 0.55 ? [0.95, 0.1 * sd, 0.2] : [0.62, 0, -0.78];
+      Kh = 300;
+    } else if (claw > 0) {
+      const u = sm(clamp(claw * 1.7 - (sd === first ? 0 : 0.7), 0, 1));
+      h = [lerp(84, 146, u), sd * lerp(72, 16, u), lerp(100, 40, u)];
+      b = [0.72, -0.4 * sd * u, lerp(0.5, -0.75, u)];
+      Kh = 1100;
+    } else if (wind > 0) {
+      h = [84 - 16 * wind, sd * (64 + 20 * wind), 46 + 62 * wind];
+      b = [0.55, 0.3 * sd, 0.1 + 0.75 * wind];
+      Kh = 220;
+    } else if (st === 'rear') {
+      const a = now * 12 + (i ? Math.PI : 0);
+      h = [92 + 16 * Math.cos(a), sd * 66, 84 + 24 * Math.sin(a)];
+      b = [0.7, 0.15 * sd, 0.1 + 0.6 * Math.sin(a)];
+      Kh = 420;
+    } else if (st === 'roar') {
+      h = [70, sd * 106, 92 + 3 * Math.sin(now * 37 + i)];
+      b = [0.35, 0.75 * sd, 0.6];
+    } else if (gal > 0.3) {
+      const a = ga + 0.5 + sd * 0.25;
+      h = [112 + 40 * Math.cos(a), sd * 58, 40 + 24 * Math.sin(a)];
+      b = [0.72, 0.05 * sd, -0.6 + 0.35 * Math.sin(a)];
+      Kh = 700;
+    } else if (crawl) {
+      // (its point's place on the street held while it's dug in)
+      const loc = [(A.x - P[0]) * Y[0][0] + (A.y - P[1]) * Y[0][1], (A.x - P[0]) * Y[1][0] + (A.y - P[1]) * Y[1][1]],
+        hx = Number.isFinite(A.x) ? loc[0] / k : sd > 0 ? 100 : 170,
+        hy2 = Number.isFinite(A.x) ? loc[1] / k : sd * 66,
+        far = 158 + Math.min(26, (sp / k) * 0.1),
+        dur = clamp(0.3 - sp * 0.0009, 0.16, 0.3);
+      if (A.t >= 1 && (hx < 96 || hx > 205 || Math.abs(hy2 - sd * 66) > 46) && !(B.t < 0.75)) {
+        A.t = 0;
+        A.f = clamp(hx, 40, 210);
+        A.o = clamp(hy2, -130, 130);
+      }
+      let tx = hx,
+        ty = hy2,
+        tz = -5;
+      if (A.t < 1) {
+        A.t = Math.min(1, A.t + dt / dur);
+        const u = sm(A.t);
+        tx = lerp(A.f, far, u);
+        ty = lerp(A.o, sd * 66, u);
+        A.lift = Math.sin(A.t * Math.PI);
+        tz = A.lift * 44 - 5;
+        dig = A.t >= 1;
+      }
+      if (A.t < 1 || dig || !Number.isFinite(A.x)) {
+        const w = at(tx * k, ty * k, 0);
+        A.x = w[0];
+        A.y = w[1];
+      }
+      b = [lerp(-0.1, 0.72, clamp((tx - 92) / 100, 0, 1)) + 0.3 * A.lift, 0.04 * sd, -0.85 + 0.45 * A.lift];
+      const bn = nrm(b);
+      h = [tx - bn[0] * 54, ty - bn[1] * 54, tz - bn[2] * 54];
+      Kh = 2600;
+    } else if (act || spat || st === 'crouch' || e.recT > 0.25) {
+      // braced on them, points in the street
+      h = [act === 'lay' ? 112 : 100 - (st === 'crouch' ? 8 : 0), sd * (st === 'crouch' ? 80 : 74), 45];
+      b = [0.35, 0.18 * sd, -0.92];
+      Kh = 260;
     } else {
-      const reach = 104 + cl * 58,
-        hz = rear ? 72 : 26 + 30 * Math.sin(Math.min(1, cl * 1.6) * Math.PI) - 24 * sm((cl - 0.6) / 0.4);
-      hand = xf(R, P, [rear ? 82 : reach, sd * (rear ? 74 : 58 - cl * 40), 0]);
-      hand[2] = hz;
-      const f = R[0],
-        down = sm((cl - 0.5) / 0.5);
-      bdir = nrm(
-        mix3(add(add(f, mul(R[1], sd * 0.25)), [0, 0, rear ? 0.9 : 0.3]), add(mul(f, 0.45), [0, 0, -1]), down)
-      );
+      // stood: held before it, feeling the air
+      h = [104, sd * 64, 42 + 7 * Math.sin(now * 1.7 + i * 2.1)];
+      b = [0.8, 0.2 * sd, -0.25 + 0.25 * Math.sin(now * 1.3 + i * 1.7)];
     }
-    const pole = nrm(add(mul(R[1], sd * 0.8), [0, 0, 0.9])),
+    if (!crawl) A.x = NaN;
+    const q = [0, 1, 2].map(j => spring(S, 'h' + i + j, h[j], Kh, dt, 0.72)),
+      bd = nrm([0, 1, 2].map(j => spring(S, 'b' + i + j, b[j], Math.min(Kh, 900), dt, 0.8))),
+      hand = at(q[0], q[1], Math.max(3, q[2])),
+      dir = add(add(mul(Y[0], bd[0]), mul(Y[1], bd[1])), [0, 0, bd[2]]),
+      pole = nrm(add(mul(R[1], sd * 0.8), [0, 0, 0.9])),
       [elbow, h2] = ik(sh, hand, 60, 60, pole);
-    return [sh, elbow, h2, add(h2, mul(bdir, 54))];
+    return [sh, elbow, h2, add(h2, mul(dir, 54))];
   });
-  const tail = tailJoints(
-    e,
-    R,
-    P,
-    Math.max(6, S.z * 0.55),
-    dying ? 0 : e.hoseR || 0,
-    dying ? df > 0.5 : e.tailLimp > 0
-  );
-  const tw = dying ? 0 : angDiff(e.a, e.face || e.a) * 0.4,
-    HR = rot(yaw + tw, S.pitch + S.hp, S.roll),
-    headP = xf(R, P, [70, Math.sin(tw) * 10, 10 - (dying ? 8 * df : 0)]),
-    neckA = xf(R, P, [30, 0, 6]),
-    neckB = xf(HR, headP, [-14, 0, -2]);
+  const tail = tailJoints(e, R, P, {
+    up: dying ? 0 : e.hoseR || 0,
+    limp: dying ? dd > 0.55 : e.tailLimp > 0,
+    cock: ck,
+    whip: clamp(-zv * 0.14, -34, 46),
+  });
+  const tw = (dying ? 0 : angDiff(yaw, e.face || e.a) * 0.45) + bhy,
+    HR = rot(yaw + clamp(tw, -0.8, 0.8), bp + bh, bro * 0.6),
+    headP = xf(R, P, [70, Math.sin(tw) * 10, 10 + bh * 12]);
+  headP[2] = Math.max(12, headP[2]);
   return {
     bodyR: R.map(v => mul(v, 1 / br)),
     bodyP: P,
     headR: HR,
     headP,
-    neck: [neckA, neckB],
+    neck: [xf(R, P, [30, 0, 6]), xf(HR, headP, [-14, 0, -2])],
     legs,
     arms,
     tail,
     hole: [0, 0, 0, 0],
     eye: [P[0], P[1] + 40, 760],
-    top: Math.max(130, S.z + 110),
+    top: Math.max(130, P[2] + 112 + 14 * (e.hoseR || 0)),
   };
 }
 

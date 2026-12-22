@@ -484,9 +484,6 @@ function knellGraves(n) {
 export const WIND_ST = new Set(['act', 'crouch', 'rear', 'brace', 'gslam', 'chop', 'inhale', 'pswing']);
 export function bossAbom(dist, dt, e, lead, ph) {
   if (e.tailLimp > 0) e.tailLimp -= dt;
-  e.hoseR =
-    (e.hoseR || 0) +
-    ((e.st === 'act' && (e.act === 'hosewind' || e.act === 'hose') ? 1 : 0) - (e.hoseR || 0)) * Math.min(1, dt * 7);
   if (e.leapT <= 0 && dist > 130 * GK && dist < ABOM.leapR * GK) {
     e.leapT = [7.5, 5.8, 4.4][ph] + rand(-0.6, 0.6);
     e.st = 'crouch';
