@@ -34,8 +34,8 @@ export async function run(b) {
     for (const e of GS.enemies) if (e.x === -999) e.dead = true;
     // the free hand through a throw, aimed due east: behind the shoulder early on, out in front at the release, back on the gun after
     P.aimA = P.bodyA = P.moveA = 0; P.vx = P.vy = 0; P.strideAmp = 0; P.reload = 0; P.rackT = 0; P.recoil = 0; P.swap = 0; P.hurt = 0; P.blowT = -9;
-    const along = s => { if (s < 0) P.throwT = -9; else { P.throwT = GS.time - s; P.throwA = 0; } drawRanger(P); return P.__th[0] - P.x; };
-    out.grip = along(-1); out.back = along(0.13); out.rel = along(0.24); out.after = along(0.67);
+    const along = s => { if (s < 0) P.throwT = -9; else { P.throwT = GS.time - s; P.throwA = 0; } drawRanger(P); return P.__th[0] - P.x; }, gripAt = () => Math.hypot(P.__th[0] - P._grip[0], P.__th[1] - P._grip[1]);
+    out.grip = along(-1); out.back = along(0.13); out.rel = along(0.24); out.after = along(0.61); out.home = gripAt();
     // a roll and a badly hurt stance draw without trouble
     P.dashT = 0.1; P.dashA = 1; P.hp = S.maxHp * 0.1; drawRanger(P); out.rollOk = Number.isFinite(P.__th[0]);
     P.dashT = 0; P.hp = S.maxHp;
@@ -53,8 +53,8 @@ export async function run(b) {
     `the dead should come in sizes (and a brute keep its own): ${o.bsMin}–${o.bsMax}, brute ${o.bsBrute}`
   );
   check(
-    o.grip > 12 && o.back < 0 && o.rel > 20 && Math.abs(o.after - o.grip) < 3 && o.rollOk,
-    `the free hand should leave the gun, go back past the shoulder, come through and return: grip ${o.grip}, back ${o.back}, release ${o.rel}, after ${o.after}, roll ${o.rollOk}`
+    o.grip > 12 && o.back < 0 && o.rel > 12 && o.home < 4 && o.rollOk,
+    `the right hand should leave the grip, go back past the shoulder, come through and return: grip ${o.grip}, back ${o.back}, release ${o.rel}, back on it ${o.home} off, roll ${o.rollOk}`
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return `hand ${Math.round(o.grip)} → ${Math.round(o.back)} → ${Math.round(o.rel)} px along the throw; crowd ${o.bsMin.toFixed(2)}–${o.bsMax.toFixed(2)}`;

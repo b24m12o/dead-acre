@@ -52,7 +52,7 @@ export function thrown(p, a, lite = false) {
   p.throwA = a;
   p.throwLite = lite;
 }
-export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.44;
+export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.5;
 // what's thrown stays in the hand through the wind-up (this long), and leaves from it. Made with t: -THROW_AT; true:
 // still in it
 export const THROW_AT = 0.22;

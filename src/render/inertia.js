@@ -123,11 +123,12 @@ export function inert(e, D, o, MM, hero, lost = 0) {
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
   // (and a giant's arms go with what's in his hands, on springs of their own: eased apart from it, it flew out of them)
   const held = !hero && !!(e.c3d && e._ax && (e._ax.prop || e._zh)),
-    quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.66),
+    quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
+    own = quick ? (e.throwLite ? 10 : 6) : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt));
   let jump = false;
   for (let b = 0; b < nb && !jump; b++) {
-    if (hero && !(b >= 6 && b <= (quick ? 9 : 13))) continue;
+    if (hero && !(b >= 6 && b <= Math.min(13, own - 1))) continue;
     if (held && b >= 6 && b <= 13) continue;
     if ((lost >> b) & 1) continue; // (a part it has lost isn't posed: whatever its row does is no jump of the body's)
     // (the turn between last frame's and this one's, by its trace: cos of its angle)
@@ -144,7 +145,7 @@ export function inert(e, D, o, MM, hero, lost = 0) {
     for (let b = 0; b < nb; b++) {
       const shown = S.cur ? S.cur[b] : S.last[b];
       S.off[b] =
-        b && !((lost >> b) & 1) && !(quick && b >= 10) && !(held && b >= 6 && b <= 13)
+        b && !((lost >> b) & 1) && !(b >= own) && !(held && b >= 6 && b <= 13)
           ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1])))
           : [0, 0, 0];
     }
@@ -164,10 +165,11 @@ export function inert(e, D, o, MM, hero, lost = 0) {
   const Rw = [],
     J = [],
     cur = [],
-    hand = hero ? { R: R[9], J: null } : null;
+    gb = hero && e._gunL ? 13 : 9, // (the hand the gun's in: his left while he throws)
+    hand = hero ? { R: R[gb], J: null } : null;
   for (let b = 0; b < nb; b++) {
     const q = o + b * 12,
-      L = b && !(quick && b >= 10) ? mm(expR(S.off[b].map(x => x * f)), loc[b]) : loc[b];
+      L = b && !(b >= own) ? mm(expR(S.off[b].map(x => x * f)), loc[b]) : loc[b];
     cur[b] = L;
     Rw[b] = b ? mm(Rw[par[b]], L) : L;
     if (b === 0)
@@ -180,8 +182,8 @@ export function inert(e, D, o, MM, hero, lost = 0) {
       ]);
       J[b] = [J[par[b]][0] + d[0], J[par[b]][1] + d[1], J[par[b]][2] + d[2]];
     }
-    if (hero && b === 9)
-      hand.J = [D[q + 3] + rowJ(D, q, r[9])[0], D[q + 7] + rowJ(D, q, r[9])[1], D[q + 11] + rowJ(D, q, r[9])[2]];
+    if (hero && b === gb)
+      hand.J = [D[q + 3] + rowJ(D, q, r[gb])[0], D[q + 7] + rowJ(D, q, r[gb])[1], D[q + 11] + rowJ(D, q, r[gb])[2]];
     // the row: the turn scaled as the bone is, and placed so rest[b] lands on its joint
     const M = Rw[b],
       j0 = [
@@ -201,9 +203,9 @@ export function inert(e, D, o, MM, hero, lost = 0) {
   if (hero && e._grip && e._gunR && hand.J) {
     const g = mTv(hand.R, [e._grip[0] - hand.J[0], e._grip[1] - hand.J[1], e._grip[2] - hand.J[2]]),
       gR = mTm(hand.R, e._gunR),
-      p = mv(Rw[9], g);
-    e._grip = [J[9][0] + p[0], J[9][1] + p[1], J[9][2] + p[2]];
-    e._gunR = mm(Rw[9], gR);
+      p = mv(Rw[gb], g);
+    e._grip = [J[gb][0] + p[0], J[gb][1] + p[1], J[gb][2] + p[2]];
+    e._gunR = mm(Rw[gb], gR);
   }
 }
 // where a row puts rest point v, less its translation (row q of D, scaled)
