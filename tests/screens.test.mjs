@@ -105,7 +105,7 @@ export async function run(b) {
     WHEEL.open = false; ui.fillText = ft;
     out.wheel = said.filter(t => /undefined|NaN/.test(t)).length; out.none = said.includes('None left'); out.two = said.includes('×2');
     const P = GS.P; P.owned = ['pistol', 'shotgun', 'rifle', 'smg'];
-    const over = () => { const a = $('gauge').getBoundingClientRect(), k = $('kitPanel').getBoundingClientRect(); return !(k.top >= a.bottom || k.left >= a.right || k.bottom <= a.top) || k.bottom > innerHeight ? [a.right, a.bottom, k.left, k.top, k.bottom].map(Math.round).join() : ''; };
+    const over = () => { const a = $('gunPlate').getBoundingClientRect(), k = $('kitPanel').getBoundingClientRect(); return !(k.top >= a.bottom || k.left >= a.right || k.right <= a.left || k.bottom <= a.top) || k.bottom > innerHeight || k.right > innerWidth ? [a.right, a.bottom, k.left, k.top, k.bottom].map(Math.round).join() : ''; };
     $('kitPanel').style.transition = 'none';
     updateHud(); trapKitShow({ mine: 3, drum: 2, noise: 1, rig: 1 }); out.kit1 = over();
     $('squad').innerHTML = '<div class="sq"><span><b>Ruiz</b> Deputy</span><div class="thin"><i></i></div></div>'.repeat(4);

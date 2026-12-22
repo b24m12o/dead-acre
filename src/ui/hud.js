@@ -59,7 +59,8 @@ export function hudRects() {
   const now = performance.now();
   if (now - HUDF.t < 200 && HUDF.rects.length) return HUDF.rects;
   HUDF.t = now;
-  if (!HUDF.els) HUDF.els = ['gauge', 'wavePlate', 'scorePlate', 'bossBox', 'radio', 'lv', 'hint'].map(id => $(id)); // the level label and the controls line at the bottom count too
+  if (!HUDF.els)
+    HUDF.els = ['gauge', 'gunPlate', 'wavePlate', 'scorePlate', 'bossBox', 'radio', 'lv', 'hint'].map(id => $(id)); // the level label and the controls line at the bottom count too
   {
     // with big HUD text the gauge runs into the night's plate in the middle: the plate steps right, clear of it
     const g = $('gauge'),
@@ -129,7 +130,7 @@ function hudFade() {
     const aimUnder = mouse.seen && GS.state === 'play' && inRect(mouse.x, mouse.y, q, 18),
       hid = pts.some(([x, y]) => inRect(x, y, q, 22)),
       hw = q.id === 'wavePlate' && GS.horde && !GS.horde.done && GS.horde.startT > 0, // the horde countdown stays readable
-      tgt = aimUnder ? 0.35 : hid ? (q.id === 'gauge' || hw ? 0.8 : 0.5) : 1, // so do your guns and health
+      tgt = aimUnder ? 0.35 : hid ? (q.id === 'gauge' || q.id === 'gunPlate' || hw ? 0.8 : 0.5) : 1, // so do your guns and health
       cur = HUDF.a[q.id] ?? 1,
       v = cur + (tgt - cur) * Math.min(1, dt * (hid || aimUnder ? 9 : 4));
     HUDF.a[q.id] = v;
@@ -153,7 +154,7 @@ function gunPanel() {
   // Compact never expands on its own: pickups and swaps show inside the compact panel
   const full = GS.meta.hud && GS.meta.hud.size === 'full',
     now = performance.now() / 1000;
-  const g = $('gauge');
+  const g = $('gunPlate');
   if (g.classList.contains('open') !== full) {
     g.classList.toggle('open', full);
     HUDF.t = 0;
@@ -184,8 +185,9 @@ function gunPanel() {
   {
     const heli = GS.evac && GS.evac.ride,
       T = heli || (GS.P.ride === 'truck' && GS.truck && GS.truck.ride),
-      g2 = $('gauge');
+      g2 = $('gunPlate');
     g2.classList.toggle('riding', !!T);
+    $('gauge').classList.toggle('riding', !!T);
     if (T) {
       setT('gunName', T.over > 0 ? 'Overheated' : heli ? 'Door gun' : 'Truck gun');
       $('gunName').classList.toggle('rl', T.over > 0);
@@ -450,6 +452,8 @@ export function updateHud() {
   } // banked level-ups wait here until you open them, or a lull does
   setB('dashFill', 1 - GS.P.dashCd / S.dashCd);
   setB('shoveFill', 1 - (GS.P.shoveCd || 0) / shoveCd());
+  $('dashBar').parentNode.classList.toggle('ready', !(GS.P.dashCd > 0)); // (ready: its name lit, and no bar to read)
+  $('shoveBar').parentNode.classList.toggle('ready', !(GS.P.shoveCd > 0));
   {
     const sol = GS.RUN.hero === 'ranger' && !GS.P.ride,
       br = $('braceRow');
@@ -475,7 +479,7 @@ export function updateHud() {
   setB('abFill', 1 - (GS.P.abT || 0) / abCd());
   {
     const rd = !(GS.P.abT > 0),
-      lt = rd ? AB().name + ' · ' + kn('ability') : `${Math.ceil(GS.P.abT)} s`; // (cooling: just the time; the name and the seconds didn't fit, and the seconds were what got cut)
+      lt = rd ? AB().name + ' · ' + kn('ability') : `${AB().name} · ${Math.ceil(GS.P.abT)} s`;
     if (hc.abL !== lt) {
       hc.abL = lt;
       $('abLbl').textContent = lt;

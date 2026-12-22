@@ -20,29 +20,26 @@
         <div class="hpbar" id="hpBar"><i id="hpFill"></i></div>
         <b id="hpTxt">100</b>
       </div>
-      <div class="rollrow">
-        <span id="rollLbl">Roll · Shift</span>
-        <div class="thin" id="dashBar" title="Roll"><i id="dashFill"></i></div>
-      </div>
-      <div class="rollrow">
-        <span id="shoveLbl">Shove · Space</span>
-        <div class="thin" id="shoveBar" title="Shove"><i id="shoveFill"></i></div>
-      </div>
-      <div class="rollrow" id="braceRow" hidden>
-        <span>Braced</span>
-        <div class="thin" id="braceBar" title="Stand still to brace"><i id="braceFill"></i></div>
-      </div>
-      <div class="rollrow abrow" id="abRow">
-        <span id="abLbl">Ability · E</span>
-        <div class="thin" id="abBar"><i id="abFill"></i></div>
+      <div class="squad" id="squad"></div>
+      <div class="moves">
+        <div class="mv">
+          <span id="rollLbl">Roll · Shift</span>
+          <div class="thin" id="dashBar" title="Roll"><i id="dashFill"></i></div>
+        </div>
+        <div class="mv">
+          <span id="shoveLbl">Shove · Space</span>
+          <div class="thin" id="shoveBar" title="Shove"><i id="shoveFill"></i></div>
+        </div>
+        <div class="mv abrow" id="abRow">
+          <span id="abLbl">Ability · E</span>
+          <div class="thin" id="abBar"><i id="abFill"></i></div>
+        </div>
+        <div class="mv" id="braceRow" hidden>
+          <span>Braced</span>
+          <div class="thin" id="braceBar" title="Stand still to brace"><i id="braceFill"></i></div>
+        </div>
       </div>
       <div id="boonRows"></div>
-      <canvas class="gpic" id="gunPic" width="440" height="110" hidden aria-hidden="true"></canvas>
-      <div class="gcur" id="gunCur"><span class="gn" id="gunName"></span><span class="ga" id="gunAmmo"></span></div>
-      <div class="gtrap" id="trapPill" hidden></div>
-      <div class="gchips" id="gunChips"></div>
-      <div class="gunrow" id="gunRow"></div>
-      <div class="squad" id="squad"></div>
     </div>
     <div class="wave plate" id="wavePlate">
       <div class="wave-num" id="waveTxt">Night 1</div>
@@ -65,17 +62,28 @@
   </div>
   <div></div>
   <div class="bottom">
+    <div class="gunside">
+      <div id="muteChip" hidden>
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
+          <path d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg
+        >Sound off · M
+      </div>
+      <div class="gauge plate" id="gunPlate">
+        <canvas class="gpic" id="gunPic" width="440" height="110" hidden aria-hidden="true"></canvas>
+        <div class="gcur" id="gunCur"><span class="gn" id="gunName"></span><span class="ga" id="gunAmmo"></span></div>
+        <div class="gunrow" id="gunRow"></div>
+        <div class="gfoot">
+          <div class="gchips" id="gunChips"></div>
+          <div class="gtrap" id="trapPill" hidden></div>
+        </div>
+      </div>
+    </div>
     <div class="xpline">
       <span id="lv">Level 1</span>
       <span id="lvReady" hidden></span>
       <div class="thin" id="xpBar"><i id="xpFill"></i></div>
     </div>
-  </div>
-  <div id="muteChip" hidden>
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-      <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
-      <path d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg
-    >Sound off · M
   </div>
 </div>
 <div id="saveWarn" role="alert" hidden>Progress is not being saved · browser storage is blocked or full</div>

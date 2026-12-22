@@ -28,6 +28,7 @@ import { mouse } from '../core/input.js';
 import { ZOOM } from '../render/sprites.js';
 import { THROW_AT, flyK, inHand, thrown } from '../render/draw-player.js';
 import { iconURL } from '../ui/icons.js';
+import { radarBox } from '../ui/hud.js';
 
 export const TRAP = {
   mine: { name: 'Land mine', short: 'Mine', desc: 'Thrown. Blows when they step near it.' },
@@ -251,15 +252,18 @@ function trapPill() {
   }
   el.classList.toggle('lit', !!(on && GS.RUN && GS.RUN.kitLit)); // a new kit: the belt glows till the first one is set
 }
-// the kit's panel sits under the plate it's about (your health, gun and people), however tall that has grown; with no
-// room left under it, beside it. It used to stand at a fixed height, and the plate, with a companion on it, ran under it
+// the kit's panel sits over the plate it's about (your gun and the belt under it), however tall that has grown; with no
+// room left between it and the map, beside it
 function placeKit() {
   const el = $('kitPanel'),
-    g = $('gauge').getBoundingClientRect(),
+    g = $('gunPlate').getBoundingClientRect(),
     z = +getComputedStyle(el).zoom || 1,
-    under = g.bottom + 10 + el.offsetHeight * z < innerHeight - 60;
-  el.style.left = (under ? g.left : g.right + 12) / z + 'px';
-  el.style.top = (under ? g.bottom + 10 : g.top) / z + 'px';
+    w = el.offsetWidth * z,
+    h = el.offsetHeight * z,
+    R = radarBox(),
+    over = g.top - 10 - h > R.y0 + R.S0 + 12;
+  el.style.left = (over ? g.right - w : g.left - 12 - w) / z + 'px';
+  el.style.top = Math.max(12, over ? g.top - 10 - h : g.bottom - h) / z + 'px';
 }
 // a kit is shown, not just added: a panel of what came and how to use it, and the belt lit until you set the first
 export function trapKitShow(kit) {

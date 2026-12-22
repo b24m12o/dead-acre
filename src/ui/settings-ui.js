@@ -423,14 +423,14 @@ export function init() {
       GS.meta.hud.ts = +b.dataset.t;
       saveMeta();
       syncOpts();
-      for (const id of ['gauge', 'wavePlate', 'scorePlate', 'bossBox', 'radio']) $(id).dataset.hf = '';
+      for (const id of ['gauge', 'gunPlate', 'wavePlate', 'scorePlate', 'bossBox', 'radio']) $(id).dataset.hf = '';
     });
   for (const b of $('hudOp').children)
     b.addEventListener('click', () => {
       GS.meta.hud.op = +b.dataset.o;
       saveMeta();
       syncOpts();
-      for (const id of ['gauge', 'wavePlate', 'scorePlate', 'bossBox', 'radio']) $(id).dataset.hf = '';
+      for (const id of ['gauge', 'gunPlate', 'wavePlate', 'scorePlate', 'bossBox', 'radio']) $(id).dataset.hf = '';
     });
   for (const seg of document.querySelectorAll('.diffSeg'))
     for (const b of seg.children)
