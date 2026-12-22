@@ -3,7 +3,7 @@ import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
 import { placeLights } from '../world/places.js';
 import { GS } from '../core/gs.js';
-import { TAU, clamp } from '../core/util.js';
+import { TAU, clamp, d2 } from '../core/util.js';
 import { hordeMasses } from '../game/horde.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
@@ -12,6 +12,8 @@ import { R, rr } from '../render/atlas.js';
 import { cam } from '../game/state.js';
 import { hudRects, inRect, safeLabel } from './hud.js';
 import { budTag } from '../actors/backups.js';
+import { tending } from '../actors/posts.js';
+import { jobBar } from './jobbar.js';
 import { drawRainUI } from '../world/weather.js';
 import { cars } from '../world/map.js';
 import { HOT, SEARCH } from '../game/evac.js';
@@ -217,12 +219,14 @@ export function markerList() {
   for (const k of boonDrops())
     m.push({ x: k.x, y: k.y, col: BOONS[k.id].col, label: BOONS[k.id].name.toUpperCase(), low: true }); // a game changer on the ground, while it lasts
   if (GS.evac && !GS.evac.ride) {
-    const n = GS.evac.crowd || 0;
+    const n = GS.evac.crowd || 0,
+      hold = GS.evac.t >= GS.evac.land && !GS.evac.leave ? clamp(GS.evac.hold / 2.5, 0, 1) : 0;
     m.push({
       x: GS.evac.x,
       y: GS.evac.y,
       col: n >= HOT.n ? '#ff7a5a' : n ? '#ffd27a' : '#8ef0a0',
-      label: n ? `EVAC · ${n} IN THE RING` : 'EVAC',
+      label: hold > 0 ? 'GETTING IN' : n ? `EVAC · ${n} IN THE RING` : 'EVAC',
+      f: hold,
     }); // coming in, how many of the dead are in the landing zone: the pilot won't set down with HOT.n
   }
   if (GS.evac && GS.evac.ride)
@@ -239,7 +243,16 @@ export function markerList() {
   {
     const W = wayOut();
     for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL', low: true }); // every can still out there
-    if (W && !W.can && !W.hide) m.push({ x: W.x, y: W.y, col: '#d8e4a8', label: W.label });
+    const by = GS.truck && GS.truck.dry && GS.truck.pourer; // (one of yours at it)
+    if (W && !W.can && !W.hide && !(GS.truck && GS.truck.climb))
+      m.push({
+        x: W.x,
+        y: W.y,
+        col: '#d8e4a8',
+        label: W.label === 'POUR FUEL' && by ? `${by.nm.toUpperCase()} · POURING` : W.label,
+        f: W.label === 'POUR FUEL' ? W.board : 0,
+        seg: W.label === 'POUR FUEL' ? GS.truck.cans.length : 1,
+      });
   } // the way on to the next place: the fuel for the truck, the garage, the truck, or the road out
   if (GS.RUN.lz && !GS.evac && !GS.RUN.hm && GS.wave >= FINAL_NIGHT - 1)
     m.push({ x: GS.RUN.lz[0], y: GS.RUN.lz[1], col: '#8ef0a0', label: 'LANDING ZONE' }); // named at the last dawn
@@ -443,56 +456,14 @@ export function drawMarkersUI(toS) {
       ui.fillText(lb, x, y - R0 - 15 * k);
     }
   } // the car rig picked and a car in reach: which car it goes on, and the key
-  {
-    const W = wayOut();
-    if (W && W.board > 0 && GS.state === 'play') {
-      const k = TS(),
-        x = (W.x - cam.x) * ZOOM,
-        y = (W.y - cam.y) * ZOOM,
-        R0 = 74 * GK * ZOOM;
-      ui.lineWidth = 5 * k;
-      ui.strokeStyle = 'rgba(20,24,29,0.7)';
-      ui.beginPath();
-      ui.arc(x, y, R0, 0, TAU);
-      ui.stroke();
-      ui.strokeStyle = '#d8e4a8';
-      ui.beginPath();
-      ui.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(W.board, 0, 1));
-      ui.stroke();
-    }
-  } // climbing aboard: how far along
-  {
-    const A = GS.inside && GS.inside.act;
-    if (A && A.f > 0.02 && GS.state === 'play') {
-      const k = TS(),
-        x = (A.x - cam.x) * ZOOM,
-        y = (A.y - 16 - cam.y) * ZOOM,
-        R0 = 30 * GK * ZOOM;
-      ui.lineWidth = 4 * k;
-      ui.strokeStyle = 'rgba(20,24,29,0.7)';
-      ui.beginPath();
-      ui.arc(x, y, R0, 0, TAU);
-      ui.stroke();
-      ui.strokeStyle = A.k === 'pry' ? '#ffb07a' : '#d8e4a8';
-      ui.beginPath();
-      ui.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(A.f, 0, 1));
-      ui.stroke();
-    }
-  } // at a building's breaker cabinet, alarm panel or shutter (game/inside.js): how far along
   const gunR = GS.evac && GS.evac.ride ? GS.evac.ride : riding() && GS.P.ride ? GS.truck.ride : null; // (down off the truck on foot: your own gun, no heat)
   if (gunR && GS.state === 'play') {
     const r = gunR,
       k = TS(),
       x = mouse.x,
       y = mouse.y,
-      R0 = 27 * k,
       h = clamp(r.over > 0 ? 1 : r.heat, 0, 1);
-    ui.lineWidth = 3 * k;
-    ui.strokeStyle = 'rgba(20,24,29,0.5)';
-    ui.beginPath();
-    ui.arc(x, y, R0, 0, TAU);
-    ui.stroke();
-    ui.strokeStyle =
+    const col =
       r.over > 0
         ? Math.sin(GS.time * 20) > 0
           ? '#ff5a3a'
@@ -502,11 +473,8 @@ export function drawMarkersUI(toS) {
           : h > 0.45
             ? '#ff9a3a'
             : '#f0b44a';
-    ui.lineWidth = 3 * k;
-    ui.beginPath();
-    ui.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * h);
-    ui.stroke();
-  } // the gun's heat, as a ring round the sights: it fills as the barrel heats, and flashes when it locks up
+    if (h > 0.02) jobBar(x, y + 44 * k, h, { col, w: 64, label: r.over > 0 ? 'TOO HOT' : '' });
+  } // the gun's heat, as a bar under the sights: it fills as the barrel heats, and flashes when it locks up
   if (GS.obj && GS.obj.type === 'siege' && !GS.obj.done) {
     const k = TS();
     for (const b of GS.obj.bars) {
@@ -575,6 +543,10 @@ export function drawMarkersUI(toS) {
     if (bx > 0 && by > 0 && bx < VW && by < VH) {
       // (over the head, not on it: a figure stands about 23 units tall, the label sat at 14 and hid the face)
       const [lx2, ly2] = safeLabel(mk.label, bx, by - (mk.low ? 30 : 80) * GK * ZOOM); // (a thing lying on the ground: just over it)
+      if (mk.f > 0) {
+        jobBar(lx2, ly2, mk.f, { label: mk.label, col: mk.col, seg: mk.seg, w: 84 });
+        continue;
+      } // being done: how far along
       ui.strokeText(mk.label, lx2, ly2);
       ui.fillStyle = mk.col;
       ui.fillText(mk.label, lx2, ly2);
@@ -634,26 +606,16 @@ export function drawMarkersUI(toS) {
     if (s === GS.P || s.driver) continue;
     if (!(s.hp < s.max) && !(s.down > 0)) continue;
     const [bx, by] = toS(s.x, s.y);
-    if (bx < 0 || by < 0 || bx > VW || by > VH) continue; // your people: a bar only once they are hurt; down, a bleed-out ring
+    if (bx < 0 || by < 0 || bx > VW || by > VH) continue; // your people: a bar only once they are hurt
     if (s.down > 0) {
-      const r = 15 * GK * ZOOM;
-      ui.lineWidth = 3;
-      ui.strokeStyle = 'rgba(20,24,29,0.8)';
-      ui.beginPath();
-      ui.arc(bx, by - 4 * GK * ZOOM, r, 0, TAU);
-      ui.stroke();
-      ui.strokeStyle = Math.sin(GS.time * 8) > 0 ? '#ff5a4a' : '#c23a2e';
-      ui.beginPath();
-      ui.arc(bx, by - 4 * GK * ZOOM, r, -Math.PI / 2, -Math.PI / 2 + (TAU * s.down) / (s.downMax || 12));
-      ui.stroke();
-      budTag(s, bx, by + 22 * GK * ZOOM);
-      if (s.rev > 0) {
-        ui.strokeStyle = '#8ef0b8';
-        ui.lineWidth = 4;
-        ui.beginPath();
-        ui.arc(bx, by - 4 * GK * ZOOM, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, s.rev / 1));
-        ui.stroke();
-      }
+      const up = s.rev > 0 && (d2(s.x, s.y, GS.P.x, GS.P.y) < (70 * GK) ** 2 || tending(s)),
+        nm = (s.nm || 'Backup').toUpperCase();
+      jobBar(bx, by + 50 * GK * ZOOM + 8 * TS(), up ? s.rev : s.down / (s.downMax || 12), {
+        label: up ? `HELPING ${nm} UP` : `${nm} IS DOWN`,
+        col: up ? '#8ef0b8' : Math.sin(GS.time * 8) > 0 ? '#ff5a4a' : '#c23a2e',
+        text: up ? '#8ef0b8' : '#ff8a7a',
+        w: 84,
+      }); // how long they have; or, being helped, how far along
       continue;
     }
     ui.fillStyle = 'rgba(20,24,29,0.8)';
@@ -670,33 +632,6 @@ export function drawMarkersUI(toS) {
       ui.fillStyle = '#8ef0b8';
       ui.fillRect(bx - 21, by + 26 * GK * ZOOM + 1, (42 * GS.obj.s.hp) / GS.obj.s.max, 3);
     }
-  }
-  if (GS.evac && GS.evac.t >= GS.evac.land && !GS.evac.leave && !GS.evac.ride) {
-    const [bx, by] = toS(GS.evac.x, GS.evac.y),
-      f = clamp(GS.evac.hold / 2.5, 0, 1),
-      r = 86 * GK * ZOOM;
-    ui.save();
-    ui.lineWidth = 6;
-    ui.strokeStyle = 'rgba(20,24,29,0.6)';
-    ui.beginPath();
-    ui.arc(bx, by, r, 0, TAU);
-    ui.stroke();
-    ui.lineWidth = 4;
-    ui.strokeStyle = '#8ef0a0';
-    ui.beginPath();
-    ui.arc(bx, by, r, -Math.PI / 2, -Math.PI / 2 + TAU * f);
-    ui.stroke();
-    if (f > 0) {
-      ui.font = `700 ${12 * TS()}px "JetBrains Mono", monospace`;
-      ui.textAlign = 'center';
-      ui.lineWidth = 3;
-      ui.strokeStyle = 'rgba(20,24,29,0.85)';
-      const t = `HOLD ${Math.max(0, 2.5 - GS.evac.hold).toFixed(1)} s`;
-      ui.strokeText(t, bx, by - r - 10);
-      ui.fillStyle = '#8ef0a0';
-      ui.fillText(t, bx, by - r - 10);
-    }
-    ui.restore();
   }
   drawRainUI();
 }

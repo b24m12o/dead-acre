@@ -2652,7 +2652,9 @@ function heroArms(p, D, o, C) {
   p._can = null;
   if (p.pour && FIG.models.jerry) {
     const s = FIGK * 1.0,
-      tilt = 0.25 + 0.85 * Math.min(1, (p.pour.k || 0) * 3 + 0.3) * (0.92 + 0.08 * Math.sin(t * 9)),
+      tilt =
+        (p.pour.carry ? 0 : 1) *
+        (0.25 + 0.85 * Math.min(1, (p.pour.k || 0) * 3 + 0.3) * (0.92 + 0.08 * Math.sin(t * 9))), // (carried upright on the way there)
       Rk = pickTurn(aim, aim + Math.PI / 2, tilt), // (its top, and the spout on it, tipped forward and down)
       ctr = [0, 0, 7.2],
       C = add(Jc, add(mul(af, 12 * k[0]), v3(0, 0, -17 * k[1]))),
@@ -3192,7 +3194,8 @@ function poseHeroFK(p, D, o) {
           ? p._lad.over
             ? 0.16 + 0.5 * Math.sin(Math.PI * Math.min(1, p._lad.over * 1.15)) * (1 - 0.3 * p._lad.over)
             : 0.16
-          : 0)) *
+          : 0) +
+        0.62 * (p.kneel || 0)) *
       (1 - allK),
     roll = 0.13 * acc[1] * (1 - allK),
     // his weight coming over each foot as he runs: the shoulders turn against the hips and dip to the foot that's down
@@ -3237,7 +3240,7 @@ function poseHeroFK(p, D, o) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
       const brake = Math.max(0, -acc[0]) * (1 - allK);
-      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD) * Hl;
+      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.42 * (p.kneel || 0)) * Hl; // (kneel: down beside someone hurt)
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
       if (thF && still) {
         // (over the feet he stands on: they're held, so his weight goes from one to the other)
@@ -3358,8 +3361,8 @@ function poseHeroFK(p, D, o) {
     kick,
     rl,
     sw,
-    lh: p._lad && !p._lad.free ? ladHand(p, 0, J[11], dt) : null, // (both hands on the ladder: ladHand)
-    rh: p._lad && !p._lad.free ? ladHand(p, 1, J[7], dt) : null,
+    lh: p._lad && !p._lad.free ? ladHand(p, 0, J[11], dt) : helpHand(p, 0, t, aim, Hl), // (both hands on the ladder: ladHand)
+    rh: p._lad && !p._lad.free ? ladHand(p, 1, J[7], dt) : helpHand(p, 1, t, aim, Hl),
     shv,
     t,
     id,
@@ -3419,6 +3422,15 @@ function ladFoot(p, i, hip, dt) {
   }
   const [z, moving] = ladLimb(p, 'f' + i, ladLevel(L, i, 12, 48), dt, 70);
   return ladAt(L, L.u - 2.2 - (moving ? 3.5 : 0), clamp(ladV(L, hip), L.v - 3.4, L.v + 3.4), z + 2.4);
+}
+// down beside someone hurt: both hands low in front of them, at work
+function helpHand(p, side, t, aim, Hl) {
+  if (!(p.kneel > 0.4)) return null;
+  const f = Hl * (0.78 + 0.07 * Math.sin(t * 5.2 + side * 2.4)),
+    o = (side ? 1 : -1) * Hl * (0.15 + 0.04 * Math.sin(t * 3.7 + side)),
+    c = Math.cos(aim),
+    s = Math.sin(aim);
+  return [p.x + c * f - s * o, p.y + s * f + c * o, Hl * (0.24 + 0.05 * Math.sin(t * 6.1 + side * 1.9))];
 }
 function ladHand(p, side, sh, dt) {
   // (the left hand goes with the right foot, the right hand with the left)
@@ -4859,6 +4871,7 @@ export function drawHero3D(p) {
   if (!drawFig3D(p)) return false;
   // (pouring fuel: the can in his hands, not the gun: heroArms)
   if (p._lad && !p._lad.free) return true; // (up the truck's ladder: the gun is slung, both hands on the rungs)
+  if (p.kneel > 0.4) return true; // (and working on someone hurt)
   if (p.pour && p._can) {
     const cE = p._canE || (p._canE = { id: p.id + 3 });
     drawPick3D(cE, 'jerry', p._can.R, p._can.c[0], p._can.c[1], p._can.c[2], p._can.s, p._can.s, 1, 99, [0, 0, 7.2]);

@@ -23,6 +23,7 @@ import { showStreak } from '../ui/callouts.js';
 import { chips, dust, flashLight, floatText, part, shake, sparks } from '../render/effects.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { freeSpot, makeSurvivor } from '../actors/backups.js';
+import { pourer } from '../actors/posts.js';
 import { npcSay } from '../audio/barks.js';
 import { smoke } from '../world/fire.js';
 import { DRIVER } from '../audio/hero-lines.js';
@@ -30,7 +31,7 @@ import { mouse } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
-import { flow, query, solidPt } from '../world/nav.js';
+import { blockPt, flow, query, reachPt, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -316,9 +317,9 @@ function fuelCans(G, N = FUEL_N) {
       const [x, y] = freeSpot(300, 1300);
       if (walk(x, y) && far(x, y, k)) add(x, y);
     }
-  while (out.length < N) {
+  for (let n = 0; out.length < N; n++) {
     const [x, y] = freeSpot(200, 1600);
-    add(x, y);
+    if (n > 80 || reachPt(x, y)) add(x, y);
   } // a cramped place: anywhere it can be reached
   return out;
 }
@@ -339,6 +340,25 @@ const capOf = (T, P, inset = 16) => {
     v = side * (TW_ / 2 + inset);
   return [T.x + u * c - v * s, T.y + u * s + v * c];
 }; // (inset 16: where you stand to pour; -2: the filler itself, on the truck's flank)
+// a can picked up, by you or by one of your people (by)
+export function takeCan(c, by = null) {
+  const T = GS.truck;
+  if (!T || !T.dry || c.got) return;
+  c.got = true;
+  T.fuel++;
+  sfx.ammo();
+  if (T.fuel < T.cans.length) fuelKnot(T, 480, 760, Infinity); // (the clank of it carries: a knot of them comes to see)
+  floatText(
+    c.x,
+    c.y - 30,
+    `${by ? `${by.nm} has it · fuel` : 'Fuel'} ${T.fuel} / ${T.cans.length}`,
+    '#ffd08a',
+    by ? 14 : 16
+  );
+  if (T.fuel >= T.cans.length)
+    showStreak('That should do it', T.garage.open ? 'Pour it into the truck' : 'Take it to the garage', true);
+}
+const hands = () => GS.buddies.some(b => !(b.down > 0)); // (anyone with you to pour while you hold the door)
 // the fuel run, in the order it would go: get to the garage and he lets you in (the door goes up, there's the truck,
 // dry); find the cans round the place (in any order: some may be in your hands already); pour them into its tank,
 // standing at its side; he starts it and pulls it out, and you climb in the back
@@ -346,15 +366,7 @@ function fuelRun(T, P, dt) {
   const G = T.garage;
   for (const c of T.cans) {
     c.t += dt;
-    if (!c.got && P.hp > 0 && d2(c.x, c.y, P.x, P.y) < (38 * GK) ** 2) {
-      c.got = true;
-      T.fuel++;
-      sfx.ammo();
-      if (T.fuel < T.cans.length) fuelKnot(T, 480, 760, Infinity); // (the clank of it carries: a knot of them comes to see)
-      floatText(c.x, c.y - 30, `Fuel ${T.fuel} / ${T.cans.length}`, '#ffd08a', 16);
-      if (T.fuel >= T.cans.length)
-        showStreak('That should do it', G.open ? 'Pour it into the truck' : 'Take it to the garage', true);
-    }
+    if (!c.got && P.hp > 0 && d2(c.x, c.y, P.x, P.y) < (38 * GK) ** 2) takeCan(c);
   }
   if (!G.open) {
     const [dx, dy] = doorSpot(G);
@@ -364,7 +376,9 @@ function fuelRun(T, P, dt) {
       showStreak(
         'The door goes up',
         T.fuel >= T.cans.length
-          ? 'There it is, tank dry · pour the fuel in at its side'
+          ? hands()
+            ? 'There it is, tank dry · your people pour it in, you hold the door'
+            : 'There it is, tank dry · pour the fuel in at its side'
           : `There it is, tank dry · find ${T.cans.length - T.fuel} more can${T.cans.length - T.fuel > 1 ? 's' : ''} of fuel and bring them to it`,
         true
       );
@@ -373,33 +387,39 @@ function fuelRun(T, P, dt) {
   }
   if (T.fuel < T.cans.length) return;
   // pouring: at the filler and standing there, the gun lowered, a can lifted and tipped into it, one can after
-  // another (each one's empty thrown down); step away and what's poured stays poured
-  const [cx, cy] = capOf(T, P),
-    near = d2(P.x, P.y, cx, cy) < (40 * GK) ** 2 && P.hp > 0 && !(P.dashT > 0) && !P.held;
+  // another (each one's empty thrown down); step away and what's poured stays poured. One of your people does it if
+  // you leave them to it (actors/posts.js), a little slower, with your gun free to hold the door
+  const near = d2(P.x, P.y, ...capOf(T, P)) < (40 * GK) ** 2 && P.hp > 0 && !(P.dashT > 0) && !P.held,
+    H = near ? null : pourer(),
+    W = near ? P : H,
+    [cx, cy] = capOf(T, W || P);
+  T.pourer = H;
   T.poured = T.poured || 0;
-  const [fx, fy] = capOf(T, P, -2); // the filler on the truck's flank: what he faces and pours into
-  if (near) {
-    const a = Math.atan2(fy - P.y, fx - P.x);
-    P.pour = { a, k: T.fill / POUR };
-    P.aimA = P.bodyA = a; // (turned to the filler; update.js holds the gun's fire while the can is up)
-    P.x += (cx - P.x) * damp(6, dt);
-    P.y += (cy - P.y) * damp(6, dt); // (settled in close beside the truck, at its filler)
-    T.fill += dt;
+  const [fx, fy] = capOf(T, W || P, -2); // the filler on the truck's flank: what he faces and pours into
+  if (!near) P.pour = null;
+  if (W) {
+    const a = Math.atan2(fy - W.y, fx - W.x);
+    W.pour = { a, k: T.fill / POUR };
+    W.aimA = W.bodyA = a; // (turned to the filler; update.js holds the gun's fire while the can is up)
+    if (H) H.aim = a;
+    W.x += (cx - W.x) * damp(6, dt);
+    W.y += (cy - W.y) * damp(6, dt); // (settled in close beside the truck, at its filler)
+    T.fill += dt * (H ? 0.6 : 1);
     T.glugT = (T.glugT || 0) - dt;
     if (T.glugT <= 0) {
       T.glugT = 0.24;
       noise(0.09, 0.05, 340, 160, 'lowpass');
       tone(110 + Math.random() * 40, 0.06, 'sine', 0.03, 0.6);
     } // the fuel glugging out of the can
-    if (P._spout && Math.random() < dt * 40)
+    if (W._spout && Math.random() < dt * 40)
       part({
         k: 8,
-        x: P._spout[0],
-        y: P._spout[1],
-        z: P._spout[2] * TILT,
+        x: W._spout[0],
+        y: W._spout[1],
+        z: W._spout[2] * TILT,
         vz: -20,
-        vx: (fx - P._spout[0]) * 2 + rand(-6, 6),
-        vy: (fy - P._spout[1]) * 2 + rand(-6, 6),
+        vx: (fx - W._spout[0]) * 2 + rand(-6, 6),
+        vy: (fy - W._spout[1]) * 2 + rand(-6, 6),
         life: 0.5,
         max: 0.5,
         size: 0.35,
@@ -407,18 +427,17 @@ function fuelRun(T, P, dt) {
         drag: 2,
         c: [0.78, 0.6, 0.2],
       }); // its stream, running down into the filler
-  } else P.pour = null;
+  }
   if (T.fill > 0.3) driverSay(T, 'pour');
   if (T.fill >= POUR) {
     T.fill = 0;
-    T.poured++;
-    floatText(cx, cy - 34, `Fuel ${T.poured} / ${T.cans.length}`, '#ffd08a', 15);
-    const a = (P.pour ? P.pour.a : 0) + Math.PI / 2 + rand(-0.5, 0.5);
+    T.poured++; // (the marker's bar shows it, a part of it a can: ui/markers.js)
+    const a = (W && W.pour ? W.pour.a : 0) + Math.PI / 2 + rand(-0.5, 0.5);
     part({
       k: 12,
       m3d: 'jerry',
-      x: P.x,
-      y: P.y,
+      x: cx,
+      y: cy,
       z: 10,
       vz: rand(30, 60),
       vx: Math.cos(a) * rand(40, 70) * GK,
@@ -436,7 +455,8 @@ function fuelRun(T, P, dt) {
   if (T.poured >= T.cans.length) {
     T.dry = false;
     T.fill = 0;
-    P.pour = null;
+    T.pourer = null;
+    if (W) W.pour = null;
     floatText(cx, cy - 40, 'Fuelled', '#8ef0b8', 16);
     T.crank = 1.5;
     T.lights = true;
@@ -446,6 +466,109 @@ function fuelRun(T, P, dt) {
     }
     for (let k = 0; k < 3; k++) tone(52, 0.22, 'sawtooth', 0.05, 1.25, 0.25 + k * 0.3, 380); // the starter, turning it over
   }
+}
+// what there is for your people to do round the truck (actors/posts.js shares it out): the cans still lying about; the
+// fuel to pour, with the garage door to hold either side of it; and, once it's running, a guard at its cab, who get in
+// as you climb up the back
+export function truckWork() {
+  const T = GS.truck,
+    P = GS.P;
+  if (!T || T.gone || T.ride) return null;
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c],
+    uv = o => [(o.x - T.x) * c + (o.y - T.y) * s, -(o.x - T.x) * s + (o.y - T.y) * c];
+  if (T.dry && T.fuel < T.cans.length) return { k: 'cans', cans: truckCans() };
+  if (T.garage && (T.dry || T.crank > 0 || T.drive)) {
+    const G = T.garage,
+      [dx, dy] = doorSpot(G);
+    if (!G.open || d2(P.x, P.y, dx, dy) > 440 ** 2) return null;
+    const posts = [
+      { k: 'post', x: dx - 58, y: dy - 8, face: Math.PI * 0.68 },
+      { k: 'post', x: dx + 58, y: dy - 8, face: Math.PI * 0.32 },
+      { k: 'post', x: dx + 100, y: dy + 30, face: Math.PI * 0.12 },
+      { k: 'post', x: dx - 100, y: dy + 30, face: Math.PI * 0.88 },
+      { k: 'post', x: dx - 104, y: dy - 6, face: Math.PI },
+    ]; // (clear of the way the truck comes out: they hold there till it's through)
+    if (P.pour || !T.dry) return { k: 'fuel', key: 'door', spots: () => posts };
+    const pour = {
+      k: 'pour',
+      way(o) {
+        const [u, v] = uv(o),
+          sd = v < 0 ? -1 : 1;
+        [this.x, this.y] = capOf(T, o);
+        this.face = T.a - (sd * Math.PI) / 2;
+        return u > TL / 2 - 6 ? [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)] : [];
+      },
+    }; // (in past the truck's nose, down the side they're nearer, to its filler)
+    [pour.x, pour.y] = capOf(T, P);
+    return { k: 'fuel', key: 'fuel', spots: () => [pour, ...posts] };
+  }
+  if (!T.parked || d2(P.x, P.y, T.x, T.y) > 250 ** 2) return null;
+  // the side of the cab with the more room
+  const sd = [1, -1].sort((a, b) => cabRoom(at, b) - cabRoom(at, a))[0],
+    way = far => o => {
+      const [u, v] = uv(o);
+      if (v * sd > TW_ / 2 - 4) return [];
+      const e = u > -10 ? TL / 2 + 18 : -TL / 2 - 26;
+      return Math.abs(u) > TL / 2 ? [at(e, sd * far)] : [at(e, v), at(e, sd * far)];
+    }; // (round its nose or its tail to that side, never through it)
+  if (T.climb) {
+    const [x, y] = at(TL / 2 - 28, sd * (TW_ / 2 + 9));
+    return {
+      k: 'board',
+      key: 'board',
+      spots: () => GS.buddies.map(() => ({ k: 'board', x, y, way: way(TW_ / 2 + 9) })),
+    };
+  }
+  const out = (sd * Math.PI) / 2;
+  return {
+    k: 'guard',
+    key: `guard${sd}`,
+    spots: () =>
+      [
+        [TL / 2 - 30, 40, 0],
+        [TL / 2 + 8, 46, -0.7],
+        [-6, 42, 0.5],
+      ].map(([u, v, a]) => {
+        const [x, y] = at(u, sd * v);
+        return { k: 'post', x, y, face: T.a + out + a * sd, way: way(v) };
+      }),
+  };
+}
+const cabRoom = (at, sd) =>
+  [
+    [30, 36],
+    [30, 48],
+    [66, 44],
+    [-6, 42],
+    [84, 0],
+  ].filter(([u, v]) => !blockPt(...at(u, sd * v))).length;
+// into the cab: out of the fight, and along for the ride (startRide)
+export function boardCab(b) {
+  const T = GS.truck,
+    i = GS.buddies.indexOf(b);
+  if (!T || i < 0) return;
+  GS.buddies.splice(i, 1);
+  b.task = b.slot = b.say = null;
+  (T.inCab = T.inCab || []).push(b);
+  noise(0.07, 0.09, 380, 120, 'lowpass'); // the cab door
+}
+// it's coming out of the garage at someone: they step out of its way, to the side with room (it would push them along
+// ahead of it, on its nose)
+function stepAside(T, o, dt) {
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    u = (o.x - T.x) * c + (o.y - T.y) * s,
+    v = -(o.x - T.x) * s + (o.y - T.y) * c,
+    hv = TW_ / 2 + o.r + 5;
+  if (u < TL / 2 - 12 || u > TL / 2 + 34 || Math.abs(v) >= hv || o.down > 0) return;
+  const ok = sd => !blockPt(T.x + u * c - sd * hv * s, T.y + u * s + sd * hv * c),
+    near = v < 0 ? -1 : 1,
+    sd = ok(near) || !ok(-near) ? near : -near,
+    d = Math.min(190 * dt, Math.abs(sd * hv - v));
+  o.x -= sd * d * s;
+  o.y += sd * d * c;
 }
 // where you climb aboard: the foot of the ladder up its back doors (LADDER), facing it. The marker and its boarding
 // ring are there; anywhere in that ring counts
@@ -554,6 +677,7 @@ function tickTruck(dt) {
     T.pull -= st;
     T.x += Math.cos(T.a) * st;
     T.y += Math.sin(T.a) * st;
+    for (const o of [P, ...GS.buddies]) stepAside(T, o, dt);
     if (T.pull <= 0.5) {
       T.drive = false;
       T.parked = true;
@@ -1004,7 +1128,8 @@ function startRide(T) {
     kills0: GS.kills,
   };
   T.parked = false;
-  T.bud = GS.buddies; // your people are in the cab
+  T.bud = (T.inCab || []).concat(GS.buddies); // your people are in the cab
+  T.inCab = null;
   GS.buddies = [];
   GS.fallen = []; // (left behind with the place)
   P.ride = 'truck';
@@ -1016,7 +1141,7 @@ function startRide(T) {
   if (GS.streakCur && /truck/i.test(GS.streakCur[0])) GS.streakT = 0; // "the truck is here" is done with; other news waits
   showStreak(
     'On the gun',
-    'Hold click to fire where you aim · the ring round your sights is its heat: fire in bursts',
+    'Hold click to fire where you aim · the bar under your sights is its heat: fire in bursts',
     true
   );
   // the dead already shambling about on the road ahead, out of sight: there when the truck comes round the corner

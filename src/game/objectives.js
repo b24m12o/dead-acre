@@ -190,13 +190,13 @@ function jobPay0(t, rw) {
   if (FAVOURS.includes(t))
     return (
       (t === 'hale'
-        ? GS.buddies.length < 3
+        ? !teamFull()
           ? 'She joins as your medic'
           : 'Team full: she rides with the convoy · +15 max health'
         : JOB_RW[rw]) + ` · ${GS.RUN.voice || 'Reyes'} owes you`
     );
   if (t === 'rescue')
-    return GS.buddies.length < 3
+    return !teamFull()
       ? `${rw ? rw.nm + ', ' + TRAITS[rw.tr].name.toLowerCase() + ',' : 'They'} joins your backup · +15 max health`.replace(
           'They joins',
           'They join'
@@ -205,6 +205,7 @@ function jobPay0(t, rw) {
   if (t === 'low') return 'Full heal at dawn · +1 reroll';
   return JOB_RW[rw];
 }
+export const teamFull = () => GS.buddies.length >= 3;
 export function openJobs() {
   if (!GS.RUN.jobPend) return;
   if (GS.state !== 'play') {
@@ -224,7 +225,8 @@ export function openJobs() {
       return;
     } // the convoy's own ask: no menu, it's what tonight is (and what it pays, said once)
   }
-  const pool = ['gen', 'rescue'],
+  // (a full team has no room for one more: no rescue then, till you lose someone)
+  const pool = teamFull() ? ['gen'] : ['gen', 'rescue'],
     rws = ['crate', 'scrap', 'reroll'];
   for (let i = rws.length - 1; i > 0; i--) {
     const j = (Math.random() * (i + 1)) | 0;

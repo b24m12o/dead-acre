@@ -125,7 +125,7 @@ export function startRide(e) {
   GS.P.vx = GS.P.vy = 0;
   banner(
     'Wheels up',
-    'You are on the door gun · hold click to fire · the ring round your sights is its heat: fire in bursts',
+    'You are on the door gun · hold click to fire · the bar under your sights is its heat: fire in bursts',
     false
   );
   shake(0.12);

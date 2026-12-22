@@ -22,6 +22,7 @@ import { BLOOD } from '../render/draw-enemies.js';
 import { makeNoise } from '../game/noise.js';
 import { radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
+import { tending } from './posts.js';
 GS.nightLive = false;
 GS.obj = null;
 GS.ev = null;
@@ -392,7 +393,8 @@ export function budLook(s, p, dt, spd) {
     rate = Math.abs(angDiff(s.aim, s.gaze)) > 1.5 ? 12 : 7; // turned right round: a quick turn, not a slow pivot
   } else if (s.gazeT <= 0 || s.gaze === undefined) {
     s.gazeT = alert ? rand(1, 2.6) : rand(1.8, 4.5);
-    const out = Math.atan2(s.y - p.y, s.x - p.x),
+    const T = s.task,
+      out = T && T.face !== undefined ? T.face : Math.atan2(s.y - p.y, s.x - p.x), // (on a post: the way it's watched)
       r = Math.random();
     let heard = null;
     if (alert && r > 0.45) {
@@ -458,11 +460,9 @@ export function buddyHurt(s, p, dt) {
   }
   s.down -= dt;
   const close = d2(p.x, p.y, s.x, s.y) < (70 * GK) ** 2 && p.hp > 0 && !p.ride;
-  const med = GS.buddies.some(
-    b => b !== s && b.tr === 'medic' && !(b.down > 0) && d2(b.x, b.y, s.x, s.y) < (200 * GK) ** 2
-  );
+  const med = tending(s); // the medic has come over and is down beside them (posts.js)
   const bk = 1;
-  s.rev = close ? s.rev + dt * bk : med ? s.rev + dt * 0.5 * bk : s.rev; // what you put in stays; a medic nearby works on them too
+  s.rev = close ? s.rev + dt * bk : med ? s.rev + dt * 0.6 * bk : s.rev; // what you put in stays; the medic works on them too
   if (close && thr('revtick', 400)) tone(660 + s.rev * 200, 0.05, 'sine', 0.025);
   if (!close && (s.callT = (s.callT ?? 1.2) - dt) <= 0) {
     const urg = s.down < (s.downMax || 18) * 0.35;
@@ -516,12 +516,15 @@ export function buddyHurt(s, p, dt) {
 }
 // a buddy lost behind walls rejoins from just off screen behind you, on ground with a short walk in; failing that, close behind you
 const pspdOf = p => Math.hypot(p.vx, p.vy); // standing still, a survivor steps to the nearest good spot instead of crossing round you
-export function buddySlot(p, s, i, taken) {
+// (wide: you've been standing a while, so they stand off a bit further, each with their own ground to watch, not in a huddle)
+export function buddySlot(p, s, i, taken, wide = false) {
   // the best open spot round the player for survivor i, nearest to where the formation wants it
-  const pref = p.formA + Math.PI + (i - (GS.buddies.length - 1) / 2) * 0.95;
+  const pref = p.formA + Math.PI + (i - (GS.buddies.length - 1) / 2) * (wide ? 1.5 : 0.95),
+    R0 = wide ? 122 : 84,
+    gap = (wide ? 70 : 44) * GK;
   let best = null,
     bs = 1e9;
-  for (const R of [84 * GK, 64 * GK, 48 * GK])
+  for (const R of wide ? [122 * GK, 96 * GK, 72 * GK] : [84 * GK, 64 * GK, 48 * GK])
     for (let k = 0; k < 16; k++) {
       const a = pref + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (TAU / 16),
         x = p.x + Math.cos(a) * R,
@@ -535,11 +538,11 @@ export function buddySlot(p, s, i, taken) {
         !los(p.x, p.y, x, y)
       )
         continue;
-      if (Math.abs(angDiff(p.aimA, a)) < 0.55 || taken.some(q => d2(q[0], q[1], x, y) < (44 * GK) ** 2)) continue;
+      if (Math.abs(angDiff(p.aimA, a)) < 0.55 || taken.some(q => d2(q[0], q[1], x, y) < gap ** 2)) continue;
       if (s.avoid && GS.time < s.avoid.t && d2(s.avoid.x, s.avoid.y, x, y) < (30 * GK) ** 2) continue;
       const sc =
         Math.abs(angDiff(pref, a)) * 40 +
-        (84 * GK - R) * 0.6 +
+        (R0 * GK - R) * 0.6 +
         Math.hypot(s.x - x, s.y - y) * (pspdOf(p) > 60 * GK ? 0.15 : 0.4) +
         (los(s.x, s.y, x, y) ? 0 : 60);
       if (sc < bs) {

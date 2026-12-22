@@ -1,6 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { jobBar } from './jobbar.js';
 import { GS } from '../core/gs.js';
-import { TAU, clamp } from '../core/util.js';
+import { TAU } from '../core/util.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
 import { ZOOM } from '../render/sprites.js';
@@ -97,29 +98,9 @@ export function paintCH(ui, mx, my, k, c2, sp, chHot, game) {
   ui.arc(mx, my, 2.4 * k, 0, TAU);
   ui.fill();
   ui.restore();
-  if (!game || GS.P.ride || (GS.evac && GS.evac.ride)) return; // on a mounted gun: no reload ring, no ammo count
+  if (!game || GS.P.ride || (GS.evac && GS.evac.ride)) return; // on a mounted gun: no reload bar, no ammo count
   if (GS.P.reload > 0) {
-    const f = 1 - GS.P.reload / GS.P.reloadMax,
-      R1 = 24 * k;
-    ui.save();
-    ui.lineWidth = 4;
-    ui.strokeStyle = 'rgba(20,24,29,0.7)';
-    ui.beginPath();
-    ui.arc(mx, my, R1, 0, TAU);
-    ui.stroke();
-    ui.strokeStyle = '#ffd08a';
-    ui.lineWidth = 3;
-    ui.beginPath();
-    ui.arc(mx, my, R1, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(f, 0, 1));
-    ui.stroke();
-    ui.font = `600 ${11 * TS()}px JetBrains Mono, monospace`;
-    ui.textAlign = 'center';
-    ui.lineWidth = 3;
-    ui.strokeStyle = 'rgba(14,16,20,0.9)';
-    ui.strokeText('RELOAD', mx, my + R1 + 15);
-    ui.fillStyle = '#ffd08a';
-    ui.fillText('RELOAD', mx, my + R1 + 15);
-    ui.restore();
+    jobBar(mx, my + 38 * k, 1 - GS.P.reload / GS.P.reloadMax, { col: '#ffd08a', w: 54 }); // (under the sights, out of the way of what you're looking at)
   } else if (GS.P.mag && GS.P.mag[GS.P.gun] <= Math.ceil(magSize(GS.P.gun) * 0.2)) {
     ui.save();
     ui.font = `600 ${11 * TS()}px JetBrains Mono, monospace`;

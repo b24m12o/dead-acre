@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
-import { TAU, clamp } from '../core/util.js';
+import { clamp } from '../core/util.js';
 import { TS, opt } from '../core/settings.js';
 import { GUNS } from '../game/arsenal.js';
 import { ui, uic } from '../render/gl.js';
@@ -12,6 +12,7 @@ import { hudDomRects } from './callouts.js';
 import { spatSprite } from '../render/effects.js';
 import { mouse } from '../core/input.js';
 import { drawRadar } from './radar.js';
+import { jobBar } from './jobbar.js';
 import { drawCrosshair } from './crosshair.js';
 import { safeLabel } from './hud.js';
 import { drawInd, drawMarkersUI, pushInd } from './markers.js';
@@ -191,17 +192,8 @@ export function drawUI() {
       hy = (GS.P.y - GS.camY) * ZOOM,
       r = 30 * GK * ZOOM;
     ui.save();
-    ui.lineWidth = 4;
-    ui.strokeStyle = 'rgba(20,24,29,0.6)';
-    ui.beginPath();
-    ui.arc(hx, hy, r, 0, TAU);
-    ui.stroke();
     if (GS.P.reload > 0) {
-      ui.lineWidth = 3;
-      ui.strokeStyle = '#ffd08a';
-      ui.beginPath();
-      ui.arc(hx, hy, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - GS.P.reload / GS.P.reloadMax, 0, 1));
-      ui.stroke();
+      jobBar(hx, hy + r + 12 * TS(), 1 - GS.P.reload / GS.P.reloadMax, { col: '#ffd08a', w: 54 });
     } else {
       ui.font = `600 ${11 * TS()}px JetBrains Mono, monospace`;
       ui.textAlign = 'center';

@@ -480,6 +480,12 @@ const evoOpen = (v, mine) =>
   (!v.lock || chalDone(v.lock)) &&
   (!v.when || v.when()) &&
   Object.keys(v.need).every(k => !k.startsWith('gun_') || mine.includes(k.slice(4)));
+// someone on their way to joining you: a rescue taken on for tonight, or under way
+const bringing = () => {
+  const j = GS.RUN && GS.RUN.job && GS.RUN.job.t,
+    o = GS.obj;
+  return j === 'rescue' || j === 'hale' || !!(o && o.type === 'rescue' && !o.done);
+};
 export function upgradePool() {
   const w = S.weapon,
     pool = UP.filter(
@@ -488,6 +494,7 @@ export function upgradePool() {
         (LV[u.id] || 0) < u.max &&
         !(u.hero && !(GS.RUN && GS.RUN.hero === u.hero)) && // the hero's own picks (below): nobody else is offered them
         !(u.buddy && !GS.buddies.some(b => b.tr === u.buddy && b.hp > 0)) && // Ruiz's and Boone's, while they're with you
+        !(u.id === 'buddy' && GS.buddies.length + (bringing() ? 1 : 0) >= 3) && // the last place is taken, or about to be
         !(u.not && u.not.includes(w)) &&
         !(u.only && !yourGuns().some(g => u.only.includes(g)))
     );

@@ -342,7 +342,9 @@ export function updateHud() {
                       ? `Get to the garage · fuel ${GS.truck.fuel} / ${GS.truck.cans.length}`
                       : GS.truck.fuel < GS.truck.cans.length
                         ? `Find fuel for the truck · ${GS.truck.fuel} / ${GS.truck.cans.length}`
-                        : 'Pour the fuel in at the truck'
+                        : GS.truck.pourer
+                          ? `${GS.truck.pourer.nm} is pouring · hold the door`
+                          : 'Pour the fuel in at the truck'
                     : GS.truck && GS.truck.garage && !GS.truck.gone
                       ? 'The truck is starting'
                       : !GS.truck && GARAGE && !GARAGE.open
