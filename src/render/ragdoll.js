@@ -136,6 +136,15 @@ const row = (D, q) => [D[q], D[q + 1], D[q + 2], D[q + 4], D[q + 5], D[q + 6], D
 // the body, as it stood when it died (the figure's rows in D, at o): its weights, how long its links are, and how it
 // starts to go over
 function start(e, D, o, MM, knock) {
+  // from the pose it was seen in last, mid-stride, not the straight stance its own dying pose begins from
+  const lv = e._lv;
+  if (lv && GS.time - lv.t < 0.2) {
+    for (let i = 0; i < 22 * 12; i++) D[o + i] = lv.m[i];
+    for (let b = 0; b < 22; b++) {
+      D[o + b * 12 + 3] += e.x - lv.x;
+      D[o + b * 12 + 7] += e.y - lv.y;
+    }
+  }
   const r = MM.rest,
     P = new Float32Array(NP * 3);
   for (let b = 0; b < 22; b++) {
@@ -174,9 +183,45 @@ function start(e, D, o, MM, knock) {
     V[i * 3 + 1] = u[1] * vt * h;
     V[i * 3 + 2] = lift * (0.6 + 0.4 * h);
   }
-  for (const kn of [15, 19]) {
-    V[kn * 3] += fw[0] * 0.5 * PER_M;
-    V[kn * 3 + 1] += fw[1] * 0.5 * PER_M;
+  // its legs go from under it: the knees thrown forward and the hips dropped, one leg before the other (thrown hard,
+  // they're swept off the street the way it was going instead); and it's turned a little off the blow, so no two go
+  // down alike. What way it had on it, walking, it keeps
+  const id = e.id || 0,
+    h1 = Math.abs(Math.sin(id * 12.9898) * 43758.5453) % 1,
+    h2 = Math.abs(Math.sin(id * 78.233) * 43758.5453) % 1,
+    fold = (thrown ? 0.7 : knock ? 0.6 : 1.5 + 0.9 * h1) * PER_M,
+    drop = (thrown || knock ? 0 : 0.9 + 0.9 * h2) * PER_M,
+    spin = (h1 - 0.5) * 2.6 * PER_M,
+    sideV = [-u[1], u[0]];
+  for (const [kn, first] of [
+    [15, h2 < 0.5],
+    [19, h2 >= 0.5],
+  ]) {
+    const f = fold * (first ? 1.25 : 0.7);
+    V[kn * 3] += fw[0] * f;
+    V[kn * 3 + 1] += fw[1] * f;
+  }
+  for (let i = 0; i < NP; i++) {
+    const foot = i === 16 || i === 17 || i === 20 || i === 21 || i >= 25;
+    if (!foot) V[i * 3 + 2] -= drop;
+    // (the shoulders turned about the spine: one forward, one back)
+    const arm = i === 7 || i === 6 ? 1 : i === 11 || i === 10 ? -1 : 0;
+    if (arm) {
+      V[i * 3] += fw[0] * spin * arm;
+      V[i * 3 + 1] += fw[1] * spin * arm;
+    }
+    // (the head whips after the blow, the arms are flung a little)
+    if (i === 8 || i === 9 || i === 23 || i === 12 || i === 13 || i === 24) {
+      const s = i <= 9 || i === 23 ? 1 : -1;
+      V[i * 3] += sideV[0] * s * (0.5 + h2) * PER_M;
+      V[i * 3 + 1] += sideV[1] * s * (0.5 + h2) * PER_M;
+      V[i * 3 + 2] += (0.4 + h1) * PER_M;
+    }
+    if (thrown && foot) {
+      V[i * 3] += u[0] * vt * 0.35;
+      V[i * 3 + 1] += u[1] * vt * 0.35;
+      V[i * 3 + 2] += lift * (0.4 + 0.8 * h1);
+    }
   }
   const Q = new Float32Array(NP * 3),
     h0 = 1 / 60;

@@ -26,7 +26,7 @@ import { startFlare } from './gadgets.js';
 import { kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
 import { ZOOM } from '../render/sprites.js';
-import { thrown } from '../render/draw-player.js';
+import { THROW_AT, inHand, thrown } from '../render/draw-player.js';
 import { iconURL } from '../ui/icons.js';
 
 export const TRAP = {
@@ -131,7 +131,7 @@ function throwTo(kind, maxD) {
     y: P.y,
     tx,
     ty,
-    t: 0,
+    t: -THROW_AT,
     dur: clamp(d / (560 * GK), 0.22, 0.55),
     z: 0,
     spin: rand(0, TAU),
@@ -184,11 +184,12 @@ function useTrap() {
 export function tickTraps(dt) {
   if (!GS.P) return;
   for (const g of GS.tthrows) {
+    if (inHand(g, GS.P, dt)) continue;
     g.t += dt;
     const k = Math.min(1, g.t / g.dur);
     g.x = g.x0 + (g.tx - g.x0) * k;
     g.y = g.y0 + (g.ty - g.y0) * k;
-    g.z = Math.sin(k * Math.PI) * (22 + g.dur * 80) * GK;
+    g.z = Math.sin(k * Math.PI) * (22 + g.dur * 80) * GK + (g.z0 || 0) * (1 - k);
     g.spin += dt * 12;
     if (k >= 1) {
       g.done = true;

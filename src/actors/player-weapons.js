@@ -4,6 +4,7 @@ import { BOON, boonOn } from '../game/boons.js';
 import { BOX, GK, TILT, bodyTop } from '../core/scale.js';
 import { roofStop } from '../world/roofs.js';
 import { camKick } from '../render/camera.js';
+import { inHand } from '../render/draw-player.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, lerp, rand, randi } from '../core/util.js';
 import { GUNS } from '../game/arsenal.js';
@@ -984,6 +985,7 @@ export function updateMortar(m, dt, p) {
   }
 }
 export function updateBang(g, dt, p) {
+  if (inHand(g, p, dt)) return;
   if (g.t < g.dur) {
     g.t += dt;
     const k = Math.min(1, g.t / g.dur),
@@ -991,7 +993,7 @@ export function updateBang(g, dt, p) {
       py = g.y;
     g.x = lerp(g.x0, g.tx, k);
     g.y = lerp(g.y0, g.ty, k);
-    g.z = Math.sin(k * Math.PI) * (24 + g.dur * 90) * GK;
+    g.z = Math.sin(k * Math.PI) * (24 + g.dur * 90) * GK + (g.z0 || 0) * (1 - k);
     g.spin += dt * 16;
     // a wall it isn't high enough to clear: it hits it and drops at its foot (it used to go through, and could land
     // inside one)

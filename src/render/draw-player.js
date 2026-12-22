@@ -6,10 +6,11 @@ import { TAU, angDiff, clamp, d2, lerp, rand } from '../core/util.js';
 import { S } from '../game/state.js';
 import { GUNS } from '../game/arsenal.js';
 import { RIM, figTilt, lineQ, quad, scaled, setH, setRim } from './sprites.js';
-import { PEOPLE } from '../core/scale.js';
+import { PEOPLE, TILT } from '../core/scale.js';
 import { R } from './atlas.js';
 import { lamps } from '../world/map.js';
 import { ik2 } from '../actors/legs.js';
+import { solidPt } from '../world/nav.js';
 export const E1 = 1.6,
   NIGHT = { sun: [0.33, 0.39, 0.58], sky: [0.25, 0.28, 0.4] };
 export function lampHot(x, y) {
@@ -51,7 +52,24 @@ export function thrown(p, a, lite = false) {
   p.throwA = a;
   p.throwLite = lite;
 }
-export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.3;
+export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.38;
+// what's thrown stays in the hand through the wind-up (this long), and leaves from it. Made with t: -THROW_AT; true:
+// still in it
+export const THROW_AT = 0.16;
+export function inHand(g, p, dt) {
+  if (!(g.t < 0)) return false;
+  g.t = Math.min(0, g.t + dt);
+  const h = p.__th && GS.time - (p.throwT ?? -9) < 0.5 ? p.__th : [p.x, p.y];
+  if (Math.hypot(h[0] - p.x, h[1] - p.y) < 40 && !solidPt(h[0], h[1])) {
+    g.x0 = g.x = h[0];
+    g.y0 = g.y = h[1];
+  } else {
+    g.x0 = g.x = p.x;
+    g.y0 = g.y = p.y;
+  }
+  g.z0 = g.z = (p.__thZ ?? 0) * TILT; // (drawn as high as the figure's hand is)
+  return true;
+}
 export const HLOOK = { ranger: 0, breacher: 1, grenadier: 2 };
 const HSTYLE = [
   { sleeve: [0.31, 0.31, 0.28], pants: [0.25, 0.25, 0.23], hand: 'h_glove', pack: 'h_pack' }, // a worn field jacket: greys and browns, so lamplight doesn't turn it lime

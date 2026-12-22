@@ -65,7 +65,7 @@ export function resize() {
   const ud = Math.min(window.devicePixelRatio || 1, 2);
   uic.width = Math.round(VW * ud);
   uic.height = Math.round(VH * ud);
-  ZOOM0 = window.__Z || clamp(Math.min(VW / 1.5, VH) / 337, 1, 4.5); // about 30 m of street across the screen, whatever its size: people life size, and big enough to read
+  ZOOM0 = clamp(Math.min(VW / 1.5, VH) / 337, 1, 4.5); // about 30 m of street across the screen, whatever its size: people life size, and big enough to read
   ZOOM = ZOOM0 * ZK;
   viewW = VW / ZOOM;
   viewH = VH / ZOOM;

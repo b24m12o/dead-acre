@@ -6,7 +6,7 @@ import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, rand } from '../core/util.js';
 import { GUNS, HEROES, HERO_TRAIT } from './arsenal.js';
 import { ZOOM } from '../render/sprites.js';
-import { thrown } from '../render/draw-player.js';
+import { THROW_AT, thrown } from '../render/draw-player.js';
 import { R } from '../render/atlas.js';
 import { los, query } from '../world/nav.js';
 import { noise, playS, spat, thr } from '../audio/audio.js';
@@ -127,7 +127,7 @@ const lob = (a, dl, max, extra) => {
         y: GS.P.y,
         tx,
         ty,
-        t: 0,
+        t: -THROW_AT,
         dur: clamp(d / (520 * GK), 0.25, 0.6),
         z: 0,
         spin: rand(0, TAU),
@@ -176,7 +176,7 @@ export function useAbility() {
       y: GS.P.y,
       tx,
       ty,
-      t: 0,
+      t: -THROW_AT,
       dur: clamp(d / (520 * GK), 0.25, 0.6),
       z: 0,
       spin: rand(0, TAU),

@@ -39,6 +39,7 @@ const ALL = [
   'rideblock',
   'ground',
   'looks',
+  'moves',
   'companions',
   'pacing',
   'title',
