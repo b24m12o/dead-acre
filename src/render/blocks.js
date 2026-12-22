@@ -5,7 +5,8 @@ import { R } from './atlas.js';
 import { GROUND } from './ground.js';
 import { GARAGE, MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
 import { drawEdge, isBarrier } from '../world/edge.js';
-import { drawWall, ruinWall, wallShadow } from './masonry.js';
+import { MAS, drawWall, ruinWall, wallShadow } from './masonry.js';
+import { canLight, groups, kindOf, roofedAt } from './houses.js';
 import { WBURN, WHOLES } from '../world/wear.js';
 import { WB_SIZES } from './bake.js';
 /* =====================================================================
@@ -41,6 +42,18 @@ function wallStyleOf(tx, ty) {
 }
 export function prepBlocks() {
   windows = [];
+  for (const o of houses) {
+    const k = kindOf(o);
+    o.roof =
+      !o.open &&
+      (!!o.inside ||
+        o.style === 'crypt' ||
+        o.style === 'store' ||
+        // (the Starlite's one long roof: burnt off its first three rooms, whole over the rest)
+        (k === 'room' ? o.x >= 20 : o.style !== 'chapel' && hsh(o.x, o.y) < 0.5));
+    o.fade = 1;
+  }
+  groups();
   for (let ty = 0; ty < MH; ty++)
     for (let tx = 0; tx < MW; tx++) {
       const i = ty * MW + tx;
@@ -53,7 +66,7 @@ export function prepBlocks() {
         r = hsh(tx, ty);
       WST[i] = WSTN.indexOf(st);
       let H = BH[st];
-      if (st === 'brick' && r < 0.3) H *= 0.45 + r * 1.6;
+      if (st === 'brick' && r < 0.3 && !roofedAt(tx, ty)) H *= 0.45 + r * 1.6;
       if (st === 'stone') H *= 0.85 + r * 0.15;
       WHT[i] = H;
     }
@@ -65,8 +78,15 @@ export function prepBlocks() {
         faceShown = below < 0 || !(isBlock(ttype[below]) && WHT[below] >= WHT[i]);
       const st = WSTN[WST[i]],
         r = hsh(tx + 7, ty + 3);
-      const ruin = st === 'brick' && ruinWall(tx, ty);
-      if (ruin) {
+      const o = roofedAt(tx, ty),
+        ruin = !o && ruinWall(tx, ty);
+      if (o) {
+        // (under a roof: lit where the wall has a window on the street, warm in a house, cold strip light in the rest)
+        if (canLight(tx, ty) && r < (o.style ? 0.4 : 0.22)) {
+          WVAR[i] = 1;
+          windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, cool: !!o.style, i });
+        }
+      } else if (ruin) {
         // (a ruin's: a lantern still going behind a window or two, on the side you see from the street; the rest of
         // what's in its walls is built: masonry.js)
         if (ruin === 's' && r < 0.16) {
@@ -77,20 +97,11 @@ export function prepBlocks() {
         WVAR[i] = r < 0.07 ? 1 : r < 0.12 ? 2 : r < 0.18 ? 3 : r < 0.26 ? 4 : 0;
         if (WVAR[i] === 1) windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, i });
       }
-      if (st === 'conc' && faceShown && r < 0.35) {
-        WVAR[i] = 1;
-        windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, cool: true, i });
-      }
       if (st === 'bord') WVAR[i] = r < 0.25 ? 1 : r < 0.33 ? 2 : 0;
       if (st === 'int' && faceShown) WVAR[i] = r < 0.1 ? 1 : r < 0.17 ? 2 : r < 0.23 ? 3 : r < 0.3 ? 4 : 0;
     }
   if (GARAGE) for (const i of GARAGE.door) WVAR[i] = 0; // no window in a roller door
   WINAT = new Map(windows.map(w => [w.i, w]));
-  for (const o of houses)
-    (o.roof =
-      !o.open &&
-      (!!o.inside || o.style === 'crypt' || o.style === 'store' || (o.style !== 'chapel' && hsh(o.x, o.y) < 0.5))),
-      (o.fade = 1);
   for (const c of cars) {
     c.tint = hexTint(c.col || '#a0a0a0');
     c.police = c.police || false;
@@ -140,7 +151,7 @@ export function drawBlock(i) {
   const bu = 1 - WBURN[i] * 0.6;
   const built = drawWall(i, bu),
     wb = !built && wallBlock(st, i, H, tx, ty);
-  if (built && WVAR[i] === 1 && WINAT.get(i)) litSash(x, y + 1, WINAT.get(i));
+  if (built && WVAR[i] === 1 && WINAT.get(i)) litSash(x, y + 1, WINAT.get(i), MAS.win.get(i));
   if (wb) {
     const z = WB_SIZES[wb][2],
       broke = WVN[st] && WVN[st][WVAR[i]] === 'brk',
@@ -218,14 +229,54 @@ export function drawBlock(i) {
   GS.gA = 1;
 }
 
-// a ruin's window with a light behind it: the pane, its curtain half across, the bars of the sash over it; its glass
-// gone, the dark
-function litSash(x, y, w) {
+// a window with a light behind it: the pane, its curtain half across, the bars of the sash over it; its glass gone, the
+// dark. d: the size of it, in a house with its roof (houses.js), and whether it's a shop's or a strip of three
+function litSash(x, y, w, d) {
   const v = w.broke ? 0 : 1,
-    d = ((w.i * 7) % 5) * 1.6;
-  quad(R.pixel, x, y, 0, 4.2, 2.65, 0.05, 0.045, 0.04, 1, 0.95 * v, 0.52 * v, 0.17 * v, v ? 0.35 : 0);
+    q = ((w.i * 7) % 5) * 1.6,
+    hw = d ? d.hw : 8.4,
+    hh = d ? (d.z1 - d.z0) * 0.225 : 5.3,
+    big = d && d.w !== 'sash';
+  if (d) y += 15 - (d.z0 + d.z1) * 0.225;
+  if (w.cool)
+    // (strip light behind dirty glass: dim enough to stay a colour with a torch on it as well)
+    quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.035, 0.04, 0.04, 1, 0.24 * v, 0.31 * v, 0.28 * v, v * 0.3);
+  else quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.05, 0.045, 0.04, 1, 0.95 * v, 0.52 * v, 0.17 * v, v ? 0.35 : 0);
+  if (big) {
+    if (v) {
+      // what stands inside against the light: shelves in a shop, a blind part way down in a ward
+      if (d.w === 'shop')
+        for (const [a, b, c] of [
+          [-0.62, 0.2, 0.5],
+          [-0.1, 0.12, 0.3],
+          [0.5, 0.3, 0.42],
+        ])
+          quad(
+            R.pixel,
+            x + a * hw,
+            y + hh * (1 - c),
+            0,
+            (b * hw) / 2,
+            (c * hh) / 2,
+            0.03,
+            0.035,
+            0.035,
+            0.85,
+            0,
+            0,
+            0,
+            0
+          );
+      else quad(R.pixel, x, y - hh * 0.5, 0, hw / 2, hh * 0.22, 0.14, 0.14, 0.12, 0.7, 0.05, 0.06, 0.05, 0);
+    }
+    for (const f of d.w === 'shop' ? [0] : [-1 / 3, 1 / 3])
+      lineQ(x + f * hw * 2, y - hh, x + f * hw * 2, y + hh, 1, 0.16, 0.17, 0.16, 1, 0, 0, 0, 0, R.pixel);
+    if (d.w === 'shop')
+      lineQ(x - hw, y - hh * 0.55, x + hw, y - hh * 0.55, 1, 0.16, 0.17, 0.16, 1, 0, 0, 0, 0, R.pixel);
+    return;
+  }
   if (v) {
-    quad(R.pixel, x - 6 + d * 0.3, y, 0, 1.1, 2.65, 0.22, 0.11, 0.05, 0.75, 0, 0, 0, 0);
+    quad(R.pixel, x - 6 + q * 0.3, y, 0, 1.1, 2.65, 0.22, 0.11, 0.05, 0.75, 0, 0, 0, 0);
     quad(R.pixel, x + 7, y, 0, 0.7, 2.65, 0.22, 0.11, 0.05, 0.75, 0, 0, 0, 0);
   }
   lineQ(x, y - 5.3, x, y + 5.3, 0.9, 0.2, 0.17, 0.13, 1, 0, 0, 0, 0, R.pixel);

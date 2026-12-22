@@ -99,6 +99,7 @@ import {
 } from './draw-props.js';
 import { drawUI } from '../ui/draw-ui.js';
 import { buildVisGPU, visH, visTex, visW } from './visgpu.js';
+import { drawRoof } from './masonry.js';
 import { LAMPV, POLE_H, decorLights, drawHouseRoofs, roofShadows, streetLampHead } from './decor.js';
 import { fireBeds } from '../world/fire.js';
 import { shockLean, shocking } from '../world/shock.js';
@@ -785,7 +786,11 @@ export function render() {
       Math.abs(GS.P.x - r.x) < R[r.reg].w * 0.5 * r.s + 10 &&
       Math.abs(GS.P.y - r.y + 40) < R[r.reg].h * 0.5 * r.s + 30;
     r.fade += ((under ? 0.3 : 1) - r.fade) * 0.12;
-    quad(R[r.reg], r.x, r.y - 56, 0, r.s, r.s, 1, 1, 1, r.fade, 1.6 * r.fade, 1.6 * r.fade, 1.6 * r.fade, 0);
+    GS.gA = r.fade;
+    const built = drawRoof(r, 1.3); // (houses.js)
+    GS.gA = 1;
+    if (!built)
+      quad(R[r.reg], r.x, r.y - 56, 0, r.s, r.s, 1, 1, 1, r.fade, 1.6 * r.fade, 1.6 * r.fade, 1.6 * r.fade, 0);
   }
   if (GS.evac && GS.evac.z >= 20) {
     const e = GS.evac;

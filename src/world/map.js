@@ -1,5 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { buildMasonry, isRuin } from '../render/masonry.js';
+import { kindOf } from '../render/houses.js';
 import { buildEdge } from './edge.js';
 import { GROUND, groundMap } from '../render/ground.js';
 import { GS } from '../core/gs.js';
@@ -445,6 +446,7 @@ export function generateMap() {
     for (let y = 15; y <= 25; y++) for (let x = 10; x <= 36; x++) if (!ROAD[y * MW + x]) ROAD[y * MW + x] = 3;
     const st = { x: 27, y: 16, w: 8, h: 6, style: 'store' };
     houses.push(st);
+    for (let y = st.y; y < st.y + st.h; y++) for (let x = st.x; x < st.x + st.w; x++) ROAD[y * MW + x] = 0; // (a shop's floor, not the forecourt's asphalt)
     bigRuin();
     for (let k = 0; k < st.w; k++) {
       set(st.x + k, st.y, 5);
@@ -917,6 +919,112 @@ function getAsphaltTile() {
 
 // a ruined house's floor: bare boards, the runs of them butted end to end, some gone to the dark under them; a room or
 // two of lino or a carpet rotting on them; soot where it burned, and the wet that came in once the roof was off
+// a shop's, a ward's or a classroom's: vinyl tiles in two colours, worn through where people walked, water got in and the
+// ceiling came down; a garage's or a shed's, bare concrete with oil on it
+function storeFloor(a, o, x, y, w, h) {
+  const k = kindOf(o),
+    bare = k === 'garage' || k === 'shed',
+    [c0, c1] = {
+      clinic: [[126, 134, 124], [104, 120, 112]],
+      hospital: [[124, 128, 126], [102, 114, 120]],
+      school: [[132, 122, 100], [100, 84, 66]],
+      gym: [[128, 98, 64], [120, 90, 58]],
+      quarry: [[110, 104, 92], [98, 92, 80]],
+      office: [[118, 104, 92], [96, 70, 64]],
+      bait: [[112, 104, 86], [84, 88, 76]],
+    }[k] || [[126, 122, 112], [104, 100, 92]]; // prettier-ignore
+  a.save();
+  a.beginPath();
+  a.rect(x, y, w, h);
+  a.clip();
+  a.fillStyle = bare ? '#6e6b64' : '#4a4640';
+  a.fillRect(x, y, w, h);
+  if (bare)
+    for (let i = 0; i < 260; i++) {
+      a.fillStyle = Math.random() < 0.5 ? 'rgba(150,146,136,0.10)' : 'rgba(30,28,26,0.12)';
+      a.fillRect(x + rand(0, w), y + rand(0, h), rand(1, 14), rand(1, 8));
+    }
+  else if (k === 'gym')
+    for (let j = 0; j * 5 < h; j++)
+      for (let p = x - rand(0, 60); p < x + w; ) {
+        // boards, varnished, the court's lines on them
+        const l = rand(40, 90),
+          v = rand(-10, 10);
+        a.fillStyle = `rgb(${c0[0] + v},${c0[1] + v},${c0[2] + v * 0.8})`;
+        a.fillRect(p, y + j * 5, l - 0.6, 4.5);
+        p += l;
+      }
+  else {
+    const S = 13;
+    for (let j = 0; j * S < h; j++)
+      for (let i = 0; i * S < w; i++) {
+        if (Math.random() < 0.03) continue; // (come up: the glue under it)
+        const c = (i + j) & 1 ? c1 : c0,
+          v = rand(-7, 7);
+        a.fillStyle = `rgb(${c[0] + v},${c[1] + v},${c[2] + v})`;
+        a.fillRect(x + i * S, y + j * S, S - 0.6, S - 0.6);
+      }
+  }
+  if (k === 'gym') {
+    a.strokeStyle = 'rgba(196,190,170,0.5)';
+    a.lineWidth = 2.4;
+    a.strokeRect(x + 34, y + 34, w - 68, h - 68);
+    a.beginPath();
+    a.moveTo(x + w / 2, y + 34);
+    a.lineTo(x + w / 2, y + h - 34);
+    a.stroke();
+    circ(a, x + w / 2, y + h / 2, 44);
+    a.stroke();
+    for (const s of [-1, 1]) {
+      a.beginPath();
+      a.arc(
+        x + w / 2 + s * (w / 2 - 34),
+        y + h / 2,
+        74,
+        s > 0 ? Math.PI / 2 : -Math.PI / 2,
+        s > 0 ? Math.PI * 1.5 : Math.PI / 2
+      );
+      a.stroke();
+    }
+  }
+  for (let i = Math.round((w * h) / 9000); i--; ) {
+    const px = x + rand(0, w),
+      py = y + rand(0, h),
+      r = rand(22, 80),
+      d = bare && Math.random() < 0.5 ? '10,9,9' : Math.random() < 0.6 ? '24,20,16' : '52,44,32';
+    a.fillStyle = rgrad(a, px, py, r, [
+      [0, `rgba(${d},${rand(0.25, 0.6).toFixed(2)})`],
+      [0.7, `rgba(${d},0.16)`],
+      [1, `rgba(${d},0)`],
+    ]);
+    a.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  // papers, broken ceiling tile, splinters
+  for (let i = Math.round((w * h) / 2600); i--; ) {
+    a.save();
+    a.translate(x + rand(8, w - 8), y + rand(8, h - 8));
+    a.rotate(rand(0, 3));
+    a.globalAlpha = rand(0.4, 0.85);
+    a.fillStyle = pick(
+      bare ? ['#4c463e', '#3a3630', '#6e5a40'] : ['#a8a498', '#8e8a7e', '#5e564a', '#b2aea2', '#6a5a44']
+    );
+    a.fillRect(-rand(2, 5), -rand(1, 4), rand(3, 9), rand(2, 7));
+    a.restore();
+  }
+  // darker along the foot of the walls (but the near one: you look over it, and in through its doors)
+  for (const [ax, ay, bx, by, rx, ry, rw, rh] of [
+    [x + 15, 0, x + 42, 0, x, y, 42, h],
+    [x + w - 15, 0, x + w - 42, 0, x + w - 42, y, 42, h],
+    [0, y + 15, 0, y + 46, x, y, w, 46],
+  ]) {
+    const g = a.createLinearGradient(ax, ay, bx, by);
+    g.addColorStop(0, 'rgba(12,11,10,0.5)');
+    g.addColorStop(1, 'rgba(12,11,10,0)');
+    a.fillStyle = g;
+    a.fillRect(rx, ry, rw, rh);
+  }
+  a.restore();
+}
 function ruinFloor(a, o, x, y, w, h) {
   a.save();
   a.beginPath();
@@ -1042,8 +1150,12 @@ function bakeMap() {
     a.fillStyle =
       o.style === 'crypt' ? '#5a5652' : o.style === 'chapel' ? '#7a746a' : o.style === 'store' ? '#b8b4aa' : '#8e897c';
     a.fillRect(x, y, w, hh);
-    if (!o.roof && !o.style && GROUND.on) {
+    if (!o.style && GROUND.on) {
       ruinFloor(a, o, x, y, w, hh);
+      continue;
+    }
+    if (o.style === 'store' && GROUND.on) {
+      storeFloor(a, o, x, y, w, hh);
       continue;
     }
     a.strokeStyle = 'rgba(60,56,50,0.45)';

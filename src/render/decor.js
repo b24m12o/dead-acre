@@ -6,6 +6,7 @@ import { TAU, angDiff, clamp, d2, pick, rand, randi } from '../core/util.js';
 import { SUNV, addLight, lineQ, quad, scaleNow, scaled, setH, viewH, viewW } from './sprites.js';
 import { PROP_K, TILT } from '../core/scale.js';
 import { R } from './atlas.js';
+import { MAS, drawRoof } from './masonry.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
 import { query } from '../world/nav.js';
@@ -753,9 +754,37 @@ function headBeams(c, r, g, b, alarm) {
     );
   }
 }
+// a roof that's built (houses.js): lifted off when you're under it, or right behind the house, or out in front of the
+// garage with its door up
+function builtRoof(o) {
+  const r = MAS.roof.get(o);
+  if (!r) return false;
+  if (
+    r.cx + r.w / 2 < GS.camX - 40 ||
+    r.cx - r.w / 2 > GS.camX + viewW + 40 ||
+    r.cy + r.h / 2 < GS.camY - 40 ||
+    r.cy - r.h / 2 > GS.camY + viewH + 40
+  )
+    return true;
+  const x0 = o.x * TILE,
+    y0 = o.y * TILE,
+    P = GS.P,
+    inside =
+      P &&
+      P.x > x0 - 6 &&
+      P.x < x0 + o.w * TILE + 6 &&
+      P.y > y0 - 38 - r.rise &&
+      P.y < y0 + o.h * TILE + (o.garage && GARAGE && GARAGE.open ? 190 : 4);
+  o.fade += ((inside ? 0.12 : 1) - o.fade) * 0.15;
+  GS.gA = o.fade;
+  drawRoof(o, 1.3);
+  GS.gA = 1;
+  return true;
+}
 export function drawHouseRoofs() {
   for (const o of houses) {
     if (!o.roof) continue;
+    if (builtRoof(o)) continue;
     const RH = (WSTN[WST[o.y * MW + o.x]] === 'conc' ? 30 : WSTN[WST[o.y * MW + o.x]] === 'stone' ? 30 : 28) + 2;
     const x0 = o.x * TILE,
       y0 = o.y * TILE,

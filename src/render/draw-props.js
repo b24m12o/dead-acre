@@ -1,5 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { doorFrames, drawWall, isRuin } from './masonry.js';
+import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
@@ -255,6 +255,7 @@ const DOOR_H = 24,
     [0.52, 0.4, 0.27], // bare wood
   ];
 function drawDoor(b) {
+  const [sx, sy] = doorSet(b); // (hung in the wall, wherever on its tile that stands: masonry.js)
   const hz = b.side === 0 || b.side === 2,
     L = b.w * TILE, // the doorway
     n = b.w > 1 ? 2 : 1,
@@ -265,9 +266,8 @@ function drawDoor(b) {
     thin = !GS.SHMODE && P && Math.abs(P.x - b.x) < L / 2 + 26 && P.y < b.y + 4 && P.y > b.y - DOOR_H - 34 ? 0.45 : 1; // you, behind it: seen through, as through a wall
   for (let k = 0; k < n; k++) {
     const s = n === 1 ? -1 : k ? 1 : -1, // which jamb it hangs on
-      set = isRuin(Math.floor(b.x / TILE), Math.floor(b.y / TILE)) ? 12.5 : 0, // (hung in the wall, on the tile's outer side: masonry.js)
-      hx = b.x + (hz ? (s * L) / 2 : 0) + (b.nx || 0) * set,
-      hy = b.y + (hz ? 0 : (s * L) / 2) + (b.ny || 0) * set,
+      hx = b.x + (hz ? (s * L) / 2 : 0) + sx,
+      hy = b.y + (hz ? 0 : (s * L) / 2) + sy,
       // shut, it lies along the doorway from its hinge; open, it has swung in (against the way out)
       base = hz ? (s < 0 ? 0 : Math.PI) : s < 0 ? Math.PI / 2 : -Math.PI / 2,
       inA = Math.atan2(-b.ny, -b.nx),
@@ -493,7 +493,7 @@ export function drawCasters() {
     if (!GS.obj.done) for (const b of GS.obj.bars) if (vis(b.x, b.y)) push(b.y + 18, drawBoards, b); // at dawn the boards come down
     if (!GS.NOHERO || GS.SHMODE === 1) for (const s of GS.obj.civ) push(s.y, drawRanger, s);
   }
-  for (const [i, y] of doorFrames()) if (vis(((i % MW) + 0.5) * TILE, y)) push(y + 19.4, drawWall, i);
+  for (const [i, y] of doorFrames()) if (vis(((i % MW) + 0.5) * TILE, y)) push(y - 0.6, drawWall, i);
   for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
