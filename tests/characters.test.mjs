@@ -35,7 +35,7 @@ export async function run(b) {
     // the free hand through a throw, aimed due east: behind the shoulder early on, out in front at the release, back on the gun after
     P.aimA = P.bodyA = P.moveA = 0; P.vx = P.vy = 0; P.strideAmp = 0; P.reload = 0; P.rackT = 0; P.recoil = 0; P.swap = 0; P.hurt = 0; P.blowT = -9;
     const along = s => { if (s < 0) P.throwT = -9; else { P.throwT = GS.time - s; P.throwA = 0; } drawRanger(P); return P.__th[0] - P.x; };
-    out.grip = along(-1); out.back = along(0.11); out.rel = along(0.18); out.after = along(0.59);
+    out.grip = along(-1); out.back = along(0.13); out.rel = along(0.24); out.after = along(0.67);
     // a roll and a badly hurt stance draw without trouble
     P.dashT = 0.1; P.dashA = 1; P.hp = S.maxHp * 0.1; drawRanger(P); out.rollOk = Number.isFinite(P.__th[0]);
     P.dashT = 0; P.hp = S.maxHp;

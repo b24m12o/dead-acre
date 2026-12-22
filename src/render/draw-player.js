@@ -52,10 +52,10 @@ export function thrown(p, a, lite = false) {
   p.throwA = a;
   p.throwLite = lite;
 }
-export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.38;
+export const throwing = p => !p.throwLite && GS.time - (p.throwT ?? -9) < 0.44;
 // what's thrown stays in the hand through the wind-up (this long), and leaves from it. Made with t: -THROW_AT; true:
 // still in it
-export const THROW_AT = 0.16;
+export const THROW_AT = 0.22;
 export function inHand(g, p, dt) {
   if (!(g.t < 0)) return false;
   g.t = Math.min(0, g.t + dt);
@@ -70,6 +70,18 @@ export function inHand(g, p, dt) {
   g.z0 = g.z = (p.__thZ ?? 0) * TILT; // (drawn as high as the figure's hand is)
   return true;
 }
+// where a thing being thrown is drawn: in the hand, as the hand is now (g.x is where it was a frame ago: it trailed the
+// fingers as the arm came through), a little smaller there than in the air, where it has to be seen
+export function thrownAt(g, p) {
+  if (g.t < 0 && p && p.__th && GS.time - (p.throwT ?? -9) < 0.5) {
+    const h = p.__th;
+    if (Math.hypot(h[0] - p.x, h[1] - p.y) < 40) return [h[0], h[1], (p.__thZ ?? 0) * TILT, 0.78];
+  }
+  return [g.x, g.y, g.z, 0.78 + 0.22 * Math.min(1, Math.max(0, g.t) / 0.15)];
+}
+// how far along its way it is, k through its time: quickest out of the hand (no slower than the hand it left), the air
+// taking some of it off
+export const flyK = k => k * (1 + 0.4 * (1 - k));
 export const HLOOK = { ranger: 0, breacher: 1, grenadier: 2 };
 const HSTYLE = [
   { sleeve: [0.31, 0.31, 0.28], pants: [0.25, 0.25, 0.23], hand: 'h_glove', pack: 'h_pack' }, // a worn field jacket: greys and browns, so lamplight doesn't turn it lime
@@ -218,7 +230,7 @@ function drawRanger0(p) {
     bt = T - (p.blowT ?? -9),
     hk = bt < 0 || bt > 0.32 ? 0 : bt < 0.05 ? bt / 0.05 : ((0.32 - bt) / 0.27) ** 2, // a blow: the body jolts away from it and comes back
     tt = T - (p.throwT ?? -9),
-    tk = tt >= 0 && tt < 0.36 && !dn ? tt / 0.36 : -1, // a throw: 0 to 1 over the whole swing, -1 when there is none
+    tk = tt >= 0 && tt < 0.5 && !dn ? tt / 0.5 : -1, // a throw: 0 to 1 over the whole swing, -1 when there is none
     hpF = p.hp > 0 ? p.hp / ((p.npc ? p.max : S.maxHp) || 100) : 1,
     low = dn || p.ride ? 0 : clamp(1 - hpF / 0.35, 0, 1); // badly hurt: the breath comes hard and the shoulders drop
   const bob = Math.abs(Math.sin(ph)) * amp * 1.2,
@@ -422,11 +434,11 @@ function drawRanger0(p) {
       out = [shx + tc * 27, shy + ts * 27],
       grip = hands[1];
     hands[1] =
-      tk < 0.08
-        ? mix(grip, back, tk / 0.08)
-        : tk < 0.3
-          ? mix(back, out, (tk - 0.08) / 0.22)
-          : mix(out, grip, (tk - 0.3) / 0.7);
+      tk < 0.24
+        ? mix(grip, back, tk / 0.24)
+        : tk < 0.48
+          ? mix(back, out, ((tk - 0.24) / 0.24) ** 1.7)
+          : mix(out, grip, (tk - 0.48) / 0.52);
   }
   p.__th = hands[1]; // where the free hand is (the tests read it)
   setH(25);

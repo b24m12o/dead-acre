@@ -123,7 +123,7 @@ export function inert(e, D, o, MM, hero, lost = 0) {
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
   // (and a giant's arms go with what's in his hands, on springs of their own: eased apart from it, it flew out of them)
   const held = !hero && !!(e.c3d && e._ax && (e._ax.prop || e._zh)),
-    quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.58),
+    quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.66),
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt));
   let jump = false;
   for (let b = 0; b < nb && !jump; b++) {

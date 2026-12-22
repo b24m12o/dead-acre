@@ -7,7 +7,7 @@ import { lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
 import { BARREL, BOX, CRATE, GEAR, GEN, JERRY, MANHOLE, TILT, WCASE } from '../core/scale.js';
 import { R } from './atlas.js';
 import { MH, MW, TILE, cars, crystals, fires, lamps, roofs, trees, ttype } from '../world/map.js';
-import { drawRanger, lampHot } from './draw-player.js';
+import { drawRanger, lampHot, thrownAt } from './draw-player.js';
 import { drawEnemy } from './draw-enemies.js';
 import { crows, drawCrow, drawFlies, drawRat, drawSheet, lying, rats, sheets } from '../world/life.js';
 import { victims } from '../actors/feeding.js';
@@ -508,16 +508,17 @@ export function drawCasters() {
     }
   } // a boss standing over you, alive or dead, never hides you: you show through it, faintly
   for (const g of GS.bangs) {
-    setH(g.z + 3);
+    const [gx, gy, gz, gs] = thrownAt(g, GS.P);
+    setH(gz + 3);
     if (g.dyn && !g.frag)
       scaled(
-        g.x,
-        g.y - g.z,
-        GEAR,
+        gx,
+        gy - gz,
+        GEAR * gs,
         quad,
         R.pipebomb,
-        g.x,
-        g.y - g.z,
+        gx,
+        gy - gz,
         g.spin,
         1.05,
         1.2,
@@ -532,13 +533,13 @@ export function drawCasters() {
       );
     else if (g.flare)
       scaled(
-        g.x,
-        g.y - g.z,
-        GEAR,
+        gx,
+        gy - gz,
+        GEAR * gs,
         quad,
         R.pipebomb,
-        g.x,
-        g.y - g.z,
+        gx,
+        gy - gz,
         g.spin,
         0.8,
         0.6,
@@ -551,7 +552,7 @@ export function drawCasters() {
         0.35,
         0
       );
-    else scaled(g.x, g.y - g.z, GEAR, quad, R.flashbang, g.x, g.y - g.z, g.spin, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0);
+    else scaled(gx, gy - gz, GEAR * gs, quad, R.flashbang, gx, gy - gz, g.spin, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0);
   }
   for (const f of GS.flares) {
     if (f.noise) continue;
@@ -580,15 +581,16 @@ export function drawCasters() {
     );
   } // a burning road flare: the stick and its white-hot tip
   for (const g of GS.tthrows) {
-    setH(g.z + 3);
+    const [gx, gy, gz, gs] = thrownAt(g, GS.P);
+    setH(gz + 3);
     scaled(
-      g.x,
-      g.y - g.z,
-      GEAR,
+      gx,
+      gy - gz,
+      GEAR * gs,
       quad,
       R.pipebomb,
-      g.x,
-      g.y - g.z,
+      gx,
+      gy - gz,
       g.spin,
       0.8,
       0.8,

@@ -2487,7 +2487,7 @@ function heroArms(p, D, o, C) {
     sw = Math.max(
       C.sw,
       rd * 0.24,
-      throwU(p, t) && !p.throwLite ? 0.32 * lyS(0, 0.1, t - p.throwT) * (1 - lyS(0.3, 0.6, t - p.throwT)) : 0
+      throwU(p, t) && !p.throwLite ? 0.32 * lyS(0, 0.12, t - p.throwT) * (1 - lyS(0.4, 0.66, t - p.throwT)) : 0
     ); // (the gun held low in one hand as he throws)
   // the gun, held as that kind is: a long gun's stock in the shoulder, the cheek down on it; a submachine gun tucked
   // in tight; the machine gun at the hip under the arm; a pistol out in both hands at arm's length
@@ -2567,7 +2567,8 @@ function heroArms(p, D, o, C) {
     Jh = C.Jh;
   D3(C.headB, tuck > 0 && C.Rh0 ? slerpR(Rh, C.Rh0, Math.min(1, tuck * 1.3)) : Rh, Jh);
   // a throw: the free hand comes off the gun, back past the shoulder, and through the way it is thrown
-  // (the arm cocked back by the ear, driven over the top, let go at its reach, and on down across him; a lite one,
+  // (the arm cocked back by the ear; from there it speeds up, over the top, till it lets go out ahead of his face
+  // (THROW_AT); what's left of the swing runs out down across him, and the hand comes back to the gun. A lite one,
   // flicked out underhand while he fires, has no wind-up)
   const TH = throwU(p, t);
   let HL = H2;
@@ -2576,20 +2577,32 @@ function heroArms(p, D, o, C) {
       tc = Math.cos(ta),
       ts = Math.sin(ta),
       from = (f, l, u) => v3(shL[0] + (tc * f + ts * l) * k[0], shL[1] + (ts * f - tc * l) * k[0], shL[2] + u * k[1]),
-      bk = p.throwLite ? from(-13, 0, 2.5) : from(-13, 7, 7),
-      top = p.throwLite ? null : from(6, 4, 17),
-      out = from(p.throwLite ? 34 : 24, 0, p.throwLite ? 0.5 : 7), // at full stretch
-      thr = from(16, -9, -11), // and on down across him, the arm following it
-      [w0, w1, w2] = p.throwLite ? [0.03, 0.11, 0.17] : [0.12, THROW_AT + 0.02, 0.29],
-      s = TH.s;
-    if (s < w0) HL = lerp3(H2, bk, lyS(0, w0, s));
-    else if (s < w1) {
-      const e = (s - w0) / (w1 - w0);
-      HL = top
-        ? add(add(mul(bk, (1 - e) ** 2), mul(top, 2 * e * (1 - e))), mul(out, e * e))
-        : lerp3(bk, out, Math.sin((e * Math.PI) / 2));
-    } else if (s < w2) HL = lerp3(out, thr, lyS(w1, w2, s));
-    else HL = lerp3(thr, H2, lyS(w2, TH.dur, s));
+      s = TH.s,
+      bez = (a, b, c, e) => add(add(mul(a, (1 - e) ** 2), mul(b, 2 * e * (1 - e))), mul(c, e * e));
+    if (p.throwLite) {
+      const bk = from(-13, 0, 2.5),
+        out = from(34, 0, 0.5);
+      if (s < 0.03) HL = lerp3(H2, bk, lyS(0, 0.03, s));
+      else if (s < 0.11) HL = lerp3(bk, out, Math.sin(((s - 0.03) / 0.08) * (Math.PI / 2)));
+      else HL = lerp3(out, H2, lyS(0.11, TH.dur, s));
+    } else {
+      const bk = from(-12, 7, 7),
+        lay = from(-14, 8, 6), // (laid back a touch further as the body starts through ahead of it)
+        top = from(4, 5, 18),
+        out = from(25, 1, 6), // at full stretch
+        thr = from(13, -9, -12);
+      if (s < THROW.cock) HL = lerp3(H2, bk, lyS(0, THROW.cock, s));
+      else {
+        // (quickest as it lets go, and slowing from there, so what's thrown is away ahead of the hand; the reach runs on
+        // into the swing down across him without a stop, and that into the way back)
+        const u = lyS(THROW.cock, THROW.out, s);
+        HL = lerp3(
+          lerp3(bez(lerp3(bk, lay, Math.min(1, u * 5)), top, out, u), thr, lyS(THROW.out - 0.06, THROW.down, s)),
+          H2,
+          lyS(THROW.down - 0.05, TH.dur, s)
+        );
+      }
+    }
   }
   if (C.lh) HL = C.lh; // on the truck's ladder (ladHand)
   p.__thZ = HL[2];
@@ -2810,9 +2823,11 @@ function fkAlign(MM) {
 export const KICK = { dur: 0.65, yaw: 0 };
 // a throw, from the hand off the gun to the hand back on it; what's thrown leaves the hand THROW_AT seconds in
 // (THROW_AT is draw-player.js's: what's thrown is in his hand till then)
+// its beats, in seconds: the arm back, (let go), at full stretch, run out across him
+const THROW = { cock: 0.13, out: 0.29, down: 0.42 };
 const throwU = (p, t) => {
   const s = t - (p.throwT ?? -9),
-    dur = p.throwLite ? 0.36 : 0.6;
+    dur = p.throwLite ? 0.36 : 0.68;
   return s >= 0 && s < dur && !(p.reload > 0) ? { s, dur } : null;
 };
 // what of him meets the ground as he goes over: the pack's corners and its bedroll, his helmet, knees and seat (each: the
@@ -3069,12 +3084,23 @@ function poseHeroFK(p, D, o) {
   if (TH) {
     const { s, dur } = TH,
       at = p.throwLite ? 0.1 : THROW_AT;
-    fkSnap(FK2, FKR2, C.throw, s < at ? 0.3 + (0.25 * s) / at : 0.55 + (0.3 * (s - at)) / (dur - at), false);
-    const w = lyS(0, 0.1, s) * (1 - lyS(dur * 0.5, dur, s)) * (p.throwLite ? 0.2 : 0.85); // (gear lobbed while you fire: the trunk barely turns)
+    // (the recording's own release, 0.55 of it, on ours; its follow-through over with the arm's: it went on bowing him
+    // over for a third of a second after the arm had finished)
+    fkSnap(
+      FK2,
+      FKR2,
+      C.throw,
+      s < at
+        ? 0.3 + (0.25 * s) / at
+        : 0.55 + 0.17 * lyS(at - 0.06, at + 0.18, s) - 0.17 * lyS(at - 0.06, at + 0.18, at),
+      false
+    );
+    const w = lyS(0, 0.12, s) * (1 - lyS(dur * 0.4, dur * 0.85, s)) * (p.throwLite ? 0.2 : 0.8); // (gear lobbed while you fire: the trunk barely turns)
     for (const b of [1, 2, 3, 4, 5]) fkMix(FKQ, FK2, b, w);
     if (!p.throwLite) {
-      thF = -lyS(0, 0.11, s) * (1 - lyS(0.11, 0.2, s)) + 1.2 * lyS(0.11, 0.22, s) * (1 - lyS(0.28, dur, s));
-      thD = lyS(0.1, 0.22, s) * (1 - lyS(0.28, dur, s));
+      // (his weight back over his rear foot, then in just ahead of the arm, and up off it again)
+      thF = -lyS(0, 0.12, s) * (1 - lyS(0.11, 0.21, s)) + 0.8 * lyS(0.11, 0.23, s) * (1 - lyS(0.27, 0.5, s));
+      thD = lyS(0.1, 0.23, s) * (1 - lyS(0.27, 0.5, s));
     }
   }
   // the shove: a front kick off the right foot, as recorded (CMU 86_01: the knee up, the foot driven out at the belly,

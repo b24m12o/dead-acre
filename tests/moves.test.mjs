@@ -32,9 +32,9 @@ export async function run(b) {
       const q = P._r3 * TWn * 4 + 3 * 12, r = FIG.models.hero.rest[3]; low = Math.min(low, DATA[q + 8] * (r[0] - 9) + DATA[q + 9] * r[1] + DATA[q + 10] * (r[2] + 2) + DATA[q + 11]); }
     out.rollLow = +low.toFixed(1); keys.clear(); for (let i = 0; i < 60; i++) fr();
     // a throw: it's in the hand through the wind-up, and goes from there
-    P.abT = 0; GS.RUN.ab = 'flash'; GS.bangs.length = 0; useAbility(); let held = 0, off = 0, back = 99, from = null;
-    for (let i = 0; i < 30; i++) { const g = GS.bangs[0], h = P.__th.slice(); fr(); if (!g) break; back = Math.min(back, P.__th[0] - P.x); if (g.t < 0) { held++; off = Math.max(off, Math.hypot(g.x - h[0], g.y - h[1])); } else if (!from) from = [g.x0 - P.x, g.z0]; }
-    out.thr = { held, off: +off.toFixed(1), back: +back.toFixed(1), from: from && from.map(x => +x.toFixed(1)) };
+    P.abT = 0; GS.RUN.ab = 'flash'; GS.bangs.length = 0; useAbility(); let held = 0, off = 0, back = 99, from = null, late = 0, air = 0;
+    for (let i = 0; i < 30; i++) { const g = GS.bangs[0], h = P.__th.slice(); fr(); if (!g) break; back = Math.min(back, P.__th[0] - P.x); if (g.t < 0) { held++; off = Math.max(off, Math.hypot(g.x - h[0], g.y - h[1])); } else { if (!from) from = [g.x0 - P.x, g.z0]; if (g.t > 0 && air++ < 8) late = Math.max(late, P.__th[0] - g.x); } }
+    out.thr = { late: +late.toFixed(1), held, off: +off.toFixed(1), back: +back.toFixed(1), from: from && from.map(x => +x.toFixed(1)) };
     // a crawler: its elbows and hands
     const c = makeEnemy('skitter', P.x + 150, P.y); c.emerge = 1; c.trait = null; c.elite = false; c.crawl = true; c.cfall = 0; c.lyG = 1; let el = 99;
     for (let i = 0; i < 120; i++) { GS.enemies = [c]; P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); if (GS.enemies[0] !== c) break; fig3dFrame(); drawFig3D(c); if (i > 20 && c._r3 !== undefined) el = Math.min(el, J(c, 8)[2], J(c, 12)[2]); }
@@ -55,6 +55,7 @@ export async function run(b) {
     o.thr.held >= 8 && o.thr.off < 6 && o.thr.back < -4 && o.thr.from && o.thr.from[0] > 2 && o.thr.from[1] > 9,
     `a flashbang should be in the hand through the wind-up, and go from it: ${JSON.stringify(o.thr)}`
   );
+  check(o.thr.late < 6, `and get away ahead of the hand, not trail after it: ${o.thr.late} behind`);
   check(o.elbow > 0, `a crawler's elbows shouldn't go through the street: ${o.elbow}`);
   check(
     o.slam.gap < 6 && o.slam.hi - o.slam.lo > 12,
