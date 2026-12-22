@@ -5,7 +5,7 @@ import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
 import { TAU, clamp, d2, pick, rand } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
-import { WEAPON_NIGHTS, nextGuns } from './arsenal.js';
+import { nextGuns } from './arsenal.js';
 import { MW, TILE, WH, WW, cars, crystals, grid, isWall, ttype } from '../world/map.js';
 import { flow } from '../world/nav.js';
 import { MUS } from '../audio/audio.js';
@@ -24,7 +24,7 @@ import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
 import { digPits } from '../actors/grave-pits.js';
 import { tutStart, tutWanted } from './tutorial.js';
 import { dirReset } from './director.js';
-// a night comes in surges, each bigger than the last, with a breather between: two on the second night, three from
+// a night comes in surges, each bigger than the last, with a breather between: two on the first nights, three from
 // the third, the last of them near half the night. Where each breaks moves a little, so a night can't be counted ahead
 function surgeCuts(m, w) {
   const at = w <= 2 ? [rand(0.4, 0.5)] : [rand(0.2, 0.26), rand(0.48, 0.55)]; // the last is the biggest, near half the night
@@ -43,7 +43,7 @@ export function surgeRate(SG) {
 export const BREATH = 5, // a breather: this long with the street all but clear before the next surge
   BREATH_MAX = 25; // and never longer than this after a surge's last one is out, whatever is still about
 function surgePlan(w) {
-  if (bossNight(w) || w < 2 || GS.RUN.tut || GS.RUN.practice || GS.horde) return null; // a horde night has no surges: the horde is the night
+  if (bossNight(w) || w < 1 || GS.RUN.tut || GS.RUN.practice || GS.horde) return null; // a horde night has no surges: the horde is the night
   const m = GS.queue.length,
     sg = {
       m,
@@ -256,10 +256,18 @@ export function startWave() {
       b.dead = false;
       b.hp = 20;
     }
-  if (GS.wave === 1 && WEAPON_NIGHTS[1] && nextGuns().length) {
-    const gs = nextGuns();
-    dropCrate(gs[0], gs[1]);
-  } /* the convoy's drops now come at dawn, for the night ahead (see dawnDrops) */
+  // the first gun, a few seconds into the first night (in the training, when it's taught): a pistol all night was slow.
+  // The rest of the convoy's drops come at dawn, for the night ahead (dawnDrops: the second night's is then this one)
+  if (GS.wave === 1 && GS.RUN.journey && !tutWanted() && !GS.RUN.practice && !GS.RUN.lcase && nextGuns().length) {
+    GS.RUN.tutCase = true;
+    GS.later.push({
+      t: 4,
+      fn: () => {
+        const gs = nextGuns();
+        if (GS.state === 'play' && gs.length) dropCrate(gs[0], gs[1]);
+      },
+    });
+  }
   for (const c of crystals)
     if (
       !c.alive &&

@@ -40,6 +40,7 @@ const ALL = [
   'ground',
   'looks',
   'moves',
+  'opening',
   'companions',
   'pacing',
   'title',

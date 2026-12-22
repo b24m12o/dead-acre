@@ -11,7 +11,7 @@ import { cars } from '../world/map.js';
 import { TRAITS, freeSpot, makeSurvivor, rollBud } from '../actors/backups.js';
 import { RADIO, radio, radioKey } from '../audio/radio.js';
 import { OBJ_NAME } from './objective-flow.js';
-import { planHorde } from './horde.js';
+import { planHorde, smallHorde } from './horde.js';
 import { giveTraps, trapKitStreak } from './traps.js';
 import { planSiege, siegeHouse } from './siege.js';
 import { BOSS_HORDE_J, HORDE_J } from './route.js';
@@ -52,6 +52,9 @@ export function planSig(w) {
   );
   return pick(deck.length ? deck : J ? ['storm'] : ['horde', 'storm']);
 }
+// what comes with the second night's small horde: drawn, so no two runs open the same (a storm, a dog pack, a brute in
+// the thick of it, or nothing but the horde)
+export const smallTwist = () => pick(['storm', 'pack', 'brute', 'none']);
 export function nightSetup() {
   GS.RUN.askDue = false;
   GS.obj = null;
@@ -78,8 +81,15 @@ export function nightSetup() {
     for (let i = 0; i < extra; i++) GS.queue.push(pick(['skitter', 'skitter', 'hound', 'mini']));
   }
   if (sig === 'horde') {
-    GS.queue = GS.RUN.hm ? [] : GS.queue.filter((_, i) => i % 10 < 3);
+    GS.queue = GS.RUN.hm ? [] : GS.queue.filter((_, i) => i % 10 < (smallHorde(GS.wave) ? 5 : 3));
     planHorde();
+    if (smallHorde(GS.wave)) {
+      const tw = smallTwist();
+      if (tw === 'storm') {
+        GS.ev = GS.RUN.lastEv = 'storm';
+        GS.RUN.wet = 1;
+      } else if (tw !== 'none') GS.queue.splice(GS.queue.length >> 1, 0, tw === 'pack' ? 'hound' : 'beetle');
+    }
     if (GS.RUN.hm && GS.wave === 1) {
       const kit = { mine: 3, drum: 2, noise: 1, rig: 1 };
       giveTraps(kit);

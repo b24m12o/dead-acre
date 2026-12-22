@@ -19,12 +19,18 @@ import { flashLight, shake } from '../render/effects.js';
 import { dropCrate } from './combat.js';
 import { bump } from './challenges.js';
 import { bark, heroSay } from '../audio/barks.js';
+import { HORDE_J } from './route.js';
+import { spawnRing } from './waves.js';
 
 GS.horde = null;
+// the small one of the campaign's second night: this many (0: tonight's isn't it)
+export const smallHorde = w => (GS.RUN && GS.RUN.journey && !GS.RUN.hm && HORDE_J[w] > 1 ? HORDE_J[w] : 0);
 export const hordeSize = w =>
-  GS.RUN && GS.RUN.hm
-    ? Math.min(400, 130 + 34 * w) // Horde Mode: bigger every wave, to a cap the frame rate can carry
-    : Math.round(w <= 4 ? 200 : w <= 8 ? 250 : w <= 12 ? 300 : 340);
+  smallHorde(w)
+    ? smallHorde(w)
+    : GS.RUN && GS.RUN.hm
+      ? Math.min(400, 130 + 34 * w) // Horde Mode: bigger every wave, to a cap the frame rate can carry
+      : Math.round(w <= 4 ? 200 : w <= 8 ? 250 : w <= 12 ? 300 : 340);
 const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const dirName = a => DIRS[Math.round((((a % TAU) + TAU) % TAU) / (TAU / 8)) % 8];
 // where it comes in: open ground near the map's edge that connects to you, as far from you as the map allows
@@ -78,10 +84,11 @@ export function planHorde(finale = false) {
   GS.horde = {
     n,
     finale,
+    small: !finale && !!smallHorde(GS.wave),
     spawned: 0,
     killed: 0,
     alert: false,
-    startT: finale ? 6 : GS.RUN.hm ? (GS.wave === 1 ? 25 : 4) : 14, // the first wave of Horde Mode gives you time to lay the kit; after that the next one is already on its way
+    startT: finale ? 6 : GS.RUN.hm ? (GS.wave === 1 ? 25 : 4) : smallHorde(GS.wave) ? 9 : 14, // the first wave of Horde Mode gives you time to lay the kit; after that the next one is already on its way
     roamT: 0,
     reT: 0,
     growlT: 2,
@@ -97,7 +104,8 @@ function arrive(H) {
     const up = GS.buddies.filter(b => !(b.down > 0));
     if (up.length) bark(pick(up), 'hear', 1.2); // far off yet: they hear it before anyone sees it
   }
-  const [x, y] = entry();
+  // (the small one comes from down the street, not in off the map's edge: it's on you while you're still talking about it)
+  const [x, y] = H.small ? spawnRing(1050 / GK, 1350 / GK) : entry();
   H.x = x;
   H.y = y;
   H.a = Math.atan2(y - GS.P.y, x - GS.P.x);
@@ -143,7 +151,7 @@ function arrive(H) {
     return;
   } // the finale doesn't roam: it comes straight in, running
   showStreak(
-    H.bridge ? 'Both ends of the bridge' : 'Horde',
+    H.bridge ? 'Both ends of the bridge' : H.small ? 'A small horde' : 'Horde',
     H.bridge
       ? `${H.n} of them on Route 9, from the west and the east · the bridge is the only way over the river`
       : `${H.n} of them, coming in from the ${dirName(H.a)}${H.ents.length > 1 ? ` and the ${dirName(H.a2)}` : ''} · watch the radar and pick your ground`,
@@ -189,7 +197,7 @@ function member(H) {
   }
   e.emerge = 1;
   e.horde = true;
-  e.hp *= GS.RUN.hm ? 0.8 + 0.05 * GS.wave : 0.8;
+  e.hp *= GS.RUN.hm ? 0.8 + 0.05 * GS.wave : H.small ? 0.7 : 0.8;
   e.maxHp = e.hp;
   e.dmg *= GS.RUN.hm ? 1 + 0.05 * GS.wave : 0.9; // one of a horde goes down a little easier than a lone one: it is the mass that kills you
   if (H.alert) {
@@ -199,7 +207,12 @@ function member(H) {
   return e;
 }
 // once it has you, every one of them sprints: the horde arrives as one wall, not a straggling line
+// (the small one's come half of them running, half at a quick walk: it strings out, and you can fight it in pieces)
 function sprint(e) {
+  if (GS.horde && GS.horde.small && !e.run && (e.id || 0) % 2) {
+    e.sp *= rand(1.35, 1.6);
+    return;
+  }
   if (!e.run) {
     e.run = true;
     e.sp *= 2.05;
@@ -330,7 +343,7 @@ export function tickHorde(dt) {
       H.reT = 10;
       pass(H);
     } // it follows the scent: every ten seconds the route bends toward where you are now, to pass you close by
-    if (H.roamT > (GS.RUN.hm ? 12 : 80)) alertAll(H); // in Horde Mode it doesn't search long: it comes
+    if (H.roamT > (H.small ? 5 : GS.RUN.hm ? 12 : 80)) alertAll(H); // in Horde Mode it doesn't search long: it comes
     H.growlT -= dt;
     if (H.growlT <= 0 && m) {
       H.growlT = rand(1.2, 2.4);

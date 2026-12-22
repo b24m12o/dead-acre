@@ -24,7 +24,7 @@ export async function run(b) {
     Object.assign(out, { seen, near, far, stuck });
     // the first nights: drawn, not fixed
     const sigs = new Set();
-    for (let i = 0; i < 40; i++) { GS.RUN.sigUsed = []; sigs.add(planSig(2)); }
+    for (let i = 0; i < 40; i++) { GS.RUN.sigUsed = []; sigs.add(planSig(2) + ' ' + smallTwist()); }
     out.sigs = [...sigs];
     // Hale: either night at the gas station
     const hale = new Set();

@@ -583,7 +583,7 @@ export function radioTick(dt) {
   if (
     !GS.radioQ.length ||
     !(GS.state === 'play' || (GS.state === 'cine' && GS.radioQ[0].cine)) ||
-    $('hint').classList.contains('show')
+    ($('hint').classList.contains('show') && !(GS.RUN && GS.RUN.tut)) // (the training's line is up all through it)
   )
     return;
   if (GS.radioT > -0.7) {
@@ -596,6 +596,8 @@ export function radioTick(dt) {
     l = typeof q === 'string' ? q : q.t,
     who = typeof q === 'string' ? '' : q.who;
   el.innerHTML = `<b>CH 9${who ? ' · ' + who.toUpperCase() : ''}</b>“${keyText(l)}”`; // (the keys you have: binds.js)
+  const hb = GS.RUN && GS.RUN.tut && $('hint').classList.contains('show') ? $('hint').getBoundingClientRect() : null;
+  el.style.bottom = hb && hb.height ? Math.round(innerHeight - hb.top + 8) + 'px' : ''; // (over the training's line, not across it)
   el.classList.add('show');
   GS.radioT = Math.max(3.4 + l.length * 0.035, voxDur(voxFor(l, who)) + 1.2);
   hushBarks(); // your people stop talking when the radio comes on

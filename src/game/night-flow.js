@@ -21,7 +21,7 @@ import { SIG, jobNight, openJobs, planSig } from './objectives.js';
 import { RADIO, STORY, radio, radioPhase, storyArrive, storyDawn, tip } from '../audio/radio.js';
 import { finishObjective } from './objective-flow.js';
 import { practiceReport } from './practice.js';
-import { endHorde } from './horde.js';
+import { endHorde, smallHorde } from './horde.js';
 import { anyTraps, giveTraps, trapKitShow } from './traps.js';
 import { freeSpot } from '../actors/backups.js';
 import { bark, heroSay } from '../audio/barks.js';
@@ -274,7 +274,13 @@ function planDawn() {
   {
     const s = planSig(GS.wave + 1);
     GS.RUN.nextSig = s ? { w: GS.wave + 1, s } : null;
-    if (s === 'horde') GS.later.push({ t: 3.2, fn: () => GS.nightDone && showStreak(`Night ${GS.wave + 1}`, SIG[s]) }); // the rest of what tomorrow holds is its own surprise
+    if (s === 'horde')
+      GS.later.push({
+        t: 3.2,
+        fn: () =>
+          GS.nightDone &&
+          showStreak(`Night ${GS.wave + 1}`, smallHorde(GS.wave + 1) ? 'A small horde is moving' : SIG[s]),
+      }); // the rest of what tomorrow holds is its own surprise
     if (!GS.RUN.hm && GS.wave + 1 === FINAL_NIGHT) {
       GS.RUN.lz = HELIPAD ? HELIPAD.slice() : freeSpot(260, 520);
       const kit = { mine: 3, drum: 3, noise: 1, rig: 2 };
@@ -305,10 +311,13 @@ function planDawn() {
       });
     } // a boss and a horde on the same night: the kit, and a long dawn to lay it
     if (s === 'horde') {
-      const kit = { mine: 3, drum: 2, noise: 1, rig: 1 + (GS.wave >= 8 || GS.RUN.hm ? 1 : 0) };
+      const small = smallHorde(GS.wave + 1),
+        kit = small
+          ? { mine: 2, drum: 2 }
+          : { mine: 3, drum: 2, noise: 1, rig: 1 + (GS.wave >= 8 || GS.RUN.hm ? 1 : 0) };
       dropKit(kit, 5);
       GS.RUN.trapDawn = GS.wave; // a long dawn to lay them: it lasts while there are traps to lay
-      GS.interT = GS.RUN.hm ? 15 : 25; // a long dawn to lay the traps (Enter still starts the night); in Horde Mode every wave is a horde, so a shorter one
+      GS.interT = GS.RUN.hm ? 15 : small ? 20 : 25; // a long dawn to lay the traps (Enter still starts the night); in Horde Mode every wave is a horde, so a shorter one
     } // a horde tonight: the convoy drops a trap kit, and the day is yours to set them
   } // what tonight holds is known at dawn
   dawnDrops();

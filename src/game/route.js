@@ -95,9 +95,10 @@ export const stopAt = w => {
 };
 // one boss for most places on the road, each where it belongs
 export const BOSS_J = { 5: 'abom', 8: 'chief', 10: 'roadkill', 13: 'grave', 15: 'pz' };
-// the hordes, placed round the bosses rather than on top of them: one to learn them before the first boss, one
+// the hordes, placed round the bosses rather than on top of them: a small one on the second night, so nobody has to
+// play for long before they've met what this game is about; one full size before the first boss, one
 // over the bridge while the trucks cross, the dead the Gravekeeper raises with him (a smaller horde, on his
 // night), and the flood at the evac
-export const HORDE_J = { 4: 1, 11: 1 };
+export const HORDE_J = { 2: 60, 4: 1, 11: 1 }; // (a number over 1: that many, the small one)
 export const BOSS_HORDE_J = { 13: 0.45 };
 export const JOBS_J = [7, 12, 3, 9]; // the job nights; the first two are the convoy's favours, in order: Hale, the relay (objectives.js FAVOURS)

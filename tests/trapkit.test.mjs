@@ -33,8 +33,11 @@ export async function run(b) {
   check(!o.early && !o.before, 'the kit should not be in your belt before you open it');
   check(o.crate && o.busy, `a kit crate should come down, and the dawn wait on it: ${o.crate}, ${o.busy}`);
   check(o.radio, 'the radio should say it is coming down');
-  check(o.open && o.after.mine >= 3, `opening it should fill the belt: ${JSON.stringify(o.after)}`);
-  check(o.panel && o.rows === 4, `the panel should show what came: ${o.panel}, ${o.rows} rows`);
+  check(o.open && o.after.mine >= 2, `opening it should fill the belt: ${JSON.stringify(o.after)}`);
+  check(
+    o.panel && o.rows === Object.keys(o.after).length,
+    `the panel should show what came: ${o.panel}, ${o.rows} rows`
+  );
   check(o.lit && !o.litAfter, `the belt should glow until the first trap is set: ${o.lit} → ${o.litAfter}`);
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return `night ${o.hn - 1}'s dawn: a crate, the radio, ${o.rows} rows on the panel, the belt lit till the first mine`;

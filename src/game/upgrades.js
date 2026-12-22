@@ -627,7 +627,9 @@ export function lvRest() {
 }
 // while the night is being fought, the cards wait for dawn: no card ever stops a fight on its own (Tab still opens them
 // if you want them now). Not in boss practice, which has no dawn
-export const lvWait = () => !!GS.nightLive && !GS.nightDone && !GS.RUN.practice;
+// (the first of all is an exception: it comes up in the first lull of the first night, so you learn what they are early)
+export const lvWait = () =>
+  !!GS.nightLive && !GS.nightDone && !GS.RUN.practice && !(GS.wave === 1 && GS.level === 1 && !GS.RUN.hm);
 // never in the chopper, at a boss's entrance or in the tutorial's scripted bits
 export const lvCan = () =>
   GS.state === 'play' &&

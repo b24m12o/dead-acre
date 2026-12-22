@@ -41,6 +41,7 @@ export function buildWave(w) {
   if (w > 1 && bossNight(w - 1))
     n = Math.round(n * 0.8); // the night after a boss is a lighter one
   else if (!bossNight(w)) n = Math.round(n * (1 + 0.07 * sinceBoss(w))); // and they build to the next: the night before one is the worst of its stretch
+  if (w === 1) n = 36; // (the first night: two good rushes, not a handful of strays)
   const T = [['skitter', 6]];
   const Dn = GS.RUN.district;
   if (w >= 2) T.push(['hopper', 0.9], ['wasp', 1.2 * (INF(8) ? 1.8 : 1)]);
@@ -70,6 +71,7 @@ export function buildWave(w) {
     sp('blind', 4, 4);
     sp('moth', 9, 2);
   } // the special infected: climbers from night 3, listeners from 4, spores from 5, draggers from 6, moths from 9, a few more as the nights go
+  if (w === 1) q.push('runpack', 'runpack'); // (and a few runners: you've just learnt to roll)
   const tw = T.reduce((s, t) => s + t[1], 0);
   for (let i = 0; i < n; i++) {
     let r = Math.random() * tw;

@@ -1055,7 +1055,15 @@ export function update(dt) {
         }
     if (near) GS.lvSnooze = false; // a new fight: once it's over, the cards may come up on their own again
     if (near && !killing) GS.lvCalm = GS.time;
-    if (!killing && GS.time - GS.lvCalm > 1.5 && !GS.lvSnooze && !lvWait() && lvCan() && GS.time > (GS.RUN.lvHold || 0))
+    if (
+      !killing &&
+      GS.time - GS.lvCalm > 1.5 &&
+      !GS.lvSnooze &&
+      !GS.RUN.tut &&
+      !lvWait() &&
+      lvCan() &&
+      GS.time > (GS.RUN.lvHold || 0)
+    )
       openLevel(); // at dawn (or between Horde Mode's waves), once it's quiet: all the night's cards in one stop
   } else GS.lvReady = 0;
 }
