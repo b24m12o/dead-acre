@@ -98,7 +98,8 @@ const BOSS_RADIO = {
   },
 };
 export function bossType() {
-  if (GS.RUN.journey && !GS.RUN.endless && !GS.RUN.practice) return BOSS_J[GS.wave] || 'abom'; // each where it belongs on the road (route.js)
+  if (GS.RUN.practice && GS.PRACTICE) return GS.PRACTICE.bt; // (the one you picked)
+  if (GS.RUN.journey && !GS.RUN.endless) return BOSS_J[GS.wave] || 'abom'; // each where it belongs on the road (route.js)
   return !GS.RUN.endless && GS.wave === FINAL_NIGHT
     ? 'pz'
     : !GS.RUN.endless && GS.wave === 10

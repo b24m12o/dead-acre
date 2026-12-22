@@ -62,7 +62,9 @@ export function startPractice(bt) {
       ? ['shotgun', 'smg', 'rifle', 'auto', 'hunter', 'lever', 'lmg', 'launcher']
       : C.night >= 10
         ? ['shotgun', 'smg', 'rifle', 'auto', 'hunter']
-        : ['shotgun', 'rifle']; // what a run would really have by then (weapon cases on nights 2, 4, 7, 9, 12)
+        : C.night >= 8
+          ? ['shotgun', 'smg', 'rifle']
+          : ['shotgun', 'rifle']; // what a run would really have by then (weapon cases on nights 2, 4, 7, 9, 12)
   for (const g of guns) if (!GS.P.owned.includes(g)) GS.P.owned.push(g);
   GS.P.owned.sort((a, b) => GUN_ORDER.indexOf(a) - GUN_ORDER.indexOf(b));
   const n = Math.round(C.night * 1.4);
@@ -110,7 +112,7 @@ export function practiceReport(won) {
     t: won ? 2.5 : 0,
     fn: () => {
       if (won) GS.state = 'over';
-      $('over').querySelector('.eyebrow').textContent = 'Boss practice · nothing earned, nothing lost';
+      $('oWhy').textContent = 'Boss practice: nothing earned, nothing lost.';
       $('oCrew').hidden = true;
       $('oRadio').hidden = true;
       $('overTitle').textContent = won ? `${name.name} down in ${fmtT(secs)}` : `${name.name} got you`;
@@ -121,8 +123,8 @@ export function practiceReport(won) {
       $('oKills').textContent = GS.kills;
       $('oLevel').textContent = GS.level;
       $('oSeeds').textContent = won
-        ? `Health left ${Math.max(0, Math.round(GS.P.hp))} of ${Math.round(S.maxHp)}`
-        : `Boss health left ${hpLeft}% · ${fmtT(secs)}`;
+        ? `Health left: ${Math.max(0, Math.round(GS.P.hp))} of ${Math.round(S.maxHp)}`
+        : `It had ${hpLeft}% of its health left after ${fmtT(secs)}.`;
       {
         const tr = (GS.meta.trophies || {})[GS.PRACTICE && GS.PRACTICE.bt] || {};
         $('oRec').innerHTML =

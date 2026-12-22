@@ -12,7 +12,7 @@ import { FINAL_NIGHT, INF } from './districts.js';
 import { BOSS_J } from './route.js';
 import { GK } from '../core/scale.js';
 export const bossNight = w =>
-  !(GS.RUN && GS.RUN.hm) && (GS.RUN && GS.RUN.journey && !GS.RUN.practice ? !!BOSS_J[w] : w % 5 === 0); // Horde Mode has no bosses: the hordes are the bosses; the campaign has one at most of its stops (route.js)
+  !(GS.RUN && GS.RUN.hm) && (GS.RUN && (GS.RUN.journey || GS.RUN.practice) ? !!BOSS_J[w] : w % 5 === 0); // Horde Mode has no bosses: the hordes are the bosses; the campaign has one at most of its stops (route.js)
 // nights since the last boss (0 the night after one, up to 4): the dead come faster as the next one nears
 export const sinceBoss = w => {
   if (!(GS.RUN && GS.RUN.journey && !GS.RUN.practice)) return (w - 1) % 5;

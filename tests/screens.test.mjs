@@ -121,7 +121,25 @@ export async function run(b) {
   places.add(await look('over'));
   await ev(`document.querySelector('#over [data-pg="2"]').click(), 1`);
   places.add(await look('over'));
+  // boss practice: the boss you pick, on its own night of the road, and the report after it
+  const pr = await ev(`(() => {
+    const out = [];
+    for (const o of PRACTICE_SET) {
+      startPractice(o.bt);
+      for (let i = 0; i < 1500 && !GS.boss; i++) { if (GS.state === 'cine') cineSkip(); GS.P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); }
+      out.push([o.bt, GS.boss && GS.boss.btype, GS.wave, BOSS_J[GS.wave]].join());
+      if (o.bt === 'chief') { gameOver(); runLater(0.1); out.push($('overTitle').textContent, $('oWhy').textContent); }
+      GS.boss = null; GS.enemies.length = 0; $('over').hidden = true; GS.state = 'menu'; menuInit();
+    }
+    return out;
+  })()`);
   await pg.close();
+  const met = pr.map(l => /^(\w+),(\w+),\d+,(\w+)$/.exec(l)).filter(Boolean);
+  check(
+    met.length === 5 && met.every(([, a, b2, c]) => a === b2 && b2 === c),
+    `practice should bring the boss you picked, on its night of the road: ${pr.join(' | ')}`
+  );
+  check(/got you/.test(pr.join()) && /nothing earned/.test(pr.join()), `and say how it went: ${pr.join(' | ')}`);
   check(!bad.length, 'hanging off the window, not shown, or a missing word: ' + JSON.stringify(bad.slice(0, 4)));
   check(places.size === 1, `every screen's name should be in one place: ${[...places].join(' | ')}`);
   check(!o.wheel && o.none && o.two, `the wheel should say what you have, in words: ${JSON.stringify(o)}`);
