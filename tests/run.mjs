@@ -40,6 +40,7 @@ const ALL = [
   'follow',
   'crew',
   'edge',
+  'masonry',
   'rideblock',
   'ground',
   'looks',

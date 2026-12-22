@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { doorFrames, drawWall, isRuin } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
@@ -264,8 +265,9 @@ function drawDoor(b) {
     thin = !GS.SHMODE && P && Math.abs(P.x - b.x) < L / 2 + 26 && P.y < b.y + 4 && P.y > b.y - DOOR_H - 34 ? 0.45 : 1; // you, behind it: seen through, as through a wall
   for (let k = 0; k < n; k++) {
     const s = n === 1 ? -1 : k ? 1 : -1, // which jamb it hangs on
-      hx = b.x + (hz ? (s * L) / 2 : 0),
-      hy = b.y + (hz ? 0 : (s * L) / 2),
+      set = isRuin(Math.floor(b.x / TILE), Math.floor(b.y / TILE)) ? 12.5 : 0, // (hung in the wall, on the tile's outer side: masonry.js)
+      hx = b.x + (hz ? (s * L) / 2 : 0) + (b.nx || 0) * set,
+      hy = b.y + (hz ? 0 : (s * L) / 2) + (b.ny || 0) * set,
       // shut, it lies along the doorway from its hinge; open, it has swung in (against the way out)
       base = hz ? (s < 0 ? 0 : Math.PI) : s < 0 ? Math.PI / 2 : -Math.PI / 2,
       inA = Math.atan2(-b.ny, -b.nx),
@@ -283,7 +285,7 @@ function drawDoor(b) {
       lineQ(x0, y0, x1, y1, 5, 1, 1, 1, 1, 0, 0, 0, 0, R.pixel);
       continue;
     }
-    const f = (0.72 + 0.28 * Math.abs(c)) * wear, // side on it catches less light
+    const f = (0.72 + 0.28 * Math.abs(c)) * wear * 0.74, // side on it catches less light
       [pr, pg, pb] = DOOR_PAINT[(((b.x / TILE) | 0) * 7 + ((b.y / TILE) | 0) * 13) % DOOR_PAINT.length]; // each door its own old paint
     for (let t = 2; t < len; t += 4) {
       const px = x0 + c * t,
@@ -292,6 +294,19 @@ function drawDoor(b) {
       lineQ(px, py + 2, px, py - H, 4.6, pr * f * plank, pg * f * plank, pb * f * plank, thin, 0, 0, 0, 0, R.pixel);
     }
     lineQ(x0, y0 - H, x1, y1 - H, 4.5, pr * 1.25 * wear, pg * 1.25 * wear, pb * 1.25 * wear, thin, 0, 0, 0, 0, R.pixel); // its top edge
+    if (!b.broken && Math.abs(c) > 0.35) {
+      // two panels let into it, and the grime round the handle
+      const dk = [pr * f * 0.55, pg * f * 0.55, pb * f * 0.55];
+      for (const [z0, z1] of [
+        [0.12, 0.44],
+        [0.54, 0.9],
+      ]) {
+        const at = (t, z) => [x0 + c * t, y0 + sn * t - H * z],
+          q = [at(5, z0), at(len - 5, z0), at(len - 5, z1), at(5, z1)];
+        for (let j = 0; j < 4; j++) lineQ(...q[j], ...q[(j + 1) & 3], 0.9, ...dk, thin, 0, 0, 0, 0, R.pixel);
+      }
+      quad(R.glow, x0 + c * (len - 6), y0 + sn * (len - 6) - H * 0.45, 0, 0.07, 0.09, 0, 0, 0, 0.4 * thin, 0, 0, 0, 0);
+    }
     if (!b.broken)
       quad(R.pixel, x0 + c * (len - 6), y0 + sn * (len - 6) - H * 0.45, 0, 0.6, 0.6, 0.7, 0.64, 0.46, thin, 0, 0, 0, 0); // the handle
   }
@@ -478,6 +493,7 @@ export function drawCasters() {
     if (!GS.obj.done) for (const b of GS.obj.bars) if (vis(b.x, b.y)) push(b.y + 18, drawBoards, b); // at dawn the boards come down
     if (!GS.NOHERO || GS.SHMODE === 1) for (const s of GS.obj.civ) push(s.y, drawRanger, s);
   }
+  for (const [i, y] of doorFrames()) if (vis(((i % MW) + 0.5) * TILE, y)) push(y + 19.4, drawWall, i);
   for (const b of GS.doors || []) if (!b.off && vis(b.x, b.y)) push(b.y + 18, b.steel ? drawShutter : drawDoor, b);
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage

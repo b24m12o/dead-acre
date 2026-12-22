@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { buildMasonry, isRuin } from '../render/masonry.js';
 import { buildEdge } from './edge.js';
 import { GROUND, groundMap } from '../render/ground.js';
 import { GS } from '../core/gs.js';
@@ -815,6 +816,7 @@ export function generateMap() {
   buildEdge();
   buildCarMap();
   prepBlocks();
+  buildMasonry(); // the ruined houses, built (render/masonry.js)
   resetWear();
   resetLife();
   placeVictims(cars.length * 13.7 + (cars[0] ? cars[0].x * 0.013 + cars[0].y * 0.007 : 1)); // (from the place itself: the same place, the same dead)
@@ -913,6 +915,86 @@ function getAsphaltTile() {
   return cv;
 }
 
+// a ruined house's floor: bare boards, the runs of them butted end to end, some gone to the dark under them; a room or
+// two of lino or a carpet rotting on them; soot where it burned, and the wet that came in once the roof was off
+function ruinFloor(a, o, x, y, w, h) {
+  a.save();
+  a.beginPath();
+  a.rect(x, y, w, h);
+  a.clip();
+  const B = 6.4;
+  for (let j = 0; j * B < h; j++) {
+    let p = x - rand(0, 60);
+    while (p < x + w) {
+      const l = rand(46, 110),
+        v = rand(-13, 13),
+        gone = Math.random() < 0.035;
+      a.fillStyle = gone ? '#15120f' : `rgb(${96 + v},${80 + v * 0.92},${62 + v * 0.8})`;
+      a.fillRect(p, y + j * B, l - 0.8, B - 0.7);
+      if (!gone) {
+        a.fillStyle = 'rgba(30,24,18,0.22)';
+        for (let k = 0; k < 3; k++)
+          a.fillRect(p + rand(0, l * 0.6), y + j * B + rand(0.6, B - 1.6), rand(8, l * 0.4), 0.7);
+        a.fillStyle = 'rgba(20,16,12,0.7)';
+        for (const q of [2, l - 3]) a.fillRect(p + q, y + j * B + 1.4, 0.9, 0.9);
+      }
+      p += l;
+    }
+  }
+  // lino: a room of it, checked, curling at the edges
+  const room = (rx, ry, rw, rh) => {
+    if (Math.random() < 0.5) {
+      const c = pick([
+        ['#8d8a7c', '#5f6660'],
+        ['#93866f', '#6e4c3e'],
+        ['#7f8a88', '#4f5a5c'],
+      ]);
+      for (let j = 0; j * 13 < rh; j++)
+        for (let i = 0; i * 13 < rw; i++) {
+          if (Math.random() < 0.09) continue;
+          a.fillStyle = c[(i + j) & 1];
+          a.globalAlpha = rand(0.72, 0.92);
+          a.fillRect(rx + i * 13, ry + j * 13, 12.6, 12.6);
+        }
+    } else {
+      a.fillStyle = pick(['#5a3a34', '#3f4a42', '#54483a']);
+      a.globalAlpha = 0.85;
+      a.fillRect(rx, ry, rw, rh);
+      a.globalAlpha = 0.5;
+      a.strokeStyle = '#8c7a58';
+      a.lineWidth = 2;
+      a.strokeRect(rx + 5, ry + 5, rw - 10, rh - 10);
+      a.strokeRect(rx + 10, ry + 10, rw - 20, rh - 20);
+    }
+    a.globalAlpha = 1;
+  };
+  if (w > 150 && h > 150) {
+    const rw = 13 * randi(5, 7),
+      rh = 13 * randi(4, 6);
+    room(x + rand(42, w - rw - 42), y + rand(42, h - rh - 42), rw, rh);
+  }
+  for (let k = 0; k < 6; k++) {
+    const px = x + rand(0, w),
+      py = y + rand(0, h),
+      r = rand(26, 78),
+      d = Math.random() < 0.6 ? '16,12,10' : '40,44,34';
+    a.fillStyle = rgrad(a, px, py, r, [
+      [0, `rgba(${d},0.62)`],
+      [0.6, `rgba(${d},0.3)`],
+      [1, `rgba(${d},0)`],
+    ]);
+    a.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  for (let k = 0; k < (w * h) / 900; k++) {
+    a.save();
+    a.translate(x + rand(4, w - 4), y + rand(4, h - 4));
+    a.rotate(rand(0, 6.3));
+    a.fillStyle = pick(['#8d8474', '#a79c88', '#6c4334', '#4d423a', '#b8ae9a']);
+    a.fillRect(0, 0, rand(1.4, 6), rand(1, 3.4));
+    a.restore();
+  }
+  a.restore();
+}
 function bakeMap() {
   const a = mapA.getContext('2d', { willReadFrequently: true }),
     e = mapE.getContext('2d'),
@@ -960,6 +1042,10 @@ function bakeMap() {
     a.fillStyle =
       o.style === 'crypt' ? '#5a5652' : o.style === 'chapel' ? '#7a746a' : o.style === 'store' ? '#b8b4aa' : '#8e897c';
     a.fillRect(x, y, w, hh);
+    if (!o.roof && !o.style && GROUND.on) {
+      ruinFloor(a, o, x, y, w, hh);
+      continue;
+    }
     a.strokeStyle = 'rgba(60,56,50,0.45)';
     a.lineWidth = 1.2;
     for (let k = x; k <= x + w; k += 20) {
@@ -1779,7 +1865,7 @@ function bakeMap() {
     const W = (i, j) => {
       if (i < 0 || j < 0 || i >= MW || j >= MH) return true;
       const t = ttype[j * MW + i];
-      return t === 5 || (t === 1 && !GROUND.on);
+      return (t === 5 && !(GROUND.on && isRuin(i, j))) || (t === 1 && !GROUND.on);
     };
     const band = (x0, y0, x1, y1, rx, ry, rw, rh, k) => {
       const g = a.createLinearGradient(x0, y0, x1, y1);
@@ -1838,6 +1924,7 @@ function bakeMap() {
     for (let tx = 0; tx < MW; tx++) {
       const t = ttype[ty * MW + tx];
       if (!t || t === 1 || t === 4 || t === 6 || t === 11) continue;
+      if (t === 5 && GROUND.on && isRuin(tx, ty)) continue; // (the floor of it, laid already)
       const x = tx * TILE + TILE / 2,
         y = ty * TILE + TILE / 2;
       if (t === 2 && GROUND.on) {

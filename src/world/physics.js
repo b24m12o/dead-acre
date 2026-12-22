@@ -1,4 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { isRuin } from '../render/masonry.js';
+import { GROUND } from '../render/ground.js';
 import { GK, PEOPLE, PROP_K } from '../core/scale.js';
 import { occDirty } from '../render/lampocc.js';
 import { GS } from '../core/gs.js';
@@ -455,6 +457,7 @@ GS.mipDirty = false;
 GS.mipT = 0;
 function repaintGround(tx, ty, t) {
   occDirty(); // a wall gone: lamp light gets through where it stood (lampocc.js)
+  if (GROUND.on && isRuin(tx, ty)) return; // (a ruin's floor runs on under its walls: masonry.js)
   // the baked ground still showed the wall's footprint: paint it over with the surrounding ground and refresh the minimap
   try {
     const kA = mapA.width / WW,

@@ -5,6 +5,7 @@ import { R } from './atlas.js';
 import { GROUND } from './ground.js';
 import { GARAGE, MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
 import { drawEdge, isBarrier } from '../world/edge.js';
+import { drawWall, ruinWall, wallShadow } from './masonry.js';
 import { WBURN, WHOLES } from '../world/wear.js';
 import { WB_SIZES } from './bake.js';
 /* =====================================================================
@@ -64,7 +65,15 @@ export function prepBlocks() {
         faceShown = below < 0 || !(isBlock(ttype[below]) && WHT[below] >= WHT[i]);
       const st = WSTN[WST[i]],
         r = hsh(tx + 7, ty + 3);
-      if (st === 'brick' && faceShown && WHT[i] >= 26) {
+      const ruin = st === 'brick' && ruinWall(tx, ty);
+      if (ruin) {
+        // (a ruin's: a lantern still going behind a window or two, on the side you see from the street; the rest of
+        // what's in its walls is built: masonry.js)
+        if (ruin === 's' && r < 0.16) {
+          WVAR[i] = 1;
+          windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, i });
+        }
+      } else if (st === 'brick' && faceShown && WHT[i] >= 26) {
         WVAR[i] = r < 0.07 ? 1 : r < 0.12 ? 2 : r < 0.18 ? 3 : r < 0.26 ? 4 : 0;
         if (WVAR[i] === 1) windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, i });
       }
@@ -99,6 +108,7 @@ export function drawBlock(i) {
   if (st === 'bord' && GROUND.on) return;
   if (st === 'barr' && isBarrier(i)) return; // (concrete barriers, stood there as things: world/edge.js)
   if (GS.SHMODE) {
+    if (wallShadow(i)) return;
     setH(H);
     if (st === 'fence') {
       const horiz = ttype[i - 1] === 9 || ttype[i + 1] === 9 || !(ttype[i - MW] === 9 || ttype[i + MW] === 9),
@@ -128,7 +138,9 @@ export function drawBlock(i) {
   const below = ty + 1 < MH ? i + MW : -1,
     faceShown = below < 0 || !(isBlock(ttype[below]) && WHT[below] >= H);
   const bu = 1 - WBURN[i] * 0.6;
-  const wb = wallBlock(st, i, H, tx, ty);
+  const built = drawWall(i, bu),
+    wb = !built && wallBlock(st, i, H, tx, ty);
+  if (built && WVAR[i] === 1 && WINAT.get(i)) litSash(x, y + 1, WINAT.get(i));
   if (wb) {
     const z = WB_SIZES[wb][2],
       broke = WVN[st] && WVN[st][WVAR[i]] === 'brk',
@@ -154,7 +166,7 @@ export function drawBlock(i) {
         0
       );
   } // the 3D block: its top and the face toward you in one picture (the row in front covers a face that isn't shown)
-  else if (faceShown) {
+  else if (faceShown && !built) {
     const v = WVN[st] ? WVN[st][WVAR[i]] : '',
       reg = R['wf_' + st + v] || R['wf_' + st + '0'],
       lit = v === 'win' ? 1.4 : 0;
@@ -176,7 +188,7 @@ export function drawBlock(i) {
       0
     );
   }
-  if (!wb) quad(R['wt_' + st], x, y - H, 0, 1, 1, bu, bu, bu, 1, 0, 0, 0, 0);
+  if (!wb && !built) quad(R['wt_' + st], x, y - H, 0, 1, 1, bu, bu, bu, 1, 0, 0, 0, 0);
   if (faceShown && GARAGE && !GARAGE.open && GARAGE.door.includes(i)) shutter(x, y, H, i, bu);
   const hl = WHOLES.get(i);
   if (hl)
@@ -190,7 +202,7 @@ export function drawBlock(i) {
     quad(
       R.wcrack,
       x + (wn.hx || 0),
-      y + 20 - H * 0.55,
+      built ? y + 1 : y + 20 - H * 0.55,
       wn.hr || 0,
       0.5 + wn.crack * 0.12,
       0.5 + wn.crack * 0.12,
@@ -206,6 +218,19 @@ export function drawBlock(i) {
   GS.gA = 1;
 }
 
+// a ruin's window with a light behind it: the pane, its curtain half across, the bars of the sash over it; its glass
+// gone, the dark
+function litSash(x, y, w) {
+  const v = w.broke ? 0 : 1,
+    d = ((w.i * 7) % 5) * 1.6;
+  quad(R.pixel, x, y, 0, 4.2, 2.65, 0.05, 0.045, 0.04, 1, 0.95 * v, 0.52 * v, 0.17 * v, v ? 0.35 : 0);
+  if (v) {
+    quad(R.pixel, x - 6 + d * 0.3, y, 0, 1.1, 2.65, 0.22, 0.11, 0.05, 0.75, 0, 0, 0, 0);
+    quad(R.pixel, x + 7, y, 0, 0.7, 2.65, 0.22, 0.11, 0.05, 0.75, 0, 0, 0, 0);
+  }
+  lineQ(x, y - 5.3, x, y + 5.3, 0.9, 0.2, 0.17, 0.13, 1, 0, 0, 0, 0, R.pixel);
+  lineQ(x - 8.4, y, x + 8.4, y, 0.9, 0.2, 0.17, 0.13, 1, 0, 0, 0, 0, R.pixel);
+}
 // the garage's roller door, down: a slatted steel shutter over the wall's face, its slats catching the light, rust and
 // grime toward the foot, the frame's dark edge at each end of the opening
 function shutter(x, y, H, i, bu) {
