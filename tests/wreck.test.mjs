@@ -34,6 +34,8 @@ export async function run(b) {
     const x0 = GS.P.x; keys.add('d'); for (let i = 0; i < 30; i++) fr(); keys.delete('d'); o.walks = Math.abs(GS.P.x - x0) > 5;
     o.noMarker = !wayOut();
     // it dies: the engine coughs back, the truck waits, back on at the back
+    // (you some way up the road from it: right by its back you'd be on again before it had a chance to wait)
+    GS.P.x = T.x + Math.cos(T.a) * 230; GS.P.y = T.y + Math.sin(T.a) * 230;
     B.hp = 0; killEnemy(B, 999, 'bolt'); for (let i = 0; i < 60 * 2; i++) fr();
     o.going = !T.stall; const s1 = T.ride.s; for (let i = 0; i < 60 * 2; i++) fr(); o.waits = Math.abs(T.ride.s - s1) < 1;
     const W = wayOut(); o.marker = W && W.label;
