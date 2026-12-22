@@ -38,6 +38,7 @@ const ALL = [
   'follow',
   'rideblock',
   'ground',
+  'looks',
   'companions',
   'pacing',
   'title',

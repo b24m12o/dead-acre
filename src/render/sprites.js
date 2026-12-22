@@ -119,6 +119,7 @@ export function scaleAbout(x, y, k) {
   PK = k;
 }
 // draws fn(...a) scaled about (x, y) by k; inside another scaling it is already the size it should be
+export const scaleNow = () => PK; // how much smaller what's drawn now is than its picture (scaled)
 export function scaled(x, y, k, fn, ...a) {
   if (PK !== 1 || k === 1) return fn(...a);
   scaleAbout(x, y, k);

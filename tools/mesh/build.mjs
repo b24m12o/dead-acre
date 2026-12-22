@@ -18,6 +18,8 @@ import { DOG, EGG } from './creatures.mjs';
 import { GUNS } from './guns.mjs';
 import { VEHICLES } from './vehicles.mjs';
 import { PICKUPS } from './pickups.mjs';
+import { STREET } from './street.mjs';
+import { simplify } from './simplify.mjs';
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(k);
@@ -27,9 +29,22 @@ const LODS = [+arg('--res', 0.8), +arg('--res-lo', 1.4)]; // each model twice: c
 const ONLY = arg('--only', null); // just these models (comma-separated), for a quick look
 // each model, and what its kind may wear over it (zombie+cap, riot+shield: see humanoid.mjs's KIT)
 const MODELS = Object.fromEntries(
-  Object.entries({ ...PEOPLE, dog: DOG, egg: EGG, ...GUNS, ...VEHICLES, ...PICKUPS, ...(globalThis.__EXTRA || {}) })
+  Object.entries({
+    ...PEOPLE,
+    dog: DOG,
+    egg: EGG,
+    ...GUNS,
+    ...VEHICLES,
+    ...PICKUPS,
+    ...STREET,
+    ...(globalThis.__EXTRA || {}),
+  })
     .flatMap(([n, M]) => [[n, M], ...Object.entries(M.kits || {}).map(([k, K]) => [n + '+' + k, K])])
-    .filter(([n]) => !ONLY || ONLY.split(',').some(o => n === o || n.startsWith(o + '+')))
+    .filter(
+      ([n]) =>
+        !ONLY ||
+        ONLY.split(',').some(o => n === o || n.startsWith(o + '+') || (o.endsWith('*') && n.startsWith(o.slice(0, -1))))
+    )
 );
 const OUT = join(ROOT, 'build/mesh');
 mkdirSync(OUT, { recursive: true });
@@ -167,7 +182,7 @@ void main(){ vec3 q=uV*(aP-uC); gl_Position=vec4(q.x/uS,q.y/uS,-q.z/100.0,1.0); 
         gl.FRAGMENT_SHADER,
         `#version 300 es
 precision highp float; in vec3 vN; flat in float vR; out vec4 o;
-void main(){ int r=int(vR+0.5); vec3 c=r>=1000?vec3(float(((r-1000)>>11)&31)/31.0,float(((r-1000)>>5)&63)/63.0,float((r-1000)&31)/31.0):r==0?vec3(0.62,0.66,0.52):r==1?vec3(0.2,0.17,0.14):r==2?vec3(0.58,0.62,0.5):r<=4?vec3(0.36,0.44,0.52):r==5?vec3(0.22,0.22,0.26):r==6?vec3(0.36,0.44,0.52):r<=8?vec3(0.62,0.66,0.52):r<=10?vec3(0.22,0.22,0.26):r==11?vec3(0.12,0.1,0.09):r==14?vec3(0.2,0.22,0.2):r==15?vec3(0.14,0.15,0.17):r==16?vec3(0.35,0.4,0.45):r==17?vec3(0.5,0.42,0.3):r==24?vec3(0.27,0.28,0.2):r==25?vec3(0.08):r==26?vec3(0.15,0.145,0.13):r==27?vec3(0.95,0.92,0.8):r==28?vec3(0.07):r==29?vec3(0.11):r==30?vec3(0.45,0.5,0.6):r==31?vec3(0.1,0.13,0.16):r==32?vec3(0.06):r==33?vec3(0.03):r==34?vec3(1.0,0.95,0.8):r==35?vec3(0.8,0.05,0.04):r==36?vec3(0.9):r==37?vec3(0.15):r==38?vec3(0.7,0.72,0.74):r==39?vec3(0.6,0.1,0.07):r==40?vec3(0.12,0.1,0.09):r==41?vec3(0.62,0.62,0.6):r==45?vec3(0.36,0.22,0.12):vec3(0.3,0.03,0.02);
+void main(){ int r=int(vR+0.5); vec3 c=r>=1000?vec3(float(((r-1000)>>11)&31)/31.0,float(((r-1000)>>5)&63)/63.0,float((r-1000)&31)/31.0):r==0?vec3(0.62,0.66,0.52):r==1?vec3(0.2,0.17,0.14):r==2?vec3(0.58,0.62,0.5):r<=4?vec3(0.36,0.44,0.52):r==5?vec3(0.22,0.22,0.26):r==6?vec3(0.36,0.44,0.52):r<=8?vec3(0.62,0.66,0.52):r<=10?vec3(0.22,0.22,0.26):r==11?vec3(0.12,0.1,0.09):r==14?vec3(0.2,0.22,0.2):r==15?vec3(0.14,0.15,0.17):r==16?vec3(0.35,0.4,0.45):r==17?vec3(0.5,0.42,0.3):r==24?vec3(0.27,0.28,0.2):r==25?vec3(0.08):r==26?vec3(0.15,0.145,0.13):r==27?vec3(0.95,0.92,0.8):r==28?vec3(0.07):r==29?vec3(0.11):r==30?vec3(0.45,0.5,0.6):r==31?vec3(0.1,0.13,0.16):r==32?vec3(0.06):r==33?vec3(0.03):r==34?vec3(1.0,0.95,0.8):r==35?vec3(0.8,0.05,0.04):r==36?vec3(0.9):r==37?vec3(0.15):r==38?vec3(0.7,0.72,0.74):r==39?vec3(0.6,0.1,0.07):r==40?vec3(0.12,0.1,0.09):r==41?vec3(0.62,0.62,0.6):r==45?vec3(0.36,0.22,0.12):r==46?vec3(0.3,0.27,0.2):r==47?vec3(0.6,0.26,0.12):r==49?vec3(0.12):r==50?vec3(0.5,0.44,0.32):r==51?vec3(0.6,0.1,0.08):r==52?vec3(0.9,0.6,0.2):r==53?vec3(0.55,0.45,0.3):r==54?vec3(0.3,0.33,0.2):vec3(0.3,0.03,0.02);
   if(r>=1000) c*=c; vec3 n=normalize(vN); float l=0.3+0.7*max(dot(n,normalize(vec3(0.4,0.6,0.7))),0.0); o=vec4(c*l,1.0); }`
       );
       gl.linkProgram(p);
@@ -353,15 +368,15 @@ try {
       const F = !li && M.FINE;
       const G = [await grid(F ? F.CUT : M.GLSL, lo, hi, RES)];
       if (F) for (const Q of F.PARTS) G.push(await grid(Q.GLSL, Q.BOUNDS[0], Q.BOUNDS[1], Q.RES));
-      const nv = G.reduce((a, g) => a + g.nv, 0),
+      let nv = G.reduce((a, g) => a + g.nv, 0),
         pos = new Float32Array(nv * 3),
         nrm = new Float32Array(nv * 3),
         ao = new Float32Array(nv),
         part = new Uint8Array(nv),
         reg = new Float32Array(nv),
         u = new Float32Array(nv),
-        col = new Uint16Array(nv),
-        idx = [];
+        col = new Uint16Array(nv);
+      const idx = [];
       let o = 0;
       for (const { P, N, A, idx: gi, nv: gn } of G) {
         for (let j = 0; j < gn; j++) {
@@ -377,14 +392,23 @@ try {
         for (const t of gi) idx.push(t + o);
         o += gn;
       }
-      const net = { idx: new Uint32Array(idx) };
+      const net = { idx: new Uint32Array(idx) },
+        full = idx.length / 3;
+      if (M.RIGID && !M.REMAP) {
+        // (all of a piece: its flat sides need no more than a few triangles)
+        const L = simplify({ pos, nrm, ao, reg, col, part, idx }, RES * 0.09);
+        ({ pos, nrm, ao, reg, col, part } = L);
+        u = u.constructor.from(L.keep, i => u[i]);
+        net.idx = L.idx;
+        nv = L.keep.length;
+      }
       if (M.REMAP)
         for (let i = 0; i < part.length; i++)
           part[i] = M.REMAP([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], part[i], reg[i]); // on to a fuller skeleton (fk22.mjs)
       const W = weights(pos, part, M.BONES, M.RIGID);
       built.push({ name, M, pos, nrm, ao, reg, u, col, idx: net.idx, W });
       console.log(
-        `${name}: ${nv} corners, ${net.idx.length / 3} triangles, ${((Date.now() - t0) / 1000).toFixed(1)} s`
+        `${name}: ${nv} corners, ${net.idx.length / 3} triangles${full > net.idx.length / 3 ? ` (of ${full})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`
       );
       // previews: front, its right side, from above, three-quarters from above
       const c = Math.cos,

@@ -174,6 +174,33 @@ float model(vec3 p0){ vec3 p=vec3(p0.x/TD,abs(p0.y)/TW,p0.z-ZU); float k=min(TD,
   return (d+sin(p.y*2.2+p.z)*0.08)*k; }
 void attrs(vec3 p){ gPart=2; gU=0.5; gReg=3; }`,
   },
+  // the Soldier's helmet: high-cut over the ears, a shroud and its rails, the headset's cups under it, goggles pushed up
+  helm: {
+    bone: 3,
+    live: 1,
+    mres: 0.36,
+    glsl: `
+float shl(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); float h=sdEll(a,vec3(-0.45,0.0,1.55),vec3(3.75,3.2,3.35)); float cut=q.z+0.1+0.5*smoothstep(1.2,-2.6,q.x)*1.6-0.35*smoothstep(1.0,2.6,q.x);
+  h=smax(h,-cut,0.35); return smax(h,q.x-3.05,0.35); }
+float rail(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); return sdBox(a,vec3(-0.3,3.12,1.35),vec3(1.7,0.16,0.3),0.12); }
+float cups(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); float d=sdEll(a,vec3(-0.35,3.05,-0.55),vec3(1.2,0.85,1.5)); return smin(d,sdCap(a,vec3(-0.35,3.2,0.6),vec3(-0.4,3.05,1.9),0.3,0.24),0.3); }
+float shroud(vec3 q){ return min(sdBox(q,vec3(3.0,0.0,2.75),vec3(0.3,0.75,0.7),0.12),sdBox(q,vec3(-4.0,0.0,1.4),vec3(0.35,1.0,0.8),0.2)); }
+float gog(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); return sdBox(a-vec3(-0.12*a.y*a.y,0.0,0.0),vec3(3.35,0.0,1.55),vec3(0.42,2.0,0.72),0.35); }
+float strap(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); return max(shl(q)-0.16,abs(q.z-1.6-0.12*(q.x-3.0))-0.42); }
+float model(vec3 p){ vec3 q=hq(p); return min(min(min(shl(q),rail(q)),min(cups(q),shroud(q))),min(gog(q),strap(q)))*HS; }
+void attrs(vec3 p){ vec3 q=hq(p); gPart=3; gU=0.5; float a=shl(q), b=min(rail(q),min(cups(q),shroud(q))), g=gog(q), t=strap(q); gReg=15; if(b<a+0.02) gReg=49; if(t<min(a,b)+0.02) gReg=46; if(g<min(min(a,b),t)+0.03) gReg=q.x>3.45&&abs(q.y)<1.75&&abs(q.z-1.55)<0.55?52:49; }`,
+  },
+  // the Gunslinger's hat (and the Deputy's): a wide brim, its sides turned up a little, a pinched crown, a band
+  brim: {
+    bone: 3,
+    live: 1,
+    mres: 0.4,
+    glsl: `
+float crown(vec3 q){ float c=sdEll(q,vec3(-0.45,0.0,2.3),vec3(3.35,2.95,3.6)); c=smax(c,q.z-4.9,0.7); c=smax(c,-(q.z-1.0),0.2); return smax(c,-sdEll(q,vec3(-0.45,0.0,5.6),vec3(2.4,0.75,1.0)),0.5); }
+float brm(vec3 q){ float r=length(vec2((q.x+0.3)*0.86,q.y)); float z=q.z-1.15-0.055*q.y*q.y+0.035*q.x*q.x; return length(max(vec2(r-4.9,abs(z)-0.16),0.0))+min(max(r-4.9,abs(z)-0.16),0.0)-0.14; }
+float model(vec3 p){ vec3 q=hq(p); return smin(crown(q),brm(q),0.35)*HS; }
+void attrs(vec3 p){ vec3 q=hq(p); gPart=3; gU=0.5; gReg=q.z>1.35&&q.z<2.3&&crown(q)<0.12?19:18; }`,
+  },
   // the riot shield: a tall, curved, black slab strapped along the left forearm, before the middle of its body; a white
   // band across it, a window above
   shield: {
@@ -394,10 +421,37 @@ float leg(vec3 p, float s, out float dT, out float dS, out float dFt){
 }
 ${
   (P.kit
-    ? `// a soldier's kit, kept plain: a holster on the right thigh (and gloves: see attrs)
-float kitD(vec3 p){ vec3 q=vec3(p.x,p.y,p.z-ZU);
-  return sdBox(q,vec3(0.3,6.1,22.5),vec3(1.3,0.9,2.6),0.4); }
-float helmKit(vec3 p){ return 1e3; }
+    ? `// LIVE: what someone who has lasted out here wears, each a shape of its own that stands off the body: a plate
+// carrier (its straps over the shoulders, three magazines across the belly, an admin pouch, a radio on the left
+// shoulder with its aerial), a scarf bunched round the neck, a belt of pouches and a holster on the right thigh, pads
+// on the knees and elbows, and a pack with a lid, side pockets, a red first-aid pouch and a bedroll strapped on top
+vec3 lq(vec3 p){ return vec3(p.x/TD,p.y/TW,p.z-ZU); }
+float lvest(vec3 p){ vec3 q=lq(p); q.y=abs(q.y); float c,be,h; trunk(p,c,be,h); float b=smin(c,be,1.5)-0.85;
+  b=smax(b,max(33.8-q.z,q.z-43.6),0.5); b=smax(b,q.y-5.5,0.6); b=smax(b,-sdCap(q,vec3(1.5,0.0,47.0),vec3(1.2,0.0,43.4),2.6,2.2),0.7);
+  float st=max(min(c,be)-0.62,max(abs(q.y-3.5)-0.95,41.5-q.z)); // its straps, over the shoulders
+  return min(b,st); }
+float lmags(vec3 p){ vec3 q=lq(p); q.x-=max(0.0,0.02*q.y*q.y)*-1.0; float d=1e3; for(int i=-1;i<=1;i++) d=min(d,sdBox(q,vec3(4.55,float(i)*2.75,36.7),vec3(0.85,1.12,2.15),0.3)); return d; }
+float lflap(vec3 p){ vec3 q=lq(p); float d=1e3; for(int i=-1;i<=1;i++) d=min(d,sdBox(q,vec3(4.75,float(i)*2.75,38.5),vec3(0.95,1.2,0.65),0.25)); return min(d,sdBox(q,vec3(4.1,1.3,41.4),vec3(0.55,2.2,1.05),0.25)); }
+float lradio(vec3 p){ vec3 q=lq(p); return min(sdBox(q,vec3(3.5,-3.7,42.3),vec3(0.7,0.85,1.6),0.25),sdCap(q,vec3(3.3,-4.2,43.8),vec3(1.2,-5.0,51.5),0.2,0.15)); }
+float lscarf(vec3 p){ vec3 q=lq(p); vec2 r=vec2(length(vec2((q.x-0.1)*0.95,q.y))-2.75,q.z-46.6+0.28*q.x); float d=length(r*vec2(0.85,1.0))-1.35;
+  d=smin(d,sdEll(q,vec3(3.0,0.5,44.0),vec3(1.1,2.3,2.4)),0.9); // hanging down in front
+  return d+(sin(q.z*3.1+atan(q.y,q.x)*2.0)*0.5+sin(atan(q.y,q.x)*5.0+q.z)*0.4)*0.2; }
+float lbelt(vec3 p){ vec3 q=lq(p); vec3 a=vec3(q.x,abs(q.y),q.z); float d=sdBox(a,vec3(0.6,6.1,30.6),vec3(1.5,0.75,1.5),0.35); d=min(d,sdBox(a,vec3(-2.9,3.2,30.6),vec3(0.8,1.5,1.4),0.35));
+  float h=sdEll(vec3(q.x,q.y,0.0),vec3(-0.2,0.0,0.0),vec3(4.1,6.1,1.0)); return min(d,max(h,abs(q.z-31.3)-0.65)); }
+float lhol(vec3 p){ vec3 q=p; q.z-=ZU; return min(sdBox(q,vec3(0.4,6.6,22.4),vec3(1.2,0.8,2.5),0.35),sdBox(q,vec3(-0.1,6.7,25.6),vec3(0.95,0.55,1.1),0.3)); }
+float lpads(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z); float k=sdBox(q,KNEE+vec3(2.0,0.0,0.3),vec3(0.55,1.65,2.0),0.5); return min(k,sdEll(q,ELB+vec3(-0.9,0.35,0.0),vec3(1.05,1.35,1.7))); }
+float lpack(vec3 p){ vec3 q=lq(p); vec3 a=vec3(q.x,abs(q.y),q.z); float b=sdBox(q,vec3(-6.0,0.0,38.6),vec3(2.1,3.7,5.0),1.0);
+  b=smin(b,sdBox(q,vec3(-6.0,0.0,43.7),vec3(2.45,3.95,0.95),0.7),0.25); b=smin(b,sdBox(a,vec3(-5.9,4.4,36.6),vec3(1.4,0.9,2.4),0.6),0.3); return b; }
+float lroll(vec3 p){ vec3 q=lq(p); float r=length(q.xz-vec2(-6.0,46.1)); float d=max(r-1.6,abs(q.y)-4.7); return d+0.1*step(0.0,r-0.3)*sin(r*9.0)*step(4.4,abs(q.y)); }
+float lstrap(vec3 p){ vec3 q=lq(p); float y=abs(abs(q.y)-2.5)-0.38; float a=max(max(length(q.xz-vec2(-6.0,46.1))-1.78,abs(sdBox(q,vec3(-6.0,0.0,41.0),vec3(2.3,3.9,7.5),1.0))-0.0),y);
+  float w=max(sdBox(q,vec3(-6.0,0.0,39.6),vec3(2.35,9.0,6.2),1.0),y); return min(max(length(q.xz-vec2(-6.0,46.1))-1.8,y),w); }
+float lmed(vec3 p){ vec3 q=lq(p); return sdBox(q,vec3(-8.6,0.0,37.0),vec3(0.8,1.75,1.7),0.35); }
+float kitD(vec3 p){ float d=min(min(lvest(p),lmags(p)),min(lflap(p),lradio(p))); d=min(d,min(lscarf(p),min(lbelt(p),lhol(p)))); return min(min(d,lpads(p)),min(min(lpack(p),lroll(p)),min(lstrap(p),lmed(p)))); }
+int kitR(vec3 p, out int part){ float d=1e9, e; int r=14; part=2;
+  e=lvest(p); if(e<d){ d=e; r=14; part=p.z-ZU<36.0?1:2; } e=lmags(p); if(e<d){ d=e; r=46; part=1; } e=lflap(p); if(e<d){ d=e; r=14; part=p.z-ZU<40.0?1:2; }
+  e=lradio(p); if(e<d){ d=e; r=49; part=2; } e=lscarf(p); if(e<d){ d=e; r=47; part=2; } e=lbelt(p); if(e<d){ d=e; r=46; part=0; }
+  e=lhol(p); if(e<d){ d=e; r=49; part=8; } e=lpads(p); if(e<d){ d=e; r=49; part=p.z<KNEE.z+6.0&&abs(p.y)<HIP.y+3.5?(p.y>0.0?9:12):(p.y>0.0?5:7); }
+  e=lpack(p); if(e<d){ d=e; r=24; part=2; } e=lroll(p); if(e<d){ d=e; r=50; part=2; } e=lstrap(p); if(e<d){ d=e; r=46; part=2; } e=lmed(p); if(e<d){ d=e; r=51; part=2; } return r; }
 `
     : '') +
   (P.tank
@@ -445,7 +499,7 @@ float model(vec3 p){
   ${P.gear ? 'd=min(d,vest(p)); d=min(d,helmet(p));' : ''}
   ${P.pack ? 'd=min(d,pack(p));' : ''}
   ${P.tank ? 'd=min(d,min(tankC(p),tankS(p)));' : ''}
-  ${P.kit ? 'd=min(d,kitD(p)); d=min(d,helmKit(p));' : ''}
+  ${P.kit ? 'd=min(d,kitD(p));' : ''}
   return d;
 }
 // what the point p on the body is (sets gPart, gReg, gU)
@@ -474,7 +528,7 @@ void attrs(vec3 p){
   ${P.gear ? 'if(vest(p)<best+0.05){ best=vest(p); gPart=2; gReg=14; gU=0.5; } if(helmet(p)<best+0.05){ best=helmet(p); gPart=3; gReg=15; gU=0.5; }' : ''}
   ${P.pack ? 'if(pack(p)<best+0.05){ best=pack(p); gPart=2; gReg=24; gU=0.5; }' : ''}
   ${P.tank ? 'if(tankC(p)<best+0.05){ best=tankC(p); gPart=2; gReg=38; gU=0.5; } if(tankS(p)<best+0.05){ best=tankS(p); gPart=2; gReg=32; gU=0.5; }' : ''}
-  ${P.kit ? 'if(kitD(p)<best+0.05){ best=kitD(p); gPart=p.z-ZU<18.0?(p.y>0.0?9:12):p.z-ZU<26.0?(p.y>0.0?8:11):p.z-ZU>40.0?2:0; gReg=14; gU=0.5; } if(helmKit(p)<best+0.05){ best=helmKit(p); gPart=3; gReg=15; gU=0.5; }' : ''}
+  ${P.kit ? 'if(kitD(p)<best+0.05){ best=kitD(p); int pt; gReg=kitR(p,pt); gPart=pt; gU=0.5; }' : ''}
   ${P.kit ? 'for(int k=0;k<2;k++){ float s=k==0?1.0:-1.0; float u,f,hh; arm(p,s,u,f,hh); if(hh<best+0.04&&gReg==8){ gReg=29; } }' : ''}
 }
 `;
@@ -485,7 +539,7 @@ void attrs(vec3 p){
   // and what it may wear over it, each its own small mesh riding one bone (see KIT)
   const kits = {};
   for (const [k, K] of Object.entries(KIT)) {
-    if (K.gear ? P.gear !== K.gear : !P.dress) continue; // clothes for the ordinary dead; gear for the gear's wearers
+    if (K.gear ? P.gear !== K.gear : Array.isArray(P.dress) ? !P.dress.includes(k) : !P.dress || K.live) continue; // clothes for the ordinary dead; gear for the gear's wearers
     const head = K.bone === 3,
       arm = K.bone === 7,
       c = head ? HCv : arm ? [J.farmL[0] + 6, J.farmL[1] - 8, J.farmL[2] - 4] : J.head,
@@ -575,7 +629,17 @@ export const MODELS = {
   spitter: humanoid({ tw: 0.95, lt: 0.92, throat: 1, jaw: 0.35 }), // the spitter: its throat a sac of what it spits
   armored: humanoid({ tw: 1.06, sw: 1.04, lt: 1.05, gear: 'armor' }), // in a plate carrier and helmet
   riot: humanoid({ tw: 1.06, sw: 1.04, lt: 1.05, gear: 'riot' }), // and a riot shield
-  hero: humanoid({ tw: 1.04, td: 1.08, sw: 1.06, lt: 1.12, ll: 0.97, gear: 'armor', pack: 1, kit: 1 }), // you, and the survivors with you: fed and fit, a plate carrier and helmet, a pack on the back
+  // you, and the survivors with you: fed and fit, geared to live out here (LIVE). What's on the head is worn over it
+  hero: humanoid({
+    tw: 1.04,
+    td: 1.08,
+    sw: 1.06,
+    lt: 1.1,
+    ll: 0.97,
+    kit: 1,
+    dress: ['helm', 'brim', 'cap', 'beanie', 'long'],
+    mres: 0.52,
+  }),
   bloat: humanoid({ tw: 1.3, td: 1.25, lt: 1.3, belly: 1, bumps: 0.5, scale: 1.08, mres: 1.25 }), // swollen: the bloater among them, and the spore
   drag: humanoid({
     tw: 1.35,

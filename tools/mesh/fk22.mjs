@@ -48,7 +48,7 @@ export function fk22(B, REGION) {
       case 1:
         return 1;
       case 2:
-        if (reg === REGION.pack) return 3; // the pack rides the upper back
+        if (reg === REGION.pack || reg === 50 || reg === 51 || (reg === 46 && p[0] < -2)) return 3; // the pack, its bedroll, pouch and straps ride the upper back
         if (Math.abs(p[1]) > 3.6 && p[2] > uR[2][2] - 3.2) return p[1] > 0 ? 6 : 10; // the tops of the shoulders
         return p[2] < c2[2] ? 2 : 3;
       case 3:

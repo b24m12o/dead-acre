@@ -287,6 +287,18 @@ canvas {
   min-width: 6.2em;
   text-align: right;
 }
+.gauge canvas.gpic {
+  display: block;
+  position: static;
+  z-index: auto;
+  width: 176px;
+  height: 44px;
+  margin: 4px 0 -4px;
+}
+.gauge.open canvas.gpic,
+.gauge canvas.gpic[hidden] {
+  display: none;
+}
 .gcur {
   display: flex;
   justify-content: space-between;
@@ -4957,4 +4969,9 @@ body[data-st='cine'] #bossBox {
 }
 .runsum .sumroad {
   max-width: 330px;
+}
+/* the weapon wheel is open: nothing is written over it */
+body.wheelup #banner,
+body.wheelup #streak {
+  opacity: 0 !important;
 }

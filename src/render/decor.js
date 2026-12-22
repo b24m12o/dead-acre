@@ -2,9 +2,10 @@
 import { GROUND, drawTree } from './ground.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, pick, rand, randi } from '../core/util.js';
-import { SUNV, addLight, lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
+import { SUNV, addLight, lineQ, quad, scaleNow, scaled, setH, viewH, viewW } from './sprites.js';
 import { PROP_K, TILT } from '../core/scale.js';
 import { R } from './atlas.js';
+import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
 import { query } from '../world/nav.js';
 import { noise, playS } from '../audio/audio.js';
@@ -73,7 +74,36 @@ export function lampHousing(x, y, ux, uy, k, broken = false) {
 }
 // how far over a falling lamp has gone (0 standing, 1 down), accelerating as it goes
 const fallOf = L => (L.down ? Math.min(1, ((GS.time - (L.fallT ?? -9)) / LAMP_FALL) ** 2) : 0);
+// in 3D: the mast on its footing, its arm and head at the top of it, all of a piece as it comes down (then the arm lies
+// bent off to one side)
+const LH_LEN = 36.4; // from the mast to the middle of the head, as it's modelled
+function lampArm3D(L, q) {
+  const [tx, ty, tz] = streetTop(POLE_H, q, L.fa || 0),
+    s = Math.hypot(L.hx - L.bx, L.hy - L.by) / LH_LEN,
+    side = Math.sin((L.ph || 0) * 3) > 0 ? 1 : -1;
+  return drawStreet3D(
+    'lamphead',
+    L.bx + tx,
+    L.by + ty,
+    L.a,
+    s,
+    q,
+    L.fa || 0,
+    side * 1.45 - (L.a - (L.fa || 0)),
+    Math.max(tz, 2.2),
+    'L' + L.bx + ',' + L.by
+  );
+}
+const lamp3D = L => !L.lantern && pick3dOn('st_lamp');
 export function drawLampPole(L) {
+  if (lamp3D(L)) {
+    if (GS.SHMODE && (GS.SHMODE !== 1 || L.down)) return;
+    const q = fallOf(L);
+    if (L.down) quad(R.glow, L.bx, L.by, 0, 0.14, 0.12, 0, 0, 0, 0.5, 0, 0, 0, 0);
+    drawStreet3D('lamp', L.bx, L.by, 0, 1, q, L.fa || 0, 0, 1.6 * q);
+    if (L.down || GS.SHMODE) lampArm3D(L, q);
+    return;
+  }
   const v = LAMPV(L);
   if (L.down) {
     const q = fallOf(L);
@@ -115,6 +145,31 @@ export function drawLampPole(L) {
 } // the arm and the head reach out from its top over the street (render.js draws them over the roofs: streetLampHead)
 // the arm and head, high over the street: a thin straight tube out from the pole's top, the head at its end
 export function streetLampHead(L, lh, k) {
+  if (lamp3D(L) && lampArm3D(L, 0)) {
+    figFlush();
+    if (k > 0.02 && !L.broken) {
+      // lit: the lens under the head, a bar of light along its near edge
+      const c = Math.cos(L.a),
+        s = Math.sin(L.a);
+      lineQ(
+        L.hx - c * 4.6,
+        L.hy - lh - s * 4.6 + 1.7,
+        L.hx + c * 5.4,
+        L.hy - lh + s * 5.4 + 1.7,
+        1.3,
+        0.9,
+        0.8,
+        0.6,
+        k,
+        2.4 * k,
+        2 * k,
+        1.3 * k,
+        0,
+        R.pixel
+      );
+    }
+    return;
+  }
   const dx = L.hx - L.bx,
     dy = L.hy - L.by,
     len = Math.hypot(dx, dy) || 1,
@@ -328,12 +383,88 @@ function tlightState(d) {
   const t = (GS.time + d.ph) % 14;
   return t < 6 ? 2 : t < 8 ? 1 : 0;
 }
+// ---- in 3D ----
+// each kind's model, and how thick it is lying down (half its width, in its own units)
+const ST = {
+  hydrant: ['hydrant', 5],
+  trash: ['bin', 9],
+  mailbox: ['mailbox', 5],
+  news: ['news', 4],
+  bench: ['bench', 4],
+  cone: ['cone', 3],
+  tire: ['tyre', 0],
+  dumpster: ['dump', 9],
+  cart: ['cart', 7],
+  coffin: ['coffin', 7],
+  tlight: ['tl', 2],
+  stop: ['stop', 1.2],
+  bus: ['shelter', 0],
+};
+const FALL = 0.5; // seconds to come down
+function street3D(d) {
+  const M = ST[d.kind];
+  if (!M || d.taken || !pick3dOn('st_' + (d.kind === 'tlight' ? 'tl0' : M[0]))) return false;
+  const tl = d.kind === 'tlight',
+    post = tl || d.kind === 'stop',
+    s = scaleNow(),
+    left = tl && Math.cos(d.a) < 0;
+  let q = 0;
+  if (d.down && d.kind !== 'tire') {
+    if (d._ft === undefined) d._ft = d._up ? GS.time : -9; // (down already when first seen: it's been lying there)
+    q = Math.min(1, ((GS.time - d._ft) / FALL) ** 2);
+  } else d._up = true;
+  const fa = d.fa ?? d.a ?? 0;
+  if (post && GS.SHMODE && (GS.SHMODE !== 1 || d.down)) return true; // (a thin post: the moon's shadow of it only)
+  // lying, a signal's arm is flat on the road and a stop sign's plate is face up
+  drawStreet3D(
+    tl ? (left ? 'tl1' : 'tl0') : M[0],
+    d.x,
+    d.y,
+    tl ? 0 : d.a || 0,
+    s,
+    q,
+    fa,
+    post ? Math.PI / 2 - (tl ? 0 : d.a || 0) + fa : 0,
+    M[1] * s * q
+  );
+  if (GS.SHMODE) return true;
+  if ((tl && !d.down) || d.kind === 'bus') figFlush(); // (what's drawn over it, after it)
+  if (tl && !d.down) {
+    const st = tlightState(d);
+    if (st >= 0) {
+      const col = st === 2 ? [0.3, 2.6, 0.8] : st === 1 ? [2.8, 2.0, 0.3] : [2.8, 0.35, 0.25];
+      quad(
+        R.pixel,
+        d.x + Math.cos(d.a) * 46,
+        d.y + 3.4 - (54.5 + (st === 2 ? -6 : st === 1 ? 0 : 6)) * TILT,
+        0,
+        0.75,
+        0.5,
+        0,
+        0,
+        0,
+        1,
+        col[0],
+        col[1],
+        col[2],
+        1
+      );
+    }
+  } // the lit lamp, over its dark lens: red on top, amber, green at the bottom
+  if (d.kind === 'bus') {
+    const y = d.y + 12 - 16 * TILT;
+    quad(R.pixel, d.x - 6, y, 0, 16.5, 28 * TILT * 0.25, 0.55, 0.66, 0.72, 0.2, 0.04, 0.05, 0.06, 0); // the back wall's glass
+    quad(R.pixel, d.x + 33, y + 0.2, 0, 2.5, 26 * TILT * 0.25, 1, 0.97, 0.9, 0.1, 0.55, 0.52, 0.45, 0); // and the advert, lit from inside
+  }
+  return true;
+}
 // each at its size in life (scale.js)
 export function drawDecor(d) {
   return scaled(d.x, d.y, PROP_K[d.kind] || 1, drawDecor0, d);
 }
 function drawDecor0(d) {
   const k = d.kind;
+  if (street3D(d)) return;
   if (d.taken) return; // (a stop sign Roadkill tore off the verge, post and all: in its fists now)
   if (d.down && (k === 'tlight' || k === 'stop')) {
     if (GS.SHMODE) return;
@@ -440,6 +571,7 @@ function drawDecor0(d) {
 // draws a street prop from its 3D picture, if it has one: the one for the nearest heading, its foot on the spot
 // (a picture's centre sits half the object's height up). False when there is no picture, to draw the slices instead
 export function drawProp(name, x, y, a = 0, k = 1) {
+  if (k === 1 && drawStreet3D(name.slice(2), x, y, a, scaleNow())) return true;
   const t = O_TURNS[name],
     r = R[t ? name + (((Math.round((a / TAU) * t) % t) + t) % t) : name];
   if (!r || !r.bk) return false;
@@ -450,6 +582,7 @@ export function drawProp(name, x, y, a = 0, k = 1) {
 }
 // a prop's shadow, from its outline seen straight down (turned to its heading), cast from its full height
 export function propShadow(name, x, y, a = 0) {
+  if (drawStreet3D(name.slice(2), x, y, a, scaleNow())) return true;
   const r = R[name + '_t'];
   if (!r || !r.bk) return false;
   setH(O_SIZES[name + '_t'][2]);

@@ -5,7 +5,6 @@ import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, rand } from '../core/util.js';
 import { TS, store } from '../core/settings.js';
 import { AMMO_BOX, AMMO_MAX, GUNS, GUN_ORDER, HEROES, HERO_TRAIT } from './arsenal.js';
-import { ui } from '../render/gl.js';
 import { R } from '../render/atlas.js';
 import { VH, VW, ZOOM } from '../render/sprites.js';
 import { thr, tone } from '../audio/audio.js';
@@ -16,8 +15,7 @@ import { mouse } from '../core/input.js';
 import { PK } from '../ui/hangar.js';
 import { tip } from '../audio/radio.js';
 import { kitCarry, kitMod, setSidearm } from './kits.js';
-import { TRAP, TRAP_ORDER, anyTraps, have, selectTrap } from './traps.js';
-import { icon, iconId } from '../ui/icons.js';
+import { TRAP_ORDER, have, selectTrap } from './traps.js';
 /* =====================================================================
    State
    ===================================================================== */
@@ -224,15 +222,15 @@ export const WHEEL_SLOTS = [
   'lmg',
   'launcher',
 ];
-const isTrap = id => TRAP_ORDER.includes(id);
-const slotOk = id => (isTrap(id) ? have()[id] > 0 : GS.P.owned.includes(id) && hasAmmo(id));
-const slotHave = id => (isTrap(id) ? have()[id] > 0 : GS.P.owned.includes(id));
-function wheelGeom() {
+export const isTrap = id => TRAP_ORDER.includes(id);
+export const slotOk = id => (isTrap(id) ? have()[id] > 0 : GS.P.owned.includes(id) && hasAmmo(id));
+export const slotHave = id => (isTrap(id) ? have()[id] > 0 : GS.P.owned.includes(id));
+export function wheelGeom() {
   const k = TS(),
-    R0 = Math.min(168 * k, VH * 0.36),
+    R0 = Math.min(206 * k, VH * 0.35),
     px = WHEEL.ax ?? (GS.P.x - GS.camX) * ZOOM,
     py = WHEEL.ay ?? (GS.P.y - GS.camY) * ZOOM,
-    pad = R0 + 56 * k; // pinned where you stood when it opened: the camera still drifts toward the cursor, the wheel doesn't
+    pad = R0 + 66 * k; // pinned where you stood when it opened: the camera still drifts toward the cursor, the wheel doesn't
   return {
     n: WHEEL_SLOTS.length,
     R0,
@@ -246,7 +244,7 @@ export function wheelCentre() {
   const W = wheelGeom();
   return [W.cx, W.cy, W.k];
 }
-const slotA = i => -Math.PI / 2 + (i * TAU) / WHEEL_SLOTS.length;
+export const slotA = i => -Math.PI / 2 + (i * TAU) / WHEEL_SLOTS.length;
 export function wheelTick() {
   // opens after a short hold; while open the mouse picks the slot it points at
   if (WHEEL.held && GS.state !== 'play') {
@@ -305,174 +303,6 @@ export function wheelRelease() {
   if (!id) return;
   if (isTrap(id)) selectTrap(id);
   else if (GS.P.owned.includes(id) && id !== GS.P.gun && hasAmmo(id)) switchGun(id);
-}
-export function drawWheel() {
-  if (!WHEEL.open || !GS.P) return;
-  const W = wheelGeom(),
-    k = W.k,
-    R0 = W.R0;
-  ui.fillStyle = 'rgba(8,10,14,0.5)';
-  ui.fillRect(0, 0, VW, VH);
-  // the ring and its spokes
-  ui.strokeStyle = 'rgba(242,234,216,0.12)';
-  ui.lineWidth = 1;
-  ui.beginPath();
-  ui.arc(W.cx, W.cy, R0 + 34 * k, 0, TAU);
-  ui.stroke();
-  for (let i = 0; i < W.n; i++) {
-    const a = slotA(i) + Math.PI / W.n;
-    ui.beginPath();
-    ui.moveTo(W.cx + Math.cos(a) * 58 * k, W.cy + Math.sin(a) * 58 * k);
-    ui.lineTo(W.cx + Math.cos(a) * (R0 + 34 * k), W.cy + Math.sin(a) * (R0 + 34 * k));
-    ui.stroke();
-  }
-  // what you hold now (and the trap you have set to lay): its wedge warm, a bright rim along its outer edge
-  for (let i = 0; i < W.n; i++) {
-    const id = WHEEL_SLOTS[i];
-    if (!(id === GS.P.gun || (isTrap(id) && GS.RUN.trapSel === id))) continue;
-    const a = slotA(i),
-      h = Math.PI / W.n,
-      ro = R0 + 34 * k;
-    ui.beginPath();
-    ui.arc(W.cx, W.cy, ro, a - h, a + h);
-    ui.arc(W.cx, W.cy, 58 * k, a + h, a - h, true);
-    ui.closePath();
-    ui.fillStyle = 'rgba(255,176,90,0.2)';
-    ui.fill();
-    ui.strokeStyle = '#ffb45a';
-    ui.lineWidth = 3.5 * k;
-    ui.lineCap = 'butt';
-    ui.beginPath();
-    ui.arc(W.cx, W.cy, ro - 1.75 * k, a - h + 0.02, a + h - 0.02);
-    ui.stroke();
-  }
-  // the slot you point at: its wedge lit
-  if (WHEEL.sel >= 0) {
-    const a = slotA(WHEEL.sel),
-      h = Math.PI / W.n,
-      ok = slotOk(WHEEL_SLOTS[WHEEL.sel]);
-    ui.beginPath();
-    ui.arc(W.cx, W.cy, R0 + 34 * k, a - h, a + h);
-    ui.arc(W.cx, W.cy, 58 * k, a + h, a - h, true);
-    ui.closePath();
-    ui.fillStyle = ok ? 'rgba(255,140,50,0.32)' : 'rgba(150,150,160,0.18)';
-    ui.fill();
-  }
-  ui.textBaseline = 'middle';
-  ui.textAlign = 'center';
-  for (let i = 0; i < W.n; i++) {
-    const id = WHEEL_SLOTS[i],
-      trap = isTrap(id),
-      own = slotHave(id),
-      ok = slotOk(id),
-      on = i === WHEEL.sel,
-      a = slotA(i),
-      x = W.cx + Math.cos(a) * R0,
-      y = W.cy + Math.sin(a) * R0,
-      iw = 74 * k,
-      ih = iw * 0.4,
-      img = icon(iconId(id), iw, ih, on && ok ? '#ffe2b8' : '#f2ead8'),
-      z = on ? 1.14 : 1; // the pointed one swells a little; nothing else on the wheel moves
-    ui.globalAlpha = !own ? 0.13 : ok ? 1 : 0.4;
-    ui.save();
-    ui.shadowColor = on && ok ? 'rgba(255,150,60,0.9)' : 'rgba(0,0,0,0.75)';
-    ui.shadowBlur = (on && ok ? 14 : 5) * k;
-    ui.drawImage(img, x - (iw * z) / 2, y - (ih * z) / 2 - 6 * k, iw * z, ih * z);
-    ui.restore();
-    if (own) {
-      ui.font = `600 ${10.5 * k}px "JetBrains Mono", monospace`;
-      ui.fillStyle = on && ok ? '#ffd9a8' : 'rgba(242,234,216,0.8)';
-      const G = GUNS[id],
-        cnt = trap
-          ? `×${have()[id]}`
-          : !ok
-            ? 'empty'
-            : G.ammo
-              ? `${Math.floor(GS.P.mag[id] ?? 0)} | ${Math.floor(GS.P.ammo[G.ammo] || 0)}`
-              : `${Math.floor(GS.P.mag[id] ?? 0)} | ∞`;
-      ui.fillText(cnt, x, y + ih / 2 + 4 * k);
-      if (!trap) {
-        const n = GS.P.owned.indexOf(id) + 1;
-        ui.font = `600 ${9 * k}px "JetBrains Mono", monospace`;
-        ui.fillStyle = 'rgba(242,234,216,0.45)';
-        if (n > 0 && n < 10) ui.fillText(String(n), x - iw / 2 - 4 * k, y - ih / 2 - 4 * k);
-      } // the number key that draws it
-      if (id === GS.P.gun || (trap && GS.RUN.trapSel === id)) {
-        const tg = trap ? 'SET' : 'IN HAND';
-        ui.font = `700 ${8.5 * k}px "JetBrains Mono", monospace`;
-        const tw = ui.measureText(tg).width + 10 * k,
-          ty = y - ih / 2 - 15 * k;
-        ui.fillStyle = '#ffb45a';
-        ui.beginPath();
-        ui.roundRect(x - tw / 2, ty - 7 * k, tw, 14 * k, 7 * k);
-        ui.fill();
-        ui.fillStyle = '#1a1208';
-        ui.fillText(tg, x, ty + 0.5 * k);
-      } // what you hold now: a tag over it
-    }
-    ui.globalAlpha = 1;
-  }
-  // the middle: what the pointed slot is
-  ui.fillStyle = 'rgba(14,16,20,0.85)';
-  ui.beginPath();
-  ui.arc(W.cx, W.cy, 54 * k, 0, TAU);
-  ui.fill();
-  const id = WHEEL_SLOTS[WHEEL.sel],
-    trap = id && isTrap(id),
-    nm = !id ? '' : trap ? TRAP[id].name : GUNS[id].name,
-    cat = !id ? (anyTraps() ? 'Guns · Traps' : 'Guns') : trap ? 'Trap' : 'Gun',
-    line = !id
-      ? `Holding the ${GUNS[GS.P.gun].name}`
-      : !slotHave(id)
-        ? trap
-          ? 'None left · supply crates carry them'
-          : 'Not found yet'
-        : trap
-          ? TRAP[id].desc
-          : id === GS.P.gun
-            ? 'In your hands'
-            : slotOk(id)
-              ? 'Release to draw it'
-              : 'No ammo';
-  // the full name, never cut: on one line if it fits, else split in two at the space nearest the middle
-  const fit = 88 * k;
-  let fs = 12,
-    lines = [nm];
-  ui.font = `700 ${fs * k}px "JetBrains Mono", monospace`;
-  if (ui.measureText(nm).width > fit && nm.includes(' ')) {
-    const w = nm.split(' ');
-    let best = null;
-    for (let i = 1; i < w.length; i++) {
-      const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')],
-        m = Math.max(...l.map(t => ui.measureText(t).width));
-      if (!best || m < best.m) best = { l, m };
-    }
-    lines = best.l;
-  }
-  while (fs > 9 && Math.max(...lines.map(t => ui.measureText(t).width)) > fit) {
-    fs -= 0.5;
-    ui.font = `700 ${fs * k}px "JetBrains Mono", monospace`;
-  }
-  const lh = fs * 1.15 * k,
-    y0 = W.cy + (lines.length > 1 ? 1 : 6) * k - ((lines.length - 1) * lh) / 2;
-  ui.font = `600 ${9 * k}px "JetBrains Mono", monospace`;
-  ui.fillStyle = 'rgba(242,234,216,0.5)';
-  ui.fillText(cat.toUpperCase(), W.cx, y0 - 15 * k);
-  ui.font = `700 ${fs * k}px "JetBrains Mono", monospace`;
-  ui.fillStyle = '#f2ead8';
-  lines.forEach((t, i) => ui.fillText(t, W.cx, y0 + i * lh));
-  // and under the ring, in a sentence
-  ui.font = `600 ${11 * k}px "JetBrains Mono", monospace`;
-  const lb = id ? `${nm} · ${line}` : `${line} · point at a gun or a trap`,
-    lw = ui.measureText(lb).width + 18 * k,
-    ly = W.cy + R0 + 58 * k;
-  ui.fillStyle = 'rgba(14,16,20,0.85)';
-  ui.beginPath();
-  ui.roundRect(W.cx - lw / 2, ly - 11 * k, lw, 22 * k, 11 * k);
-  ui.fill();
-  ui.fillStyle = 'rgba(242,234,216,0.88)';
-  ui.fillText(lb, W.cx, ly);
-  ui.textAlign = 'left';
 }
 export function cycleGun(d = 1) {
   if (!GS.P || GS.state !== 'play') return;

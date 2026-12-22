@@ -178,7 +178,22 @@ function drawBurnBarrel0(f) {
       quad(R.rustdisc, f.x, f.y - k, f.ph, 1, 1, sh, sh, sh, 1, 0, 0, 0, 0);
     }
   const fk = 0.8 + Math.sin(GS.time * 13 + f.ph) * 0.2;
-  quad(R.bbtop, f.x, f.y - 18, f.ph, 1, 1, 1, 1, 1, 1, 1.6 * fk, 1.2 * fk, 1 * fk, 0);
+  quad(
+    R.bbtop,
+    f.x,
+    f.y - (pick3dOn('st_burn') ? 16.5 * TILT : 18),
+    f.ph,
+    1,
+    pick3dOn('st_burn') ? 0.92 : 1,
+    1,
+    1,
+    1,
+    1,
+    1.6 * fk,
+    1.2 * fk,
+    1 * fk,
+    0
+  );
 }
 function drawBarrel(b) {
   return scaled(b.x, b.y, BARREL, drawBarrel0, b);

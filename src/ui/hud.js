@@ -2,6 +2,7 @@
 import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { GS } from '../core/gs.js';
+import { gunPic, picWidth } from './gunpics.js';
 import { lvBank, lvRest, lvWait } from '../game/upgrades.js';
 import { $ } from '../core/errors.js';
 import { clamp } from '../core/util.js';
@@ -214,6 +215,23 @@ function gunPanel() {
   );
   $('gunName').classList.toggle('rl', rl);
   $('gunCur').classList.toggle('sw', now < (HUDF.swapT || 0));
+  if (hc.gunPic !== GS.P.gun) {
+    // the gun itself over its name, as it is (gunpics.js)
+    const pic = gunPic(GS.P.gun),
+      cv = $('gunPic');
+    cv.hidden = !pic;
+    if (pic) {
+      hc.gunPic = GS.P.gun;
+      const c = cv.getContext('2d'),
+        w = picWidth(pic, 424),
+        k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
+      c.clearRect(0, 0, 440, 110);
+      c.shadowColor = 'rgba(0,0,0,0.8)';
+      c.shadowBlur = 8;
+      c.shadowOffsetY = 4;
+      c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
+    }
+  }
   const ak = rl + '|' + mag + '|' + res + '|' + pl;
   if (hc.gunAmmo !== ak) {
     hc.gunAmmo = ak;

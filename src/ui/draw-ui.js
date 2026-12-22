@@ -6,7 +6,8 @@ import { TS, opt } from '../core/settings.js';
 import { GUNS } from '../game/arsenal.js';
 import { ui, uic } from '../render/gl.js';
 import { RH, RW, VH, VW, ZOOM } from '../render/sprites.js';
-import { WHEEL, drawWheel } from '../game/state.js';
+import { WHEEL } from '../game/state.js';
+import { drawWheel } from './wheel.js';
 import { hudDomRects } from './callouts.js';
 import { spatSprite } from '../render/effects.js';
 import { mouse } from '../core/input.js';
@@ -15,6 +16,7 @@ import { drawCrosshair } from './crosshair.js';
 import { safeLabel } from './hud.js';
 import { drawInd, drawMarkersUI, pushInd } from './markers.js';
 import { FPSV } from '../core/main.js';
+let wheelUp = false;
 export function drawUI() {
   const k = uic.width / VW;
   ui.setTransform(k, 0, 0, k, 0, 0);
@@ -182,6 +184,7 @@ export function drawUI() {
   }
   drawRadar();
   drawWheel();
+  if (wheelUp !== WHEEL.open) document.body.classList.toggle('wheelup', (wheelUp = WHEEL.open)); // (announcements wait: css)
   if (mouse.seen) drawCrosshair();
   else if (GS.state === 'play' && GS.P && (GS.P.reload > 0 || (GS.P.mag && GS.P.mag[GS.P.gun] <= 0))) {
     const hx = (GS.P.x - GS.camX) * ZOOM,

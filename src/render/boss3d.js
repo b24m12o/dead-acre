@@ -68,6 +68,10 @@ float scene(vec3 p, out int part, out vec3 lp){
 float sceneD(vec3 p){ int k; vec3 l; return scene(p,k,l); }
 bool inHole(vec2 xy){ if(uHole.z<1.0) return false; vec2 q=xy-uHole.xy; float an=atan(q.y,q.x); return length(q)<uHole.z*(1.0+0.13*(vn(vec2(an*2.6,1.7))-0.5)+0.06*sin(an*7.0)); }
 vec3 worldOf(vec2 fc){ return vec3(uCam.x+fc.x/uRes.x*uCam.z, uCam.y+(1.0-fc.y/uRes.y)*uCam.w, 0.0); }
+float h31b(vec3 q){ q=fract(q*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yxz+33.33); return fract((q.x+q.y)*q.z); }
+float b3(vec3 q){ vec3 i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h31b(i),h31b(i+vec3(1,0,0)),f.x),mix(h31b(i+vec3(0,1,0)),h31b(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31b(i+vec3(0,0,1)),h31b(i+vec3(1,0,1)),f.x),mix(h31b(i+vec3(0,1,1)),h31b(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rg3(vec3 q){ return 1.0-abs(2.0*b3(q)-1.0); }
 void main(){
   if(uFade<0.001) discard;
   vec3 g=worldOf(gl_FragCoord.xy);
@@ -107,12 +111,24 @@ void main(){
   else if(k==14){ c=mix(vec3(0.3,0.04,0.03),vec3(0.55,0.42,0.36),smoothstep(5.0,11.0,length(lp+normalize(uTail[5]-uTail[4])*6.0))); }
   else { uPart=k; uSeed=k==9?87.9:k==10?91.0:k==11?94.1:97.2; uBox=k==9?vec3(190.0,156.0,34.0):k==10?vec3(86.0,76.0,22.0):k==11?vec3(40.0,14.0,8.0):vec3(42.0,38.0,15.0);
     c=alb(lp,n); }
-  float sh=(0.46+0.54*pow(max(n.z,0.0),1.2))*mix(1.0,ao,0.6);
+  // the flesh of it up close: sinew strung over it, veins gone black, wet hollows, the skin split and weeping; its
+  // claws ringed and chipped. Then the lie of all that, as light falls on it
+  float sp=0.3, hg=0.0; vec3 q=lp;
+  if(k==13){ float g=b3(vec3(q.x*0.12,q.y*0.7,q.z*0.7)), g2=rg3(vec3(q.x*0.5,q.y*0.1,q.z*0.1)); c*=0.62+0.6*g; c=mix(c,c*0.5,smoothstep(0.75,0.95,g2)*0.6); c=mix(c,vec3(0.22,0.03,0.025),smoothstep(0.55,0.75,b3(q*0.16+4.0))*0.75); hg=g*0.5+g2*0.4; sp=0.45; }
+  else {
+    float a=b3(q*0.055+2.0), b=b3(q*0.19+7.0), d=b3(q*0.6), si=rg3(vec3(q.x*0.05,q.y*0.16,q.z*0.16)+a*1.6), ve=smoothstep(0.88,0.98,rg3(q*0.062+a*0.8+11.0));
+    c*=0.62+0.42*b+0.24*si; c=mix(c,c*vec3(0.82,0.92,0.72),smoothstep(0.45,0.75,a)*0.7);
+    c=mix(c,vec3(0.1,0.035,0.06),ve*0.7);
+    float sl=b3(q*0.085+21.0)*0.75+b*0.25, op=smoothstep(0.66,0.7,sl); // split open
+    c=mix(c,c*1.5+vec3(0.06,0.03,0.02),smoothstep(0.6,0.65,sl)*(1.0-op)*0.6); c=mix(c,mix(vec3(0.42,0.05,0.04),vec3(0.12,0.012,0.014),smoothstep(0.7,0.8,sl))*(0.7+0.6*si),op);
+    hg=si*2.4+b*1.8+d*0.5+ve*1.0-op*2.6; sp=mix(0.36,0.75,max(op,smoothstep(0.55,0.75,b3(q*0.12+31.0))*0.7)); } // (wet)
+  { vec3 sx=dFdx(p), sy=dFdy(p), r1=cross(sy,n), r2=cross(n,sx); float dt=dot(sx,r1); vec3 g=sign(dt)*(dFdx(hg)*r1+dFdy(hg)*r2); float gl2=length(g), m2=abs(dt)*0.9; if(gl2>m2) g*=m2/gl2; if(abs(dt)>1e-9&&cov>0.98) n=normalize(abs(dt)*n-g); }
+  float sh=(0.4+0.6*pow(max(n.z,0.0),1.2))*mix(1.0,ao,0.75);
   if(p.z<0.0) sh*=mix(0.07,0.75,smoothstep(-uHole.w,0.0,p.z)); // down in the hole: in the dark
-  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-max(n.z,0.0),1.7)*0.32*step(0.0,p.z)+vec3(uFlash);
+  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-clamp(dot(n,vec3(0.0,0.41,0.912)),0.0,1.0),2.0)*0.24*step(0.0,p.z)+vec3(uFlash);
   if(k==10){ for(int s=-1;s<=1;s+=2){ float e=length(lp-vec3(5.0,float(s)*12.0,13.0)); em+=vec3(1.4,0.25,0.12)*uRage*smoothstep(4.5,1.5,e)*(0.8+0.2*sin(uT*9.0)); } } // the eyes catch, and burn
   if(k==9){ float e=length(lp/1.22-vec3(-10.0,0.0,20.0)); em+=vec3(0.9,0.16,0.08)*uRage*smoothstep(13.0,4.0,e)*(0.55+0.45*sin(uT*2.4)); } // the raw core at its heart, pulsing
-  o0=vec4(c*sh*cov,cov); o1=vec4(em*cov,cov); o2=vec4((n.xy*0.5+0.5)*cov,0.12*cov,cov);
+  o0=vec4(c*sh*cov,cov); o1=vec4(em*cov,cov); o2=vec4((n.xy*0.5+0.5)*cov,sp*cov,cov);
 #endif
 }`;
 

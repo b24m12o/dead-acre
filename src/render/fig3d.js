@@ -77,6 +77,7 @@ export function meshArrived(buf) {
         ends14: m.b14 ? m.b14.map(b => b[3]) : null,
       };
       if (name.startsWith('v_') && !name.includes('@')) M[name].top = topOf(dv, base + m.vo, m.nv);
+      if (head.models['mag_' + name] || m.gun || GUNSHAPE.test(name)) M[name].bb = spanOf(dv, base + m.vo, m.nv);
     }
     // each build against the ordinary zombie's: how wide its shoulders and hips, how long its arms and legs, how tall,
     // how big its head; the poses scale their reaches and steps by them
@@ -101,6 +102,20 @@ export function meshArrived(buf) {
   }
 }
 // a car's top, from its own corners: the highest in each 4-unit cell of its plan (a bullet's hole sits on it)
+const GUNSHAPE = /^(mag_)?(rifle|shotgun|smg|auto|hunter|lever|lmg|launcher|pistol)$/;
+// how far a gun reaches: [x0, x1, z0, z1] (its picture for the weapon wheel is framed to it)
+function spanOf(dv, o, nv) {
+  const b = [1e9, -1e9, 1e9, -1e9];
+  for (let i = 0; i < nv; i++) {
+    const x = dv.getInt16(o + i * 16, true) / 256,
+      z = dv.getInt16(o + i * 16 + 4, true) / 256;
+    b[0] = Math.min(b[0], x);
+    b[1] = Math.max(b[1], x);
+    b[2] = Math.min(b[2], z);
+    b[3] = Math.max(b[3], z);
+  }
+  return b;
+}
 const TOPC = 4,
   TOPX = 32,
   TOPY = 12;
@@ -138,8 +153,8 @@ const rowBuf = () => {
 const VS = shadow => `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aN; layout(location=2) in uvec2 aB; layout(location=3) in vec4 aW; layout(location=4) in float aRow; layout(location=5) in uint aC;
-uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp;
-out vec3 vC; out vec3 vN; out vec3 vO; out float vAO; out float vZ; out float vS; out vec4 vM; flat out vec4 vK; flat out float vPat; flat out vec3 vE; flat out vec3 vH; flat out vec3 vSk; flat out float vSty;
+uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp; uniform int uLive;
+out vec3 vC; out vec3 vN; out vec3 vO; out vec3 vW; out float vAO; out float vS; out vec4 vM; flat out vec4 vK; flat out vec3 vF; flat out vec3 vE; flat out vec3 vH; flat out vec3 vSk;
 vec4 T(int x, int r){ return texelFetch(uBones,ivec2(x,r),0); }
 const vec3 HAT[16]=vec3[16](vec3(0.55,0.1,0.08),vec3(0.8,0.78,0.72),vec3(0.1,0.12,0.2),vec3(0.06,0.06,0.07),vec3(0.86,0.7,0.1),vec3(0.86,0.38,0.07),vec3(0.82,0.82,0.78),vec3(0.2,0.32,0.2),
   vec3(0.4,0.4,0.42),vec3(0.36,0.1,0.12),vec3(0.6,0.48,0.18),vec3(0.16,0.26,0.48),vec3(0.75,0.6,0.15),vec3(0.5,0.46,0.34),vec3(0.3,0.22,0.16),vec3(0.62,0.12,0.1));
@@ -163,7 +178,7 @@ void main(){
   vec4 a0=T(b0,r), a1=T(b0+1,r), a2=T(b0+2,r), c0=T(b1,r), c1=T(b1+1,r), c2=T(b1+2,r);
   vec3 w0=vec3(dot(a0.xyz,p)+a0.w,dot(a1.xyz,p)+a1.w,dot(a2.xyz,p)+a2.w), w1=vec3(dot(c0.xyz,p)+c0.w,dot(c1.xyz,p)+c1.w,dot(c2.xyz,p)+c2.w);
   vec3 n0=vec3(dot(a0.xyz,n),dot(a1.xyz,n),dot(a2.xyz,n)), n1=vec3(dot(c0.xyz,n),dot(c1.xyz,n),dot(c2.xyz,n));
-  float w=aW.x; vec3 W=mix(w1,w0,w); vN=normalize(mix(n1,n0,w)); vO=p; vZ=W.z; vAO=aW.w;
+  float w=aW.x; vec3 W=mix(w1,w0,w); { vec3 m=mix(n1,n0,w); float l=dot(m,m); vN=l>1e-12?m*inversesqrt(l):vec3(0.0,0.0,1.0); } /* (a limb that's gone is drawn to nothing: no way it faces) */ vO=p; vW=W; vAO=aW.w;
   vec4 E=T(${NB * 3},r); // its eye (x, y), how solid it is, the flare of a hit
   vK=vec4(E.z,E.w,T(${NB * 3 + 7},r).w,T(${NB * 3 + 6},r).w);
   vec2 g; float shf=0.0;
@@ -176,7 +191,7 @@ void main(){
   gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen
   ${
     shadow
-      ? 'vC=vec3(0.0); vS=shf; vPat=0.0; vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0); vSty=0.0;'
+      ? 'vC=vec3(0.0); vS=shf; vF=vec3(0.0); vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0);'
       : `// its colour: what this corner is (region), in this figure's own skin, shirt, trousers, hair and shoes
   int reg=int(aW.y*255.0+0.5); float u=aW.z;
   vec4 SK=T(${NB * 3 + 1},r), SH=T(${NB * 3 + 2},r), PA=T(${NB * 3 + 3},r), HA=T(${NB * 3 + 4},r), TI=T(${NB * 3 + 5},r), X6=T(${NB * 3 + 6},r), X7=T(${NB * 3 + 7},r);
@@ -184,7 +199,7 @@ void main(){
   if(reg==1) c=SK.w>0.5?HA.rgb:SK.rgb*0.92;
   else if(reg==3||reg==4) shirt=SH.w>-0.5?1.0:0.0;
   else if(reg==6) shirt=SH.w>0.5&&(SH.w>1.5||u<0.62)?1.0:0.0;
-  else if(reg==7) shirt=SH.w>1.5&&u<0.92?1.0:0.0;
+  else if(reg==7) shirt=SH.w>1.5&&u<(SH.w<1.9?0.24:0.92)?1.0:0.0; // (1.7: rolled to the elbow)
   if(shirt>0.5) c=SH.rgb;
   // a stump: raw and dark where a lost limb (or its head) was torn away
   int lostM=int(X6.x+0.5);
@@ -195,8 +210,16 @@ void main(){
   else if(reg==11) c=HA.w>0.5?SK.rgb*0.8:vec3(0.13,0.11,0.1);
   else if(reg==12) c=vec3(0.74,0.72,0.62);
   else if(reg==13) c=vec3(0.22,0.05,0.05);
-  else if(reg==14) c=vec3(0.17,0.18,0.16); // a plate carrier
-  else if(reg==15) c=vec3(0.12,0.13,0.15); // a helmet
+  else if(reg==14) c=uLive==1?vec3(0.2,0.185,0.13):vec3(0.17,0.18,0.16); // a plate carrier (yours, coyote brown)
+  else if(reg==15) c=uLive==1?vec3(0.4,0.34,0.23):vec3(0.12,0.13,0.15); // a helmet (yours, tan)
+  else if(reg==46) c=vec3(0.31,0.255,0.17); // straps, belts and magazine pouches
+  else if(reg==47) c=HA.rgb; // a scarf (its wearer's own colour, kept where a bare head's hair would be: hair under a hat is only ever a hint of it)
+  else if(reg==49) c=vec3(0.075,0.075,0.08); // black polymer: pads, a holster, a headset, a radio
+  else if(reg==50) c=vec3(0.44,0.38,0.27); // a bedroll
+  else if(reg==51) c=vec3(0.5,0.045,0.035); // a first-aid pouch
+  else if(reg==52) c=vec3(0.5,0.28,0.07); // amber goggles
+  else if(reg==53) c=vec3(0.42,0.335,0.21); // a gun's furniture, desert tan
+  else if(reg==54) c=vec3(0.2,0.215,0.125); // or olive drab
   else if(reg==16) c=vec3(0.07,0.075,0.085); // a riot shield, black and scuffed
   else if(reg==18) c=HAT[int(X6.y)&15]; // a hat, in its own colours
   else if(reg==19) c=HAT[(int(X6.y)>>4)&15];
@@ -229,12 +252,12 @@ void main(){
   else if(reg==45) c=vec3(0.3,0.17,0.09); // a gun's walnut
   else if(reg==99){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs)
   else if(reg==17) c=TI.w<-0.5?vec3(0.3,0.1,0.08):SK.rgb*vec3(1.08,0.96,0.7); // raw flesh (on a dog), or swollen, stretched and veined
-  vC=c*TI.rgb; vS=shirt; vPat=TI.w;
+  vC=c*TI.rgb; vS=shirt; vF=vec3(TI.w,X6.z,float(reg)+0.5); // (its shirt's pattern, its head's style, what this corner is)
   bool hd=aB.x==uHB&&aW.x>0.5; // on the head
   float gloss=reg==31?1.0:reg==30||reg==36||reg==39?0.55:reg==38||reg==41?0.35:reg==99?0.3:0.0; // a car's paint and glass catch the sky
   if(reg==25) gloss=0.45; // a gun's steel: its edges catch the sky as metal does
   vM=vec4(reg==5||reg==9||reg==10?1.0:0.0, hd&&reg==1?1.0:0.0, reg>=30||reg==25?gloss:hd&&reg==0?1.0:0.0, reg==12?1.0:reg==34?X7.w:reg==35?X7.w*0.45:0.0); // trousers, scalp, face (a car's gloss), eyes (a car's lamps, lit)
-  vE=X7.xyz; vH=HA.rgb; vSk=SK.rgb; vSty=X6.z;`
+  vE=X7.xyz; vH=HA.rgb; vSk=SK.rgb;`
   }
 }`;
 const NOISE = `
@@ -333,49 +356,181 @@ vec3 dress(vec3 c, vec3 o, int v, float sm, float pm, float seed){
   return mix(mix(c,s,sm),pc,pm*step(0.5,1.0-sm));
 }
 `;
+// what things are made of: cloth in folds, with its weave close up; the dead's skin, mottled, veined and torn open;
+// leather; webbing in rows; a helmet's scuffed shell; a gun's steel worn bright along its edges, its stippled polymer
+// and oiled walnut; a car's paint, chalked, scratched and rusting; wet blood. Each sets the colour, the height of the
+// surface (in the figure's own units) and how it shines. What a pixel can't hold is faded out (fd), so nothing
+// crawls at the size the game is played at, and a figure far off costs next to nothing more
+const MATTER = `
+uniform vec4 uCa; uniform vec4 uCb; uniform vec4 uCc; uniform vec4 uCd; // a car's proportions (CARS)
+float h31(vec3 q){ q=fract(q*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yxz+33.33); return fract((q.x+q.y)*q.z); }
+float v3(vec3 q){ vec3 i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rdg(vec3 q){ return 1.0-abs(2.0*v3(q)-1.0); }
+float fd(float f, float px){ return 1.0-smoothstep(0.3,0.75,f*px); } // how much of a detail (f of it to a unit) a pixel can show
+// a car's coachwork, drawn to its proportions and not to its mesh, so its edges are clean at any size: the glass in its
+// black rubber, the shut lines round its bonnet, boot and doors, the handles, the wipers, a sunroof on some, the plates.
+// Gives what the point is (30 paint, 31 glass, 32 rubber and gaps) and how near a seam it is
+int coach(int R, vec3 p, vec3 n, float px, float seed, out float seam, out vec2 g){
+  seam=0.0; g=vec2(0.0); float BELT=uCb.x, ROOF=uCb.y, W=uCb.z, L=uCc.x, XO=uCc.y, ay=abs(p.y), aa=max(px*0.55,0.06);
+  float t=clamp((p.z-BELT)/(ROOF-BELT),0.0,1.0), xf=mix(uCa.x,uCa.y,t), xr=mix(uCa.w,uCa.z,t), hw=W-mix(uCd.z,uCb.w,t);
+  if(p.z>BELT+0.15&&p.x<xf+1.6&&p.x>xr-1.6){ // the glasshouse
+    float mx=(uCa.y+uCa.z)*0.5; float d; // how far inside the glass
+    if(n.x>0.33&&p.x>mx){ d=min(min(hw-1.5-ay,(t-0.07)*11.0),(0.93-t)*11.0); g=vec2(p.y,t); 
+      float wp=min(abs(p.y-1.0-(t-0.05)*26.0),abs(p.y+9.0-(t-0.05)*26.0)); if(wp<0.24&&t<0.34&&t>0.06) return 32; }
+    else if(n.x<-0.33&&p.x<mx){ d=min(min(hw-1.8-ay,(t-0.12)*11.0),(0.9-t)*11.0); g=vec2(p.y,t); }
+    else if(n.z<0.62){ d=min(min(min(xf-1.5-p.x,p.x-xr-1.7),(t-0.09)*11.0),(0.83-t)*11.0); d=min(d,abs(p.x-uCd.y)-0.85); g=vec2(p.x,t); if(abs(p.x-uCd.y)<0.95&&t>0.1&&t<0.82) return 32; }
+    else { if(hsh(seed+1.0)>0.62&&uCc.x>20.0){ float q=max(abs(p.x-mx-1.5)-4.2,ay-6.0); if(q<-0.35) return 31; if(q<0.15) return 32; } seam=smoothstep(1.4,0.0,min(hw-ay,min(xf-p.x,p.x-xr))+0.6); return R==31||R==32?30:R; }
+    if(d>0.42) return 31; if(d>-0.12) return 32; seam=0.3; return R==31||R==32?30:R; }
+  if(R!=30&&R!=36&&R!=39) return R;
+  float l=1e3; float nose=XO+L-4.6;
+  if(n.z>0.42&&uCc.x>20.0){ // the bonnet and the boot, seen from above
+    if(p.x>uCa.x+0.6){ float w=W-3.0-0.0035*pow(max(0.0,p.x-uCa.x),2.0); l=min(l,abs(max(max(ay-w,p.x-nose),uCa.x+1.3-p.x))); float cr=abs(ay-w*0.52+0.05*(nose-p.x)*0.3); seam=max(seam,0.35*smoothstep(1.2,0.0,cr)); }
+    if(p.x<uCa.w-0.4&&uCa.w>XO-L+4.0) l=min(l,abs(max(max(ay-(W-2.8),XO-L+3.4-p.x),p.x-uCa.w+1.2))); }
+  if(n.z<0.55&&abs(n.y)>0.4){ if(p.z>4.6){ l=min(l,min(abs(p.x-uCc.z),min(abs(p.x-uCc.w),abs(p.x-uCd.x)))); }
+    vec2 h=abs(vec2(min(abs(p.x-uCc.w-3.4),abs(p.x-uCd.x-3.4)),p.z-BELT+2.7))-vec2(1.5,0.34); if(max(h.x,h.y)<0.0) return 38; }
+  if(abs(n.x)>0.5&&ay<3.0&&abs(p.z-BELT+5.6)<1.1) return 41;
+  seam=max(seam,smoothstep(2.6,0.2,l)); if(l<0.16+px*0.35) return 32;
+  return R; }
+void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec3 c, inout float h, inout float sp, inout float rk){
+  vec3 p=vO, w=vec3(seed*0.37,seed*0.11,seed*0.23);
+  float edge=0.0; { vec3 nn=normalize(vN); float cv=(length(dFdx(nn))+length(dFdy(nn)))/max(px,1e-3); edge=smoothstep(0.35,1.3,cv)*fd(0.8,px); } // where it turns sharply: what rubs
+  bool cloth=R==47||R==50||R==3||R==4||R==5||R==6||R==7||R==9||R==10||R==23;
+  bool skin=(R==0||R==2||R==8||R==12||R==17||((R==6||R==7||R==3||R==4)&&vS<0.5))&&car==0;
+  if(bare) skin=true;
+  if(R==10&&vM.x>0.5&&distance(vC,vSk)<0.02) skin=true; // (a bare shin)
+  float seam=0.0; vec2 gl=vec2(0.0);
+  if(car==1&&uCd.w>0.5&&R!=99){ int R0=R; float sk=uCd.w>1.5?1.9:0.0; if(R==40||R==32&&sk>0.0) R0=30; R=coach(R0==40?30:R0,vec3(p.xy,p.z+sk),normalize(vec3(vH.x*vN.x+vH.y*vN.y,vH.x*vN.y-vH.y*vN.x,vN.z)),px,seed,seam,gl);
+    if(sk>0.0){ // burnt out: holes where the glass was, rust and ash all over
+      if(R==31){ c=vec3(0.012,0.011,0.01)+0.03*smoothstep(0.55,0.75,v3(p*0.35+w)); sp=0.05; rk=0.02; return; }
+      float a=v3(p*0.12+w)*0.6+v3(p*0.5+w)*0.4; c=mix(vec3(0.25,0.13,0.075),vec3(0.36,0.33,0.3),smoothstep(0.5,0.68,a)); c=mix(c,vec3(0.05,0.045,0.04),clamp(smoothstep(0.5,0.3,a)+seam*0.5+smoothstep(13.0,4.0,p.z)*0.6,0.0,0.9));
+      if(R==32) c*=0.35; float fl=v3(p*1.6+w); c*=0.75+0.5*fl; h=fl*0.16*fd(1.6,px)+(v3(p*0.2+w)-0.5)*0.9; sp=0.08; rk=0.1; return; }
+    if(R==31) c=vec3(0.02,0.026,0.032); else if(R==32&&R0!=32) c=vec3(0.018); else if(R==41) c=vec3(0.62,0.62,0.56); else if(R==38&&R0!=38) c=vec3(0.3,0.31,0.32); else if(R==30&&R0!=30) c=vSk; }
+  if(car==1&&(R==30||R==36||R==39||R==41||R==38||R==40)){ // a car's skin: dust along its flanks, chalked and scratched paint, rust coming through
+    c*=0.88+0.2*fbm(p.xy*0.06+p.z*0.05+seed);
+    float n1=v3(p*0.16+w), n2=v3(p*0.9+w), low=smoothstep(14.0,3.0,p.z);
+    float n3=v3(p*0.33+w*1.6), old=hsh(seed+2.0), rust=smoothstep(0.66,0.8,n1*0.42+n3*0.3+n2*0.28+low*0.14+seam*0.13+0.14*(old-0.72))*(R==40?0.0:1.0);
+    vec3 rc=mix(vec3(0.3,0.13,0.06),vec3(0.16,0.075,0.045),v3(p*1.7+w));
+    c=mix(c,c*1.18+0.03,smoothstep(0.55,0.7,n1)*0.5*step(0.5,normalize(vN).z)); // sun-bleached on top
+    float sc=smoothstep(0.93,0.985,rdg(vec3(p.x*0.03,p.y*0.8,p.z*0.8)+w))*fd(1.2,px)*step(0.45,n2); c=mix(c,vec3(0.5,0.5,0.48),sc*0.45);
+    c=mix(c,c*0.42+vec3(0.035,0.03,0.022),low*(0.35+0.4*n2)); // road dirt
+    c=mix(c,c*0.72,seam*0.55); c=mix(c,rc,rust*0.8); h=-seam*0.1+rust*0.12+(n2-0.5)*0.08*fd(1.0,px)*rust+(v3(p*0.13+w*2.0)-0.5)*0.7; // a dent here and there
+    float run=smoothstep(0.62,0.8,v3(vec3(p.x*0.8,p.y*0.8,p.z*0.1)+w))*smoothstep(0.75,0.35,abs(normalize(vN).z)); c=mix(c,c*0.6,run*0.5); // streaks down its sides
+    sp=mix(0.72,0.16,max(rust,low*0.6)); rk=0.3; return; }
+  if(R==31){ // glass, dusty at its edges, a crack across it now and then
+    float d=fbm(p.xy*0.16+seed); c=mix(c,vec3(0.22,0.21,0.19),smoothstep(0.5,0.95,d)*0.28);
+    if(uCd.w>0.5){ // what it reflects: a band of sky across it; on some, smashed: a white star of cracks from where something hit it
+      float bn=smoothstep(0.35,0.5,fract(gl.x*0.045+gl.y*0.5+seed))*smoothstep(0.95,0.75,fract(gl.x*0.045+gl.y*0.5+seed)); c+=vec3(0.05,0.065,0.085)*bn*gl.y+vec3(0.02,0.025,0.032)*gl.y;
+      if(hsh(seed+floor(p.x*0.05)*3.0)>0.45){ vec2 q=vec2(gl.x-(hsh(seed)-0.5)*14.0,(gl.y-0.5)*13.0); float ra=length(q), an=atan(q.y,q.x); float st=smoothstep(0.86,1.0,abs(sin(an*5.0+v3(vec3(q*0.35,seed))*3.0)))*smoothstep(9.0,0.5,ra)+smoothstep(0.88,1.0,abs(sin(ra*1.5+v3(vec3(q*0.5,seed))*2.0)))*smoothstep(6.0,0.5,ra)*0.7; c=mix(c,vec3(0.5,0.54,0.56),clamp(st,0.0,1.0)*0.65*fd(0.45,px)+0.25*smoothstep(2.4,0.0,ra)); } } sp=0.95; rk=0.12; return; }
+  if(R==33||R==28||(R==32&&car==1)){ float t=step(0.5,fract(atan(p.z-5.4,p.x)*0.0+(p.y+p.x*0.35)*0.9)); if(R==32){ c*=0.8+0.4*v3(p*0.9+w); sp=0.3; return; } c*=0.8+0.4*v3(p*1.1+w); c=mix(c,vec3(0.16,0.145,0.12),smoothstep(0.55,0.75,v3(p*0.4+w))*0.4); h=t*0.08*fd(1.0,px); sp=0.12; return; }
+  if(cloth&&!skin){ // cloth: it hangs in folds, deeper where it bunches; the weave close up; hard wear on the knees and cuffs
+    float lie=v3(p*vec3(0.2,0.2,0.13)+w);
+    float f1=rdg(vec3(p.x*0.3,p.y*0.3,p.z*0.2+lie*1.4)+w), f2=rdg(vec3(p.x*0.55+lie,p.y*0.5,p.z*0.62)+w*1.7);
+    float fo=f1*f1*0.65+f2*f2*0.35; h=fo*0.95; c*=0.74+0.6*fo;
+    float wv=sin(p.y*17.0+p.x*13.0)*sin(p.z*17.0); h+=wv*0.02*fd(2.8,px); c*=1.0+wv*0.07*fd(2.8,px);
+    c*=0.98+0.32*fbm(p.yz*0.42+p.x*0.3+seed);
+    c=mix(c,c*0.6+vec3(0.03,0.025,0.015),smoothstep(0.5,0.8,v3(p*0.22+w*3.0))*0.55*(uLive==1?0.45:1.0)); // grime
+    c=mix(c,c*1.3+0.02,edge*0.4);
+    if(R==5) c*=1.0-0.35*exp(-pow((p.z-uB.z-30.4)/0.5,2.0));
+    sp=0.05; rk=0.17;
+    if(uLive==0&&uKit==0){ // the dead's are torn, and what they were torn on shows through
+      vec3 tp=vec3(p.x*0.16,p.y*0.16,p.z*0.1)+w*2.3+vec3(v3(p*0.4+w))*0.35; float tn=v3(tp)*0.8+v3(p*0.9+w)*0.2, t=smoothstep(0.7,0.715,tn), fr=smoothstep(0.655,0.7,tn)*(1.0-t);
+      c=mix(c,c*0.45,fr*0.8); h=mix(h,v3(p*0.9+w)*0.5-0.2,t);
+      if(t>0.0){ vec3 fl=mix(vSk*0.72,vec3(0.34,0.05,0.04),smoothstep(0.735,0.77,tn)); fl*=0.7+0.5*v3(p*0.9); c=mix(c,fl,t); sp=mix(sp,0.45,t*smoothstep(0.735,0.77,tn)); } }
+    c=mix(c,vec3(0.17,0.022,0.018),bl*0.9); sp=mix(sp,0.42,bl); return; }
+  if(skin){ // skin
+    float m1=v3(p*0.45+w), m2=v3(p*1.5+w);
+    if(uLive==1){ c*=0.86+0.2*m1+0.08*m2; h=(m2-0.5)*0.08*fd(1.5,px); sp=0.24; rk=0.2; if(R!=12) c=mix(c,c*vec3(1.05,0.8,0.74),smoothstep(0.5,0.8,m1)*0.3); return; }
+    c=mix(c,c*vec3(0.78,0.86,0.74),smoothstep(0.4,0.75,m1)); // livid and grey-green in patches
+    c*=0.9+0.42*m2*m1+0.18*m1;
+    float ve=smoothstep(0.86,0.97,rdg(p*0.36+vec3(m1*1.3)+w))*fd(0.8,px); if(R!=12){ c=mix(c,c*vec3(0.52,0.42,0.6),ve*0.7); h+=ve*0.16; } // veins gone dark
+    h+=(m2-0.5)*0.22*fd(1.2,px)+(rdg(p*0.4+w)-0.5)*0.18; sp=0.3; rk=0.2;
+    float wn=v3(p*0.22+w*1.9)*0.74+v3(p*1.1+w)*0.26, wd=smoothstep(0.69,0.735,wn); // open wounds: a pale, puckered lip, wet red in the middle
+    if(R!=12&&R!=13){ c=mix(c,vSk*0.95,smoothstep(0.64,0.68,wn)*(1.0-wd)*0.5); c=mix(c,mix(vec3(0.42,0.055,0.045),vec3(0.13,0.015,0.015),smoothstep(0.74,0.82,wn)),wd); h-=wd*0.55; sp=mix(sp,0.62,wd); }
+    c=mix(c,vec3(0.2,0.022,0.018),bl*0.92); sp=mix(sp,0.6,bl); return; }
+  if(R==13){ sp=0.7; c*=0.8+0.5*v3(p*2.0+w); return; }
+  if(R==1){ // hair, or a bare scalp
+    if(distance(vC,vSk*0.92)<0.03){ c*=0.8+0.3*v3(p*1.2+w); sp=0.35; if(uLive==0) { float q=v3(p*0.5+w*2.0)*0.7+v3(p*1.7+w)*0.3; c=mix(c,vec3(0.2,0.03,0.025),smoothstep(0.62,0.7,q)*0.75); }; return; }
+    float st=v3(vec3(p.x*0.7,p.y*3.4,p.z*1.1)+w); c*=0.6+0.75*st; h=st*0.35*fd(1.7,px); sp=0.32; rk=0.2; return; }
+  if(R==14||R==24||R==46||R==51){ // webbing and canvas: rows of loops stitched across it, scuffed along its edges
+    float ro=abs(fract(p.z*0.62)-0.5)*2.0, rw=smoothstep(0.35,0.55,ro), co=smoothstep(0.86,0.97,abs(fract(p.y*0.5+0.25)-0.5)*2.0);
+    if(R==51){ vec2 q=abs(vec2(p.y,p.z-uB.z-37.0)); c=mix(c,vec3(0.86,0.84,0.78),step(min(q.x,q.y),0.34)*step(max(q.x,q.y),1.05)); }
+    if(R==14||R==46){ h=rw*0.34*fd(0.62,px)-co*rw*0.12*fd(1.0,px); c*=mix(1.0,0.62+0.62*rw,fd(0.62,px)); c*=1.0-0.35*co*rw*fd(1.0,px); }
+    else { float f1=rdg(p*vec3(0.3,0.3,0.24)+w); h=f1*f1*0.7; c*=0.74+0.5*f1*f1; }
+    float wv=sin(p.y*15.0)*sin(p.z*15.0+p.x*15.0); c*=1.0+wv*0.08*fd(2.4,px); c*=0.84+0.3*v3(p*0.5+w); c=mix(c,c*1.5+0.03,edge*0.6); sp=0.09; rk=0.17;
+    if(uLive==0){ c=mix(c,vec3(0.17,0.022,0.018),smoothstep(0.62,0.7,v3(p*0.3+w))*0.8); } return; }
+  if(R==15||R==18||R==19||R==16||R==21||R==47){ // a hard shell (a helmet, a shield), or a cap's cloth: chipped, scuffed, dirtied
+    float n2=v3(p*1.1+w), n1=v3(p*0.32+w); c*=0.8+0.34*n1; float ch=smoothstep(0.76,0.82,n2*0.7+edge*0.25)*fd(1.0,px); c=mix(c,c*1.9+0.07,ch*0.6);
+    c=mix(c,vec3(0.1,0.085,0.065),smoothstep(0.6,0.85,n1)*0.4); if(uLive==0) { float q=v3(p*0.45+w*1.3)*0.7+v3(p*1.6+w)*0.3; c=mix(c,vec3(0.17,0.022,0.018),smoothstep(0.64,0.7,q)*0.8); }
+    h=-ch*0.06+(n1-0.5)*0.12; sp=R==16?0.5:R==47?0.05:0.42; rk=0.24; return; }
+  if(R==11||R==43||R==29||R==42||R==48){ // leather, creased and scuffed pale at its edges
+    float cr=rdg(p*1.3+w); c*=0.72+0.5*cr; c=mix(c,c*1.9+0.05,max(edge*0.6,smoothstep(0.6,0.8,v3(p*0.7+w))*0.35)); h=cr*0.14*fd(1.3,px); sp=0.3; rk=0.2; return; }
+  if(R==25){ // blued steel: worn to bright metal along its edges, fine scratches down its length
+    float s1=smoothstep(0.9,0.99,rdg(vec3(p.x*0.35+p.z*0.8,p.y*3.0,p.z*2.0-p.x*0.25)+w))*step(0.6,v3(p*0.7+w))*fd(3.0,px), n1=v3(p*0.9);
+    { vec3 nn=normalize(vN); edge=smoothstep(2.2,6.0,(length(dFdx(nn))+length(dFdy(nn)))/max(px,1e-3))*fd(1.6,px); }
+    c*=0.75+0.7*n1; c=mix(c,vec3(0.36,0.37,0.385),edge*(0.3+0.5*n1)+s1*0.16); h=(v3(p*3.0)-0.5)*0.02*fd(3.0,px); sp=0.82; rk=0.38; return; }
+  if(R==38||R==41){ float n1=v3(p*0.7+w); c*=0.78+0.4*n1; c=mix(c,c*1.4+0.05,edge*0.6); c=mix(c,vec3(0.22,0.11,0.06),smoothstep(0.72,0.8,v3(p*0.45+w))*0.6); sp=0.62; rk=0.34; return; }
+  if(R==52){ sp=0.95; rk=0.4; c*=0.7+0.6*v3(p*0.8); return; }
+  if(R==26||R==49||R==53||R==54){ // polymer: stippled where it's held, rubbed smooth and pale at its corners
+    float s1=v3(p*11.0)*0.6+0.2; edge*=0.45; c*=0.62+0.34*s1*fd(5.0,px)+0.16*v3(p*0.8); h=s1*0.05*fd(5.0,px); c=mix(c,c*1.8+0.05,edge*0.65); sp=0.28; rk=0.28; return; }
+  if(R==45){ // oiled walnut, the grain along it
+    float g=v3(vec3(p.x*0.22,p.y*2.2,p.z*2.2)), g2=v3(vec3(p.x*0.6,p.y*7.0,p.z*7.0)); c=mix(c*0.55,c*1.75,g); c*=0.86+0.28*g2*fd(5.0,px); c=mix(c,c*1.4+0.04,edge*0.5); sp=0.46; rk=0.28; return; }
+  if(R==20||R==35){ c*=0.8+0.4*v3(p*1.2); c=mix(c,c*1.7+0.1,edge*0.5); sp=0.6; rk=0.3; return; }
+  if(car==1&&R==99){ // a thing painted corner by corner (what you pick up, the street's own furniture): scuffed, chipped at its edges
+    float n1=v3(p*0.8+w), n2=v3(p*2.6+w); c*=0.84+0.2*n1+0.14*n2*fd(2.0,px); c=mix(c,c*1.35+0.04,edge*0.45); h=(n2-0.5)*0.05*fd(2.0,px); sp=0.3; rk=0.24; return; }
+  c*=0.8+0.34*fbm(p.yz*0.42+p.x*0.3+seed); c=mix(c,vec3(0.17,0.022,0.018),bl*0.9);
+}`;
 const FS = shadow => `#version 300 es
 precision highp float; precision highp int;
 uniform float uShA; uniform int uInk;
-in vec3 vC; in vec3 vN; in vec3 vO; in float vAO; in float vZ; in float vS; in vec4 vM; flat in vec4 vK; flat in float vPat; flat in vec3 vE; flat in vec3 vH; flat in vec3 vSk; flat in float vSty;
-uniform vec4 uB; uniform vec4 uHC; uniform int uKit;
+in vec3 vC; in vec3 vN; in vec3 vO; in vec3 vW; in float vAO; in float vS; in vec4 vM; flat in vec4 vK; flat in vec3 vF; flat in vec3 vE; flat in vec3 vH; flat in vec3 vSk;
+uniform vec4 uB; uniform vec4 uHC; uniform int uKit; uniform int uLive;
 ${shadow ? 'layout(location=0) out vec4 o0;' : 'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;'}
-${shadow ? '' : NOISE + DRESS}
+${shadow ? '' : NOISE + DRESS + MATTER}
 void main(){
-  if(vZ<-0.6) discard; // under the street (climbing out of it)
+  if(vW.z<-0.6) discard; // under the street (climbing out of it)
   float a=vK.x;
   ${
     shadow
       ? 'o0=vec4(uShA*a*(1.0-0.7*smoothstep(0.2,1.0,vS)));' // (a lamp's shadow pales as it runs out from the figure: the lamp's head isn't a point, and a long one is mostly penumbra. Hard to its tip, every body in a crowd under a lamp threw a long dark spoke, and the street between them came up as bands of light)
       : `if(uInk==1){ float s=a*uShA; o0=vec4(0.0,0.0,0.0,s); o1=vec4(0.0); o2=vec4(0.5*s,0.5*s,0.1*s,s); return; }
-  vec3 n=normalize(vN); float nz=max(n.z,0.0), seed=vK.z*61.0;
+  vec3 n=vN*inversesqrt(max(dot(vN,vN),1e-8)); float nz=max(n.z,0.0), seed=vK.z*61.0;
   vec3 c=vC;
   // the shirt's pattern, on the body as it was cut: plaid, stripes, an open jacket or vest over it, or plain
-  int pat=int(vPat+0.5);
-  if(vS>0.01){ vec3 o=vO; float m=0.0;
+  int pat=int(vF.x+0.5);
+  if(vS>0.01||(pat==5&&vM.x>0.5)){ vec3 o=vO; float m=0.0;
     if(pat==1){ float a=step(fract(o.y*0.21),0.34), b=step(fract(o.z*0.21+0.1),0.34); m=a*0.55+b*0.45-a*b*0.25; c=mix(c,c*0.45,m*vS); c=mix(c,c*1.25+0.05,step(fract(o.y*0.21+0.5),0.06)*vS*0.6); }
     else if(pat==2){ m=step(fract(o.z*0.3),0.42); c=mix(c,c*0.55,m*vS); }
     else if(pat==3){ float open=step(3.0,o.x)*step(abs(o.y),2.6+max(0.0,30.0-o.z)*0.12)*step(24.0,o.z); c=mix(c,mix(c*0.42,vec3(0.62,0.6,0.55),open),vS); } // a dark jacket hanging open on a pale shirt
+    else if(pat==5){ float a=v3(o*vec3(0.34,0.34,0.24)+3.0), b=v3(o*vec3(0.5,0.5,0.34)+17.0); c=mix(c,c*vec3(0.5,0.52,0.5),smoothstep(0.54,0.58,a)); c=mix(c,c*vec3(1.5,1.36,1.12)+0.02,smoothstep(0.6,0.64,b)); } // camouflage
     else if(pat==4){ float vest=step(abs(o.y),9.0)*step(26.0,o.z)*step(abs(o.y),7.0+step(0.0,-o.x)*3.0); c=mix(c,mix(c,vec3(0.7,0.68,0.6),vest),vS); } // a vest's pale body, the arms its sleeves
   }
   if(pat>=10&&uKit==0) c=dress(c,vec3(vO.x/uB.x,vO.y/uB.y,vO.z-uB.z),pat-10,vS,vM.x,seed); // a uniform, a jacket, a dress: who it was
   // its head: a beard, stubble, a bandana over the scalp
-  int sty=int(vSty+0.5);
+  int sty=int(vF.y+0.5);
   if(sty>0&&uKit==0){ vec3 q=(vO-uHC.xyz)/uHC.w;
     if(sty==1||sty==2) c=mix(c,vH*0.8,vM.z*step(0.9,q.x)*step(q.z,-0.4)*step(-4.4,q.z)*(0.75+0.25*vn(q.yz*6.0)));
     if(sty==2) c=mix(c,mix(vec3(0.5,0.09,0.07),vec3(0.82,0.76,0.64),step(0.68,vn(q.yz*3.2+q.x))),vM.y);
     if(sty==3) c=mix(c,vSk*0.62*(0.8+0.4*vn(q.yz*9.0)),vM.y); }
-  if(vK.w<-0.5) c*=0.9+0.16*fbm(vO.xy*0.06+vO.z*0.05+seed); // a car: grime in broad patches, not a cloth's weave
-  else c*=0.8+0.34*fbm(vO.yz*0.42+vO.x*0.3+seed); // dirt, wear, the cloth's weave and the skin's mottling
+  // what it's made of (MATTER): its own colour worn, stained and torn, the lie of its surface, how it shines
   float bl=smoothstep(0.58,0.7,fbm(vO.xz*0.16+vO.y*0.11+seed*1.7))*max(vK.w,0.0); // old blood, soaked in
-  c=mix(c,vec3(0.21,0.03,0.025),bl*0.9);
   bool pk=vK.w<-1.5; // a thing to pick up (posePick): low on the street, so not darkened as a figure's feet are
-  float sh=(0.46+0.54*pow(nz,1.2))*mix(1.0,vAO,0.7)*(pk?mix(0.8,1.0,smoothstep(0.0,5.0,vZ)):mix(0.62,1.0,smoothstep(0.0,26.0,vZ)));
-  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-nz,1.7)*0.3+vec3(pk?0.0:vK.y)+vE*vM.w;
+  float sp=0.1, hgt=0.0, rimK=0.2;
+  float px=max(length(dFdx(vO)),length(dFdy(vO))); // how much of it a pixel covers: what is finer than that is left out
+  matter(int(vF.z), px, seed, bl, vK.w<-0.5?1:0, vS>0.5&&uKit==0&&pat>=10&&distance(vC,vSk)>0.02&&distance(c,vSk*0.86)<(pat==29?0.2:pat==26?0.1:0.04), c, hgt, sp, rimK);
+  { // the lie of its surface, as light falls on it: the height turned into a tilt of its normal
+    vec3 sx=dFdx(vW), sy=dFdy(vW); float k=length(sx)/max(length(dFdx(vO)),1e-4);
+    vec3 r1=cross(sy,n), r2=cross(n,sx); float dt=dot(sx,r1);
+    vec3 g=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*k*smoothstep(0.02,0.4,dot(n,vec3(0.0,0.41,0.912))); // (less where it turns away)
+    float gl2=length(g), m2=abs(dt)*1.2; if(gl2>m2) g*=m2/gl2; // (never past the horizon at its edges)
+    if(abs(dt)>1e-9) n=normalize(abs(dt)*n-g); nz=max(n.z,0.0); }
+  float sh=(0.4+0.6*pow(nz,1.2))*mix(1.0,vAO,0.8)*(pk?mix(0.8,1.0,smoothstep(0.0,5.0,vW.z)):mix(0.62,1.0,smoothstep(0.0,26.0,vW.z)));
+  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-clamp(dot(normalize(vN),vec3(0.0,0.41,0.912)),0.0,1.0),2.2)*rimK+vec3(pk?0.0:vK.y)+vE*vM.w;
   // ...and now and then a shine runs across it, corner to corner (vK.y: where the band is, in its own units), as light
   // catches a lid or a can: what tells you at a glance it's a thing you could take, not more of the street
   if(pk) em+=vec3(1.0,0.93,0.78)*0.75*exp(-pow((vO.x*0.8-vO.y*0.6-vK.y)/1.7,2.0))*(0.35+0.65*nz);
-  if(sty==0) em+=vec3(0.42,0.52,0.66)*vM.z*(0.1*smoothstep(0.55,1.0,nz)*(0.55+0.45*vn(vO.xy*0.07+seed))+0.12*pow(1.0-nz,2.5)); // a car's paint and glass, the sky in them // the moon on its edges; a hit's flare; its eyes, if they shine
-  o0=vec4(c*sh*a,a); o1=vec4(em*a,a); o2=vec4((n.xy*0.5+0.5)*a,0.1*a,a);`
+  if(sty==0) em+=vec3(0.42,0.52,0.66)*vM.z*(0.12*smoothstep(0.55,1.0,nz)*(0.45+0.55*vn(vO.xy*0.07+n.xy*2.2+seed))+0.13*pow(1.0-clamp(dot(n,vec3(0.0,0.41,0.912)),0.0,1.0),2.5)); // a car's paint and glass, a gun's steel: the sky in them
+  o0=vec4(c*sh*a,a); o1=vec4(em*a,a); o2=vec4((n.xy*0.5+0.5)*a,sp*a,a);`
   }
 }`;
 let P = null,
@@ -735,7 +890,7 @@ const DRESSED = { zombie: 1, lean: 1, gaunt: 1, bloat: 1 },
   CAPS = [0, 2, 3, 7, 8, 9, 11, 13], // a cap's colours (the shader's HAT list)
   KNITS = [3, 8, 9, 7, 10, 11, 2, 0];
 // e's look for this model, worked out once: its pattern or outfit, sleeves, trousers, hair, what it wears on its head
-const RK_SKIN = [0.66, 0.5, 0.42]; // Roadkill: sunburnt, bruised, road-rashed
+const RK_SKIN = [0.8, 0.6, 0.5]; // Roadkill: sunburnt, bruised, road-rashed
 function lookOf(e, name, id) {
   if (e._lk && e._lk.m === name) return e._lk;
   if (name === 'roadkill')
@@ -2467,12 +2622,13 @@ function heroLooks(p, D, o, id) {
     L = (p.hv && CO_LOOK[p.hv]) || HERO_LOOK[p.npc ? 1 + (id % (HERO_LOOK.length - 1)) : 0],
     fl = p.hitT > 0 ? 0.12 : 0;
   D.set([p.x, p.y + 40, GS.gA ?? 1, fl], q);
-  D.set([...L.sk.map(x => x * 0.86), 0], q + 4);
-  D.set([...L.sh, 2], q + 8);
+  D.set([...L.sk.map(x => x * 0.86), L.hd === 'long' ? 1 : 0], q + 4);
+  D.set([...L.sh, L.sl], q + 8);
   D.set([...L.pa, 1.1], q + 12);
   D.set([...L.ha, 0], q + 16);
-  D.set([1, 1, 1, 0], q + 20);
-  D.set([0, 0, 0, 0.25], q + 24);
+  D.set([1, 1, 1, L.pat], q + 20);
+  D.set([0, L.hat, 0, 0.25], q + 24);
+  p._kits = L.kits || (L.kits = [L.hd]);
   D.set([0, 0, 0, 0], q + 28);
 }
 // which way a reaching leg's knee goes: where the recording has it, and a little forward, as knees bend (a leg held
@@ -3075,18 +3231,75 @@ function ladHand(p, side, sh, dt) {
     [z, moving] = ladLimb(p, 'h' + side, Math.min(54.5, (lv || 6) + 36), dt, 90); // (a rung from his shoulder to over his head: reached up for, not held at his chest)
   return ladAt(L, L.u - 1.4 - (moving ? 3 : 0), clamp(ladV(L, sh), L.v - 4.6, L.v + 4.6), z + 0.6);
 }
-// the colours you and they wear: skin, jacket, trousers, hair
+// what you and they wear: skin, shirt, trousers, the scarf's colour (or the hair's, bareheaded), how far down the sleeves
+// come (2 to the wrist, 1.7 rolled to the elbow), the cloth's pattern (5 camouflage, 1 plaid), what's on the head and
+// its two colours (HAT in the shader)
 const HERO_LOOK = [
-  { sk: [0.78, 0.6, 0.48], sh: [0.27, 0.31, 0.26], pa: [0.24, 0.25, 0.22], ha: [0.18, 0.13, 0.09] },
-  { sk: [0.6, 0.44, 0.33], sh: [0.42, 0.3, 0.2], pa: [0.22, 0.24, 0.3], ha: [0.08, 0.07, 0.06] },
-  { sk: [0.86, 0.7, 0.58], sh: [0.2, 0.26, 0.36], pa: [0.3, 0.28, 0.24], ha: [0.5, 0.38, 0.2] },
-  { sk: [0.42, 0.3, 0.22], sh: [0.4, 0.4, 0.38], pa: [0.2, 0.2, 0.2], ha: [0.05, 0.05, 0.05] },
+  {
+    sk: [0.8, 0.6, 0.47],
+    sh: [0.33, 0.34, 0.23],
+    pa: [0.36, 0.34, 0.24],
+    ha: [0.62, 0.2, 0.07],
+    sl: 1.7,
+    pat: 5,
+    hd: 'helm',
+    hat: 0,
+  },
+  {
+    sk: [0.6, 0.44, 0.33],
+    sh: [0.46, 0.17, 0.12],
+    pa: [0.2, 0.24, 0.33],
+    ha: [0.62, 0.55, 0.38],
+    sl: 1.7,
+    pat: 1,
+    hd: 'beanie',
+    hat: 8 + 16 * 8,
+  },
+  {
+    sk: [0.86, 0.7, 0.58],
+    sh: [0.2, 0.3, 0.42],
+    pa: [0.36, 0.32, 0.25],
+    ha: [0.5, 0.38, 0.2],
+    sl: 2,
+    pat: 0,
+    hd: 'long',
+    hat: 0,
+  },
+  {
+    sk: [0.42, 0.3, 0.22],
+    sh: [0.46, 0.45, 0.4],
+    pa: [0.2, 0.21, 0.23],
+    ha: [0.16, 0.3, 0.32],
+    sl: 1.7,
+    pat: 0,
+    hd: 'cap',
+    hat: 11 + 16 * 11,
+  },
 ];
 // and the two met on the road (actors/backups.js), in what they wore when they were the one you played: the Deputy's
-// khaki duty shirt and dark uniform trousers, the Gunslinger's weathered brown coat over faded denim
+// khaki duty shirt, dark uniform trousers and campaign hat, the Gunslinger's weathered brown coat over faded denim,
+// a dark brimmed hat and a red neckerchief
 const CO_LOOK = {
-  breacher: { sk: [0.6, 0.44, 0.33], sh: [0.5, 0.43, 0.3], pa: [0.15, 0.16, 0.19], ha: [0.08, 0.07, 0.06] },
-  grenadier: { sk: [0.84, 0.66, 0.52], sh: [0.34, 0.23, 0.14], pa: [0.27, 0.3, 0.38], ha: [0.42, 0.3, 0.16] },
+  breacher: {
+    sk: [0.6, 0.44, 0.33],
+    sh: [0.52, 0.45, 0.3],
+    pa: [0.15, 0.16, 0.2],
+    ha: [0.12, 0.13, 0.17],
+    sl: 2,
+    pat: 0,
+    hd: 'brim',
+    hat: 13 + 16 * 3,
+  },
+  grenadier: {
+    sk: [0.84, 0.66, 0.52],
+    sh: [0.36, 0.23, 0.13],
+    pa: [0.27, 0.32, 0.42],
+    ha: [0.55, 0.08, 0.06],
+    sl: 2,
+    pat: 0,
+    hd: 'brim',
+    hat: 14 + 16 * 10,
+  },
 };
 // the gun itself: its own small mesh at the grip, along the aim
 function poseGun(g, D, o) {
@@ -3156,10 +3369,10 @@ function poseCar(c, D, o) {
         : (c.burnt ? (c.truck || c.tanker ? 0.3 : 1) : 0.62 + 0.38 * clamp(c.hp / c.max, 0, 1)) * (c.fire ? 0.85 : 1),
     lit = c.lights && !burnt ? (c.hp < c.max * 0.5 && Math.sin(GS.time * 23 + c.x) > 0.3 ? 0.15 : 1) : 0;
   D.set([c.x, c.y + 40, 1, c.flash > 0 ? 0.12 : 0], q);
-  D.set([0.6, 0.6, 0.6, 0], q + 4);
+  D.set([t[0] * pk * hk, t[1] * pk * hk, t[2] * pk * hk, 0], q + 4); // (its paint again: for the shader's coachwork)
   D.set([t[0] * pk, t[1] * pk, t[2] * pk, -1], q + 8);
   D.set([0.3, 0.3, 0.3, 1], q + 12);
-  D.set([0.3, 0.3, 0.3, 0], q + 16);
+  D.set([Math.cos(c.a || 0), Math.sin(c.a || 0), 0, 0], q + 16); // (the way it faces: for the shader's coachwork)
   D.set([hk, hk * (c.fire ? 0.9 : 1), hk * (c.fire ? 0.82 : 1), 0], q + 20);
   D.set([0, 0, 0, -1], q + 24); // (-1: a car, see FS)
   D.set([1.6 * lit, 1.5 * lit, 1.25 * lit, lit ? 1 : 0], q + 28);
@@ -3244,6 +3457,30 @@ const SIGN_FLY = { id: 9e6 + 1 },
 // like a dropped coin (b.flat its time down), and at rest on its side. False if it can't: the picture draws
 const TYRE_R = 6.6, // (a car tyre, the model drawn at 0.66: its radius and half its width)
   TYRE_W = 2.2;
+// ---- the street's own furniture, standing (or knocked over) in 3D: tools/mesh/street.mjs ----
+// name: its model (st_ + name); a: which way it faces; s: its scale; fall: how far over it has gone (0 up, 1 lying), the
+// way fa, turned by roll about its own upright as it lies; z: what it's lying on (or how high it's fixed). False if it
+// can't: the picture draws
+const STREET_E = new Map();
+export function drawStreet3D(name, x, y, a = 0, s = 1, fall = 0, fa = 0, roll = 0, z = 0, k = 0) {
+  if (!pick3dOn('st_' + name)) return false;
+  const id = name + (k || Math.round(x) + ',' + Math.round(y));
+  let e = STREET_E.get(id);
+  if (!e) {
+    if (STREET_E.size > 900) STREET_E.clear(); // (a new town)
+    STREET_E.set(id, (e = { id: 21000 + STREET_E.size }));
+  }
+  e.x = x;
+  e.y = y;
+  poolReset();
+  const Rm = [...(fall > 0 ? mm(Rz(fa), mm(Ryb((fall * Math.PI) / 2), Rz(a - fa + roll * fall))) : Rz(a))];
+  return drawPick3D(e, 'st_' + name, Rm, x, y, z, s, s, GS.gA ?? 1, 99);
+}
+// where a point of it is, up its own height h: (what stands on the top of a post, falling with it)
+export const streetTop = (h, fall, fa) => {
+  const th = (fall * Math.PI) / 2;
+  return [Math.cos(fa) * Math.sin(th) * h, Math.sin(fa) * Math.sin(th) * h, Math.cos(th) * h];
+};
 export function drawTyre3D(b) {
   if (!pick3dOn('tyre')) return false;
   const a = b.flat > 0 ? (b.fa ?? 0) : Math.atan2(b.vy, b.vx),
@@ -4275,6 +4512,81 @@ export function figCam(rect, size) {
   CSZ = size || 0;
 }
 
+// ---- a gun on its own, side on, for the weapon wheel and the panel (ui/gunpics.js lights it and keeps the picture) ----
+let FLAT = false; // seen square on, not from the street's camera
+export const gunSpan = gm => FIG.models?.[gm]?.bb || null;
+// its colours and the lie of its surface, W pixels wide: { w, h, alb, nrm } (rows from the top), or null until it can
+export function gunSheet(gm, W) {
+  if (!fig3dOn() || !gunSpan(gm) || rowN > ROWS - 8) return null;
+  const MM = FIG.models[gm],
+    mg = FIG.models['mag_' + gm],
+    b = [...MM.bb];
+  if (mg?.bb) {
+    b[2] = Math.min(b[2], mg.bb[2]);
+    b[3] = Math.max(b[3], mg.bb[3]);
+  }
+  const pad = 0.8,
+    sc = FIGK * MM.scale,
+    w = (b[1] - b[0] + pad * 2) * sc,
+    H = Math.ceil(((b[3] - b[2] + pad * 2) * sc * W) / w),
+    keep = {
+      fb: gl.getParameter(gl.FRAMEBUFFER_BINDING),
+      vp: gl.getParameter(gl.VIEWPORT),
+      sm: GS.SHMODE,
+      ga: GS.gA,
+      sci: gl.isEnabled(gl.SCISSOR_TEST),
+      bl: gl.isEnabled(gl.BLEND),
+    };
+  figFlush();
+  const fb = gl.createFramebuffer(),
+    tx = [0, 1, 2].map(i => {
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, W);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
+      return t;
+    });
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.enable(gl.BLEND);
+  gl.viewport(0, 0, W, W);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  GS.SHMODE = 0;
+  GS.gA = 1;
+  FLAT = true;
+  // laid on its side, muzzle to the right, its left side up, rolled a touch so the top of it shows
+  const t = 0.2,
+    c = Math.cos(t),
+    s = Math.sin(t),
+    R = [1, 0, 0, 0, -s, -c, 0, -c, s],
+    h = { _grip: [0, 0, 0], _gunR: R };
+  figCam([(b[0] - pad) * sc, -(b[3] + pad) * sc * c - 0.0, w, w], W);
+  for (const [k, m] of [gm, 'mag_' + gm].entries())
+    if (FIG.models[m]) drawFig3D({ id: 30000 + k, holder: h, gm: m, x: 0, y: 0, npc: 1 });
+  figFlush();
+  figCam(null, 0);
+  FLAT = false;
+  const read = i => {
+      const px = new Uint8Array(W * H * 4);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
+      gl.readPixels(0, W - H, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    },
+    out = { w: W, h: H, len: b[1] - b[0], alb: read(0), nrm: read(2) };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, keep.fb);
+  gl.deleteFramebuffer(fb);
+  tx.forEach(q => gl.deleteTexture(q));
+  delete depths[W + 'x' + W];
+  gl.viewport(...keep.vp);
+  if (keep.sci) gl.enable(gl.SCISSOR_TEST);
+  if (!keep.bl) gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE0);
+  GS.SHMODE = keep.sm;
+  GS.gA = keep.ga;
+  return out;
+}
 // ---------- drawing ----------
 const queue = [];
 let CLR = false; // a car: its depth (and the next figures') afresh, since each figure's depth is its own (see VS)
@@ -4298,6 +4610,21 @@ export function drawFig3D(e) {
   queue.push(e);
   return true;
 }
+// the cars' proportions, as they're modelled (tools/mesh/vehicles.mjs: XF0 XF1 XR1 XR0, BELT ROOF W GW1, L XO DS0 DS1,
+// DS2 XB GW0, and 1, or 2 for one burnt out): the shader draws their glass, seams and trim to them (MATTER: coach)
+const NOCAR = [0, 0, 0, 0],
+  CARS = {
+    v_car: [12.5, 2, -12.5, -24, 15, 26.8, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
+    v_hatch: [12.5, 2, -19, -27.5, 15, 26.8, 17.8, 4.6, 35.2, 3.4, 16.5, -3.5, -14, -3.5, 2, 1],
+    v_wagon: [12.5, 2, -30.5, -35, 15, 27.2, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
+    v_suv: [14.5, 4.5, -30, -34, 18.4, 32, 18.6, 3.6, 39, 0, 16.5, -3.5, -17.5, -3.5, 1.8, 1],
+    v_pickup: [15, 5.5, -6.5, -8, 17.4, 30, 18.4, 3.6, 40, -0.5, 18, -7.6, -7.6, -8, 1.8, 1],
+    v_truck: [56.5, 52, 34.6, 34, 20, 36, 19.8, 3, 13.6, 47.4, 56, 35, 35, 34, 1.6, 1],
+    v_fuelvan: [35.8, 31.5, 13.8, 13.2, 17, 31, 17.6, 3, 13.6, 26.8, 35.5, 14, 14, 13.2, 1.6, 1],
+  };
+CARS.v_police = CARS.v_car;
+CARS.v_tanker = CARS.v_truck;
+CARS.v_burnt = [...CARS.v_car.slice(0, 15), 2];
 const rows = new Float32Array(ROWS);
 // how near (px) and how many of the rest are drawn in the full mesh (figFlush)
 export const LOD = { r: 230, n: 20 };
@@ -4353,7 +4680,7 @@ export function figFlush() {
   gl.useProgram(prog.p);
   gl.uniform1i(u.uBones, 7);
   gl.uniform4f(u.uCam, cam[0], cam[1], cam[2], cam[3]);
-  if (u.uTilt) gl.uniform1f(u.uTilt, TILT);
+  if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : TILT);
   gl.uniform1i(u.uMode, m);
   gl.uniform2f(u.uSun, SUNV[0], SUNV[1]);
   if (m === 2) {
@@ -4408,6 +4735,16 @@ export function figFlush() {
       gl.uniform4f(u.uHC, kn[4], kn[5], kn[6], kn[3]);
       gl.uniform1i(u.uKit, kit ? 1 : 0);
     }
+    if (u.uCa) {
+      const C = CARS[name];
+      gl.uniform4f(u.uCd, ...(C ? C.slice(12) : NOCAR));
+      if (C) {
+        gl.uniform4f(u.uCa, C[0], C[1], C[2], C[3]);
+        gl.uniform4f(u.uCb, C[4], C[5], C[6], C[7]);
+        gl.uniform4f(u.uCc, C[8], C[9], C[10], C[11]);
+      }
+    }
+    if (u.uLive) gl.uniform1i(u.uLive, /^hero/.test(who || name) || GUNSHAPE.test(name) ? 1 : 0);
     if (u.uHB) gl.uniform1ui(u.uHB, M.hb);
     gl.bindVertexArray(M.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, RB);
