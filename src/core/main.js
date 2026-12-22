@@ -10,6 +10,7 @@ import { setTilt } from './scale.js';
 import { gl, glc } from '../render/gl.js';
 import { BAKE, bakePrep } from '../render/bake.js';
 import { assetsPrep } from './assets.js';
+import { groundPrep } from '../render/ground.js';
 import { resize, zoomK } from '../render/sprites.js';
 import { atlA, atlE, atlN, genNormals } from '../render/atlas.js';
 import { paintAtlas } from '../render/atlas-paint.js';
@@ -182,6 +183,7 @@ async function boot() {
     loadStep('Unpacking the 3D art…', 0.78);
     await breathe();
     await bakePrep();
+    await groundPrep();
   } catch (err) {
     BAKE.ok = false;
     BAKE.diag.why = 'setup error';

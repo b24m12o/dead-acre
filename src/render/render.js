@@ -104,6 +104,7 @@ import { fireBeds } from '../world/fire.js';
 import { drawPuddles } from '../world/weather.js';
 import { WXV, drawFog } from '../world/weather.js';
 import { drawObjectiveGlow, objectiveLights } from '../ui/markers.js';
+import { GROUND, drawGround, drawRubble, drawTree, drawTuft, thingsOn } from './ground.js';
 import { journeyLights } from '../game/journey.js';
 import { victims } from '../actors/feeding.js';
 import { roundLift } from '../actors/player-weapons.js';
@@ -216,9 +217,17 @@ export function render() {
     setH(95);
     quad(R[r.reg], r.x, r.y, 0, r.s, r.s, 1, 1, 1, 1, 0, 0, 0, 0);
   }
+  if (GROUND.on) {
+    drawRubble(true);
+    bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
+  }
   GS.SHS = 0.62;
   for (const t of trees) {
-    setH(70);
+    setH(GROUND.on ? 45 : 70);
+    if (GROUND.on) {
+      drawTree(t, 'shadow');
+      continue;
+    }
     quad(
       R['canopy' + t.v],
       t.x,
@@ -264,6 +273,7 @@ export function render() {
     GS.SHS = 0.85;
     for (const t of trees) {
       setH(55);
+      if (GROUND.on) continue; // (a torch's beam goes under the branches)
       quad(R['canopy' + t.v], t.x, t.y, t.rot, t.s, t.s, 1, 1, 1, 0.8, 0, 0, 0, 0);
     }
     drawCasters();
@@ -286,9 +296,15 @@ export function render() {
   gl.uniform1i(P_SPRITE.u.uNrm, 2);
   GS.bTexA = GS.bTexE = GS.bTexN = null;
   GS.qn = 0;
-  bset(texMapA, texMapE, texMapN, false);
-  quad(MAPREG, WW / 2, WH / 2, 0, 1, 1, 1, 1, 1, 1, 1.2, 1.2, 1.2, 0);
-  flush();
+  if (drawGround()) {
+    // the surfaces it's made of, with the painted town over them (ground.js); then the sprites' own program again
+    gl.useProgram(P_SPRITE.p);
+    GS.bTexA = GS.bTexE = GS.bTexN = null;
+  } else {
+    bset(texMapA, texMapE, texMapN, false);
+    quad(MAPREG, WW / 2, WH / 2, 0, 1, 1, 1, 1, 1, 1, 1.2, 1.2, 1.2, 0);
+    flush();
+  }
   bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
   drawPuddles();
   for (const d of GS.decals) {
@@ -366,6 +382,8 @@ export function render() {
       0
     );
   }
+  const G3 = GROUND.on;
+  if (G3) thingsOn();
   const tx0 = Math.max(0, Math.floor(GS.camX / TILE) - 1),
     tx1 = Math.min(MW - 1, Math.floor((GS.camX + viewW) / TILE) + 1),
     ty0 = Math.max(0, Math.floor(GS.camY / TILE) - 1),
@@ -384,7 +402,14 @@ export function render() {
         }
         g.bend += (push - g.bend) * 0.2;
         const wind = Math.sin(GS.time * 1.7 + g.x * 0.012 + g.y * 0.008) * 0.14 + Math.sin(GS.time * 3.1 + g.ph) * 0.04;
-        if (g.burn > 0) {
+        if (G3) {
+          const c = g.c,
+            fk = g.burn > 0 ? 0.7 + Math.sin(GS.time * 19 + g.ph * 7) * 0.3 : 0,
+            lean = wind * 1.2 + Math.cos(pa) * g.bend * 0.7;
+          if (fk) drawTuft(g, lean * 2, g.bend, 0.25, 0.12, 0.06, fk);
+          else if (g.burnt) drawTuft(g, lean * 0.3, 0.9, 0.14, 0.12, 0.11);
+          else drawTuft(g, lean, g.bend, c, c, c * 0.97);
+        } else if (g.burn > 0) {
           const fk = 0.7 + Math.sin(GS.time * 19 + g.ph * 7) * 0.3;
           quad(
             R['grass' + g.v],
@@ -422,6 +447,10 @@ export function render() {
             0
           );
       }
+  if (G3) {
+    drawRubble(false);
+    bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
+  }
   // things to pick up, a little over life size (PICK_K): lying on the street with a shadow under them, not hovering,
   // and round each a thin rim in its own colour that breathes slowly, so you can find it and tell what it is at a
   // glance: brass for rounds, green for a medkit, khaki for a dead one's pouch, gold for what the ones in uniform drop
@@ -708,7 +737,11 @@ export function render() {
       dead = GS.enemies.some(e => !e.dead && e.emerge >= 1 && d2(cx, cy, e.x, e.y) < R2 * R2);
       near = dead || GS.buddies.some(b => d2(cx, cy, b.x, b.y) < R2 * R2);
     } // the whole canopy, and anything hiding under it near you, not just its trunk
-    t.fade += ((near ? (dead ? 0.2 : 0.3) : 0.98) - t.fade) * 0.15;
+    t.fade += ((near ? (dead ? 0.2 : 0.3) * (GROUND.on ? 1.6 : 1) : 0.98) - t.fade) * 0.15; // (its thin branches hide less than the painted ones did)
+    if (GROUND.on) {
+      drawTree(t, 'crown');
+      continue;
+    }
     quad(
       R['canopy' + t.v],
       t.x,

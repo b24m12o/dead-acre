@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { GROUND, groundMap } from '../render/ground.js';
 import { GS } from '../core/gs.js';
 import { paintMarks, paintSchool } from './marks.js';
 import { TAU, clamp, pick, rand, randi } from '../core/util.js';
@@ -936,7 +937,7 @@ function bakeMap() {
     ]);
     a.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  for (let i = 0; i < 2200; i++) {
+  for (let i = 0; i < (GROUND.on ? 0 : 2200); i++) {
     const x = rand(0, WW),
       y = rand(0, WH),
       l = rand(4, 9),
@@ -1008,12 +1009,13 @@ function bakeMap() {
               b = 128 + v;
             a.fillStyle = `rgb(${b},${b - 4},${b - 11})`;
             a.fillRect(px, py, S, S);
-            for (let k = 0; k < 7; k++) {
+            for (let k = 0; k < (GROUND.on ? 0 : 7); k++) {
+              // (blots, for want of a surface: the concrete has its own now, render/ground.js)
               a.fillStyle = `rgba(${Math.random() < 0.6 ? '40,36,30' : '170,164,150'},${rand(0.05, 0.14)})`;
               ell(a, px + rand(2, S - 2), py + rand(2, S - 2), rand(1.5, 6), rand(1, 4), rand(0, 3));
               a.fill();
             }
-            if (Math.random() < 0.18) {
+            if (Math.random() < (GROUND.on ? 0.05 : 0.18)) {
               a.fillStyle = `rgba(30,26,20,${rand(0.12, 0.28)})`;
               ell(a, px + rand(5, S - 5), py + rand(5, S - 5), rand(3, 7), rand(2, 5), rand(0, 3));
               a.fill();
@@ -1032,7 +1034,7 @@ function bakeMap() {
               }
               a.stroke();
             } // a crack
-            for (let k = 0; k < 30; k++) {
+            for (let k = 0; k < (GROUND.on ? 0 : 30); k++) {
               a.fillStyle = Math.random() < 0.5 ? 'rgba(60,56,50,0.25)' : 'rgba(190,184,170,0.2)';
               a.fillRect(px + rand(0, S), py + rand(0, S), 0.8, 0.8);
             }
@@ -1051,7 +1053,7 @@ function bakeMap() {
       } else if (r === 4) {
         a.fillStyle = '#7a7364';
         a.fillRect(x, y, TILE, TILE);
-        for (let k = 0; k < 150; k++) {
+        for (let k = 0; k < (GROUND.on ? 0 : 150); k++) {
           const v = randi(70, 150);
           a.fillStyle = `rgba(${v},${v - 6},${v - 16},${rand(0.4, 0.8)})`;
           ell(a, x + rand(0, TILE), y + rand(0, TILE), rand(0.5, 1.4), rand(0.4, 1.1), rand(0, 3));
@@ -1068,7 +1070,7 @@ function bakeMap() {
         a.fillRect(x, y, TILE, TILE);
       }
     }
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < (GROUND.on ? 0 : 9000); i++) {
     const tx = randi(0, MW - 1),
       ty = randi(0, MH - 1);
     if (ROAD[ty * MW + tx] !== 1) continue;
@@ -1076,7 +1078,7 @@ function bakeMap() {
     a.fillRect(tx * TILE + rand(0, TILE), ty * TILE + rand(0, TILE), rand(1, 2.4), rand(1, 2.4));
   }
   // High-frequency asphalt aggregate is clipped only to roadway tiles. Curbs, lane paint, tire skids, puddles and decals remain on top.
-  {
+  if (!GROUND.on) {
     const pat = a.createPattern(getAsphaltTile(), 'repeat');
     if (pat) {
       a.save();
@@ -1386,9 +1388,9 @@ function bakeMap() {
       g = rand(0, 3);
     const pth = c => {
       c.beginPath();
-      for (let j = 0; j <= 10; j++) {
-        const t = (j / 10) * TAU,
-          r = 1 + 0.22 * Math.sin(t * 3 + g * 2) + rand(-0.12, 0.12),
+      for (let j = 0; j <= 36; j++) {
+        const t = (j / 36) * TAU,
+          r = 1 + 0.2 * Math.sin(t * 3 + g * 2) + 0.1 * Math.sin(t * 5 + g * 7) + 0.07 * Math.sin(t * 9 + g * 3),
           qx = x + Math.cos(t + g) * rx * r,
           qy = y + Math.sin(t + g) * ry * r;
         j ? c.lineTo(qx, qy) : c.moveTo(qx, qy);
@@ -1442,12 +1444,18 @@ function bakeMap() {
   {
     // dried stains: ragged, thin at the edges, darker where it pooled, brown where it dried; the odd spray of drops thrown one way
     const rag = (x, y, r, n = 22) => {
+      // (its edge runs and pools, a few slow waves round it and finer ones on them: straight lines from one point to
+      // the next came out as cut paper)
+      const w = [];
+      for (let k = 2; k < 9; k++) w.push([k, rand(0, TAU), (rand(0.4, 1) * 0.3) / Math.sqrt(k * k - 2)]);
+      const m = n * 3;
       a.beginPath();
-      let ph = rand(0, TAU);
-      for (let k = 0; k <= n; k++) {
-        const g = (k / n) * TAU,
-          rr = r * (0.62 + 0.28 * Math.sin(g * 3 + ph) + rand(0, 0.32));
-        k ? a.lineTo(x + Math.cos(g) * rr, y + Math.sin(g) * rr * 0.8) : a.moveTo(x + rr, y);
+      for (let k = 0; k <= m; k++) {
+        const g = (k / m) * TAU,
+          rr = r * (0.8 + w.reduce((q, [f, p, am]) => q + am * Math.sin(g * f + p), 0));
+        k
+          ? a.lineTo(x + Math.cos(g) * rr, y + Math.sin(g) * rr * 0.8)
+          : a.moveTo(x + Math.cos(g) * rr, y + Math.sin(g) * rr * 0.8);
       }
       a.closePath();
     };
@@ -1478,29 +1486,38 @@ function bakeMap() {
       y = rand(4 * TILE, WH - 4 * TILE),
       g = rand(0, TAU),
       w = rand(7, 12);
-    a.lineCap = 'round';
-    for (let k = 0; k < 14; k++) {
-      const nx = x + Math.cos(g) * 12,
-        ny = y + Math.sin(g) * 12,
-        f = 1 - k / 14;
-      a.strokeStyle = `rgba(62,10,8,${(0.15 + 0.35 * f) * rand(0.7, 1)})`;
-      a.lineWidth = w * (0.45 + 0.55 * f) * rand(0.8, 1.1);
-      a.beginPath();
-      a.moveTo(x, y);
-      a.lineTo(nx, ny);
-      a.stroke();
-      for (const s2 of [-1, 1]) {
-        a.strokeStyle = `rgba(40,6,6,${0.25 * f})`;
-        a.lineWidth = 0.9;
-        a.beginPath();
-        a.moveTo(x - Math.sin(g) * s2 * w * 0.3, y + Math.cos(g) * s2 * w * 0.3);
-        a.lineTo(nx - Math.sin(g) * s2 * w * 0.3, ny + Math.cos(g) * s2 * w * 0.3);
-        a.stroke();
-      }
-      x = nx;
-      y = ny;
-      g += rand(-0.22, 0.22);
+    // (one smear, laid on in passes that each stop a little sooner: a stroke at a time it came out as a string of beads)
+    const pts = [[x, y]];
+    for (let k = 0; k < 28; k++) {
+      x += Math.cos(g) * 6;
+      y += Math.sin(g) * 6;
+      g += rand(-0.13, 0.13);
+      pts.push([x, y]);
     }
+    const run = (n, o) => {
+      a.beginPath();
+      for (let k = 0; k < n; k++) {
+        const q = pts[k],
+          r = pts[Math.min(k + 1, 28)],
+          p = pts[Math.max(0, Math.min(k, 27) - (k === 28 ? 1 : 0))],
+          t = Math.atan2(r[1] - p[1], r[0] - p[0]);
+        a[k ? 'lineTo' : 'moveTo'](q[0] - Math.sin(t) * o, q[1] + Math.cos(t) * o);
+      }
+      a.stroke();
+    };
+    a.lineCap = 'butt';
+    a.lineJoin = 'round';
+    for (let k = 0; k < 9; k++) {
+      a.strokeStyle = `rgba(62,10,8,${rand(0.05, 0.12)})`;
+      a.lineWidth = w * rand(0.5, 1);
+      run(randi(8, 28), rand(-0.22, 0.22) * w);
+    }
+    for (let k = 0; k < 6; k++) {
+      a.strokeStyle = `rgba(40,6,6,${rand(0.12, 0.3)})`;
+      a.lineWidth = rand(0.5, 1.4);
+      run(randi(10, 29), rand(-0.45, 0.45) * w);
+    }
+    a.lineJoin = 'miter';
   } // drag marks: heavy where the body started, fading out, streaked by fingers or clothes
   for (let i = 0; i < 260; i++) {
     a.fillStyle = pick(['rgba(220,214,196,0.7)', 'rgba(140,40,30,0.6)', 'rgba(60,90,120,0.6)', 'rgba(200,170,60,0.6)']);
@@ -1590,7 +1607,8 @@ function bakeMap() {
           a.moveTo(jp[0][0] + ox, jp[0][1] + oy);
           for (let k = 1; k < jp.length; k++) a.lineTo(jp[k][0] + ox, jp[k][1] + oy);
         };
-      a.strokeStyle = `rgba(216,210,190,${al * 0.7})`;
+      a.lineCap = GROUND.on ? 'butt' : 'round';
+      a.strokeStyle = `rgba(216,210,190,${GROUND.on ? al * 2.1 : al * 0.7})`; // (the road wears it: render/ground.js)
       a.lineWidth = w;
       path(0, 0);
       a.stroke();
@@ -1603,6 +1621,7 @@ function bakeMap() {
         a.stroke();
       }
       a.setLineDash([]);
+      if (GROUND.on) return;
       const [sx, sy] = jp[0];
       a.fillStyle = `rgba(226,220,200,${al * 0.8})`;
       a.beginPath();
@@ -1718,7 +1737,9 @@ function bakeMap() {
           MH,
           TILE,
           isWall,
-          avoid: (x, y) => id === 'main' && Math.hypot(x - cx, y - cy) < 300, // clear of the HELP at the crossroads
+          avoid: (x, y) =>
+            (id === 'main' && Math.hypot(x - cx, y - cy) < 300) || // clear of the HELP at the crossroads
+            (id === 'gas' && Math.abs(x - 18.5 * TILE) < 300 && Math.abs(y - 24.3 * TILE) < 70), // and of the NO FUEL
         })
       : [];
     SCHOOL_AT = id === 'clinic' ? paintSchool(a, 21 * TILE, 33 * TILE, 54 * TILE, 35 * TILE) : []; // the school's front walk (layouts.js)
@@ -1726,7 +1747,7 @@ function bakeMap() {
   // boundary: concrete barricade
   for (let ty = 0; ty < MH; ty++)
     for (let tx = 0; tx < MW; tx++) {
-      if (ttype[ty * MW + tx] !== 1) continue;
+      if (ttype[ty * MW + tx] !== 1 || GROUND.on) continue; // (the ground runs on past the edge into the dark: render/ground.js)
       const x = tx * TILE,
         y = ty * TILE;
       a.fillStyle = DT.edge;
@@ -1749,7 +1770,7 @@ function bakeMap() {
     }
   a.strokeStyle = 'rgba(30,26,22,0.9)';
   a.lineWidth = 3;
-  a.strokeRect(2 * TILE, 2 * TILE, WW - 4 * TILE, WH - 4 * TILE);
+  if (!GROUND.on) a.strokeRect(2 * TILE, 2 * TILE, WW - 4 * TILE, WH - 4 * TILE);
   // where a wall meets the ground: a soft dark band along its foot, on the three sides you see (the north side is
   // behind the wall as it is drawn). Without it a wall sits on the ground like a sticker
   {
@@ -1817,7 +1838,9 @@ function bakeMap() {
       if (!t || t === 1 || t === 4 || t === 6 || t === 11) continue;
       const x = tx * TILE + TILE / 2,
         y = ty * TILE + TILE / 2;
-      if (t === 2) {
+      if (t === 2 && GROUND.on) {
+        // (a heap of broken concrete: modelled, render/ground.js)
+      } else if (t === 2) {
         for (let k = 0; k < 6; k++) {
           const px = x + rand(-12, 12),
             py = y + rand(-12, 12),
@@ -1983,6 +2006,8 @@ function bakeMap() {
         h.fillRect(x - 20, y - 20, 40, 40);
         h.fillStyle = 'rgb(235,30,0)';
         h.fillRect(x - 16, y - 16, 32, 32);
+      } else if (t === 3 && GROUND.on) {
+        // (a dead tree: modelled, root and all, render/ground.js)
       } else if (t === 3) {
         circ(a, x, y, 13);
         a.fillStyle = grad(a, x - 13, y - 13, x + 13, y + 13, [
@@ -2205,10 +2230,11 @@ function bakeMap() {
   }
   // dry weeds on the lots
   grassCells = Array.from({ length: MW * MH }, () => []);
-  for (let gy = 0; gy < WH; gy += 38)
-    for (let gx = 0; gx < WW; gx += 38) {
-      const x = gx + rand(0, 46),
-        y = gy + rand(0, 46),
+  const gst = GROUND.on ? 24 : 38; // (the modelled clumps are smaller, and more of them)
+  for (let gy = 0; gy < WH; gy += gst)
+    for (let gx = 0; gx < WW; gx += gst) {
+      const x = gx + rand(0, gst * 1.2),
+        y = gy + rand(0, gst * 1.2),
         tx = Math.floor(x / TILE),
         ty = Math.floor(y / TILE);
       if (
@@ -2230,8 +2256,10 @@ function bakeMap() {
       grassCells[ty * MW + tx].push({
         x,
         y,
-        v: randi(0, 3),
-        s: rand(0.7, 1.05),
+        v: randi(0, GROUND.on ? GROUND.tufts - 1 : 3),
+        s: GROUND.on ? rand(0.42, 0.92) : rand(0.7, 1.05),
+        c: rand(0.95, 1.4),
+        f: Math.random() < 0.5 ? -1 : 1,
         r: rand(0, TAU),
         ph: rand(0, TAU),
         bend: 0,
@@ -2263,6 +2291,7 @@ function bakeMap() {
   texMapE = texFromCanvas(mapE, true);
   texMapN = texFromCanvas(mapN, false, false);
   bakeRadar();
+  groundMap();
 }
 
 // runs once, in order with every other part's init, when the game starts (see src/index.js)

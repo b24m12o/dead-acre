@@ -156,8 +156,10 @@ function pass(tex, size, level, att, box, draw, shade) {
   GS.bTexA = GS.bTexE = GS.bTexN = null;
   GS.qn = 0;
   bset(texMapA, texMapE, texMapN, false);
+  gl.disable(gl.BLEND); // (its alpha as it is: how much of the bare ground still shows, ground.js)
   quad(MAPREG, WW / 2, WH / 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0);
   flush();
+  gl.enable(gl.BLEND);
   bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
   figCam([x0 / s, y1 / s, w / s, -h / s], SZ); // the 3D bodies paint in through the same camera, at this target's size
   draw(shade);
@@ -229,8 +231,13 @@ export function bakeRemains() {
         GS.SHMODE = false;
         setH(0);
       }
+      // the bodies themselves take the ground's surface away where they lie: no asphalt over a face
+      flush();
+      if (shade) gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_REVERSE_SUBTRACT);
       for (const e of B) drawEnemy(e);
       figFlush();
+      flush();
+      gl.blendEquation(gl.FUNC_ADD);
     };
     GS.camX = box[0];
     GS.camY = box[1];

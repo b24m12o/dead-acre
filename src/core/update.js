@@ -38,7 +38,7 @@ import {
 import { lvCan, lvWait, openLevel } from '../game/upgrades.js';
 import { asRunner, makeElite, makeEnemy } from '../actors/enemies.js';
 import { siegeK } from '../game/siege.js';
-import { bossNight, sinceBoss, spawnPoint, spawnRing } from '../game/waves.js';
+import { bossNight, crowdK, sinceBoss, spawnPoint, spawnRing } from '../game/waves.js';
 import { chips, decal, dust, floatText, glowBurst, part, pool, ring } from '../render/effects.js';
 import { bossOf, explode, hurtPlayer, makeLurker, makeShield, updateCrates } from '../game/combat.js';
 import { mouse, moveInput } from './input.js';
@@ -711,13 +711,15 @@ export function update(dt) {
         }
       }
       const pack = runp
-        ? randi(2, 3)
-        : t === 'skitter'
-          ? randi(3, 4 + Math.min(3, GS.wave >> 2))
-          : t === 'hound'
-            ? 3
-            : 1; // specials come alone
-      for (let i = 0; i < pack; i++) {
+          ? randi(2, 3)
+          : t === 'skitter'
+            ? randi(3, 4 + Math.min(3, GS.wave >> 2))
+            : t === 'hound'
+              ? 3
+              : 1, // specials come alone
+        more = t === 'skitter' && !runp ? Math.round(pack * crowdK(GS.wave)) - pack : 0, // (an ordinary night's packs: waves.js)
+        sprd = 16 * GK * (more ? 1.7 : 1);
+      for (let i = 0; i < pack + more; i++) {
         const ne = SPECIAL[t]
           ? makeSpecial(t, sx, sy)
           : t === 'lurker'
@@ -730,7 +732,8 @@ export function update(dt) {
               })()
             : t === 'shield'
               ? makeShield(makeEnemy('skitter', sx, sy))
-              : makeEnemy(t, sx + (i ? rand(-16, 16) * GK : 0), sy + (i ? rand(-16, 16) * GK : 0));
+              : makeEnemy(t, sx + (i ? rand(-sprd, sprd) : 0), sy + (i ? rand(-sprd, sprd) : 0));
+        if (t === 'skitter' && !runp) ne.xp *= pack / (pack + more);
         if (
           GS.wave >= 3 &&
           t !== 'queen' &&
@@ -743,7 +746,7 @@ export function update(dt) {
         )
           makeElite(ne);
         if (runp && !ne.run && !ne.elite) asRunner(ne);
-        if (i && GS.queue[0] === 'skitter') GS.queue.shift();
+        if (i && i < pack && GS.queue[0] === 'skitter') GS.queue.shift();
       }
       if (!edge && t !== 'lurker') {
         dust(sx, sy, 7, 50, 1, 1);

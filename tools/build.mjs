@@ -36,6 +36,13 @@ const data = {
     a: 'data:image/avif;base64,' + b64('assets/' + pack.bake.a),
     h: 'data:image/avif;base64,' + b64('assets/' + pack.bake.h),
   },
+  ground: pack.ground && {
+    pos: pack.ground.pos,
+    px: pack.ground.px,
+    ...Object.fromEntries(
+      ['m', 'h', 't', 'n'].map(k => [k, 'data:image/avif;base64,' + b64('assets/' + pack.ground[k])])
+    ),
+  },
   vox: pack.vox.list.map(([id, t, d, o, n, w]) => [id, t, d, vox.subarray(o, o + n).toString('base64'), w]),
   mesh: pack.mesh ? b64('assets/' + pack.mesh.file) : undefined,
   gun: pack.gun.list.map(([n, o, l]) => [n, gun.subarray(o, o + l).toString('base64')]),

@@ -51,6 +51,7 @@ export async function run(b) {
       o.firstOpen = [-30, 0, 30].every(w => !solidPt(B.cx + px * w, B.cy + py * w)); // (where they stood before the rams)
       o.drumOff = B.drum && Math.round(Math.abs((B.drum.x - mx) * px + (B.drum.y - my) * py));
       // off the truck: on foot, back through the gap the way it came
+      for (let i = 0; i < MW * MH; i++) if (grid[i] && ttype[i] !== 6 && ttype[i] !== 1 && Math.hypot((i % MW + 0.5) * TILE - mx, (Math.floor(i / MW) + 0.5) * TILE - my) < 160) breakTile(i, true); // (whatever else the place has by the road there: not what's asked here)
       truckHit(999, T.x, T.y); GS.enemies.length = 0;
       GS.P.x = mx + B.dx * 80; GS.P.y = my + B.dy * 80; GS.P.vx = GS.P.vy = 0;
       const key = Math.abs(B.dx) > Math.abs(B.dy) ? (B.dx > 0 ? 'a' : 'd') : (B.dy > 0 ? 'w' : 's');

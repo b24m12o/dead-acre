@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { GROUND, drawTree } from './ground.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, clamp, d2, pick, rand, randi } from '../core/util.js';
 import { SUNV, addLight, lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
@@ -123,6 +124,10 @@ export function streetLampHead(L, lh, k) {
   lampHousing(L.hx, L.hy - lh, ux, uy, L.broken ? 0 : k);
 }
 export function drawTrunk(t) {
+  if (GROUND.on) {
+    if (!GS.SHMODE) drawTree(t, 'bole');
+    return;
+  }
   if (GS.SHMODE) {
     drawPole(t.x, t.y, 40 * t.s, 9 * t.s, 0.2);
     return;

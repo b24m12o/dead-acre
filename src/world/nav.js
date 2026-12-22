@@ -312,7 +312,7 @@ export function solidPt(x, y) {
   if (SQUARE(t)) return true;
   if (t === 11) return false; // water: you can't wade it, but shots and sight go over it
   if (t === 6 && carsNear(tx, ty)) return inCarPt(x, y, 1);
-  return Math.hypot(x - (tx + 0.5) * TILE, y - (ty + 0.5) * TILE) < TRAD(t) + 1;
+  return Math.hypot(x - (tx + 0.5) * TILE, y - (ty + 0.5) * TILE) < TRAD(t) + 1 || inCarPt(x, y, 1); // (or a wreck shoved over it)
 }
 // a point you can walk to from where you are (the flow field is kept to you)
 export function reachPt(x, y) {

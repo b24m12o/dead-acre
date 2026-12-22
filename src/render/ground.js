@@ -1,0 +1,279 @@
+/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+// What the ground is made of. The town is painted into one picture (world/map.js: its colours, its lanes, its stains,
+// the dead who stay where they fell), at a pixel and a half to the unit: soft, next to people drawn in 3D at the
+// screen's own sharpness. Here that picture is laid over real surfaces drawn at full sharpness: dead grass and bare
+// dirt growing into each other, asphalt with its chippings and its cracks, concrete, gravel. Each surface is a colour
+// against its own average (so the picture keeps its colours, and each place its own) and a height the lights catch.
+// The grass creeps over the edge of the walks and the lots; the paint on the road wears off the high stones first.
+// And the things that lie on it, modelled: heaps of broken concrete, clumps of dead grass. All of it made by
+// tools/ground/build.py. Without it (the pack didn't come) the painted ground is drawn as it was.
+import { GS } from '../core/gs.js';
+import { rand, randi } from '../core/util.js';
+import { PACK } from '../core/assets.js';
+import { DLOOK } from '../core/profile.js';
+import { FS_VS } from './bake.js';
+import { gl, program } from './gl.js';
+import { RW, bset, emptyVAO, flush, gfxPreset, quad, setH, viewH, viewW } from './sprites.js';
+import { MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
+import { texFromCanvas } from '../world/nav.js';
+
+export const GROUND = {
+  on: false,
+  K: { grass: 0.72, asphalt: 0.78, concrete: 0.75, gravel: 0.66, dirt: 0.75 }, // how much of each surface's colour shows
+  tufts: 8,
+};
+const SIZE = 256, // units of street a surface covers before it comes round again
+  N = 1024;
+let P = null, // the program
+  texM = null, // the surfaces: colour, and height in alpha
+  texT = null, // the things that lie on it, their normals, and nothing glowing
+  texTN = null,
+  tex0 = null,
+  texId = null; // which surface each tile is
+export const TH = {}; // name -> its place in the sheet
+let RUB = [];
+
+const FS = () => `#version 300 es
+precision highp float; precision highp sampler2DArray;
+uniform sampler2D uAlb; uniform sampler2D uEmi; uniform sampler2D uNrm; uniform sampler2DArray uM; uniform sampler2D uId;
+uniform vec4 uCam; uniform vec2 uW; uniform vec3 uGr; uniform vec2 uDry; uniform float uK[5]; uniform float uHi; uniform float uRW;
+in vec2 vUv; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
+int id(vec2 w){ return int(texelFetch(uId,clamp(ivec2(floor(w/${TILE}.0)),ivec2(0),ivec2(${MW - 1},${MH - 1})),0).r*255.0+0.5); }
+// a surface at w: twice over, turned and shifted, one giving way to the other in patches, so it never shows its repeat
+struct S { vec3 c; float h; vec2 g; };
+S surf(int k, vec2 w, float lod, float pat){
+  float l=float(k); const float e=1.0/${N}.0, z=1.0/${SIZE}.0; S s;
+  vec2 u=w*z; vec4 a=textureLod(uM,vec3(u,l),lod); float ax=textureLod(uM,vec3(u+vec2(e,0),l),lod).a, ay=textureLod(uM,vec3(u+vec2(0,e),l),lod).a;
+  s.c=a.rgb; s.h=a.a; s.g=vec2(ax-a.a,ay-a.a);
+  if(uHi>0.5 && pat>0.003){ vec2 v=vec2(-w.y,w.x)*z+vec2(0.37,0.71); vec4 b=textureLod(uM,vec3(v,l),lod);
+    float bx=textureLod(uM,vec3(v+vec2(0,e),l),lod).a, by=textureLod(uM,vec3(v-vec2(e,0),l),lod).a; // (turned a quarter: so are its slopes)
+    s.c=mix(s.c,b.rgb,pat); s.h=mix(s.h,b.a,pat); s.g=mix(s.g,vec2(bx-b.a,by-b.a),pat); }
+  return s; }
+void main(){
+  vec2 w=uCam.xy+vec2(vUv.x,1.0-vUv.y)*uCam.zw, uv=w/uW; float pw=uCam.z/uRW, lod=max(0.0,log2(pw*4.0)-0.25); // (seen square on, at one size: one level of detail for all of it)
+  vec4 p4=texture(uAlb,uv); vec3 p=p4.rgb; float raw=p4.a; // (alpha: how much of the bare ground still shows; a body baked in covers it)
+  vec4 nb=texture(uNrm,uv); vec2 n=nb.rg*2.0-1.0; float sp=nb.b;
+  int k=id(w); bool hard=k>=1&&k<=3;
+  float n1=vn(w*0.06), n2=vn(w*0.21+7.0), n3=vn(w*0.9+3.0);
+  if(hard){ // the lots' grass comes in over the edge, in tongues
+    float r=(k==1?2.0:3.4)*n2+(n1>0.5?22.0*(n1-0.5)*(0.35+n2):0.0)+n3*1.6-0.7; if(k==3) r=r*1.7+7.0*n1;
+    if(r>0.0 && (id(w+vec2(r,0))==0||id(w-vec2(r,0))==0||id(w+vec2(0,r))==0||id(w-vec2(0,r))==0)){ k=0; p=mix(uGr*(0.78+0.3*n1),p,0.25); }
+  }
+  float pat=smoothstep(0.42,0.58,vn(w*0.011+20.0)+(n2-0.5)*0.25);
+  S s; float str, bump;
+  if(k==0){
+    float d=vn(w*0.0045)*0.55+vn(w*0.017+9.0)*0.33+n1*0.12; d=smoothstep(uDry.x,uDry.y,d); // 1: bare dirt
+    S a=surf(0,w,lod,pat);
+    s=a; str=uK[0]; bump=2.6;
+    if(d>0.001){ S b=surf(4,w,lod,pat); float t=d>=0.999?1.0:smoothstep(-0.12,0.12,(d-0.5)*1.25+(b.h-a.h)*0.45*(1.0-abs(d*2.0-1.0)));
+      s.c=mix(a.c,b.c,t); s.g=mix(a.g,b.g,t); s.h=mix(a.h,b.h,t); str=mix(str,uK[4],t); bump=mix(bump,2.4,t); p*=mix(vec3(1.0),vec3(1.06,0.98,0.90),t); }
+  } else if(k==1){
+    s=surf(1,w,lod,pat); str=uK[1]; bump=1.7;
+    // lane paint: brighter than any road. It goes first where the stones stand up and the wheels run
+    float m=max(p.r,max(p.g,p.b)), pt=smoothstep(0.375,0.45,m)*raw;
+    if(pt>0.0){ float keep=smoothstep(0.12,0.42,vn(w*0.045+40.0)*0.50+vn(w*0.45)*0.30+(0.62-s.h)*0.75); keep=0.12+0.88*keep; p=mix(p,vec3(0.332,0.336,0.345),pt*(1.0-keep));  str=mix(str,0.55,pt*keep); }
+  } else if(k==2){ s=surf(2,w,lod,pat); str=uK[2]; bump=1.5; }
+  else if(k==3){ s=surf(3,w,lod,pat); str=uK[3]; bump=2.6; }
+  else { s=surf(2,w,lod,pat); str=k==5?0.5:0.0; bump=k==5?0.9:0.0; }
+  float wet=smoothstep(0.55,0.70,sp); str*=1.0-0.6*wet; bump*=(1.0-0.85*wet)*raw; // under water it's only seen through
+  p*=mix(vec3(1.0),s.c/0.45,str*raw);
+  p*=1.0-0.5*wet*raw; n*=1.0-0.7*wet; // standing water: dark, and flat
+  { vec2 q=min(w,uW-w); float e=min(q.x,q.y); p*=mix(1.0,0.10+0.16*n1,1.0-smoothstep(6.0,70.0,e+n2*22.0)); } // past the barriers at the edge, the dark
+  float fine=clamp(1.6-pw*1.1,0.0,1.0); // (drawn small, its relief is only sparkle)
+  n-=s.g*bump*(0.35+0.65*fine); float l=length(n); if(l>0.95) n*=0.95/l;
+  o0=vec4(p,1.0); o1=vec4(texture(uEmi,uv).rgb*1.2,1.0); o2=vec4(n*0.5+0.5,sp,1.0);
+}`;
+
+const pic = src =>
+  new Promise((ok, no) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => ok(im);
+    im.onerror = no;
+    im.src = src;
+    setTimeout(no, 45000);
+  });
+const pixels = im => {
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth;
+  c.height = im.naturalHeight;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0);
+  return x.getImageData(0, 0, c.width, c.height);
+};
+// the pictures in and onto the card, while the loading screen is up
+export async function groundPrep() {
+  const G = PACK.ground;
+  if (!G || GROUND.on) return;
+  try {
+    const [m, h, t, n] = (await Promise.all([pic(G.m), pic(G.h), pic(G.t), pic(G.n)])).map(pixels);
+    const L = 5;
+    for (let i = 0; i < m.data.length; i += 4) m.data[i + 3] = h.data[i];
+    texM = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texM);
+    gl.texImage3D(
+      gl.TEXTURE_2D_ARRAY,
+      0,
+      gl.RGBA8,
+      N,
+      N,
+      L,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(m.data.buffer)
+    );
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // the sheet of things: its normals carry its shape in alpha, as every sheet's do
+    for (let i = 0; i < n.data.length; i += 4) {
+      n.data[i + 2] = 10;
+      n.data[i + 3] = t.data[i + 3];
+    }
+    const cv = d => {
+      const c = document.createElement('canvas');
+      c.width = d.width;
+      c.height = d.height;
+      c.getContext('2d').putImageData(d, 0, 0);
+      return c;
+    };
+    texT = texFromCanvas(cv(t), true);
+    texTN = texFromCanvas(cv(n), true);
+    const z = document.createElement('canvas');
+    z.width = z.height = 2;
+    tex0 = texFromCanvas(z, false);
+    for (const [nm, [x, y, w, hh, px = G.px]] of Object.entries(G.pos))
+      TH[nm] = {
+        w: w / px,
+        h: hh / px,
+        u0: x / t.width,
+        v0: y / t.height,
+        u1: (x + w) / t.width,
+        v1: (y + hh) / t.height,
+      };
+    texId = gl.createTexture();
+    P = program(FS_VS, FS());
+    GROUND.on = true;
+  } catch (e) {
+    console.warn('Dead Acre: no ground surfaces this time, the painted ground stands in', e);
+  }
+}
+// which surface each tile is, and where the heaps are: once the place is laid out (world/map.js bakeMap)
+export function groundMap() {
+  RUB = [];
+  if (!GROUND.on) return;
+  const d = new Uint8Array(MW * MH);
+  for (let i = 0; i < MW * MH; i++) {
+    const r = ROAD[i];
+    d[i] = r === 1 || r === 3 ? 1 : r === 2 ? 2 : r === 4 ? 3 : 0;
+    if (ttype[i] === 5) d[i] = 5;
+    if (ttype[i] === 11) d[i] = 6;
+    if (ttype[i] === 2)
+      RUB.push({
+        i,
+        x: ((i % MW) + 0.5) * TILE + rand(-3, 3),
+        y: (((i / MW) | 0) + 0.5) * TILE + rand(-3, 3),
+        r: TH['rub' + randi(0, 3)],
+        s: rand(0.86, 1.02),
+        f: Math.random() < 0.5 ? -1 : 1,
+        t: rand(0.82, 1.02),
+      });
+  }
+  for (const o of houses)
+    for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (!d[y * MW + x]) d[y * MW + x] = 5;
+  RUB.sort((a, b) => a.y - b.y);
+  gl.bindTexture(gl.TEXTURE_2D, texId);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, MW, MH, 0, gl.RED, gl.UNSIGNED_BYTE, d);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+}
+const DRY = { town: [0.5, 0.66], highway: [0.34, 0.56], cemetery: [0.56, 0.72] }; // where the grass gives way to dirt, less and less of it
+// the whole of the ground in view, in one go, into the scene's three pictures
+export function drawGround() {
+  if (!GROUND.on || !texMapA) return false;
+  flush();
+  const U = P.u,
+    D = (GS.RUN && GS.RUN.district) || 'town',
+    g = DLOOK[D].ground,
+    K = GROUND.K;
+  gl.useProgram(P.p);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(emptyVAO);
+  [
+    [texMapA, gl.TEXTURE_2D, U.uAlb],
+    [texMapE, gl.TEXTURE_2D, U.uEmi],
+    [texMapN, gl.TEXTURE_2D, U.uNrm],
+    [texM, gl.TEXTURE_2D_ARRAY, U.uM],
+    [texId, gl.TEXTURE_2D, U.uId],
+  ].forEach(([t, k, u], i) => {
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(k, t);
+    gl.uniform1i(u, i);
+  });
+  gl.uniform4f(U.uCam, GS.camX, GS.camY, viewW, viewH);
+  gl.uniform2f(U.uW, WW, WH);
+  gl.uniform3f(U.uGr, ...[1, 3, 5].map(k => (parseInt(g.slice(k, k + 2), 16) / 255) * 0.92));
+  gl.uniform2f(U.uDry, ...DRY[D]);
+  gl.uniform1fv(U.uK || U['uK[0]'], [K.grass, K.asphalt, K.concrete, K.gravel, K.dirt]);
+  gl.uniform1f(U.uRW, RW);
+  gl.uniform1f(U.uHi, gfxPreset().cav ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE0);
+  return true;
+}
+const inView = (o, m) =>
+  o.x > GS.camX - m && o.x < GS.camX + viewW + m && o.y > GS.camY - m && o.y < GS.camY + viewH + m;
+export const thingsOn = () => bset(texT, tex0, texTN, false);
+// the heaps of broken concrete (still standing: the truck and a blast clear them), or their shadows
+export function drawRubble(shadow) {
+  if (!GROUND.on || !RUB.length) return;
+  thingsOn();
+  if (shadow) setH(9);
+  for (const o of RUB) {
+    if (ttype[o.i] !== 2 || !grid[o.i] || !inView(o, 50)) continue;
+    quad(o.r, o.x, o.y, 0, o.s * o.f, o.s, o.t, o.t, o.t, shadow ? 0.8 : 1, 0, 0, 0, 0);
+  }
+  if (shadow) setH(0);
+}
+// one clump of dead grass, bent about its root (its picture is drawn standing: it isn't turned)
+export function drawTuft(g, lean, bend, r, gg, b, e = 0) {
+  const T = TH['tuft' + g.v],
+    s = g.s,
+    up = 7 * s * (1 - bend * 0.3);
+  quad(
+    T,
+    g.x + Math.sin(lean) * up,
+    g.y - Math.cos(lean) * up,
+    lean,
+    s * g.f,
+    s * (1 - bend * 0.3),
+    r,
+    gg,
+    b,
+    1,
+    1.8 * e,
+    0.7 * e,
+    0.15 * e,
+    0
+  );
+}
+// a dead tree (world/map.js trees): the foot of its bole, standing among the people; the rest of it over their heads,
+// let through (t.fade) where anyone is under it; and its shadow, seen from straight above
+export function drawTree(t, part) {
+  const s = t.s * 1.45,
+    f = t.rot > Math.PI ? -1 : 1;
+  thingsOn();
+  if (part === 'shadow') quad(TH['tsh' + t.v], t.x, t.y, 0, s * f, s, 1, 1, 1, 1, 0, 0, 0, 0);
+  else if (part === 'bole') quad(TH['bole' + t.v], t.x, t.y - 9 * s, 0, s * f, s, 1, 1, 1, 1, 0, 0, 0, 0);
+  else {
+    const w = Math.sin(GS.time * 0.8 + t.sway) * 0.012;
+    quad(TH['tree' + t.v], t.x + Math.sin(w) * 42 * s, t.y - 42 * s, w, s * f, s, 1, 1, 1, t.fade, 0, 0, 0, 0);
+  }
+  bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
+}

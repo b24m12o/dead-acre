@@ -125,6 +125,42 @@ export function wakeAudio() {
   g.setValueAtTime(g.value, t);
   g.linearRampToValueAtTime(GS.muted ? 0 : GS.meta.vol.master, t + 0.06);
 }
+// the band's own master: the boom round 250 Hz let down, the bite of the guitars and the snare and the air of the
+// cymbals brought up (they sat 4 and 6 dB under where a rock mix has them: as if from the next room), and the whole of
+// it held together, so the quiet bars sit nearer the loud ones and it needs less level to be heard under the guns
+export const MASTER = {
+  eq: [
+    ['peaking', 260, 0.8, -2.5],
+    ['peaking', 3200, 0.7, 3.5],
+    ['highshelf', 7000, 0.7, 5.5],
+  ],
+  thr: -22,
+  ratio: 2,
+  up: 0.92, // (the compressor makes up its own loss and more: brought back to the level the guns were balanced against)
+};
+function musMaster(from) {
+  let n = from;
+  for (const [type, f, q, g] of MASTER.eq) {
+    const b = AC.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    b.gain.value = g;
+    n.connect(b);
+    n = b;
+  }
+  const c = AC.createDynamicsCompressor();
+  c.threshold.value = MASTER.thr;
+  c.knee.value = 10;
+  c.ratio.value = MASTER.ratio;
+  c.attack.value = 0.025; // (slow enough to let the drums hit first)
+  c.release.value = 0.18;
+  n.connect(c);
+  const g = AC.createGain();
+  g.gain.value = MASTER.up;
+  c.connect(g);
+  return g;
+}
 export function initAudio() {
   if (AC) {
     if (AC.state === 'suspended' && GS.state !== 'pause' && !document.hidden) wakeAudio();
@@ -173,7 +209,7 @@ export function initAudio() {
     musBus.connect(musLP);
     musDuck = AC.createGain();
     musGate = AC.createGain();
-    musLP.connect(musGate);
+    musMaster(musLP).connect(musGate);
     musGate.connect(musDuck);
     musDuck.connect(master);
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);

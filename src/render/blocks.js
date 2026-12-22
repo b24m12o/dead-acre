@@ -2,6 +2,7 @@
 import { GS } from '../core/gs.js';
 import { lineQ, quad, setH } from './sprites.js';
 import { R } from './atlas.js';
+import { GROUND } from './ground.js';
 import { GARAGE, MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
 import { WBURN, WHOLES } from '../world/wear.js';
 import { WB_SIZES } from './bake.js';
@@ -22,9 +23,12 @@ function hexTint(h) {
   const n = parseInt(h.slice(1), 16);
   return [((n >> 16) & 255) / 208, ((n >> 8) & 255) / 208, (n & 255) / 208];
 }
+const innerEdge = (tx, ty) => Math.min(tx, ty, MW - 1 - tx, MH - 1 - ty) === 1;
 function wallStyleOf(tx, ty) {
   const t = ttype[ty * MW + tx];
-  if (t === 1) return 'bord';
+  // the edge of the place: a line of concrete barriers, and past it the dark (with the ground's own surfaces on:
+  // ground.js); a wall two tiles thick without them
+  if (t === 1) return GROUND.on && innerEdge(tx, ty) ? 'barr' : 'bord';
   if (t === 9) return 'fence';
 
   const D = GS.RUN.district || 'town',
@@ -90,6 +94,7 @@ export function drawBlock(i) {
     y = (ty + 0.5) * TILE,
     st = WSTN[WST[i]],
     H = WHT[i];
+  if (st === 'bord' && GROUND.on) return;
   if (GS.SHMODE) {
     setH(H);
     if (st === 'fence') {
@@ -124,7 +129,7 @@ export function drawBlock(i) {
   if (wb) {
     const z = WB_SIZES[wb][2],
       broke = WVN[st] && WVN[st][WVAR[i]] === 'brk',
-      lit = /win$/.test(wb) && !broke ? 1.4 : 0;
+      lit = /win$/.test(wb) && !broke ? 0.62 : 0; // (its panes and the blind in them, lit: any brighter and they burned out to blank white)
     setH(z);
     quad(R[wb], x, y - z / 2, 0, 1, 1, bu, bu, bu, 1, lit, lit, lit, 0);
     // broken (world/wear.js): its glass gone, the dark behind and the teeth of it left in the frame, over the pane

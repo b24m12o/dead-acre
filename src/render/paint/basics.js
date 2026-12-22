@@ -185,24 +185,18 @@ export function paintBasics() {
       (a, e) => {
         // blood on the ground: an irregular wet pool, thicker in the middle, spatter thrown one way
         const blob = (c, cx, cy, r0, n, jit) => {
-          const P = [];
-          for (let i = 0; i < n; i++) {
-            const g = (i / n) * TAU,
-              r = r0 * rand(1 - jit, 1 + jit) * (1 + 0.2 * Math.sin(g * 3 + k * 1.7));
-            P.push([cx + Math.cos(g) * r, cy + Math.sin(g) * r * rand(0.82, 1)]);
-          }
+          // (its edge a few slow waves and finer ones on them, as a pool runs: from one random point to the next it had
+          // corners, and drawn big, under a brute, straight sides)
+          const w = [];
+          for (let i = 2; i < 10; i++) w.push([i, rand(0, TAU), (rand(0.4, 1) * jit) / Math.sqrt(i * i - 2)]);
+          const m = n * 4,
+            sq = rand(0.82, 1);
           c.beginPath();
-          for (let i = 0; i < n; i++) {
-            const p0 = P[i],
-              p1 = P[(i + 1) % n],
-              mx = (p0[0] + p1[0]) / 2,
-              my = (p0[1] + p1[1]) / 2;
-            if (!i) c.moveTo(mx, my);
-            else c.quadraticCurveTo(p0[0], p0[1], mx, my);
+          for (let i = 0; i <= m; i++) {
+            const g = (i / m) * TAU,
+              r = r0 * w.reduce((q, [f, p, am]) => q + am * Math.sin(g * f + p), 1);
+            c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(g) * r, cy + Math.sin(g) * r * sq);
           }
-          const p0 = P[0],
-            p1 = P[1];
-          c.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
           c.closePath();
         };
         const r0 = rand(11, 15);

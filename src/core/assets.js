@@ -13,6 +13,7 @@ import { meshArrived } from '../render/fig3d.js';
 export const PACK = {
   v: null,
   bake: window.__DA_DATA ? window.__DA_DATA.bake : undefined,
+  ground: window.__DA_DATA ? window.__DA_DATA.ground : undefined, // the ground's surfaces (render/ground.js)
   gun: false,
   mus: false,
   vox: false,
@@ -120,6 +121,10 @@ export async function assetsPrep(step) {
       clearInterval(tick);
     }
     PACK.bake = { key: j.bake.key, hs: j.bake.hs, pos: j.bake.pos, a, h };
+    if (j.ground) {
+      PACK.ground = { pos: j.ground.pos, px: j.ground.px };
+      for (const k of ['m', 'h', 't', 'n']) PACK.ground[k] = assetUrl(j.ground[k]);
+    }
     if (j.mesh)
       get(j.mesh.file, 'arrayBuffer', 300000) // big (the cars at their full detail): it has its time
         .then(unzip)

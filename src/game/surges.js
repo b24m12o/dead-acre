@@ -11,7 +11,7 @@ import { flow } from '../world/nav.js';
 import { MUS } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
-import { banner, bossNight, buildWave, lastNight, spawnPoint, spawnRing } from './waves.js';
+import { banner, bossNight, buildWave, lastNight, spawnPoint, spawnRing, crowdK } from './waves.js';
 import { shake, sparks } from '../render/effects.js';
 import { dropCrate } from './combat.js';
 import { startAlarm } from './noise.js';
@@ -110,7 +110,9 @@ export function surgeLull(SG, dt) {
   let alive = 0; // only the ones still in it: near you, or onto you. A few wandering far off, unaware, don't hold the next surge back
   for (const e of GS.enemies)
     if (!e.dead && !e.dormant && (e.aw > 0 || e.los || d2(e.x, e.y, GS.P.x, GS.P.y) < (600 * GK) ** 2)) alive++;
-  if (alive <= 3) SG.quiet = (SG.quiet || 0) + dt;
+  // (an ordinary night doesn't wait for the last few: with its packs bigger, waves.js, that made it longer, not busier)
+  const K = crowdK(GS.wave);
+  if (alive <= (K > 1 ? Math.round(5 * K) : 3)) SG.quiet = (SG.quiet || 0) + dt * K;
   if (SG.quiet >= BREATH || SG.lull <= 0) surgeGo(SG);
 } // the surge's dead are still coming in when its last one is out: the breather starts once they are down, not before
 function surgeGo(SG) {

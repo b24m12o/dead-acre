@@ -21,6 +21,20 @@ export const sinceBoss = w => {
   return k;
 };
 export const lastNight = w => !GS.RUN.endless && w === FINAL_NIGHT; // endless: Horde Mode's runs, which have no last night
+// an ordinary night (no boss, no horde coming): its walkers come in bigger packs. Left as they were these nights were
+// a third as busy as the hordes on either side of them (25 to 55 killed a minute against 110 to 190), and a street of
+// six walkers is no night of the dead. Only the walkers: the specials are as many as they were. Each is worth that
+// much less experience (update.js), so a level comes no sooner
+export const crowdK = w =>
+  GS.RUN && (GS.RUN.hm || GS.RUN.practice)
+    ? 1
+    : bossNight(w) || GS.RUN.sig === 'horde' || w < 2
+      ? 1
+      : w < 3
+        ? 1.25
+        : w < 5
+          ? 1.5
+          : 1.8;
 export function buildWave(w) {
   const q = [];
   let n = Math.round((9 + Math.min(w, 8) * 5 + Math.max(0, w - 8) * 3) * (bossNight(w) ? 1 : 1.25)); // a boss's night keeps its count: the boss is the wall
