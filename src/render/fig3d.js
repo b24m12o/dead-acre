@@ -2007,6 +2007,544 @@ function poseDog(e, D, o) {
   D.set([0, 0, 0, 0.4 + hsh(id, 65) * 0.4], q + 24);
   D.set([0, 0, 0, hsh(id, 67)], q + 28);
 }
+// ---------- Roadkill: the beast (tools/mesh/beast.mjs) ----------
+// Four legs under a ton of it. It walks with its head low, breaks into a gallop, paws the road before it charges and
+// comes in behind its antlers; it goes up on its hind legs and brings its hooves down; it tosses its head to throw what's
+// caught in its antlers. What it's doing is a set of targets its body is sprung to (BT), so one move runs into the next.
+// pit: its whole body tipped (+ nose down), about its hips; up: how high its hips ride; hp, hy, hr: its head down (+), to
+// its right, rolled; fl: its forelegs, how far up off the road (0..1) and how far forward; low: sunk on its legs
+const BT = ['pit', 'up', 'hp', 'hy', 'hr', 'fr', 'fl', 'ff', 'low', 'bk'];
+export const BEAST_K = 1.6; // its size: units of its model to the street's
+function beastTarget(e, t, sp) {
+  const st = e.st,
+    T = { pit: 0, up: 0, hp: 0.12, hy: 0, hr: 0, fr: 0, fl: 0, ff: 0, low: 0, bk: 0, k: 60 },
+    left = e.stT || 0;
+  T.hp += Math.sin(t * 1.7 + (e.id || 0)) * 0.05; // breathing
+  T.hr = Math.sin(t * 0.9) * 0.05;
+  if (sp > 90) T.hp = 0.02;
+  if (e.stunT > 0) {
+    // down on its knees, its head swinging
+    Object.assign(T, { pit: 0.16, low: 7, hp: 0.62, hy: Math.sin(t * 3.1) * 0.3, hr: Math.sin(t * 2.3) * 0.25, k: 34 });
+    return T;
+  }
+  if (e.smashT !== undefined && GS.time - e.smashT < 1.1) {
+    const s = GS.time - e.smashT; // its entrance: up over the car's roof, and down on it (boss-flow.js)
+    if (s < 0.42) Object.assign(T, { pit: -0.85, hp: 0.35, fr: 1, fl: 0.86, ff: 0.8, k: 90 });
+    else Object.assign(T, { pit: 0.14, hp: 0.4, low: 2, k: 260 });
+    return T;
+  }
+  if (st === 'rear') {
+    // pawing: one hoof raking the road, its head going down and its weight back
+    const w = t * 13;
+    Object.assign(T, { pit: 0.1, hp: 0.62, low: 3, bk: -4, k: 90 });
+    T.fr = Math.max(0, Math.sin(w)) * 0.45;
+    T.ff = 0;
+    T.rake = Math.cos(w) * 7;
+  } else if (st === 'charge') Object.assign(T, { pit: 0.05, hp: 0.66, low: 2, bk: 2, k: 120 });
+  else if (st === 'roar')
+    Object.assign(T, { pit: -0.16, hp: -0.55, hy: Math.sin(t * 9) * 0.12, hr: Math.sin(t * 13) * 0.1, k: 70 });
+  else if (st === 'act') {
+    const a = e.act;
+    if (a === 'stomp') {
+      // up on its hind legs, and its hooves come down together as the road goes
+      if (left > 0.13) Object.assign(T, { pit: -0.95, hp: 0.5, fr: 1, fl: 0.88, ff: 0.6, k: 110 });
+      else Object.assign(T, { pit: 0.16, hp: 0.35, low: 2, k: 420 });
+    } else if (a === 'signthrow' || a === 'throw') {
+      if (left > 0.16) Object.assign(T, { pit: 0.08, hp: 0.85, hy: -0.5, hr: -0.5, low: 3, k: 70 });
+      else Object.assign(T, { pit: -0.18, hp: -0.7, hy: 0.35, hr: 0.4, k: 420 });
+    } else if (a === 'pull') {
+      // its antlers under the sign, working it loose
+      Object.assign(T, {
+        pit: 0.14,
+        hp: 0.95 + Math.sin(t * 7) * 0.12,
+        hy: Math.sin(t * 5) * 0.16,
+        hr: Math.sin(t * 7) * 0.3,
+        low: 4,
+        k: 80,
+      });
+      if (left < 0.18) Object.assign(T, { pit: -0.15, hp: -0.6, k: 380 });
+    } else if (a === 'tyre') {
+      const s = e.tyreT0 != null ? GS.time - e.tyreT0 : 0;
+      Object.assign(
+        T,
+        s < RK_TIME.wind * 0.6 ? { pit: 0.2, hp: 0.6, low: 3, k: 90 } : { pit: -0.24, hp: -0.4, k: 360 }
+      );
+    }
+  } else if (e.clawT > 0) {
+    // a swipe with its antlers: drawn back to one side, then raked across
+    if (e.clawT > 0.36) Object.assign(T, { hp: 0.42, hy: -0.95, hr: -0.4, pit: 0.05, k: 90 });
+    else Object.assign(T, { hp: 0.5, hy: 0.95, hr: 0.45, pit: 0.05, bk: 4, k: 420 });
+  }
+  if (e.tyreT0 != null && st !== 'act') {
+    const s = GS.time - e.tyreT0 - RK_TIME.wind; // the wheels after the first, each heaved off its back
+    if (s > 0 && s < RK_TIME.gap * ((e.tyreN || 1) - 1) + 0.25) {
+      const u = (s % RK_TIME.gap) / RK_TIME.gap;
+      Object.assign(T, u < 0.6 ? { pit: 0.14, k: 90 } : { pit: -0.18, k: 360 });
+    }
+  }
+  return T;
+}
+// when each foot is down: a walk (one foot after another, three of them on the road), and a gallop (hinds, then fores)
+const BGAIT = { walk: [0.75, 0.25, 0.5, 0], run: [0.62, 0.5, 0.12, 0], duty: [0.64, 0.34], len: [34, 82] }; // (fore right, fore left, hind right, hind left)
+function poseBeast(e, D, o) {
+  poolReset();
+  e._kits = null;
+  const MM = FIG.models.beast;
+  e.__MM = MM;
+  REST = MM.rest;
+  MODEL_END = MM.ends;
+  const r = REST,
+    dead = e.dying !== undefined,
+    t = GS.time,
+    s1 = (e.sc || 1) * MM.scale * BEAST_K,
+    k = [s1, s1],
+    D3 = (b, R, J) => bone(D, o, b, mul3(R, k), J, r[b]),
+    B =
+      e._bst && t - e._bst.t < 0.4 && t >= e._bst.t
+        ? e._bst
+        : (e._bst = { t, v: {}, d: {}, u: 0, x: e.x, y: e.y, yaw: e._ax ? e._ax.yaw : e.a || 0, g: 0 }),
+    dt = clamp(t - B.t, 0, 0.05),
+    yaw = e._ax ? e._ax.yaw : e.a || 0,
+    sp = dead ? 0 : Math.hypot(e.vx || 0, e.vy || 0),
+    T = dead
+      ? { pit: 0, up: 0, hp: 0.5, hy: 0, hr: 0, fr: 0, fl: 0, ff: 0, low: 0, bk: 0, k: 60 }
+      : beastTarget(e, t, sp),
+    n = Math.max(1, Math.ceil(dt / 0.008)),
+    h = dt / n,
+    c = 1.55 * Math.sqrt(T.k),
+    V = B.v;
+  B.t = t;
+  for (const q of BT) {
+    if (V[q] === undefined) {
+      V[q] = T[q];
+      B.d[q] = 0;
+    }
+    for (let i = 0; i < n; i++) {
+      B.d[q] += ((T[q] - V[q]) * T.k - B.d[q] * c) * h;
+      V[q] += B.d[q] * h;
+    }
+  }
+  // its gait: a walk or a gallop by its pace, its stride as long as the pace makes it, a foot on the road standing still
+  B.g += ((sp > 95 ? 1 : 0) - B.g) * Math.min(1, dt * 6);
+  const g = B.g,
+    duty = lerp(BGAIT.duty[0], BGAIT.duty[1], g),
+    L = lerp(BGAIT.len[0], BGAIT.len[1], g) * (0.6 + 0.4 * Math.min(1, sp / lerp(50, 230, g))) * s1,
+    turn = Math.abs(angDiff(B.yaw, yaw)),
+    going = Math.min(1, (sp + (turn / Math.max(dt, 1e-3)) * 9) / 14),
+    fall = dead ? Math.min(1, e.dying / 0.7) : 0,
+    fl = fall * fall * (3 - 2 * fall);
+  if (!dead) B.u += (sp * dt + turn * 16 * s1) / L;
+  B.yaw = yaw;
+  B.w = (B.w ?? 0) + (going - (B.w ?? 0)) * Math.min(1, dt * 9);
+  const w = B.w,
+    ph = B.u * Math.PI * 2,
+    F = [Math.cos(yaw), Math.sin(yaw), 0],
+    Rt = [-F[1], F[0], 0],
+    side = hsh(e.id || 0, 61) < 0.5 ? 1 : -1,
+    // the gallop rocks it: down on its fores, up off its hinds; a walk sways it
+    gp = Math.sin(ph + 0.6) * 0.13 * g * w,
+    gz = (Math.sin(ph * 1 - 0.4) * 3.2 * g + Math.sin(ph * 2) * 0.5 * (1 - g)) * w,
+    roll = Math.sin(ph) * 0.035 * (1 - g) * w + clamp(angDiff(yaw, orNum(e.a, yaw)), -0.5, 0.5) * 0.25,
+    pit = V.pit + gp,
+    Rroll = rotA(F, side * fl * Math.PI * 0.47 + roll * (1 - fl)),
+    Rp = mm(Rroll, mm(Rz(yaw), Ryb(pit * (1 - fl)))),
+    z = (e.z || 0) + (V.up - V.low + gz) * s1,
+    // about its hips when it rears: they stay over its hind feet
+    back = -15 + V.bk + Math.max(0, -pit) * 9,
+    Jp = [
+      e.x + F[0] * back * s1 + Rt[0] * side * fl * -6,
+      e.y + F[1] * back * s1 + Rt[1] * side * fl * -6,
+      (r[0][2] * s1 + z) * (1 - fl) + 9.5 * s1 * fl,
+    ],
+    flex = Math.sin(ph + 1.5) * 0.12 * g * w,
+    Rb = mm(Rp, Ryb(flex)),
+    Rc = mm(Rb, Ryb(-flex * 1.6)),
+    Jb = add(Jp, mv(Rp, sc3(sub(r[1], r[0]), k))),
+    Jc = add(Jb, mv(Rb, sc3(sub(r[2], r[1]), k)));
+  D3(0, Rp, Jp);
+  D3(1, Rb, Jb);
+  D3(2, Rc, Jc);
+  const look = dead ? 0 : clamp(angDiff(yaw, orNum(e.hl, orNum(e.face, yaw))), -0.6, 0.6) * 0.5,
+    Rh = mm(Rc, mm(Rz(V.hy + look), mm(Ryb(V.hp - pit * 0.45 - gp * 0.7), Rxb(V.hr)))),
+    Jh = add(Jc, mv(Rc, sc3(sub(r[3], r[2]), k)));
+  D3(3, Rh, Jh);
+  const at = (R, J, b, p) => add(J, mv(R, sc3(sub(p, r[b]), k))),
+    keep = a => Array.from(a); // (the pose's own numbers are used again by the next figure: what outlives it is copied)
+  {
+    const hR = (e._hR = keep(Rh)),
+      hJ = keep(Jh),
+      bR = (e._bkR = keep(Rb)),
+      bJ = keep(Jb);
+    e._hAt = p => at(hR, hJ, 3, p);
+    e._bAt = p => at(bR, bJ, 1, p);
+    e._lamp = keep(at(Rc, Jc, 2, [20, -11, 33.5]));
+  }
+  {
+    const hc = at(Rh, Jh, 3, [31, 0, 41]);
+    e.__hx = hc[0];
+    e.__hy = hc[1] - hc[2] * TILT;
+    e.__ha = Math.atan2(Rh[3], Rh[0]);
+    e.__hk = 0.5;
+    if (!dead) e.__ht = t;
+  }
+  const A = (L * duty) / 2;
+  for (const [i, b1, front, sd] of [
+    [0, 4, true, 1],
+    [1, 6, true, -1],
+    [2, 8, false, 1],
+    [3, 11, false, -1],
+  ]) {
+    const RB = front ? Rc : Rp,
+      top = add(front ? Jc : Jp, mv(RB, sc3(sub(r[b1], r[front ? 2 : 0]), k))),
+      end = front ? r[b1 + 1] && MODEL_END[b1 + 1] : MODEL_END[b1 + 2];
+    let foot;
+    if (dead) foot = add(top, mv(Rp, sc3(front ? [6, sd * 1.5, -24] : [-7, sd * 1.5, -23], k)));
+    else {
+      const off = lerp(BGAIT.walk[i], BGAIT.run[i], g),
+        u = (((B.u + off) % 1) + 1) % 1;
+      let f, up;
+      if (u < duty) {
+        f = A * (1 - (2 * u) / duty);
+        up = 0;
+      } else {
+        const q = (u - duty) / (1 - duty),
+          e2 = q * q * (3 - 2 * q);
+        f = -A + 2 * A * e2;
+        up = Math.sin(q * Math.PI) * lerp(5, 9, g) * s1;
+      }
+      const lx = (end[0] + (front ? 0 : 1)) * s1 + f * w,
+        fz = 0.6 * s1 + up * w,
+        P = [
+          e.x + F[0] * lx + Rt[0] * end[1] * s1 * (stunK(e) * 0.35 + 1),
+          e.y + F[1] * lx + Rt[1] * end[1] * s1 * (stunK(e) * 0.35 + 1),
+          fz + (e.z || 0),
+        ];
+      foot = P;
+      if (front) {
+        // off the road: folded up under its chest, or out before it
+        const lk = clamp(i ? V.fl : V.fr, 0, 1);
+        if (lk > 0.01) {
+          const air = add(
+            top,
+            mv(Rc, sc3([7 + V.ff * 9 + (T.rake || 0) * (i ? 0 : 1), sd * 1.2, -20 + V.ff * 9 + (i ? 2 : 0)], k))
+          );
+          foot = [lerp(P[0], air[0], lk), lerp(P[1], air[1], lk), Math.max(0.6 * s1, lerp(P[2], air[2], lk))];
+        }
+      }
+    }
+    const pole = front ? mv(Rp, [-1, 0, -0.15]) : mv(Rp, [1, 0, 0.1]);
+    if (front) limb(D, o, b1, b1 + 1, Rc, top, softReach(top, foot, segL(b1, b1 + 1, MODEL_END[b1 + 1], k)), pole, k);
+    else {
+      const footL = len(sc3(sub(MODEL_END[b1 + 2], r[b1 + 2]), k)),
+        hock = add(foot, mv(Rz(yaw), [-2.6 * k[0], 0, footL * 0.95])),
+        [Rsh, H] = limb(
+          D,
+          o,
+          b1,
+          b1 + 1,
+          Rp,
+          top,
+          softReach(top, dead ? add(foot, mv(Rp, sc3([-3, 0, 8], k))) : hock, segL(b1, b1 + 1, r[b1 + 2], k)),
+          pole,
+          k
+        ),
+        Rf = mm(rotTo(mv(Rsh, sub(MODEL_END[b1 + 2], r[b1 + 2])), sub(foot, H)), Rsh);
+      D3(b1 + 2, Rf, H);
+    }
+  }
+  const q = o + NB * 12,
+    fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
+    fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
+    hide = [0.4, 0.3, 0.205];
+  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([hide[0], hide[1], hide[2], 1], q + 4);
+  D.set([hide[0], hide[1], hide[2], -1], q + 8);
+  D.set([hide[0], hide[1], hide[2], 1.1], q + 12);
+  D.set([0.17, 0.125, 0.095, 0], q + 16);
+  D.set([1 - fl * 0.25, 1 - fl * 0.25, 1 - fl * 0.25, -1], q + 20);
+  D.set([0, 0, 0, 0.7], q + 24);
+  D.set([0.55, 0.1, 0.02, beastLamp(e)], q + 28);
+}
+const stunK = e => (e.stunT > 0 ? 1 : 0);
+// the one headlamp still in it: it burns, and gutters when it's hurt or something shorts; out when it's dead
+export function beastLamp(e) {
+  if (e.dying !== undefined) return Math.max(0, 0.7 - e.dying * 2) * (Math.sin(e.dying * 60) > 0 ? 1 : 0.2);
+  const t = GS.time,
+    n = Math.sin(t * 23) * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+  return (n > 0.55 - 0.12 * (e.ph || 0) ? 0.25 : 1) * (e.stunT > 0 ? 0.4 : 1);
+}
+// what's on it that isn't its own body: the STOP sign caught in its antlers (thrown, it's gone), the wheels on its back
+const BEAST_SIGN = { p: [-7, -2.5, 46.5], x: [0.86, -0.4, 0.3], up: [0.3, -0.12, -0.94] },
+  BEAST_TYRES = [
+    { p: [-5.5, 5.2, 42.6], ax: [0.05, 0.62, 0.78] },
+    { p: [-15, 0.8, 40.4], ax: [-0.34, 0.1, 0.94] },
+  ];
+function drawBeast3D(e) {
+  e.c3d = 'beast';
+  if (e._f3 === frame) e._f3 = -1;
+  if (!drawFig3D(e)) return false;
+  if (e.dying > 0.2 || !e._hAt) return true;
+  const fr = (X0, Zr) => {
+    const X = nrm(X0),
+      Z = nrm(sub(Zr, mul(X, dot(Zr, X)))),
+      Y = cross(Z, X);
+    return [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]];
+  };
+  if (FIG.models.stopsign && e.sign) {
+    const p = e._hAt(BEAST_SIGN.p),
+      s = FIGK * 1.6;
+    drawPick3D(
+      e._axeE || (e._axeE = { id: e.id + 1 }),
+      'stopsign',
+      fr(mv(e._hR, BEAST_SIGN.x), mv(e._hR, BEAST_SIGN.up)),
+      p[0],
+      p[1],
+      p[2],
+      s,
+      s,
+      1,
+      99
+    );
+  }
+  if (pick3dOn('tyre')) {
+    const E = e._sling || (e._sling = BEAST_TYRES.map((_, i) => ({ id: e.id + 2 + i }))),
+      up = mv(e._bkR, [1, 0, 0]);
+    BEAST_TYRES.forEach((w, i) => {
+      const c = e._bAt(w.p),
+        Z = nrm(mv(e._bkR, w.ax));
+      drawPick3D(E[i], 'tyre', fr(sub(up, mul(Z, dot(up, Z))), Z), c[0], c[1], c[2], 0.72, 0.72, 1, 99);
+    });
+  }
+  return true;
+}
+// ---------- Patient Zero's last form (tools/mesh/manyarms.mjs) ----------
+// Down on six arms, two sets of three turn about, its body slung low between them; the three out of its back reach for
+// whatever's near. Sprung to what it's doing, as the beast is: z how high it rides, pit its body tipped (+ nose down),
+// hp, hy its head, sp how wide it stands, lift its front pair off the ground and out ahead, up its back arms' reach
+// (0 hunched over it, 1 flung up), fw its back arms bent forward at you, tk its arms tucked (in the air)
+const MT = ['z', 'pit', 'hp', 'hy', 'sp', 'lift', 'up', 'fw', 'tk', 'bk'];
+export const MANY_K = 1.15; // its size: units of its model to the street's
+function manyTarget(e, t, sp) {
+  const st = e.st,
+    left = e.stT || 0,
+    T = {
+      z: Math.sin(t * 1.9) * 0.7,
+      pit: 0,
+      hp: 0.05,
+      hy: Math.sin(t * 0.8) * 0.25,
+      sp: 1,
+      lift: 0,
+      up: 0.45,
+      fw: 0,
+      tk: 0,
+      bk: 0,
+      k: 70,
+    };
+  if (sp > 60) Object.assign(T, { z: -2, hy: 0, hp: -0.1, up: 0.25, fw: 0.3 });
+  if (e.stunT > 0) return Object.assign(T, { z: -9, pit: 0.12, hp: 0.5, sp: 1.2, up: 0.1, k: 40 });
+  if (st === 'crouch')
+    return Object.assign(T, { z: -8.5, pit: -0.14, hp: -0.25, sp: 1.12, up: 0.95, fw: -0.3, bk: -5, k: 120 });
+  if (st === 'leap')
+    return Object.assign(
+      T,
+      left > 0.2
+        ? { z: 0, pit: -0.35, hp: -0.4, sp: 0.8, lift: 1, up: 1, fw: 0.8, tk: 1, k: 150 }
+        : { pit: 0.1, sp: 1.25, up: 0.8, fw: 0.9, k: 300 }
+    );
+  if (st === 'inhale' || st === 'roar')
+    return Object.assign(T, {
+      z: 5,
+      pit: -0.55,
+      hp: -0.35,
+      hy: Math.sin(t * 11) * 0.1,
+      sp: 0.95,
+      lift: 0.8,
+      up: 1,
+      fw: -0.2,
+      k: 60,
+    });
+  if (st === 'sprint') return Object.assign(T, { z: -3.5, pit: 0.04, hp: -0.25, up: 0.1, fw: 0.55, sp: 1.08, k: 110 });
+  if (st === 'act') {
+    if (e.act === 'retch')
+      return Object.assign(T, { z: 1, pit: 0.18, hp: 0.5 + Math.sin(t * 16) * 0.22, hy: 0, up: 0.35, k: 160 });
+    if (e.act === 'bolt')
+      return Object.assign(T, { z: -7, pit: -0.05, hp: -0.3, hy: 0, sp: 1.15, up: 0.15, fw: 0.4, bk: -4, k: 120 });
+    if (e.act === 'grab')
+      return Object.assign(
+        T,
+        left > 0.2
+          ? { pit: 0.1, hp: 0.3, lift: 0.3, up: 0.1, fw: 0.9, k: 90 }
+          : { z: 3, pit: -0.35, hp: -0.4, lift: 0.9, up: 1, fw: 0.6, k: 320 }
+      );
+  }
+  if (e.clawT > 0)
+    return Object.assign(
+      T,
+      e.clawT > 0.36
+        ? { z: 2, pit: -0.3, lift: 0.75, up: 1, fw: -0.2, bk: -3, k: 100 }
+        : { z: -3, pit: 0.16, lift: 0, sp: 1.12, up: 0.4, fw: 1, bk: 6, k: 420 }
+    );
+  return T;
+}
+function poseMany(e, D, o) {
+  poolReset();
+  e._kits = null;
+  const MM = FIG.models.pz3;
+  e.__MM = MM;
+  REST = MM.rest;
+  MODEL_END = MM.ends;
+  const r = REST,
+    dead = e.dying !== undefined,
+    t = GS.time,
+    s1 = (e.sc || 1) * MM.scale * MANY_K,
+    k = [s1, s1],
+    D3 = (b, R, J) => bone(D, o, b, mul3(R, k), J, r[b]),
+    B =
+      e._mst && t - e._mst.t < 0.4 && t >= e._mst.t
+        ? e._mst
+        : (e._mst = { t, v: {}, d: {}, u: 0, yaw: e._ax ? e._ax.yaw : e.a || 0, w: 0 }),
+    dt = clamp(t - B.t, 0, 0.05),
+    yaw = e._ax ? e._ax.yaw : e.a || 0,
+    sp = dead ? 0 : Math.hypot(e.vx || 0, e.vy || 0),
+    fall = dead ? Math.min(1, e.dying / 0.6) : 0,
+    fl = fall * fall * (3 - 2 * fall),
+    T = dead
+      ? { z: -12, pit: 0.05, hp: 0.5, hy: 0.4, sp: 0.62, lift: 0, up: 0, fw: 0, tk: 0, bk: 0, k: 60 }
+      : manyTarget(e, t, sp),
+    n = Math.max(1, Math.ceil(dt / 0.008)),
+    h = dt / n,
+    c = 1.5 * Math.sqrt(T.k),
+    V = B.v;
+  B.t = t;
+  for (const q of MT) {
+    if (V[q] === undefined) {
+      V[q] = T[q];
+      B.d[q] = 0;
+    }
+    for (let i = 0; i < n; i++) {
+      B.d[q] += ((T[q] - V[q]) * T.k - B.d[q] * c) * h;
+      V[q] += B.d[q] * h;
+    }
+  }
+  const turn = Math.abs(angDiff(B.yaw, yaw)),
+    going = Math.min(1, (sp + (turn / Math.max(dt, 1e-3)) * 9) / 12),
+    L = lerp(15, 44, Math.min(1, sp / 190)) * s1,
+    duty = 0.56;
+  if (!dead) B.u += (sp * dt + turn * 22 * s1) / L;
+  B.yaw = yaw;
+  B.w += (going - B.w) * Math.min(1, dt * 10);
+  const w = B.w,
+    ph = B.u * Math.PI * 2,
+    F = [Math.cos(yaw), Math.sin(yaw), 0],
+    Rt = [-F[1], F[0], 0],
+    pit = V.pit + Math.sin(ph * 2) * 0.03 * w,
+    Rp = mm(rotA(F, Math.sin(ph) * 0.07 * w), mm(Rz(yaw + Math.sin(ph) * 0.05 * w), Ryb(pit))),
+    bx = -13 + V.bk + Math.max(0, -pit) * 5,
+    Jp = [
+      e.x + F[0] * bx * s1,
+      e.y + F[1] * bx * s1,
+      Math.max(5 * s1, (r[0][2] + V.z + Math.abs(Math.sin(ph)) * 1.2 * w - 2) * s1) + (e.z || 0),
+    ],
+    Rb = mm(Rp, Ryb(-0.05 + Math.max(0, -pit) * -0.35)),
+    Rc = mm(Rb, Ryb(Math.max(0, -pit) * -0.35)),
+    Jb = add(Jp, mv(Rp, sc3(sub(r[1], r[0]), k))),
+    Jc = add(Jb, mv(Rb, sc3(sub(r[2], r[1]), k))),
+    look = dead ? 0 : clamp(angDiff(yaw, orNum(e.hl, orNum(e.face, yaw))), -0.7, 0.7) * 0.6,
+    Rh = mm(
+      Rc,
+      mm(
+        Rz(V.hy + look),
+        mm(Ryb(V.hp - pit * 0.5), Rxb(Math.sin(t * 1.3) * 0.12 + (e.stunT > 0 ? 0 : Math.sin(t * 27) * 0.03)))
+      )
+    ),
+    Jh = add(Jc, mv(Rc, sc3(sub(r[3], r[2]), k)));
+  D3(0, Rp, Jp);
+  D3(1, Rb, Jb);
+  D3(2, Rc, Jc);
+  D3(3, Rh, Jh);
+  {
+    const hc = add(Jh, mv(Rh, sc3([9, 0, 1.5], k)));
+    e.__hx = hc[0];
+    e.__hy = hc[1] - hc[2] * TILT;
+    e.__ha = Math.atan2(Rh[3], Rh[0]);
+    e.__hk = 0.5;
+    if (!dead) e.__ht = t;
+  }
+  const A = (L * duty) / 2;
+  // the six it goes on: right front, left middle, right back together, then the others
+  for (let i = 0; i < 6; i++) {
+    const b1 = 4 + i * 2,
+      j = i % 3,
+      sd = i < 3 ? 1 : -1,
+      par = j === 2 ? 1 : 2,
+      RB = par === 1 ? Rb : Rc,
+      top = add(par === 1 ? Jb : Jc, mv(RB, sc3(sub(r[b1], r[par]), k))),
+      end = MODEL_END[b1 + 1],
+      off = (j + (i < 3 ? 0 : 1)) % 2 ? 0.5 : 0,
+      u = (((B.u + off + j * 0.03) % 1) + 1) % 1;
+    let fw, up;
+    if (u < duty) {
+      fw = A * (1 - (2 * u) / duty);
+      up = 0;
+    } else {
+      const q = (u - duty) / (1 - duty);
+      fw = -A + 2 * A * q * q * (3 - 2 * q);
+      up = Math.sin(q * Math.PI) * 8 * s1;
+    }
+    const lx = end[0] * s1 * (j === 0 ? 1 : 1) + fw * w,
+      ly = end[1] * s1 * V.sp;
+    let P = [e.x + F[0] * lx + Rt[0] * ly, e.y + F[1] * lx + Rt[1] * ly, 1 * s1 + up * w + (e.z || 0)];
+    if (dead) {
+      // curled in on itself, as a spider dies
+      const cu = add(top, mv(Rp, sc3([j === 0 ? 7 : j === 1 ? 1 : -5, sd * (6 + j), 3 - j * 2], k)));
+      P = [lerp(P[0], cu[0], fl * 0.8), lerp(P[1], cu[1], fl * 0.8), Math.max(s1, lerp(P[2], cu[2], fl * 0.8))];
+    } else {
+      const lf = clamp(j === 0 ? V.lift : V.tk * 0.8, 0, 1);
+      if (lf > 0.01) {
+        const air = add(
+          top,
+          mv(Rc, sc3(j === 0 ? [21, sd * (9 + Math.sin(t * 6 + i) * 1.5), 11] : [j === 1 ? 6 : -14, sd * 17, -9], k))
+        );
+        P = [lerp(P[0], air[0], lf), lerp(P[1], air[1], lf), Math.max(s1, lerp(P[2], air[2], lf))];
+      }
+    }
+    // (the elbow up and out: a spider's knee)
+    const pole = nrm(add(mul(Rt, sd * 0.55), [F[0] * (j - 1) * -0.25, F[1] * (j - 1) * -0.25, 1]));
+    limb(D, o, b1, b1 + 1, RB, top, softReach(top, P, segL(b1, b1 + 1, end, k)), pole, k);
+  }
+  // the three out of its back, never still: reaching, closing, one after another
+  for (let i = 0; i < 3; i++) {
+    const b1 = 16 + i * 2,
+      par = i === 2 ? 1 : 2,
+      RB = par === 1 ? Rb : Rc,
+      top = add(par === 1 ? Jb : Jc, mv(RB, sc3(sub(r[b1], r[par]), k))),
+      q = t * (1.5 + i * 0.37) + i * 2.1,
+      live = dead ? 0 : 1,
+      sd = i === 0 ? -1 : i === 1 ? 1 : 0.25,
+      hi = V.up,
+      tg = [
+        3 + i * -3 + V.fw * 17 + Math.sin(q) * 4 * live,
+        sd * (8 + Math.sin(q * 1.31) * 3.5 * live) + Math.sin(q * 0.7) * 2 * live,
+        lerp(7, 19, hi) - Math.max(0, V.fw) * 5 + Math.sin(q * 1.7) * 2.5 * live,
+      ];
+    if (dead) tg[2] = lerp(tg[2], 3, fl);
+    const hand = add(top, mv(RB, sc3(tg, k))),
+      pole = nrm(add(mv(RB, [-0.5, sd * 0.9, 0.25]), [0, 0, 0.2]));
+    limb(D, o, b1, b1 + 1, RB, top, softReach(top, hand, segL(b1, b1 + 1, MODEL_END[b1 + 1], k)), pole, k);
+  }
+  const q = o + NB * 12,
+    fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
+    fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
+    sk = [0.6, 0.62, 0.52];
+  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([sk[0], sk[1], sk[2], 1], q + 4);
+  D.set([sk[0], sk[1], sk[2], -1], q + 8);
+  D.set([sk[0], sk[1], sk[2], 1.1], q + 12);
+  D.set([0.2, 0.17, 0.14, 0], q + 16);
+  D.set([1 - fl * 0.25, 1 - fl * 0.25, 1 - fl * 0.25, -1], q + 20);
+  D.set([0, 0, 0, 0.75], q + 24);
+  D.set([0.25, 0.6, 0.2, 0.5], q + 28);
+}
 // ---------- the egg sac: it breathes, and swells as it comes to hatch ----------
 function poseEgg(e, D, o) {
   poolReset();
@@ -3818,15 +4356,19 @@ const poseFig = (e, D, o) => {
   if (e.veh3d) return poseCar(e, D, o);
   return m === 'dog'
     ? poseDog(e, D, o)
-    : m === 'egg'
-      ? poseEgg(e, D, o)
-      : m === 'hero'
-        ? (FIG.models.hero.rest.length > 14 ? poseHeroFK(e, D, o) : poseHero(e, D, o), onBed(e, D, o))
-        : e.holder
-          ? poseGun(e, D, o)
-          : (FIG.models[m || 'zombie'] || FIG.models.zombie).rest14
-            ? poseZombie22(e, D, o)
-            : poseZombie(e, D, o);
+    : m === 'beast'
+      ? poseBeast(e, D, o)
+      : m === 'pz3'
+        ? poseMany(e, D, o)
+        : m === 'egg'
+          ? poseEgg(e, D, o)
+          : m === 'hero'
+            ? (FIG.models.hero.rest.length > 14 ? poseHeroFK(e, D, o) : poseHero(e, D, o), onBed(e, D, o))
+            : e.holder
+              ? poseGun(e, D, o)
+              : (FIG.models[m || 'zombie'] || FIG.models.zombie).rest14
+                ? poseZombie22(e, D, o)
+                : poseZombie(e, D, o);
 };
 // a pose worked out on the 14 bones, moved on to the 22 the mesh is skinned to: each of the 22 is a part of one of the
 // 14 (the spine's upper pieces and the collarbones of the chest, the neck of the head, the hands of the forearms, the
@@ -4602,9 +5144,10 @@ export const GIANT3D = {
     back: { model: 'gkstone', p: [-10.4, 0, 41.5], n: [-0.8, 0, 0.6], up: [0.6, 0, 0.8], k: 0.95 },
   },
   pz: { model: 'pz', prop: 'ivpole', k: 1.62, tgt: pzTarget, grip: 1.3 },
-  pz2: { model: 'pz2', prop: null, k: 1.86 }, // (changed: nothing in its hands; its own arms, the claws)
+  pz2: { model: 'pz3', many: true, prop: null, k: 1.86 }, // (changed: nothing in its hands; its own arms, the claws)
   roadkill: {
-    model: 'roadkill',
+    beast: true, // (on four legs: poseBeast)
+    model: 'beast',
     prop: 'stopsign',
     grip: 1.3, // (his fists closed round the post: their size, as the model's made)
     k: 1.45, // (a head over the box truck's roof he brings the sign down on; the sign a giant's, not as tall as he is)
@@ -4796,6 +5339,7 @@ export function drawGiant3D(e) {
     if (e.st === 'act') e._actT = GS.time;
     else if (e.st !== 'move') e._actT = undefined;
   } else A.dt = 0;
+  if (G.beast) return drawBeast3D(e);
   if (e._f3 === frame) e._f3 = -1;
   if (!drawFig3D(e)) return false;
   if (FIG.models[G.prop] && A.X && !(e.dying > 0.2) && (!G.has || G.has(e))) {

@@ -74,6 +74,7 @@ import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
 import { lampShadowPass } from './lampshadows.js';
 import { primeBoss3D } from './boss3d.js';
 import {
+  beastLamp,
   FIG,
   MAG_C,
   drawPick3D,
@@ -1313,6 +1314,14 @@ export function render() {
         const fk = 0.85 + Math.sin(GS.time * 9 + e.id) * 0.1,
           a = e.a;
         addLight(e.x + Math.sin(a) * 39, e.y - Math.cos(a) * 39, 210, 0.62 * fk, 0.34 * fk, 0.1 * fk);
+      } else if (e.btype === 'roadkill') {
+        // the headlamp in its shoulder: a beam down the road before it, and you see that first
+        const k = beastLamp(e),
+          [lx, ly] = e._lamp || [e.x, e.y];
+        if (k > 0.05) {
+          addLight(lx, ly, 460, 1.0 * k, 0.93 * k, 0.74 * k, e._ax ? e._ax.yaw : e.a, 0.86);
+          addLight(lx, ly, 90, 0.5 * k, 0.46 * k, 0.36 * k);
+        }
       } else if (e.btype === 'chief' && e.dying === undefined) {
         addLight(e.x + Math.cos(e.a) * 110, e.y + Math.sin(e.a) * 110, 170, 0.5, 0.46, 0.36);
         if (e.ph >= 1) {
