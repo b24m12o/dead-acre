@@ -9,7 +9,8 @@ import { R } from './atlas.js';
 import { MAS, drawRoof } from './masonry.js';
 import { stoneShake } from '../game/ways-up.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
-import { GARAGE, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
+import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
+import { PIT } from '../world/layouts.js';
 import { query } from '../world/nav.js';
 import { noise, playS } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -375,8 +376,10 @@ export function genDecor() {
     put('tire', 2, lot);
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
+  if (LAYOUT === 'quarry') PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines
 }
 export function decorKey(d) {
+  if (d.fixed) return d.y + (d.kind === 'pitwall' && Math.abs(d.a) < 0.5 ? 18 : 10); // (rock and machines: over whoever's behind them)
   const D = DECOR[d.kind];
   if (D && D.n * D.step <= 12 && !d.down) return d.y - 34; // knee-high: a bench or a cone sits under anyone standing at it, so it never covers a gun
   return d.kind === 'tlight' || d.kind === 'stop' ? d.y : d.kind === 'bus' ? d.y + 16 : d.y + 6;
@@ -405,6 +408,10 @@ const ST = {
   bus: ['shelter', 0],
   jersey: ['jersey', 6],
   horse: ['horse', 4],
+  pitwall: ['pit0', 0], // (one of three: pitwall, below)
+  heap: ['heap', 0],
+  digger: ['digger', 0],
+  belt: ['belt', 0],
 };
 const FALL = 0.5; // seconds to come down
 function street3D(d) {
@@ -423,7 +430,7 @@ function street3D(d) {
   if (post && GS.SHMODE && (GS.SHMODE !== 1 || d.down)) return true; // (a thin post: the moon's shadow of it only)
   // lying, a signal's arm is flat on the road and a stop sign's plate is face up
   drawStreet3D(
-    tl ? (left ? 'tl1' : 'tl0') : M[0],
+    tl ? (left ? 'tl1' : 'tl0') : d.kind === 'pitwall' ? 'pit' + (d.v || 0) : M[0],
     d.x,
     d.y,
     tl ? 0 : d.a || 0,
@@ -472,7 +479,7 @@ export function drawDecor(d) {
 function drawDecor0(d) {
   const k = d.kind;
   if (d.gone || (d.tile !== undefined && !grid[d.tile])) return; // (a barricade the truck went through: world/edge.js)
-  if (street3D(d)) return;
+  if (street3D(d) || d.fixed) return;
   if (k === 'jersey' || k === 'horse') {
     // (without the models: a plain block of it)
     setH(GS.SHMODE ? 16 : 0);

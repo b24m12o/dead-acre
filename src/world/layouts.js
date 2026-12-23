@@ -10,6 +10,22 @@ import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
 
 const at = (x, y) => y * MW + x;
+// the quarry's own things: what stands there, for the street's furniture to draw (render/decor.js), and the squares its
+// rock and machines take up, where no heap of rubble's drawn (render/ground.js)
+export const PIT = { props: [], tiles: new Set(), clear: new Set() }; // (clear: no soft shadow painted under it: a machine's own does)
+function stone(k, x, y) {
+  k.set(x, y, 2);
+  PIT.tiles.add(at(x, y));
+}
+function machine(k, kind, tx, ty, a, ...boxes) {
+  for (const [x0, y0, x1, y1] of boxes)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        stone(k, x, y);
+        PIT.clear.add(at(x, y));
+      }
+  PIT.props.push({ kind, x: tx * TILE, y: ty * TILE, a });
+}
 // Mill River's banks, in tiles: two gentle curves, a little different each time
 const RIVER = { ph: 0 };
 export function riverAt(y) {
@@ -384,6 +400,9 @@ export const LAYOUTS = {
   // the quarry: a gravel haul road, the yard with its office, shed and machines, and south of it the pit, its
   // rocky rim broken by the ramp the trucks went down. The convoy's trucks are still in it
   quarry(k) {
+    PIT.props = [];
+    PIT.tiles.clear();
+    PIT.clear.clear();
     k.roads([], [30]);
     paint(2, 29, MW - 3, 31, 4);
     paint(8, 18, 50, 27, 4);
@@ -391,16 +410,29 @@ export const LAYOUTS = {
     paint(9, 37, 51, 56, 4);
     room(k, 10, 10, 8, 7, { style: 'store', doors: [[2, 3, 1]] }); // the office
     room(k, 34, 10, 12, 8, { style: 'store', p: 0.9, doors: [[2, 2, 8]] }); // the equipment shed, open at the front
-    for (let x = 8; x <= 52; x++)
-      if (x < 28 || x > 32) {
-        k.set(x, 36, 2);
-        if (Math.random() < 0.55) k.set(x, 37, 2);
-      }
-    for (let y = 37; y <= 56; y++)
+    // the pit's wall, cut back in steps: along its north edge, but for the ramp, and down both its sides
+    for (let x = 8; x <= 52; x += x === 26 ? 7 : 2) {
+      for (let i = 0; i < 2; i++) if (x + i <= 52) stone(k, x + i, 36);
+      PIT.props.push({ kind: 'pitwall', x: (x + 1) * TILE, y: 36.5 * TILE, a: 0 });
+    }
+    for (let y = 37; y <= 56; y += 2)
       for (const x of [8, 52]) {
-        k.set(x, y, 2);
-        if (Math.random() < 0.5) k.set(x + (x === 8 ? 1 : -1), y, 2);
+        stone(k, x, y);
+        stone(k, x, y + 1);
+        PIT.props.push({
+          kind: 'pitwall',
+          x: (x + 0.5) * TILE,
+          y: (y + 1) * TILE,
+          a: ((x === 8 ? -1 : 1) * Math.PI) / 2,
+        });
       }
+    // what dug it: the excavator, stopped with its bucket down in a heap; the belt the stone went up, in the yard
+    machine(k, 'digger', 47.5, 52, Math.PI, [47, 51, 49, 52], [45, 51, 45, 52]);
+    machine(k, 'heap', 43.7, 52, 0.7, [42, 51, 44, 52]);
+    machine(k, 'belt', 40.4, 24, 0, [38, 23, 38, 24], [41, 23, 41, 24]);
+    machine(k, 'heap', 43.6, 24, 0, [42, 23, 44, 24]);
+    machine(k, 'heap', 12.6, 47.5, 2.1, [11, 46, 13, 48]);
+    machine(k, 'heap', 37.6, 41, 4, [36, 40, 38, 41]);
     const trucks = [
       [14, 42],
       [21, 46, true],
@@ -418,14 +450,14 @@ export const LAYOUTS = {
         flip: Math.random() < 0.5,
       });
     scatter(
-      9,
+      6,
       11,
       39,
       49,
       54,
       (x, y) => k.free(x, y) && Math.hypot(x - 30, y - 38) > 4 && (rubble(k, x, y, randi(2, 4)), true)
     ); // rock piles on the pit floor
-    scatter(5, 10, 19, 48, 26, (x, y) => k.free(x, y) && (rubble(k, x, y, randi(2, 5)), true)); // gravel heaps in the yard
+    scatter(3, 10, 19, 36, 26, (x, y) => k.free(x, y) && (rubble(k, x, y, randi(2, 5)), true)); // broken stone in the yard
     car(k, 22, 21, { truck: true, col: '#c9a23a', burnt: false });
     car(k, 27, 24, { col: '#c9a23a', burnt: false });
     for (const [x, y] of [

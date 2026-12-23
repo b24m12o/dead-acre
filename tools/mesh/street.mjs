@@ -16,7 +16,7 @@ const group = g =>
 const PR = group('pr'),
   PS = group('ps');
 const BONES = [['st', -1, [0, 0, 0], [8, 0, 0]], ...[...Array(13).keys()].map(i => ['x' + i, 0, [0, 0, 0], [0, 0, 1]])];
-const of = (glsl, lo, hi, res) => ({
+export const of = (glsl, lo, hi, res) => ({
   BONES,
   BOUNDS: [lo, hi],
   GLSL: glsl,
@@ -42,7 +42,7 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; vec2 e=vec2(0.1,-0.1);
     hi,
     res
   );
-const HEAD = `int gPart; int gReg; float gU; vec3 gCol;
+export const HEAD = `int gPart; int gReg; float gU; vec3 gCol;
 float cylZ(vec3 p, vec2 c, float r, float z0, float z1, float rr){ vec2 d=vec2(length(p.xy-c)-r+rr,abs(p.z-(z0+z1)*0.5)-(z1-z0)*0.5+rr); return min(max(d.x,d.y),0.0)+length(max(d,0.0))-rr; }
 `;
 // a street lamp: a poured concrete footing, a cast base with its hatch and bolts, an eight-sided steel mast tapering up

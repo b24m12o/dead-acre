@@ -14,7 +14,8 @@ import { DLOOK } from '../core/profile.js';
 import { FS_VS } from './bake.js';
 import { gl, program } from './gl.js';
 import { RW, bset, emptyVAO, flush, gfxPreset, quad, setH, viewH, viewW } from './sprites.js';
-import { MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
+import { LAYOUT, MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
+import { PIT } from '../world/layouts.js';
 import { texFromCanvas } from '../world/nav.js';
 import { shockLean, shocking } from '../world/shock.js';
 
@@ -172,7 +173,7 @@ export function groundMap() {
     d[i] = r === 1 || r === 3 ? 1 : r === 2 ? 2 : r === 4 ? 3 : 0;
     if (ttype[i] === 5) d[i] = 5;
     if (ttype[i] === 11) d[i] = 6;
-    if (ttype[i] === 2)
+    if (ttype[i] === 2 && !(LAYOUT === 'quarry' && PIT.tiles.has(i)))
       RUB.push({
         i,
         x: ((i % MW) + 0.5) * TILE + rand(-3, 3),

@@ -15,8 +15,9 @@ import { showStreak } from '../ui/callouts.js';
 import { chips, dust } from '../render/effects.js';
 
 // lead: the warning (s); gap: between one and the next over the same stretch of edge; rim, grave: how many of the packs
-// come that way; near, far: how far from you (the rim: at least; the graves: between), life size
-export const WAY = { lead: 1.15, gap: 0.3, rim: 0.85, grave: 0.7, near: 260, far: [170, 640] };
+// come that way; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the
+// graves may be when too few are left closer (they're dug at random: some nights none is near)
+export const WAY = { lead: 1.15, gap: 0.3, rim: 0.85, grave: 0.7, near: 260, far: [170, 640], wide: 1050 };
 const RIM = 36; // the row of rock along the pit's north edge (layouts.js quarry); the ramp goes up through x 28 to 32
 
 // which of the two this night is, if either: a plain night of rushes at one of those places
@@ -46,9 +47,10 @@ export function rimSpots() {
   return a ? [a, b || a] : null;
 }
 // the graves a pack gets up from: n of them, round you on every side, each used once
-export function graveSpots(n) {
+export function graveSpots(n, reach = WAY.far[1]) {
   const P = GS.P,
-    [lo, hi] = WAY.far.map(v => v * GK),
+    lo = WAY.far[0] * GK,
+    hi = reach * GK,
     used = (GS.RUN.risen = GS.RUN.risen || new Set()),
     all = [];
   for (let ty = Math.max(3, Math.floor((P.y - hi) / TILE)); ty <= Math.min(MH - 4, Math.floor((P.y + hi) / TILE)); ty++)
@@ -65,6 +67,7 @@ export function graveSpots(n) {
       if (d < lo || d > hi || !free(x, y)) continue;
       all.push({ i, x, y, d: d + rand(0, 90), side: Math.floor(((Math.atan2(y - P.y, x - P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4 }); // prettier-ignore
     }
+  if (all.length < Math.min(5, n) && reach < WAY.wide) return graveSpots(n, WAY.wide);
   if (all.length < Math.min(3, n)) return null;
   // the nearest of each side in turn, so they're round you and not in one row
   all.sort((a, b) => a.d - b.d);

@@ -428,7 +428,7 @@ export function drawCasters() {
     push(GS.truck.driver.y, drawRanger, GS.truck.driver); // the driver, by his cab, once the door is up
   if (GS.truck && !GS.truck.gone && vis(GS.truck.x, GS.truck.y, 200)) push(carKey(GS.truck), drawCar, GS.truck); // the convoy truck come for you
   for (const w of GS.wrecks) if (!w.car && vis(w.x, w.y)) push(w.y + 20, drawWreck, w);
-  for (const d of GS.decor) if (vis(d.x, d.y)) push(decorKey(d), drawDecor, d);
+  for (const d of GS.decor) if (vis(d.x, d.y, d.fixed ? 240 : 130)) push(decorKey(d), drawDecor, d);
   for (const L of lamps) if (vis(L.bx, L.by)) push(L.by, drawLampPole, L);
   for (const t of trees) if (vis(t.x, t.y)) push(t.y, drawTrunk, t);
   for (const r of roofs)

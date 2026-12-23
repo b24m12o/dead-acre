@@ -18,7 +18,7 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { LAYOUTS, paintLayout } from './layouts.js';
+import { LAYOUTS, PIT, paintLayout } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -2002,6 +2002,7 @@ function bakeMap() {
     for (let tx = 0; tx < MW; tx++) {
       const t = ttype[ty * MW + tx];
       if (!t || t === 1 || t === 4 || t === 11) continue;
+      if (t === 2 && LAYOUT === 'quarry' && PIT.clear.has(ty * MW + tx)) continue;
       const x = tx * TILE + TILE / 2,
         y = ty * TILE + TILE / 2,
         r = t === 3 ? 22 : t === 8 ? 18 : t === 9 ? 14 : 32;
