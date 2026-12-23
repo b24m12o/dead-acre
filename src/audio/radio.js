@@ -138,6 +138,42 @@ export const RADIO = {
 };
 GS.radioQ = [];
 GS.radioT = -1;
+// what Hale has kept back, told a piece at a time: she says she's after medicine (6) and comes back with one patient's
+// file (7); an ambulance went up to County the first night (12); and before the last night she says who was in it (14).
+// He is the last boss, and what she knows about him is how to beat him (PATIENT, boss-flow.js). If she's lost, Reyes
+// reads it out of the file
+const AMBULANCE = [
+  'Hawk',
+  "I flew crews out of County that first night. One ambulance came up from St. Mary's, one man in the back. By morning nobody there picked up the phone.",
+];
+const DANIEL = [
+  'Reyes',
+  () =>
+    haleAlive()
+      ? 'Last night tomorrow, nine. Hale asked for the channel. Hear her out.'
+      : 'Last night tomorrow, nine. I read the file Hale went back for. The first patient was her brother, Daniel. He hit a deer on the quarry road. It got up again, and it bit him. She sent him up to County herself.',
+  [
+    'Hale',
+    () =>
+      haleAlive()
+        ? 'Nine, this is Hale. The first patient was my brother, Daniel. He hit a deer on the quarry road. It got up again, and it bit him. I did not know what it was, so I sent him up to County. I signed the paper. He is still in there.'
+        : '',
+  ],
+];
+// Patient Zero, once you know who he is: as he comes out, and as he falls. [who, line], a function of who is left to say it
+export const PATIENT = {
+  pre: () =>
+    haleAlive()
+      ? [
+          'Hale',
+          'That is Daniel. His lungs went first, nine. When he draws a breath, shoot, and he cannot scream. Please, do not leave him like that.',
+        ]
+      : [
+          'Reyes',
+          'That is Daniel Hale. Her file says his lungs went first. When he draws a breath, shoot, and he cannot scream.',
+        ],
+  kill: () => (haleAlive() ? ['Hale', 'Thank you, nine. You can rest now, Daniel.'] : null),
+};
 export const STORY = {
   // Channel 9 over fifteen nights: the convoy you are holding the relay for, and the people on it
   1: [
@@ -153,16 +189,16 @@ export const STORY = {
   5: ['Reyes', 'Whatever that thing was, the dead are thinner on our side tonight. Thank you, nine.'],
   6: [
     'Reyes',
-    'Hale went to the clinic in town for supplies. She has not come back. I am trying her on every channel.',
+    'Hale went to the clinic in town for supplies, she said. We are not short of supplies. She has not come back. I am trying her on every channel.',
   ],
   7: [
     'Reyes',
     () =>
       haleAlive() && GS.buddies.some(b => b.nm === 'Dr. Hale')
-        ? 'Hale is with you? Good. Keep her breathing, she is the only doctor for fifty miles.'
+        ? 'Hale is with you? Good. She is the only doctor for fifty miles. And ask her whose file that is, the one she went back for. She will not tell me.'
         : haleAlive()
-          ? 'Hale is on the trucks with us. She went straight back to work. Thank you, nine.'
-          : 'Still no word from Hale. We keep rolling.',
+          ? "Hale is on the trucks with us. No medicine in her bag, nine. Just one patient file from St. Mary's, and she will not say whose."
+          : "No word from Hale. We found her van. No medicine in it. Just one patient file from St. Mary's, with the name torn off.",
   ],
   8: ['Reyes', 'The Guard says the bird is real. Seven more nights. I have never wanted to believe anything more.'],
   9: ['Reyes', 'Fuel is low. If the trucks stop at the quarry, they stop for good.'],
@@ -174,9 +210,9 @@ export const STORY = {
         ? 'Nine, this is Hawk, the pilot. Reyes is off the air. I flew over your sign at the crossroads today, so I know you are there. Four more nights.'
         : 'Nine, this is Hawk, the pilot. Reyes is off the air. I still have your relay on my board. Four more nights.',
   ],
-  12: ['Hawk', 'Nothing from the convoy. I will look for their lights on the way in. You just hold.'],
+  12: ['Hawk', 'Nothing from the convoy. I will look for their lights on the way in. You just hold.', AMBULANCE],
   13: ['Reyes', 'Nine? Reyes. We lost two trucks at the quarry, but we are across. Hold on. Please.'],
-  14: ['Reyes', 'Last night tomorrow. Whatever walks out of that hospital, Hale said it is where this began.'],
+  14: DANIEL,
 };
 // the campaign tells the same story on the road: what changes is where you are when it happens. A dawn line here
 // replaces the one-place line for that night; a third entry is a second voice on the same dawn. The leaving dawns
@@ -192,7 +228,7 @@ export const STORY_J = {
   ],
   6: [
     'Reyes',
-    'Hale took the van out for medicine. Her last call came from round your pumps. She has not come back. I am trying her on every channel.',
+    'Hale took the van out for medicine, she said. We are not short of medicine, nine. Her last call came from round your pumps. I am trying her on every channel.',
   ],
   7: [
     'Reyes',
@@ -211,12 +247,14 @@ export const STORY_J = {
   ],
   11: ['Hawk', 'Nothing from the convoy. I will look for their lights on the way in. You just hold.'],
   12: [
-    'Hawk',
-    'The road climbs from the bridge to Hollow Hill. The hospital is over the top of it. Walk up before dark.',
+    ...AMBULANCE,
+    [
+      'Hawk',
+      'The road climbs from the bridge to Hollow Hill. The hospital is over the top of it. Walk up before dark.',
+    ],
   ],
   14: [
-    'Reyes',
-    STORY[14][1],
+    ...DANIEL,
     [
       'Reyes',
       "The groundskeeper's truck is shut in a garage on the hill, tank dry. Fuel it and drive up to the hospital, nine.",
@@ -252,19 +290,22 @@ export function storyDawn(w) {
   if (GS.RUN.endless || GS.RUN.practice) return;
   const S9 = (GS.RUN.journey && STORY_J[w]) || STORY[w];
   if (!S9) return;
-  const t = typeof S9[1] === 'function' ? S9[1]() : S9[1];
-  radio(t, S9[0], 2, { story: true });
-  if (S9[2]) radio(S9[2][1], S9[2][0], 2, { story: true });
+  for (const [who, line] of [S9, ...S9.slice(2)]) {
+    const t = typeof line === 'function' ? line() : line;
+    if (t) radio(t, who, 2, { story: true });
+  }
   if (w === 10) GS.RUN.voice = 'Hawk';
   if (w === 13) GS.RUN.voice = 'Reyes';
 }
+// a dawn waits for the story: is any of it on the air, or still to be said?
+export const storyOn = () => GS.radioQ.some(q => q.story) || (GS.radioT > 0 && !!GS.radioCur && !!GS.radioCur.story);
 export function storyEnd() {
   const f = GS.RUN.favours || 0,
     crew = (GS.RUN.aboard || []).length; // the last transmission, as the bird lifts off
   if (f >= 2)
     return [
       'Reyes',
-      `Nine, it is Reyes. We are over the river, every truck we had left.${haleOut() ? ' Hale made it.' : ''} Hawk says you are aboard.${crew ? ' Bring your people home.' : ''} Get some sleep.`,
+      `Nine, it is Reyes. We are over the river, every truck we had left.${haleOut() ? ' Hale made it. She is writing it all down, and her brother goes on the first page.' : ''} Hawk says you are aboard.${crew ? ' Bring your people home.' : ''} Get some sleep.`,
     ];
   if (f >= 1)
     return [
@@ -273,7 +314,7 @@ export function storyEnd() {
     ];
   return ['Hawk', 'Convoy has gone quiet, nine. It is just us now. Strap in. We are going home.'];
 }
-// Channel 9 voices for every line: [id, the exact words on screen, seconds, mp3, speaker R/H]. Everyday lines exist in both voices, since Hawk takes the channel on nights 11 and 12; lines are matched piece by piece, longest first
+// Channel 9 voices for every line: [id, the exact words on screen, seconds, mp3, speaker R/H, or L for Hale]. Everyday lines exist in both voices, since Hawk takes the channel on nights 11 and 12; lines are matched piece by piece, longest first
 // the radio voices: built into the one-file version, or loaded from assets/
 GS.VOX = (window.__DA_DATA && window.__DA_DATA.vox) || [];
 let radioCurve = null;
@@ -281,7 +322,7 @@ const RADIO_VOL = 0.26, // (over the music it ducks, not under it: it sat 10 dB 
   VOX_IN = 0.75,
   voxBuf = {};
 function voxFor(line, who) {
-  const w = who === 'Hawk' ? 'H' : 'R';
+  const w = { Hawk: 'H', Hale: 'L' }[who] || 'R';
   let r = line.trim();
   const ids = [];
   while (r.length) {
@@ -559,9 +600,9 @@ export function radioCut(lines, who) {
   offAir(0.15);
   GS.radioQ = GS.radioQ.filter(q => q.pri >= 2 && q.ph === GS.radioPh);
   GS.radioQ.unshift(
-    ...lines.map(t => ({
-      t,
-      who: who || (GS.RUN && GS.RUN.voice) || 'Reyes',
+    ...lines.map(l => ({
+      t: Array.isArray(l) ? l[1] : l, // (a line, or [who, line])
+      who: (Array.isArray(l) && l[0]) || who || (GS.RUN && GS.RUN.voice) || 'Reyes',
       pri: 3,
       at: GS.time,
       ph: GS.radioPh || 'night',

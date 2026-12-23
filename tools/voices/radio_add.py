@@ -1,7 +1,7 @@
 # Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
-# Records new Channel 9 lines in Reyes's or Hawk's voice, the same way the rest were made (generate.py), and adds
+# Records new Channel 9 lines in Reyes's, Hawk's or Dr. Hale's voice, the same way the rest were made (generate.py), and adds
 # them to the voice bundle (assets/vox.<hash>.bin, listed in assets/pack.json). A line that already has a clip in
-# that voice is skipped. Run from the repo root with a JSON list of [speaker R or H, exact words on screen]:
+# that voice is skipped. Run from the repo root with a JSON list of [speaker R, H or L, exact words on screen]:
 #   python3 tools/voices/radio_add.py lines.json
 # The radio test (tests/radio.test.mjs) lists any line still without a voice.
 import os, sys, json, hashlib, subprocess, tempfile
@@ -11,7 +11,7 @@ from kokoro_onnx import Kokoro
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 AS = os.path.join(ROOT, 'assets')
 KOK = os.environ.get('KOKORO', '/tmp/claude-0/tts')
-VOICE = {'R': ('af_heart', 1.14), 'H': ('am_michael', 1.08)}
+VOICE = {'R': ('af_heart', 1.14), 'H': ('am_michael', 1.08), 'L': ('af_sarah', 1.0)}
 want = json.load(open(sys.argv[1]))
 k = Kokoro(os.path.join(KOK, 'kokoro-v1.0.int8.onnx'), os.path.join(KOK, 'voices-v1.0.bin'))
 

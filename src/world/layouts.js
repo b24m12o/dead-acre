@@ -153,7 +153,7 @@ function scatter(n, x0, y0, x1, y1, fn, tries = 300) {
   for (let i = 0, t = 0; i < n && t < tries; t++) if (fn(randi(x0, x1), randi(y0, y1))) i++;
 }
 // small houses, like the town's, inside a box
-function houses(k, n, x0, y0, x1, y1, p = 0.8) {
+function homes(k, n, x0, y0, x1, y1, p = 0.8) {
   scatter(
     n,
     x0,
@@ -352,8 +352,8 @@ export const LAYOUTS = {
     fence(k, 20, 55, 35, true, [[16, 18]]);
     paint(28, 49, 40, 53, 3); // the basketball court
     k.bigRuin();
-    houses(k, 4, 3, 3, 13, 56);
-    houses(k, 2, 45, 3, 56, 20);
+    homes(k, 4, 3, 3, 13, 56);
+    homes(k, 2, 45, 3, 56, 20);
     roadWrecks(k, RX, RY, 9);
     dressing(k, { trees: 14 });
     streetLamps(k, RX, RY);
@@ -384,7 +384,7 @@ export const LAYOUTS = {
     fire(k, 35, 43);
     fire(k, 40, 44);
     k.bigRuin();
-    houses(k, 3, 3, 38, 27, 56, 0.75);
+    homes(k, 3, 3, 38, 27, 56, 0.75);
     for (let i = 0; i < 5; i++) {
       const x = randi(4, MW - 8),
         y = 30 + pick([-2, 2]);
@@ -491,9 +491,9 @@ export const LAYOUTS = {
     car(k, 28, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed across the bridge
     car(k, 32, 32, { flip: true, burnt: true });
     room(k, 41, 18, 7, 6, { style: 'store', doors: [[2, 2, 1]] }); // the bait shop
-    houses(k, 3, 3, 3, 22, 24);
-    houses(k, 3, 3, 37, 22, 56);
-    houses(k, 3, 38, 37, 56, 56);
+    homes(k, 3, 3, 3, 22, 24);
+    homes(k, 3, 3, 37, 22, 56);
+    homes(k, 3, 38, 37, 56, 56);
     k.bigRuin();
     for (let y = 4; y < MH - 4; y++) {
       if (y >= 25 && y <= 35) continue;
@@ -550,7 +550,7 @@ export const LAYOUTS = {
     paint(19, 38, 20, 52, 4); // the garden paths
     fence(k, 8, 34, 24, true, [[9, 13]]);
     k.bigRuin();
-    houses(k, 2, 3, 40, 30, 56, 0.85);
+    homes(k, 2, 3, 40, 30, 56, 0.85);
     roadWrecks(k, RX, RY, 6);
     dressing(k, { rubble: 6, trees: 18, keep: [[46, 8, 57, 28]] });
     streetLamps(k, RX, RY);

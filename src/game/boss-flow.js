@@ -40,7 +40,7 @@ import { LAMPV } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { startAlarm } from './noise.js';
 import { DISTRICTS, FINAL_NIGHT, INF } from './districts.js';
-import { radio, radioCut, tip } from '../audio/radio.js';
+import { PATIENT, radio, radioCut, tip } from '../audio/radio.js';
 import { PRACTICE_SET } from './practice.js';
 import { nightCleared } from './night-flow.js';
 import { startEvac } from './evac.js';
@@ -431,11 +431,14 @@ export function chaseEntrance(T, got) {
   });
   return true;
 }
+// Patient Zero in a run that tells the story: by its last night you know who he is (radio.js)
+const storyBoss = bt => bt === 'pz' && !GS.RUN.practice && !GS.RUN.endless && GS.wave === FINAL_NIGHT;
+const bossSub = bt => (storyBoss(bt) ? 'Daniel Hale · the first one bitten' : SUB[bt] || '');
 export function bossEntrance(bt, quick) {
   // nothing just digs up any more: each boss announces itself its own way, and the camera leans toward it
   GS.bossDue = true;
   const L = BOSS_RADIO[bt];
-  if (L) radioCut(L.pre); // said now, over whatever was on, so the warning comes before the thing (and through its entrance)
+  if (L) radioCut(storyBoss(bt) ? [L.pre[0], PATIENT.pre()] : L.pre); // said now, over whatever was on, so the warning comes before the thing (and through its entrance)
   GS.later.push({ t: quick ? 0.6 : 2.2, fn: whenPlay(() => (ENTRANCE[bt] || ENTRANCE.walk)(bt)) });
 }
 function gzSecond() {
@@ -836,7 +839,7 @@ function engineIn(bt) {
     end: tR + tOut + 2,
     key: bt,
     name: bossName(),
-    sub: SUB[bt] || '',
+    sub: bossSub(bt),
     onTick: tick,
     onEnd: () => {
       place(99);
@@ -851,7 +854,7 @@ function engineIn(bt) {
   return true;
 }
 function stage(bt, x, y, steps, reveal, end) {
-  cinePlay({ x, y, steps, reveal, end, key: bt, name: bossName(), sub: SUB[bt] || '' });
+  cinePlay({ x, y, steps, reveal, end, key: bt, name: bossName(), sub: bossSub(bt) });
 }
 const ENTRANCE = {
   walk(bt) {
@@ -1047,7 +1050,7 @@ const ENTRANCE = {
       end: tS + 5.4,
       key: bt,
       name: bossName(),
-      sub: SUB[bt] || '',
+      sub: bossSub(bt),
       onTick: at,
       onEnd: () => {
         at(tS + CLIP_END); // skipped: on to the end of it
@@ -1274,7 +1277,7 @@ const ENTRANCE = {
       end: tT + 1.7,
       key: bt,
       name: bossName(),
-      sub: SUB[bt] || '',
+      sub: bossSub(bt),
       onEnd: () => {
         smash(); // (skipped: it's done, the car's stove in)
         if (!e || e.dead) return;
@@ -1558,7 +1561,15 @@ export function bossDown(e, alone) {
   });
   {
     const L = BOSS_RADIO[bt];
-    if (L) GS.later.push({ t: 1.4, fn: () => radio(L.kill, null, 2) });
+    if (L)
+      GS.later.push({
+        t: 1.4,
+        fn: () => {
+          const bye = storyBoss(bt) && PATIENT.kill();
+          if (bye) radio(bye[1], bye[0], 2);
+          radio(L.kill, null, 2);
+        },
+      });
   }
   if (GS.RUN.practice) return;
   GS.queue.length = 0;

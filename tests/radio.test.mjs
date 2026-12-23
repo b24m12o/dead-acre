@@ -9,8 +9,8 @@ const both=t=>{ if (t.length>=12 && / /.test(t)) { T(t,'Reyes'); T(t,'Hawk'); } 
 for (const k of Object.keys(RADIO)) { if (k==='okHawk'||k==='failHawk') { walk(RADIO[k], t=>T(t,'Hawk')); continue; } if (k==='obj') { for (const [ok_,v] of Object.entries(RADIO.obj)) { if (typeof v==='function') { for (const d of ['east','south-east','south','south-west','west','north-west','north','north-east',null]) { GS.obj={dir:d}; both(v()); } GS.obj=null; } else both(v); } continue; } walk(RADIO[k], both); }
 GS.RUN.district='cemetery'; both(RADIO.n1); both(RADIO.last); GS.RUN.district='town';
 walk(TIPS, t=>{ if (typeof t==='string') both(t); }); walk(BOSS_RADIO, both);
-for (const [w,[who,v]] of Object.entries(STORY)) { const ts = typeof v==='function' ? [v()] : [v]; ts.forEach(t=>T(t,who)); }
-for (const [w,[who,v,x]] of Object.entries(STORY_J)) { T(typeof v==='function' ? v() : v, who); if (x) T(x[1], x[0]); }
+const all = S => { for (const e of Object.values(S)) for (const [who,v] of [e, ...e.slice(2)]) T(typeof v==='function' ? v() : v, who); }; const bud = GS.buddies;
+for (const [ok_,bs] of [[false,[]],[true,[]],[true,[{nm:'Dr. Hale'}]]]) { GS.RUN.haleOk=ok_; GS.buddies=bs; all(STORY); all(STORY_J); for (const l of [PATIENT.pre(), PATIENT.kill()]) if (l) T(l[1], l[0]); for (const f of [0,1,3]) for (const c of [[],['a']]) { GS.RUN.favours=f; GS.RUN.aboard=c; const [who,t]=storyEnd(); T(t,who); } } GS.buddies=bud; GS.RUN.haleOk=false; GS.RUN.aboard=[];
 for (const [l,[who,t]] of Object.entries(ARRIVE)) T(t, who);
 for (const c of Object.values(RCH)) both(c.line);
 for (const d of ['east','south-east','south','south-west','west','north-west','north','north-east']) both('Nine, big group breaking through on your ' + d + ' side. Find a choke point.');

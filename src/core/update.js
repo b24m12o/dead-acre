@@ -63,7 +63,7 @@ import {
 } from '../actors/backups.js';
 import { doTask, giveTasks } from '../actors/posts.js';
 import { payBack, tendYou } from '../actors/bonds.js';
-import { radioTick } from '../audio/radio.js';
+import { radioTick, storyOn } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
 import { BREATH_MAX, hordeSpot, pairSpot, startWave, surgeLull, surgeRate } from '../game/surges.js';
@@ -802,10 +802,9 @@ export function update(dt) {
     const waitDrop =
       GS.nightDone &&
       GS.interT < 4 &&
-      GS.crates.some(c => c.dawn && !c.open) &&
-      (GS.RUN.dawnX = (GS.RUN.dawnX || 0) + dt) < 14;
+      ((GS.crates.some(c => c.dawn && !c.open) && (GS.RUN.dawnX = (GS.RUN.dawnX || 0) + dt) < 14) || storyOn());
     if (GS.nightDone && !GS.RUN.moveOut && !dawnBusy()) GS.interT = Math.min(GS.interT, DAWN_IDLE); // nothing left to do at dawn: no long wait for nothing
-    if (!waitDrop && !GS.RUN.moveOut) GS.interT -= dt; // the countdown holds at 4 while the dawn drop sits unopened, for up to 14 s more; it doesn't run at all while the truck waits to take you on
+    if (!waitDrop && !GS.RUN.moveOut) GS.interT -= dt; // the countdown holds at 4 while the dawn drop sits unopened, for up to 14 s more, and while the radio is telling the story; it doesn't run at all while the truck waits to take you on
     if (GS.interT <= 0 && !GS.RUN.moveOut) {
       GS.interT = 2.6;
       if (!GS.RUN.endless && GS.wave >= FINAL_NIGHT) startEvac();
