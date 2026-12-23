@@ -284,7 +284,8 @@ export function tickWorld(dt) {
     if (GS.state === 'play' && GS.RUN.sg && GS.RUN.sg.lull > 0) ht *= 0.45; // between surges the band drops back
     if (GS.time < (MUS.floorT || 0)) ht = Math.max(ht, MUS.floor || 0);
     if (GS.evac && GS.state === 'play') ht = Math.max(ht, 0.6 + 0.4 * clamp(GS.evac.t / (GS.evac.land || 36), 0, 1)); // the evac builds to full tilt as the bird comes in; a surge kicks the band in at once, a horde at full tilt
-    MUS.heat = (MUS.heat || 0) + (ht - (MUS.heat || 0)) * Math.min(1, dt * (ht > (MUS.heat || 0) ? 1.6 : 0.22));
+    const ease = GS.state === 'play' && GS.RUN.sg && GS.RUN.sg.lull > 0 ? 0.5 : 0.22; // (between surges it lets go sooner)
+    MUS.heat = (MUS.heat || 0) + (ht - (MUS.heat || 0)) * Math.min(1, dt * (ht > (MUS.heat || 0) ? 1.6 : ease));
     const play = GS.state === 'play' && GS.P;
     MUS.low = play ? clamp((0.3 - GS.P.hp / S.maxHp) / 0.22, 0, 1) : 0; // badly hurt: the music muffles and a heart beats
     const live0 = GS.enemies.some(e => !e.dead && !(e.rout > 0)),
@@ -301,7 +302,7 @@ export function tickWorld(dt) {
               : GS.interT + (GS.RUN.hm ? 4 : 0) // in Horde Mode the night opens on the horde's own short walk in
             : 99; // the seconds until the fighting starts (never while you are leaving: no night is coming here)
     if (AC && musLP) {
-      let f = MUS.level === 'fight' ? 1800 + Math.pow(MUS.heat, 1.5) * 16000 : 18000;
+      let f = MUS.level === 'fight' ? 2600 + Math.pow(MUS.heat, 1.5) * 15400 : 18000;
       if (MUS.low > 0) f = Math.min(f, 18000 * Math.pow(0.04, MUS.low)); // down to 700 Hz: heard through the blood in your ears
       if (Math.abs(f - (MUS.lpF || 0)) > (MUS.lpF || 1) * 0.05) {
         MUS.lpF = f;

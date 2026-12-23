@@ -43,7 +43,7 @@ import {
 } from '../render/effects.js';
 import { gameOver } from '../ui/screens.js';
 import { hitSign, signKnocked, toWorld } from '../actors/projectiles.js';
-import { STAGGERABLE, breakLantern, interruptBoss, tankHit } from '../actors/bosses.js';
+import { STAGGERABLE, breakLantern, interruptBoss, slabHit, tankHit } from '../actors/bosses.js';
 import { BLOOD, ZSKIN } from '../render/draw-enemies.js';
 import { blow } from '../render/draw-player.js';
 import { DOWN_T, downAt, lyAngle, pantsOf, supOK } from '../render/draw-bodies.js';
@@ -93,6 +93,8 @@ function bossDefense(e, dmg, src, hx, hy) {
     back = df > 1.75,
     front = df < 1.0,
     open = e.recT > 0 || e.stunT > 0 || e.st === 'roar' || e.st === 'pit';
+  // the headstone roped to the Gravekeeper's back takes what's fired at it, until it breaks (bosses.js slabHit)
+  const slab = bt === 'grave' && !e.slabGone && gun && back;
   let armor = false,
     crit = false,
     tag = null;
@@ -107,7 +109,7 @@ function bossDefense(e, dmg, src, hx, hy) {
   } // down in an open grave to the chest, he can't turn a hit (actors/grave-pits.js)
   if (open) {
     dmg *= 1.3;
-    if (gun && back) {
+    if (gun && back && !slab) {
       dmg *= 1.5;
       crit = true;
       tag = ['Weak spot', '#ffcf3a'];
@@ -150,7 +152,7 @@ function bossDefense(e, dmg, src, hx, hy) {
       dmg *= fr;
       armor = fr < 0.7;
       if (armor) tag = bt === 'grave' ? ['Spade blocks', '#9aa4ae'] : ['Armoured', '#9aa4ae'];
-    } else if (back) {
+    } else if (back && !slab) {
       dmg *= D.back;
       crit = true;
       tag = ['Weak spot', '#ffcf3a'];
@@ -160,6 +162,14 @@ function bossDefense(e, dmg, src, hx, hy) {
     dmg *= D.inhale;
     crit = true;
     tag = ['Weak spot', '#ffcf3a'];
+  }
+  if (slab) {
+    slabHit(e, dmg, hx, hy);
+    if (!e.slabGone) {
+      dmg *= 0.5;
+      armor = true;
+      tag = ['Headstone', '#9aa4ae'];
+    }
   }
   if (bt === 'chief' && !e.tankGone && gun && back) {
     dmg *= 1.25;

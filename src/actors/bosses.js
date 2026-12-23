@@ -201,7 +201,7 @@ const BOSS_HINT = {
   abom: 'Chitin in front · buckshot up close, or get round and shoot its tail',
   roadkill: 'The sign stops bullets · rifles punch through · enough fire knocks it loose · alarms bait it',
   grave:
-    'Spade guards the front · smash the lantern on its left hip and it goes blind · it knows its open graves till then',
+    'Spade guards the front, a headstone its back till it breaks · smash the lantern on its left hip and it goes blind',
   chief: 'Fireproof · rifles, not buckshot · air tank on its back · walls won’t stop it · blow Engine 4 beside it',
   pz: 'Shoot it as it breathes in · break line of sight · roll late when it bolts',
 };
@@ -403,6 +403,33 @@ export function breakLantern(e) {
       ? 'It is blind · it walks at gunfire · fire from across an open grave'
       : 'It is blind · it hunts by sound now'
   ); // (the open graves: grave-pits.js)
+}
+// the headstone on the Gravekeeper's back: rounds chip it, and enough of them break it in two. He staggers as the weight
+// goes, and from then on his back is his weak side
+export const SLAB = 0.05; // how much it takes, of his own health
+export function slabHit(e, dmg, hx, hy) {
+  e.slab = (e.slab ?? e.maxHp * SLAB) - dmg;
+  chips(hx, hy, 3, [0.62, 0.61, 0.56], 3, 200);
+  if (thr('slabhit', 90)) sfx.ting();
+  if (e.slab > 0) return;
+  e.slabGone = true;
+  const bx = e.x - Math.cos(e.a) * 30 * GK,
+    by = e.y - Math.sin(e.a) * 30 * GK;
+  if (e.st !== 'pit') {
+    interruptBoss(e);
+    e.st = 'move';
+    e.stunT = Math.max(e.stunT || 0, 1.6);
+    e.busyT = 2;
+  }
+  chips(bx, by, 30, [0.62, 0.61, 0.56], 5, 320);
+  chips(bx, by, 10, [0.4, 0.33, 0.25], 4, 200);
+  dust(bx, by, 14, 120, 1.6, 1.2);
+  shake(0.35);
+  GS.hitstop = Math.max(GS.hitstop, 0.06);
+  sfx.crunch(bx, by);
+  sfx.boom(bx, by, 0.7);
+  sfx.grunt(e.x, e.y);
+  showStreak('Headstone broken', 'Nothing covers its back now');
 }
 export function tankHit(e, dmg, hx, hy) {
   e.tank -= dmg;

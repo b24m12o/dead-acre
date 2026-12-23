@@ -43,6 +43,7 @@ import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
 import { chaseTarget } from '../game/chase.js';
 import { pitStep, tickPit } from './grave-pits.js';
+const REAR_LOCK = 0.2; // a charge: its line is settled this long before it goes
 const FOOT_DUST = [0.42, 0.39, 0.35];
 export function updateQueen(e, dt, ux, uy, dist) {
   GS.curBoss = e;
@@ -242,24 +243,23 @@ export function updateQueen(e, dt, ux, uy, dist) {
     if (Math.random() < 0.5)
       dust(e.x - e.lx * e.r * 0.8 + rand(-14, 14), e.y - e.ly * e.r * 0.8 + rand(-14, 14), 1, 50, 1, 0.6); // pawing the ground before it goes
     e.stT -= dt;
-    if (!e.bait && GS.state === 'play') {
-      const a = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
-      e.lx = Math.cos(a);
-      e.ly = Math.sin(a);
+    // it watches you the whole time it paws the ground, and turns to where you're heading; the last moment before it
+    // goes it has made up its mind. The way it's facing then is the way it comes: change yours, or roll. (It used to
+    // swing round to a new line as it set off, with nothing to show it)
+    if (!e.bait && GS.state === 'play' && e.stT > REAR_LOCK) {
+      const pv = Math.hypot(GS.P.vx, GS.P.vy),
+        vk = pv > 260 * GK ? (260 * GK) / pv : 1,
+        t = clamp(Math.hypot(GS.P.x - e.x, GS.P.y - e.y) / (760 * GK), 0.1, 0.45) + REAR_LOCK,
+        a = Math.atan2(GS.P.y + GS.P.vy * vk * t - e.y, GS.P.x + GS.P.vx * vk * t - e.x),
+        b = Math.atan2(e.ly, e.lx) + clamp(angDiff(Math.atan2(e.ly, e.lx), a), -9 * dt, 9 * dt);
+      e.lx = Math.cos(b);
+      e.ly = Math.sin(b);
     } else if (e.bait && !e.bait.dead && e.chase) {
       const a = Math.atan2(e.bait.y - e.y, e.bait.x - e.x);
       e.lx = Math.cos(a);
       e.ly = Math.sin(a);
     } // (on the road it's running as it paws: it keeps the car in its eye)
     e.face = Math.atan2(e.ly, e.lx);
-    if (e.stT <= 0 && !e.bait && GS.state === 'play') {
-      const pv = Math.hypot(GS.P.vx, GS.P.vy),
-        vk = pv > 260 * GK ? (260 * GK) / pv : 1,
-        t = clamp(Math.hypot(GS.P.x - e.x, GS.P.y - e.y) / (760 * GK), 0.1, 0.45),
-        a = Math.atan2(GS.P.y + GS.P.vy * vk * t - e.y, GS.P.x + GS.P.vx * vk * t - e.x);
-      e.lx = Math.cos(a);
-      e.ly = Math.sin(a);
-    } // it watches you the whole time it paws the ground, and goes where you are heading: running sideways is not enough, roll as it comes
     if (e.stT <= 0) {
       e.st = 'charge';
       e.stT =

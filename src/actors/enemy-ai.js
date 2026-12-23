@@ -32,7 +32,7 @@ import {
   sparks,
 } from '../render/effects.js';
 import { SHIELD_TURN, hurtPlayer, killEnemy, releaseGrab, shieldUp, tripOver } from '../game/combat.js';
-import { toWorld } from './projectiles.js';
+import { bigHit, toWorld } from './projectiles.js';
 import { updateQueen } from './queen.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { downAt, downEl, lyMove, lyState, lyThud } from '../render/draw-bodies.js';
@@ -610,7 +610,7 @@ export function updateEnemy(e, dt, p) {
       }
       hurtPlayer(
         e.dmg *
-          (e.st === 'charge' ? 1.5 : e.shield ? 1.3 : 1) *
+          (e.st === 'charge' ? 1.5 * bigHit(e) : e.shield ? 1.3 : 1) *
           (e.lost && e.lost[0] && e.lost[1] ? 0.5 : e.lost && (e.lost[0] || e.lost[1]) ? 0.8 : 1),
         e.x,
         e.y,

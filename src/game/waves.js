@@ -39,7 +39,7 @@ export function buildWave(w) {
   const q = [];
   let n = Math.round((9 + Math.min(w, 8) * 5 + Math.max(0, w - 8) * 3) * (bossNight(w) ? 1 : 1.25)); // a boss's night keeps its count: the boss is the wall
   if (w > 1 && bossNight(w - 1))
-    n = Math.round(n * 0.8); // the night after a boss is a lighter one
+    n = Math.round(n * (GS.RUN.journey && w === 9 ? 1.1 : 0.8)); // the night after a boss is a lighter one (not the ninth: the quarry has only the one)
   else if (!bossNight(w)) n = Math.round(n * (1 + 0.07 * sinceBoss(w))); // and they build to the next: the night before one is the worst of its stretch
   if (w === 1) n = 36; // (the first night: two good rushes, not a handful of strays)
   const T = [['skitter', 6]];

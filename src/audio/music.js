@@ -37,6 +37,42 @@ export const NIGHT_ARR = {
   siege: { tempo: 0.96, drums: { rock: 'march', std: 'march', drive: 'march' } }, // a march while they beat on the boards
   horde: { tempo: 1.03 },
 };
+// How hard the band plays, bar by bar, in a fight. 0: it waits (a quiet street: the bass alone under a slow kick, the
+// celli ticking, no guitars). 1: the fight. 2: the thick of it (the second guitar, the leads, the whole orchestra, and
+// the song goes on to its next big part). It climbs at once, on the next bar, on a fill; it comes down only once it has
+// been quieter a few bars, on a last chord left ringing. By the threat round you (MUS.heat, world/tick.js)
+export const GEAR = { up: [0.24, 0.6], dn: [0.13, 0.4], hold: 4 };
+const BIG = new Set(['drive', 'thrash', 'open', 'gallop']); // the parts of a song that are its big ones
+const heatNow = () => (MUS.ride ? 1 : Math.max(MUS.heat || 0, GS.time < (MUS.floorT || 0) ? MUS.floor || 0 : 0)); // (a surge just called, or the ride out: it's on already)
+function gearFor(g, heat, bars) {
+  let n = g;
+  while (n < 2 && heat > GEAR.up[n]) n++;
+  if (n === g && g > 0 && heat < GEAR.dn[g - 1] && bars >= GEAR.hold) n--;
+  return n;
+}
+function tickGear(st, t) {
+  const s = st & 15;
+  if (s === 8) MUS.gearN = gearFor(MUS.gear, heatNow(), MUS.gearB || 0); // decided half a bar ahead: time for a fill
+  if (s) return;
+  MUS.gearB = (MUS.gearB || 0) + 1;
+  const g = MUS.gear,
+    n = MUS.gearN ?? g;
+  if (n === g) return;
+  MUS.gear = n;
+  MUS.gearB = 0;
+  if (n > g) {
+    if (n === 2) MUS.fresh = true;
+    else mCrash(t, 0.1); // (in on a crash)
+    if (MS) mBoom(t, 0.2 + 0.12 * n, n === 2);
+  } else if (!n && MUS.sec) {
+    mGtr(MUS.sec.key, t, (60 / tempoOf('fight')) * 3.6, false, 0.6); // the last chord, left ringing
+    mCrash(t, 0.07);
+  }
+  if (n === 2 || g === 2) {
+    MUS.seek = n;
+    if (n === 2) MUS.step = 0; // straight into the big part; out of it at the part's own end
+  }
+}
 const arrOf = L => (L === 'fight' && !MUS.ride && MUS.sig && NIGHT_ARR[MUS.sig]) || null;
 function tempoOf(L) {
   if (L === 'fight')
@@ -567,6 +603,10 @@ function scheduleMusic() {
       MUS.sec = null;
       MUS.fresh = MUS.sting = true;
     }
+    if (MUS.level === 'fight') {
+      if (MUS.gear === undefined || MUS.gear === null) MUS.gear = gearFor(0, heatNow(), 0);
+      tickGear(MUS.step, MUS.nextT);
+    } else MUS.gear = null;
     playStep(MUS.step, MUS.nextT);
     const spb = 60 / tempoOf(MUS.level) / 4;
     MUS.nextT += spb;
@@ -893,8 +933,18 @@ function nextSection(L) {
   }
   // every part plays twice (the repeat gets its lead line), and each pass through the song shifts key
   MUS.pos[P] = MUS.pos[P] || 0;
-  const n = song.length * 2,
-    k = MUS.pos[P] % n,
+  const n = song.length * 2;
+  if (MUS.seek != null && L === 'fight') {
+    // the fight has just got thick, or eased off: on to the song's next big part, or its next plain one
+    const big = MUS.seek === 2;
+    for (let j = 0, p = (MUS.pos[P] + 1) & ~1; j < song.length; j++, p += 2)
+      if (BIG.has(song[p % n >> 1][1]) === big) {
+        MUS.pos[P] = p;
+        break;
+      }
+  }
+  MUS.seek = null;
+  const k = MUS.pos[P] % n,
     cyc = Math.floor(MUS.pos[P] / n),
     i = k >> 1,
     rep = k & 1;
@@ -921,6 +971,32 @@ function nextSection(L) {
   };
   MUS.lead = lead ? makeLead(lead) : null;
   MUS.leadKind = lead;
+}
+// the band waiting (gear 0): the riff's bones on the bass, a slow kick like steps, a hat now and then, the celli
+// ticking under it; once a part, a high string shivers in
+function playWait(st, t, spb, tok, K) {
+  const s = st & 15,
+    up = (MUS.gearN ?? 0) > 0 && s >= 12; // about to come in: the sticks roll it up
+  if (tok) MUS.root = +tok.slice(1);
+  const f = (MUS.root || 0) + K;
+  if (s === 0 || s === 6 || (s === 10 && st >> 4 === 3)) {
+    if (MS) spN('b', 28 + f, t, s ? 0.13 : 0.19, { dur: spb * (s ? 3 : 5), rel: 0.12 });
+    else mGtr(f, t, spb * 3, true, 0.35);
+  }
+  if (s === 0 || s === 3) mKick(t, s ? 0.15 : 0.27);
+  if (s === 8) mHat(t, 0.05, true);
+  if (MS) {
+    let r = 40 + f;
+    while (r > 52) r -= 12;
+    while (r < 40) r += 12;
+    if (s % 2 === 0) mSpic(r, t, ACC[s] ? 0.13 : 0.06);
+    if (st === 0 && MUS.loop % 2 === 0) mTrem(64 + keyRoot(K) + [7, 0, 3][(MUS.loop >> 1) % 3], t, spb * 44, 0.035);
+  }
+  if (up) mSnare(t, 0.12 + (s - 12) * 0.05);
+  if (st === 0 && MUS.braam) {
+    MUS.braam = false;
+    if (MS) mBraam(K, t, 0.5);
+  }
 }
 function playStep(st, t) {
   const L = MUS.level,
@@ -1005,9 +1081,9 @@ function playStep(st, t) {
     riff = S2.riff,
     tok = riff[st],
     K = S2.key,
-    sparse =
-      L === 'fight' && (st % 16 === 0 ? (MUS.sparse = (MUS.heat || 0) < (MUS.sparse ? 0.35 : 0.25)) : MUS.sparse),
-    D = sparse && S2.drums !== 'none' && S2.drums !== 'stop' ? 'rock' : S2.drums; // quiet street: the band keeps a straight rock beat, without the leads and the orchestra
+    g = L === 'fight' ? (MUS.gear ?? gearFor(0, heatNow(), 0)) : 2,
+    D = S2.drums;
+  if (L === 'fight' && !g) return playWait(st, t, spb, tok, K);
   if (tok) {
     let n = 1;
     while (n < 16 && st + n < 64 && !riff[st + n]) n++;
@@ -1020,14 +1096,12 @@ function playStep(st, t) {
       (L === 'calm' ? 0.75 : S2.rock ? 1.15 : 1) * (S2.gtr || 1),
       S2.rock && !palm && D !== 'stop' ? spb * 1.7 : 0
     ); // in hard rock the bass takes the chord as eighths (below) instead of holding it
-    if (L === 'fight' && !sparse && (MUS.heat || 0) > (S2.rock ? (D === 'drive' ? 0.35 : 0.55) : 0.7))
-      mGtr(+tok.slice(1) + K + 12, t, palm ? spb * 0.8 : spb * n * 0.95, palm, 0.3);
+    if (L === 'fight' && g === 2) mGtr(+tok.slice(1) + K + 12, t, palm ? spb * 0.8 : spb * n * 0.95, palm, 0.3);
     MUS.rRoot = +tok.slice(1);
   } // the thick of it (or a hard-rock chorus): a second guitar an octave up joins in
   else if (MS && S2.rock && s % 2 === 0 && D !== 'stop' && MUS.rRoot != null)
     spN('b', 28 + MUS.rRoot + K, t, 0.27, { dur: spb * 1.7, rel: 0.05 }); // under a ringing chord the bass keeps driving eighths
-  if (s === 0) MUS.leadOn = !(L === 'fight' && (MUS.heat || 0) < (MUS.leadOn ? 0.25 : 0.35)); // decided once a bar, with a little hysteresis
-  if (MUS.lead && MUS.leadOn !== false) {
+  if (MUS.lead && (g === 2 || MUS.leadKind === 'bells' || MUS.leadKind === 'build')) {
     const m = MUS.lead[st];
     if (m > 0) {
       let n = 1;
@@ -1049,7 +1123,8 @@ function playStep(st, t) {
   }
   const fill =
     ((bar === 3 || MUS.want !== L) && s >= 12 && D !== 'none' && D !== 'calm') ||
-    (S2.rock && bar === 1 && s >= 14 && D !== 'stop' && !sparse); // hard rock: a quick fill halfway too
+    (S2.rock && bar === 1 && s >= 14 && D !== 'stop') || // hard rock: a quick fill halfway too
+    (L === 'fight' && s >= 12 && (MUS.gearN ?? 0) > g); // and one into the thick of it
   switch (D) {
     case 'std':
       if ((tok && tok[0] === 'p') || s === 0 || s === 8) mKick(t, 0.6);
@@ -1144,12 +1219,10 @@ function playStep(st, t) {
       MUS.braam = false;
       mBraam(K, t, 0.55);
     } else if (L === 'boss' && st === 0 && (D === 'doom' || D === 'blast') && S2.first) mBraam(K, t, 0.45);
-    if (sparse || (S2.rock && h < 0.75)) {
-      if (sparse && s % 4 === 0) mSpic(r, t, a ? 0.14 : 0.09);
-    } // a quiet street, or a hard-rock part: the band on its own, the celli at most ticking under it
-    else {
+    if (!(S2.rock && g < 2)) {
+      // (a hard-rock part, short of the thick of it: the band on its own)
       if (h > 0.3 || L === 'boss') mSpic(a ? r + 12 : r, t, (a ? 0.3 : 0.17) * (0.7 + 0.45 * h));
-      if ((h > 0.68 || (L === 'boss' && MUS.bph >= 1)) && s % 2 === 0)
+      if (((L === 'fight' && g === 2) || (L === 'boss' && MUS.bph >= 1)) && s % 2 === 0)
         mSpic(r + [24, 31, 36, 31][(s >> 1) & 3], t, a ? 0.2 : 0.12, true);
       if (s === 0 && (bar === 0 || bar === 2) && h > 0.6) mBoom(t, 0.26 + 0.2 * h, bar === 0);
     } // more of the orchestra the closer the dead: celli, then violins over them, then big drums on the bar
@@ -1159,7 +1232,7 @@ function playStep(st, t) {
     if (MS && bar === 3 && MUS.loop % 2 === 1 && s < 15) mTom(t, 0.5 + v, s > 13);
     else mSnare(t, v);
   } // every other turnaround rolls round the toms
-  if (L === 'fight' && !sparse && (MUS.heat || 0) > 0.82 && s % 2 === 1 && D !== 'blast' && D !== 'none')
+  if (L === 'fight' && g === 2 && (MUS.heat || 0) > 0.82 && s % 2 === 1 && D !== 'blast' && D !== 'none')
     mHat(t, 0.035); // and the hats double up
   if (MS && L === 'calm' && st === 0 && Math.random() < 0.45)
     mTrem(64 + keyRoot(K) + [0, 7, 12][MUS.loop % 3], t, spb * 40, 0.03); // now and then high strings shiver in on the bar, and fade

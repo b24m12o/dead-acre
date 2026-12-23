@@ -16,7 +16,7 @@ import { chips, dust } from '../render/effects.js';
 
 // lead: the warning (s); gap: between one and the next over the same stretch of edge; rim, grave: how many of the packs
 // come that way; near, far: how far from you (the rim: at least; the graves: between), life size
-export const WAY = { lead: 1.15, gap: 0.3, rim: 0.7, grave: 0.7, near: 260, far: [170, 640] };
+export const WAY = { lead: 1.15, gap: 0.3, rim: 0.85, grave: 0.7, near: 260, far: [170, 640] };
 const RIM = 36; // the row of rock along the pit's north edge (layouts.js quarry); the ramp goes up through x 28 to 32
 
 // which of the two this night is, if either: a plain night of rushes at one of those places

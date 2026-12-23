@@ -642,6 +642,39 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
   ONE: true,
   MRES: 0.22,
 };
+// the headstone on the Gravekeeper's back, roped there (fig3d.js GIANT3D.grave): its middle at the origin, its foot
+// down -x, its rounded head up +x, its worn face out along +z: pale stone, lichen, the lines of a name, a corner gone,
+// two turns of rope over it
+const GSTONE = {
+  BONES,
+  BOUNDS: [
+    [-13.4, -9.6, -2.6],
+    [13.6, 9.6, 2.9],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float slab(vec3 p){ vec2 q=p.xy; float w=8.4; float d2=max(abs(q.y)-w,abs(q.x+2.6)-9.6);
+  d2=min(d2,length(vec2(max(q.x-4.4,0.0),q.y))-w); d2=max(d2,-q.x-12.2);
+  d2=max(d2,dot(q-vec2(-9.6,7.0),normalize(vec2(-1.0,0.8)))-0.7*fbm(q*0.7)); /* the corner it was levered up by */
+  float cut=0.28*smoothstep(0.35,0.0,abs(abs(q.y)-w+1.5))*step(q.x,5.0);
+  float ln=0.0; for(int i=0;i<4;i++){ float x=4.6-float(i)*2.6; ln=max(ln,smoothstep(0.55,0.25,abs(q.x-x))*step(abs(q.y),i==0?5.2:4.4-float(i)*0.5)*step(0.32,fbm(vec2(q.y*2.4+float(i)*7.0,q.x)))); }
+  return max(d2,abs(p.z)-1.55+0.12*fbm(q*0.6)+(p.z>0.0?cut+0.3*ln:0.0)); }
+float rope(vec3 p){ float tw=0.12*sin((p.y+p.x)*4.0); float d=1e3; for(int i=0;i<2;i++){ float x=i==0?-5.6:1.6; vec2 q=vec2(max(abs(p.y)-8.5,0.0),abs(p.z)-1.75);
+    d=min(d,length(vec2(p.x-x-0.12*p.y*(i==0?1.0:-1.0),abs(p.y)>8.5?length(vec2(p.y-sign(p.y)*8.5,max(abs(p.z)-1.6,0.0)))-0.35:q.y))-0.62-tw); } return d*0.7; }
+float model(vec3 p){ return min(slab(p),rope(p)); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  if(rope(p)<slab(p)) gCol=hx(0x8a7350)*(0.7+0.4*fbm(p.xy*1.6));
+  else { gCol=hx(0xa9a89c)*(0.72+0.42*fbm(p.xy*0.35)); if(p.z>1.0&&p.z<1.32) gCol*=0.55; /* the cut lines, dark */
+    gCol=mix(gCol,hx(0x6f7a4a),clamp((fbm(p.xy*0.55+4.0)-0.52)*2.6,0.0,0.6)); gCol=mix(gCol,hx(0x4a3a28),smoothstep(-6.5,-12.0,p.x+2.0*fbm(p.xy*0.8))*0.85); } } /* grave dirt at its foot */
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.5,
+};
 // Patient Zero's IV pole, torn out of the ward with it (fig3d.js GIANT3D.pz): from the five-wheeled base at its foot (the
 // origin; the legs across it) along +x, a chrome pole to the hooks at its top, and the bag hanging from one of them
 // (when the pole stands, -x is down), its line cut and swinging
@@ -743,6 +776,7 @@ export const GUNS = {
   heli: HELI,
   spade: SPADE,
   lantern: LANTERN,
+  gkstone: GSTONE,
   ivpole: IVPOLE,
   axe: AXE,
   stopsign: SIGN,

@@ -29,10 +29,12 @@ export function placeStage(bt) {
 }
 // the quarry at night: most of the dead come up out of the pit by the ramp. From its floor to the yard is over half a
 // minute's walk, so only some set out from down there: the rest are already on the ramp or at its foot, as near as they
-// can be without being seen to appear
+// can be without being seen to appear. How many come that way, and how many of those from the floor: with most of them
+// on that one long walk the night came at you in ones and twos, and was the easiest of the second half
+export const PIT_WAY = [0.45, 0.12];
 export function pitSpot(minD) {
-  if (LAYOUT !== 'quarry' || !GS.nightLive || GS.nightDone || Math.random() > 0.65) return null;
-  const deep = Math.random() < 0.25;
+  if (LAYOUT !== 'quarry' || !GS.nightLive || GS.nightDone || Math.random() > PIT_WAY[0]) return null;
+  const deep = Math.random() < PIT_WAY[1];
   let best = null,
     bd = 1e9;
   for (let k = 0, n = 0; k < 40 && n < (deep ? 1 : 5); k++) {

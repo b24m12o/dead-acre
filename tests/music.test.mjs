@@ -46,6 +46,13 @@ export async function run(b) {
         MUS.pos = { fight: 0, boss: 0, calm: 0, ride: 0 }; MUS.sec = null;
         try { for (let st = 0; st < 128; st++) playStep(st & 63, AC.currentTime + 0.3 + st * 0.02); } catch (e) { bad.push(id + ': ' + e.message); }
       }
+    // how hard the band plays: waiting, the fight, the thick of it; up on the next bar, down only after a few
+    {
+      MUS.level = MUS.want = 'fight'; MUS.dist = 'town'; MUS.song = MUS.sig = null; MUS.ride = false; MUS.floorT = 0; MUS.sec = null; MUS.step = 0; MUS.gear = 0; MUS.gearN = null; MUS.gearB = 0; MUS.sting = false;
+      const bars = (heat, n) => { const r = []; MUS.heat = heat; for (let i = 0; i < n * 16; i++) { tickGear(MUS.step, AC.currentTime + 0.3); playStep(MUS.step, AC.currentTime + 0.3); MUS.step = (MUS.step + 1) % 64; if (i % 16 === 15) r.push(MUS.gear); } return r.join(''); };
+      out.gears = [bars(0.05, 3), bars(0.45, 3), bars(0.9, 3)]; out.big = MUS.sec.drums; out.gears.push(bars(0.5, 4), bars(0.3, 5), bars(0.02, 6));
+      MUS.ride = true; out.gears.push(bars(0, 2)); MUS.ride = false; MUS.gear = null;
+    }
     // the place's own sound
     const fam = { main: 'town', bridge: 'highway', quarry: 'highway', motel: 'highway', hospital: 'cemetery' };
     out.beds = {};
@@ -70,6 +77,17 @@ export async function run(b) {
   check(
     o.songs.includes('fight_highway') && o.songs.includes('fight_cemetery'),
     `the highway and the cemetery should have their own fight songs: ${o.songs}`
+  );
+  check(
+    o.gears[0] === '000' &&
+      /^0?1+$/.test(o.gears[1]) &&
+      /^1?2+$/.test(o.gears[2]) &&
+      /drive|thrash|open|gallop/.test(o.big),
+    `the band should wait on a quiet street, come in with the fight and go to a big part in the thick of it: ${o.gears}, ${o.big}`
+  );
+  check(
+    o.gears[3] === '2222' && /2*1+$/.test(o.gears[4]) && /1*0+$/.test(o.gears[5]) && /2$/.test(o.gears[6]),
+    `and ease off a step at a time, not at once; the ride out is flat out: ${o.gears}`
   );
   const T = o.tempo;
   check(

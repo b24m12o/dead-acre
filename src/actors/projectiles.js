@@ -356,6 +356,10 @@ export function bossProj(b, dt, p) {
 }
 // where it lands: everything inside the dust circle it marked (bossWarn r 150, which scales by GK) is under it.
 // harm false: a fall, not a slam (cut short in mid-air: bosses.js interruptBoss)
+// the Abomination's leap and charge: it is the first boss anyone meets, and two of those in a fight were the end of it.
+// Now it's the third that is. (By phase: hurt, it hits harder)
+const ABOM_BIG = [0.72, 0.76, 0.85];
+export const bigHit = e => (e.btype === 'abom' ? ABOM_BIG[e.ph || 0] : 1);
 export function bossSlam(e, harm = true) {
   const R0 = 150 * GK;
   sfx.boom(e.x, e.y, 1.4);
@@ -370,7 +374,7 @@ export function bossSlam(e, harm = true) {
   flashLight(e.x, e.y, 420, [1.4, 0.4, 0.2], 0.35);
   if (!harm) return;
   if (GS.state === 'play' && d2(e.x, e.y, GS.P.x, GS.P.y) < (R0 + GS.P.r * 0.3) ** 2)
-    hurtPlayer(e.dmg * 1.35, e.x, e.y);
+    hurtPlayer(e.dmg * 1.35 * bigHit(e), e.x, e.y);
   crushCrystals(e.x, e.y, R0);
   for (const b of GS.barrels)
     if (!b.dead && d2(e.x, e.y, b.x, b.y) < R0 * R0) {

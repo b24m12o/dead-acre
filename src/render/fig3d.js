@@ -4586,15 +4586,20 @@ function giantBody(e) {
     }
   return B.v;
 }
+// (k: their size against yours, and so their things'; grow: how much of that is over the size their bodies were made at)
 export const GIANT3D = {
-  chief: { model: 'chief', prop: 'axe', k: 1.5, tgt: chiefTarget, grip: 1.252 },
+  chief: { model: 'chief', prop: 'axe', k: 1.7, grow: 1.7 / 1.5, tgt: chiefTarget, grip: 1.252 },
   grave: {
     model: 'grave',
     prop: 'spade',
-    k: 1.42,
+    k: 1.7,
+    grow: 1.7 / 1.42,
     tgt: graveTarget,
     grip: 1.252,
     lantern: [1.0, -9.6, 30.0], // (on his belt at his left hip, in his rest: what lights him; gone when it's shot off)
+    // a headstone roped to his back, its head above his shoulders: from above he's told from every other man by it
+    // (where its middle is in his rest, which way its worn face looks, which way its head points: model units)
+    back: { model: 'gkstone', p: [-10.4, 0, 41.5], n: [-0.8, 0, 0.6], up: [0.6, 0, 0.8], k: 0.95 },
   },
   pz: { model: 'pz', prop: 'ivpole', k: 1.62, tgt: pzTarget, grip: 1.3 },
   pz2: { model: 'pz2', prop: null, k: 1.86 }, // (changed: nothing in its hands; its own arms, the claws)
@@ -4772,6 +4777,7 @@ export function drawGiant3D(e) {
   const G = GIANT3D[giantKey(e)];
   if (!G || !giant3DOn(e.btype)) return false;
   e.c3d = G.model;
+  e.bs = G.grow || 1; // (drawn only)
   if (e.id === undefined) e.id = 12000 + Math.floor(Math.random() * 999);
   // once a frame: the time since the last (his springs), and the way he faces, turned on a spring of its own (so a snap
   // round to a new line is a quick turn, not a jump)
@@ -4802,6 +4808,7 @@ export function drawGiant3D(e) {
     drawPick3D(E, G.prop, R, A.foot[0], A.foot[1], A.foot[2], s, s, 1, 99);
   }
   if (G.sling && e._bm && !(e.dying > 0.2) && pick3dOn('tyre')) giantSling(e, G.sling);
+  if (G.back && e._bm && !e.slabGone && !(e.dying > 0.2) && FIG.models[G.back.model]) giantBack(e, G);
   if (G.lantern && e._bm && e.lant && !(e.dying > 0.2) && FIG.models.lantern) giantLantern(e, G);
   return true;
 }
@@ -4833,6 +4840,36 @@ function giantLantern(e, G) {
     s = FIGK * G.k * 0.92,
     E = e._lanE || (e._lanE = { id: e.id + 7 });
   drawPick3D(E, 'lantern', [X[0], Y[0], ax[0], X[1], Y[1], ax[1], X[2], Y[2], ax[2]], at[0], at[1], at[2], s, s, 1, 99);
+}
+// one thing roped flat to a giant's back (the Gravekeeper's headstone): it goes as his chest goes
+function giantBack(e, G) {
+  const M = e._bm,
+    b = G.back,
+    dir = v =>
+      nrm([
+        M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+        M[4] * v[0] + M[5] * v[1] + M[6] * v[2],
+        M[8] * v[0] + M[9] * v[1] + M[10] * v[2],
+      ]),
+    p = b.p,
+    Z = dir(b.n),
+    u = dir(b.up),
+    X = nrm(sub(u, mul(Z, dot(u, Z)))),
+    Y = cross(Z, X),
+    s = FIGK * G.k * b.k,
+    E = e._backE || (e._backE = { id: e.id + 8 });
+  drawPick3D(
+    E,
+    b.model,
+    [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]],
+    M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3],
+    M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7],
+    M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11],
+    s,
+    s,
+    1,
+    99
+  );
 }
 // what a giant carries slung on his back (Roadkill: wheels off the wrecks, on a chain over his shoulder: what he
 // bowls): each where it sits on his back in his own rest (model units), its axle there; the top one's gone while it's

@@ -42,8 +42,15 @@ export async function run(b) {
     // and on its feet, the same hit, not at an opening
     q.recT = q.stunT = 0; q.st = 'move'; q.face = q.a = Math.atan2(P.y - q.y, P.x - q.x);
     { const hp = q.hp; hurtEnemy(q, 40, false, 0, 0, 0, 'bolt', q.x + Math.cos(q.a) * 20, q.y + Math.sin(q.a) * 20); out.footHit = hp - q.hp; }
+    // the headstone on his back: it takes your rounds until it breaks, and then his back is the weak side
+    { const back = d => { const hp = q.hp; q.recT = q.stunT = 0; q.st = 'move'; hurtEnemy(q, d, false, 0, 0, 0, 'bolt', q.x - Math.cos(q.a) * 20, q.y - Math.sin(q.a) * 20); return hp - q.hp; };
+      q.hp = q.maxHp * 0.6; q.slabGone = false; q.slab = undefined; out.slab1 = back(20); let n = 1; while (!q.slabGone && n < 400) { back(20); n++; } out.slabN = n; out.slabStun = q.stunT; out.slab2 = back(20); }
     return out; })()`);
   await pg.close();
+  check(
+    o.slabN > 3 && o.slabN < 200 && o.slabStun > 1 && o.slab2 > o.slab1 * 2,
+    `the headstone should guard his back till it breaks: ${o.slab1} a round, ${o.slabN} rounds, then ${o.slab2} (stun ${o.slabStun})`
+  );
   check(!o.err, o.err);
   check(
     o.pits === 3 && o.solid,
