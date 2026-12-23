@@ -357,7 +357,7 @@ let flowAt;
 let dens, heap;
 // crowd-aware flow field: Dijkstra from the target where a tile costs more the more zombies already stand in it,
 // so a crowd spills into side streets and alleys and comes at you from several sides instead of in one queue
-export function dijk(out, seeds, crowd, blk = grid) {
+export function dijk(out, seeds, crowd, blk = grid, pen = null) {
   out.fill(65535);
   let n = 0;
   const push = k => {
@@ -422,7 +422,7 @@ export function dijk(out, seeds, crowd, blk = grid) {
                 ? c + MW
                 : -1;
       if (nb < 0 || blk[nb]) continue;
-      const nd = dc + 2 + (crowd ? Math.min(6, dens[nb] * 2) : 0);
+      const nd = dc + 2 + (crowd ? Math.min(6, dens[nb] * 2) : 0) + (pen ? pen[nb] : 0);
       if (nd < out[nb]) {
         out[nb] = nd;
         if (n < heap.length) push((nd << 12) | nb);
@@ -443,26 +443,68 @@ export function buildFlow(px, py) {
     }
   dijk(flow, [st], true);
   if (GS.enemies.some(e => e.big && !e.dead)) {
-    // the giants' own map: they wade through fences, graves and hedges but go round buildings, and need a street's width to do it
-    gblk.fill(0);
-    for (let y = 0; y < MH; y++)
-      for (let x = 0; x < MW; x++) {
+    // the giants' own map: they wade through fences, graves and hedges but go round buildings, and need two tiles' width
+    // to do it. Right along a building's wall there's room, but it's dearer: they keep to the middle of a street
+    const wl = (x, y) => {
+      if (x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3) return true; // (it never goes right up to the place's edge: enemy-ai.js)
+      const i = y * MW + x;
+      return !!grid[i] && GIANT_STOP(ttype[i]);
+    };
+    gblk.fill(1);
+    gpen.fill(0);
+    for (let y = 0; y < MH - 1; y++)
+      for (let x = 0; x < MW - 1; x++) {
+        if (wl(x, y) || wl(x + 1, y) || wl(x, y + 1) || wl(x + 1, y + 1)) continue;
         const i = y * MW + x;
-        if (!grid[i] || !GIANT_STOP(ttype[i])) continue;
-        for (let j = -1; j <= 1; j++)
-          for (let k = -1; k <= 1; k++) {
-            const xx = x + k,
-              yy = y + j;
-            if (xx >= 0 && yy >= 0 && xx < MW && yy < MH) gblk[yy * MW + xx] = 1;
-          }
+        gblk[i] = gblk[i + 1] = gblk[i + MW] = gblk[i + MW + 1] = 0;
       }
-    gblk[st] = 0;
-    dijk(flowBig, [st], false, gblk);
+    for (let y = 1; y < MH - 1; y++)
+      for (let x = 1; x < MW - 1; x++) {
+        const i = y * MW + x;
+        if (gblk[i]) continue;
+        for (let j = -1; j <= 1; j++)
+          for (let k = -1; k <= 1; k++) if (gblk[i + j * MW + k] && wl(x + k, y + j)) gpen[i] = 3;
+      }
+    // you somewhere it can't stand (an alley, a doorway, indoors): it makes for the nearest place to you that it can
+    let seeds = [st];
+    GS.bigShut = !!gblk[st];
+    if (gblk[st]) {
+      const cx = st % MW,
+        cy = (st / MW) | 0;
+      let bd = 1e9;
+      seeds = [];
+      for (let r = 1; r <= 9 && r * r <= bd + 2; r++)
+        for (let y = cy - r; y <= cy + r; y++)
+          for (let x = cx - r; x <= cx + r; x++) {
+            if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3)
+              continue;
+            const j = y * MW + x,
+              d = (x - cx) ** 2 + (y - cy) ** 2;
+            if (gblk[j] || d > bd + 2 || flow[j] >= 65535) continue;
+            if (d < bd) bd = d;
+            seeds.push(j);
+          }
+      seeds = seeds.filter(j => ((j % MW) - cx) ** 2 + (((j / MW) | 0) - cy) ** 2 <= bd + 2);
+      if (!seeds.length) seeds = [st];
+    }
+    dijk(flowBig, seeds, false, gblk, gpen);
   }
 }
 // the walls that stop a giant: buildings and the edge of the map
 export const GIANT_STOP = t => t === 1 || t === 5;
 export let flowBig, gblk;
+let gpen; // what a tile costs a giant over and above: along a wall
+// is the straight way there wide enough for a giant? (all but the last of it, where it's on you)
+function gWide(x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0),
+    n = Math.ceil(Math.max(0, d - 70) / 16);
+  for (let i = 1; i <= n; i++) {
+    const k = (i * 16) / d,
+      t = Math.floor((y0 + (y1 - y0) * k) / TILE) * MW + Math.floor((x0 + (x1 - x0) * k) / TILE);
+    if (gblk[t] || gpen[t]) return false;
+  }
+  return true;
+}
 export let N8;
 export function steer(e, tx, ty, fld, inView) {
   const dx = tx - e.x,
@@ -472,7 +514,7 @@ export function steer(e, tx, ty, fld, inView) {
   if (e.big) {
     if (!(GS.time < (e.gLosT || 0))) {
       e.gLosT = GS.time + 0.25;
-      e.gLos = los(e.x, e.y, tx, ty);
+      e.gLos = los(e.x, e.y, tx, ty) && gWide(e.x, e.y, tx, ty);
     }
     if (e.gLos || fld) return [dx / d, dy / d, d];
     const cx = Math.floor(e.x / TILE),
@@ -492,8 +534,10 @@ export function steer(e, tx, ty, fld, inView) {
       }
     }
     if (bx === cx && by === cy) return [dx / d, dy / d, d];
-    const gx = (bx + 0.5) * TILE - e.x,
-      gy = (by + 0.5) * TILE - e.y,
+    const wl = (x, y) => x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3 || GIANT_STOP(ttype[y * MW + x]),
+      // (its shoulders clear of a wall beside the way it takes)
+      gx = (bx + 0.5 + (wl(bx - 1, by) ? 0.3 : 0) - (wl(bx + 1, by) ? 0.3 : 0)) * TILE - e.x,
+      gy = (by + 0.5 + (wl(bx, by - 1) ? 0.3 : 0) - (wl(bx, by + 1) ? 0.3 : 0)) * TILE - e.y,
       g = Math.hypot(gx, gy) || 1;
     return [gx / g, gy / g, d];
   } // a giant walks straight at you when it can see you, and round the block when it can't
@@ -587,6 +631,7 @@ export function init() {
   flow = new Uint16Array(MW * MH);
   flowBig = new Uint16Array(MW * MH);
   gblk = new Uint8Array(MW * MH);
+  gpen = new Uint8Array(MW * MH);
   GS.flowTile = -1;
   flowAt = -9;
   dens = new Uint8Array(MW * MH);

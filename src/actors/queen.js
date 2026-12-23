@@ -2,6 +2,8 @@
 import { chiefBreach, chiefRestock } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
+import { cam } from '../game/state.js';
+import { viewH, viewW } from '../render/sprites.js';
 import { TAU, angDiff, clamp, d2, rand, randi } from '../core/util.js';
 import { TILE, WH, WW } from '../world/map.js';
 import { MUS, noise, spat, thr, tone } from '../audio/audio.js';
@@ -483,12 +485,20 @@ export function updateQueen(e, dt, ux, uy, dist) {
       } // a hand out of a fresh grave
   const br = bt === 'chief' ? chiefBreach(e, dt) || chiefRestock(e, dt, dist) : null; // the Fire Chief: straight at the wall you're behind, and through it; out of flares, back to his engine for more
   if (br) [ux, uy] = br;
-  const k = br ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
+  const round = e.gLos === false && !br; // on its way round a building
+  const k = br || round ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
     slow =
       (e.recT > 0 ? 0.25 : 1) *
       (bt === 'abom' && dist > ABOM.far * GK ? ABOM.farSp : bt === 'grave' && dist > GRAVE.far * GK ? GRAVE.farSp : 1); // (kept off, it scuttles, he strides)
-  e.tvx = (ux * k - uy * (br ? 0 : 0.3)) * e.sp * spMul * slow;
-  e.tvy = (uy * k + ux * (br ? 0 : 0.3)) * e.sp * spMul * slow;
+  // (it keeps to the way, however near you are across the wall, and where you can't see it, it doesn't dawdle)
+  const side = br || round ? 0 : 0.3,
+    hurry =
+      round &&
+      (e.x < cam.x - 60 * GK || e.x > cam.x + viewW + 60 * GK || e.y < cam.y - 60 * GK || e.y > cam.y + viewH + 60 * GK)
+        ? 2
+        : 1;
+  e.tvx = (ux * k - uy * side) * e.sp * spMul * slow * hurry;
+  e.tvy = (uy * k + ux * side) * e.sp * spMul * slow * hurry;
   if (e.emerge < 1) return;
   // close-range swing: no circle on the ground; the arm (or spade, or sign) is drawn back first
   const sweep = bt === 'grave' || bt === 'chief',

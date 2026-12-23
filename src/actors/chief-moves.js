@@ -86,7 +86,7 @@ function plan(e) {
     straight = Math.hypot(P.x - e.x, P.y - e.y) / TILE;
   if (toWall > CHIEF.wallNear * TILE) return null;
   const here = flowBig ? flowBig[Math.floor(e.y / TILE) * MW + Math.floor(e.x / TILE)] : 65535,
-    round = here >= 65535 ? 1e9 : here / 2; // (the giants' map: two to a tile)
+    round = here >= 65535 || GS.bigShut ? 1e9 : here / 2; // (the giants' map: two to a tile)
   if (round < straight * CHIEF.detour + CHIEF.detourAdd) return null; // the way round isn't far: he goes round
   // one wall's thickness, and open (or you) behind it: not a whole block of buildings
   const ux = (P.x - e.x) / (straight * TILE),
