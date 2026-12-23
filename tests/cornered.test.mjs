@@ -40,13 +40,24 @@ export async function run(b) {
         }
         if (at < 0) late.push([px, py, bx, by, Math.round(B.x), Math.round(B.y)]); else ts.push(at);
       }
+      // you going in and out of the hospital's lobby, whose way round turns about each time: it still gets to you
+      let lobby = 0;
+      if (LAYOUT === 'hospital') {
+        Object.assign(B, { x: 33.5 * TILE, y: 6.5 * TILE, vx: 0, vy: 0, st: 'move', stT: 1, unw: null }); lobby = -1;
+        for (let T = 0; T < 60 * 60 && lobby < 0; T++) {
+          if (T % 30 === 0) { GS.enemies = GS.enemies.filter(e => e === B); B.hp = B.maxHp * 0.9; }
+          const inn = Math.floor(T / 300) % 2 === 0; GS.P.x = 29.5 * TILE; GS.P.y = (inn ? 19 : 10.5) * TILE; GS.P.vx = GS.P.vy = 0; GS.P.inv = 0; GS.queue = []; fr();
+          if (GS.P.hp < S.maxHp || Math.hypot(B.x - GS.P.x, B.y - GS.P.y) < 170) lobby = T / 60;
+        }
+      }
       ts.sort((a, b) => a - b);
-      return JSON.stringify({ bt: B.btype, n: spots.length, late, mid: ts[ts.length >> 1] }); })()`)
+      return JSON.stringify({ bt: B.btype, n: spots.length, late, mid: ts[ts.length >> 1], lobby }); })()`)
     );
     await pg.close();
     check(!o.err, `${stop}: ${o.err}`);
     check(o.n >= 5, `${stop}: only ${o.n} places by a building to try`);
     check(!o.late.length, `${stop}: the ${o.bt} never got to you: ${JSON.stringify(o.late)}`);
+    check(o.lobby >= 0, `${stop}: the ${o.bt} walked to and fro behind the building`);
     check(!errs.length, 'page errors: ' + errs.join(' | '));
     said.push(`${o.bt} ${o.mid.toFixed(1)} s`);
   }

@@ -445,10 +445,11 @@ export function buildFlow(px, py) {
   if (GS.enemies.some(e => e.big && !e.dead)) {
     // the giants' own map: they wade through fences, graves and hedges but go round buildings, and need two tiles' width
     // to do it. Right along a building's wall there's room, but it's dearer: they keep to the middle of a street
+    const pit = new Set((GS.pits || []).filter(p => !p.filled).flatMap(p => p.tiles)); // (nor through an open grave: grave-pits.js)
     const wl = (x, y) => {
       if (x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3) return true; // (it never goes right up to the place's edge: enemy-ai.js)
       const i = y * MW + x;
-      return !!grid[i] && GIANT_STOP(ttype[i]);
+      return !!grid[i] && (GIANT_STOP(ttype[i]) || pit.has(i));
     };
     gblk.fill(1);
     gpen.fill(0);

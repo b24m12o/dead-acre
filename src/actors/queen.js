@@ -5,7 +5,8 @@ import { GK } from '../core/scale.js';
 import { cam } from '../game/state.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { TAU, angDiff, clamp, d2, rand, randi } from '../core/util.js';
-import { TILE, WH, WW } from '../world/map.js';
+import { MH, MW, TILE, WH, WW } from '../world/map.js';
+import { flowBig, gblk } from '../world/nav.js';
 import { MUS, noise, spat, thr, tone } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
@@ -497,6 +498,8 @@ export function updateQueen(e, dt, ux, uy, dist) {
       (e.x < cam.x - 60 * GK || e.x > cam.x + viewW + 60 * GK || e.y < cam.y - 60 * GK || e.y > cam.y + viewH + 60 * GK)
         ? 2
         : 1;
+  if (hurry > 1) longWay(e, dt);
+  else e.farT = 0;
   e.tvx = (ux * k - uy * side) * e.sp * spMul * slow * hurry;
   e.tvy = (uy * k + ux * side) * e.sp * spMul * slow * hurry;
   if (e.emerge < 1) return;
@@ -563,4 +566,36 @@ export function updateQueen(e, dt, ux, uy, dist) {
   if (bt === 'chief') return bossChief(dist, dt, e, lead, ph);
   // ================= PATIENT ZERO: the scream you hide from, thrown bodies, the pole, the infection it leaves =================
   if (bt === 'pz') return bossPz(dist, dt, e, lead, ph);
+}
+
+// the long way round, out of sight: a building the length of the hospital takes half a minute to walk round, and the way
+// round it turns about each time you step in or out of a door, so it could walk to and fro behind it all night. After a
+// moment of that it comes on from nearer, still out of your sight and with some way to come
+const LONG = { way: 34, near: [14, 26], t: 2.5 }; // (the giants' map counts two to a tile)
+function longWay(e, dt) {
+  const at = Math.floor(e.y / TILE) * MW + Math.floor(e.x / TILE);
+  e.farT = e.st === 'move' && !e.chase && !(e.stunT > 0) && flowBig[at] >= LONG.way ? (e.farT || 0) + dt : 0;
+  if (e.farT < LONG.t) return;
+  e.farT = 0;
+  let best = -1,
+    bd = 1e9;
+  for (let y = 4; y < MH - 4; y++)
+    for (let x = 4; x < MW - 4; x++) {
+      const i = y * MW + x;
+      if (gblk[i] || flowBig[i] < LONG.near[0] || flowBig[i] > LONG.near[1]) continue;
+      const X = (x + 0.5) * TILE,
+        Y = (y + 0.5) * TILE,
+        m = 70;
+      if (X > cam.x - m && X < cam.x + viewW + m && Y > cam.y - m && Y < cam.y + viewH + m + 40) continue;
+      const d = d2(X, Y, e.x, e.y);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+  if (best < 0) return; // (nowhere near that you can't see: it walks)
+  e.x = ((best % MW) + 0.5) * TILE;
+  e.y = (((best / MW) | 0) + 0.5) * TILE;
+  e.vx = e.vy = 0;
+  e.unw = null;
 }
