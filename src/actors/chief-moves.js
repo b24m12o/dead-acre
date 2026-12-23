@@ -18,8 +18,9 @@ import { GARAGE } from '../world/map.js';
 import { blockPt, firstSolid, flowBig } from '../world/nav.js';
 import { breakTile } from '../world/physics.js';
 import { firePool } from '../world/fire.js';
-import { flashLight, floatText, shake, sparks } from '../render/effects.js';
+import { dust, flashLight, floatText, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
+import { bossAct } from './bosses.js';
 import { showStreak } from '../ui/callouts.js';
 
 export const CHIEF = {
@@ -106,6 +107,47 @@ function plan(e) {
 // called as he walks (queen.js): the way he should go instead of round, or null; starts his swing at the wall when
 // he's there
 export function chiefBreach(e, dt) {
+  return breach(e, dt, B => {
+    e.st = 'chop';
+    e.stT = 0.55;
+    e.busyT = e.stT + 1.2;
+    e.breachI = B.i;
+    sfx.axeRing(e.x, e.y);
+    floatText(e.x, e.y - 90, 'Fire department!', '#ffb070', 14);
+  });
+}
+// the other three don't carry an axe for it, but no wall keeps them out for good: with you somewhere they can't get in
+// and as near as they can stand, a few seconds of that and they come through (a small ward at the hospital was a place
+// to sit out Patient Zero's whole fight)
+const SHUT = { t: 4, near: 14, far: 34, by: 10, act: { grave: 'shovel', pz: 'spear', abom: 'stomp' } }; // near: on the giants' map, two to a tile
+export function shutOut(e, dt) {
+  const at = flowBig ? flowBig[Math.floor(e.y / TILE) * MW + Math.floor(e.x / TILE)] : 65535;
+  const d = Math.hypot(GS.P.x - e.x, GS.P.y - e.y) / TILE,
+    out = at >= 65535 || (GS.bigShut ? at <= SHUT.near : at >= SHUT.far && d < SHUT.by); // shut out, or right across the building from you with a long way round
+  if (!out || !SHUT.act[e.btype]) {
+    e.shutT = Math.max(0, (e.shutT || 0) - dt * 0.4); // (stepping in and out of a door doesn't start it over)
+    return (e.br = null);
+  }
+  if ((e.shutT = (e.shutT || 0) + dt) < SHUT.t) return null;
+  return breach(e, dt, B => {
+    e.shutT = SHUT.t - 1.5; // (more wall behind it: again, before long)
+    bossAct(
+      e,
+      SHUT.act[e.btype],
+      0.75,
+      () => {
+        e.breachI = B.i;
+        e.ga = Math.atan2(B.y - e.y, B.x - e.x);
+        if (chiefChopWall(e)) {
+          sfx.thump(B.x, B.y);
+          dust(B.x, B.y, 14, 90, 1.4, 1);
+        }
+      },
+      { arm: true, busy: 0.7 }
+    );
+  });
+}
+function breach(e, dt, swing) {
   if (GS.state !== 'play' || !GS.P) return null;
   if ((e.brLook = (e.brLook || 0) - dt) <= 0) {
     e.brLook = CHIEF.look;
@@ -118,13 +160,8 @@ export function chiefBreach(e, dt) {
     d = Math.hypot(dx, dy) || 1;
   if (d < (CHIEF.swingAt + 20) * GK + e.r * 0.6 && !(e.busyT > 0) && !(e.recT > 0)) {
     e.ga = Math.atan2(dy, dx);
-    e.st = 'chop';
-    e.stT = 0.55;
-    e.busyT = e.stT + 1.2;
-    e.breachI = B.i;
     e.br = null;
-    sfx.axeRing(e.x, e.y);
-    floatText(e.x, e.y - 90, 'Fire department!', '#ffb070', 14);
+    swing(B);
     return null;
   }
   return [dx / d, dy / d];

@@ -303,7 +303,13 @@ function propsTick(dt) {
     };
     if (GS.P && GS.state === 'play') bump(GS.P, 0.55, 1.2);
     query(d.x, d.y, D.r + 40 * GK, e => {
-      if (!e.dead && !e.fly && e.z < 10 * GK) bump(e, e.type === 'beetle' ? 1.4 : 0.35, e.type === 'beetle' ? 5 : 0.6);
+      if (e.dead || e.fly || e.z >= 10 * GK) return;
+      if (e.big) {
+        // a giant shoves what's loose out of its way and steps over what's bolted down: neither holds it up
+        if (!D.box && !D.fixed) bump(e, 2, 40);
+        return;
+      }
+      bump(e, e.type === 'beetle' ? 1.4 : 0.35, e.type === 'beetle' ? 5 : 0.6);
     });
     const f = Math.exp(-D.fr * dt);
     d.vx *= f;

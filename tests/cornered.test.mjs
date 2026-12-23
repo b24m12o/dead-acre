@@ -38,28 +38,39 @@ export async function run(b) {
           GS.P.x = px; GS.P.y = py; GS.P.vx = GS.P.vy = 0; GS.P.inv = 0; GS.queue = []; fr();
           if (GS.P.hp < S.maxHp || Math.hypot(B.x - px, B.y - py) < 130) at = T / 60;
         }
-        if (at < 0) late.push([px, py, bx, by, Math.round(B.x), Math.round(B.y)]); else ts.push(at);
+        if (at < 0) late.push([px, py, bx, by, Math.round(B.x), Math.round(B.y), B.st]); else ts.push(at);
       }
       // you going in and out of the hospital's lobby, whose way round turns about each time: it still gets to you
       let lobby = 0;
-      if (LAYOUT === 'hospital') {
+      if (GS.RUN.layout === 'hospital') {
         Object.assign(B, { x: 33.5 * TILE, y: 6.5 * TILE, vx: 0, vy: 0, st: 'move', stT: 1, unw: null }); lobby = -1;
         for (let T = 0; T < 60 * 60 && lobby < 0; T++) {
           if (T % 30 === 0) { GS.enemies = GS.enemies.filter(e => e === B); B.hp = B.maxHp * 0.9; }
-          const inn = Math.floor(T / 300) % 2 === 0; GS.P.x = 29.5 * TILE; GS.P.y = (inn ? 19 : 10.5) * TILE; GS.P.vx = GS.P.vy = 0; GS.P.inv = 0; GS.queue = []; fr();
+          const inn = Math.floor(T / 600) % 2 === 0; GS.P.x = 29.5 * TILE; GS.P.y = (inn ? 19 : 10.5) * TILE; GS.P.vx = GS.P.vy = 0; GS.P.inv = 0; GS.queue = []; fr();
           if (GS.P.hp < S.maxHp || Math.hypot(B.x - GS.P.x, B.y - GS.P.y) < 170) lobby = T / 60;
         }
       }
+      // shut in a small room it's too big for the door of: it comes through the wall
+      let shut = 0;
+      if (GS.RUN.layout === 'hospital') {
+        shut = -1; Object.assign(B, { x: 20.5 * TILE, y: 6 * TILE, vx: 0, vy: 0, st: 'move', stT: 1, unw: null, busyT: 0 });
+        for (let T = 0; T < 60 * 60 && shut < 0; T++) {
+          if (T % 30 === 0) { GS.enemies = GS.enemies.filter(e => e === B); B.hp = B.maxHp * 0.9; }
+          GS.P.x = 15.5 * TILE; GS.P.y = 14.5 * TILE; GS.P.vx = GS.P.vy = 0; GS.P.inv = 0; GS.queue = []; fr();
+          if (T > 60 && (GS.P.hp < S.maxHp || Math.hypot(B.x - GS.P.x, B.y - GS.P.y) < 110)) shut = T / 60;
+        }
+      }
       ts.sort((a, b) => a - b);
-      return JSON.stringify({ bt: B.btype, n: spots.length, late, mid: ts[ts.length >> 1], lobby }); })()`)
+      return JSON.stringify({ bt: B.btype, n: spots.length, late, mid: ts[ts.length >> 1], lobby, shut }); })()`)
     );
     await pg.close();
     check(!o.err, `${stop}: ${o.err}`);
     check(o.n >= 5, `${stop}: only ${o.n} places by a building to try`);
     check(!o.late.length, `${stop}: the ${o.bt} never got to you: ${JSON.stringify(o.late)}`);
+    check(o.shut >= 0, `${stop}: the ${o.bt} never got into the ward you were in`);
     check(o.lobby >= 0, `${stop}: the ${o.bt} walked to and fro behind the building`);
     check(!errs.length, 'page errors: ' + errs.join(' | '));
-    said.push(`${o.bt} ${o.mid.toFixed(1)} s`);
+    said.push(`${o.bt} ${o.mid.toFixed(1)} s${o.shut ? ` (into a shut ward in ${o.shut.toFixed(0)} s)` : ''}`);
   }
   return `round a building to you from ${said.join(', ')} (half of them sooner)`;
 }

@@ -1,5 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { chiefBreach, chiefRestock } from './chief-moves.js';
+import { chiefBreach, chiefRestock, shutOut } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { cam } from '../game/state.js';
@@ -484,7 +484,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
         chips(fg.x, fg.y, 6, [0.4, 0.3, 0.2], 4, 200);
         sfx.dig(fg.x, fg.y);
       } // a hand out of a fresh grave
-  const br = bt === 'chief' ? chiefBreach(e, dt) || chiefRestock(e, dt, dist) : null; // the Fire Chief: straight at the wall you're behind, and through it; out of flares, back to his engine for more
+  const br = bt === 'chief' ? chiefBreach(e, dt) || chiefRestock(e, dt, dist) : e.chase ? null : shutOut(e, dt); // the Fire Chief: straight at the wall you're behind, and through it; out of flares, back to his engine for more
   if (br) [ux, uy] = br;
   const round = e.gLos === false && !br; // on its way round a building
   const k = br || round ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,

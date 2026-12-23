@@ -1,5 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { placeNight } from './setpieces.js';
+import { ownWay } from './ways-up.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -57,7 +58,8 @@ function surgePlan(w) {
     };
   if (w >= 4 && GS.RUN.sig !== 'siege' && sg.cuts.length >= 2) pairSurge(sg, w);
   if (GS.RUN.sig === 'alarm') sg.piece = GS.RUN.sig;
-  else if (w >= 6 && !GS.RUN.sig && Math.random() < 0.3)
+  else if (w >= 6 && !GS.RUN.sig && !ownWay() && Math.random() < 0.3)
+    // (not where the dead have a way up of their own: ways-up.js)
     sg.piece = Math.random() < 0.6 || !cars.some(c => c.hasAlarm && !c.alarmUsed && !c.dead) ? 'horde' : 'alarm';
   return sg;
 }

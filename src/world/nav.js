@@ -357,7 +357,7 @@ let flowAt;
 let dens, heap;
 // crowd-aware flow field: Dijkstra from the target where a tile costs more the more zombies already stand in it,
 // so a crowd spills into side streets and alleys and comes at you from several sides instead of in one queue
-export function dijk(out, seeds, crowd, blk = grid, pen = null) {
+export function dijk(out, seeds, crowd, blk = grid, pen = null, step = null) {
   out.fill(65535);
   let n = 0;
   const push = k => {
@@ -421,7 +421,7 @@ export function dijk(out, seeds, crowd, blk = grid, pen = null) {
               : cy < MH - 1
                 ? c + MW
                 : -1;
-      if (nb < 0 || blk[nb]) continue;
+      if (nb < 0 || blk[nb] || (step && !step(c, nb))) continue;
       const nd = dc + 2 + (crowd ? Math.min(6, dens[nb] * 2) : 0) + (pen ? pen[nb] : 0);
       if (nd < out[nb]) {
         out[nb] = nd;
@@ -445,20 +445,23 @@ export function buildFlow(px, py) {
   if (GS.enemies.some(e => e.big && !e.dead)) {
     // the giants' own map: they wade through fences, graves and hedges but go round buildings, and need two tiles' width
     // to do it. Right along a building's wall there's room, but it's dearer: they keep to the middle of a street
-    const pit = new Set((GS.pits || []).filter(p => !p.filled).flatMap(p => p.tiles)); // (nor through an open grave: grave-pits.js)
     const wl = (x, y) => {
       if (x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3) return true; // (it never goes right up to the place's edge: enemy-ai.js)
       const i = y * MW + x;
-      return !!grid[i] && (GIANT_STOP(ttype[i]) || pit.has(i));
+      return !!grid[i] && GIANT_STOP(ttype[i]);
     };
     gblk.fill(1);
+    gwin.fill(0);
     gpen.fill(0);
     for (let y = 0; y < MH - 1; y++)
       for (let x = 0; x < MW - 1; x++) {
         if (wl(x, y) || wl(x + 1, y) || wl(x, y + 1) || wl(x + 1, y + 1)) continue;
         const i = y * MW + x;
+        gwin[i] = 1;
         gblk[i] = gblk[i + 1] = gblk[i + MW] = gblk[i + MW + 1] = 0;
       }
+    // and round whatever it can't stand in the middle of: a dumpster, a wardrobe, water, an open grave (collide, below)
+    for (let i = 0; i < MW * MH; i++) if (grid[i] && (SQUARE(ttype[i]) || ttype[i] === 11)) gblk[i] = 1;
     for (let y = 1; y < MH - 1; y++)
       for (let x = 1; x < MW - 1; x++) {
         const i = y * MW + x;
@@ -466,35 +469,58 @@ export function buildFlow(px, py) {
         for (let j = -1; j <= 1; j++)
           for (let k = -1; k <= 1; k++) if (gblk[i + j * MW + k] && wl(x + k, y + j)) gpen[i] = 3;
       }
-    // you somewhere it can't stand (an alley, a doorway, indoors): it makes for the nearest place to you that it can
+    // you somewhere it can't stand or can't get to (an alley, a room with one narrow door): it makes for the nearest
+    // place to you that it can. What it can get to: spread out from where it is
     let seeds = [st];
-    GS.bigShut = !!gblk[st];
-    if (gblk[st]) {
+    const B = GS.enemies.find(e => e.big && !e.dead);
+    greach.fill(0);
+    {
+      const q = [],
+        bx = Math.floor(B.x / TILE),
+        by = Math.floor(B.y / TILE);
+      for (let r = 0; r <= 3 && !q.length; r++)
+        for (let y = by - r; y <= by + r; y++)
+          for (let x = bx - r; x <= bx + r; x++) {
+            const j = y * MW + x;
+            if (x < 0 || y < 0 || x >= MW || y >= MH || gblk[j] || greach[j]) continue;
+            greach[j] = 1;
+            q.push(j);
+          }
+      while (q.length) {
+        const j = q.pop();
+        for (const k of [j - 1, j + 1, j - MW, j + MW])
+          if (k >= 0 && k < MW * MH && !gblk[k] && !greach[k] && gStep(j, k)) {
+            greach[k] = 1;
+            q.push(k);
+          }
+      }
+    }
+    GS.bigShut = !greach[st];
+    if (GS.bigShut) {
       const cx = st % MW,
         cy = (st / MW) | 0;
       let bd = 1e9;
       seeds = [];
-      for (let r = 1; r <= 9 && r * r <= bd + 2; r++)
-        for (let y = cy - r; y <= cy + r; y++)
-          for (let x = cx - r; x <= cx + r; x++) {
-            if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || x < 3 || y < 3 || x >= MW - 3 || y >= MH - 3)
-              continue;
-            const j = y * MW + x,
-              d = (x - cx) ** 2 + (y - cy) ** 2;
-            if (gblk[j] || d > bd + 2 || flow[j] >= 65535) continue;
-            if (d < bd) bd = d;
-            seeds.push(j);
-          }
+      for (let y = 3; y < MH - 3; y++)
+        for (let x = 3; x < MW - 3; x++) {
+          const j = y * MW + x;
+          if (!greach[j]) continue;
+          const d = (x - cx) ** 2 + (y - cy) ** 2;
+          if (d > bd + 2) continue;
+          if (d < bd) bd = d;
+          seeds.push(j);
+        }
       seeds = seeds.filter(j => ((j % MW) - cx) ** 2 + (((j / MW) | 0) - cy) ** 2 <= bd + 2);
       if (!seeds.length) seeds = [st];
     }
-    dijk(flowBig, seeds, false, gblk, gpen);
+    dijk(flowBig, seeds, false, gblk, gpen, gStep);
   }
 }
 // the walls that stop a giant: buildings and the edge of the map
 export const GIANT_STOP = t => t === 1 || t === 5;
 export let flowBig, gblk;
-let gpen; // what a tile costs a giant over and above: along a wall
+let gwin; // where two tiles by two are clear, by the top left one
+let gpen, greach; // greach: what it can get to; gpen: what a tile costs a giant over and above: along a wall
 // is the straight way there wide enough for a giant? (all but the last of it, where it's on you)
 function gWide(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0),
@@ -505,6 +531,18 @@ function gWide(x0, y0, x1, y1) {
     if (gblk[t] || gpen[t]) return false;
   }
   return true;
+}
+// two tiles side by side can both have room for a giant and still have none between them (each at its own side of a gap):
+// it can step from one to the other only where two by two clear tiles hold them both
+function gStep(a, b) {
+  const ax = a % MW,
+    ay = (a / MW) | 0,
+    bx = b % MW,
+    by = (b / MW) | 0,
+    i = Math.min(ay, by) * MW + Math.min(ax, bx);
+  if (gwin[i]) return true;
+  if (ay === by) return ay > 0 && !!gwin[i - MW];
+  return ax === bx && ax > 0 && !!gwin[i - 1];
 }
 export let N8;
 export function steer(e, tx, ty, fld, inView) {
@@ -527,6 +565,7 @@ export function steer(e, tx, ty, fld, inView) {
       const nx = cx + ox,
         ny = cy + oy;
       if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || gblk[ny * MW + nx]) continue;
+      if (!gblk[cy * MW + cx] && !gStep(cy * MW + cx, ny * MW + nx)) continue;
       const v = flowBig[ny * MW + nx] + (ox && oy ? 0.8 : 0);
       if (v < best) {
         best = v;
@@ -633,6 +672,8 @@ export function init() {
   flowBig = new Uint16Array(MW * MH);
   gblk = new Uint8Array(MW * MH);
   gpen = new Uint8Array(MW * MH);
+  greach = new Uint8Array(MW * MH);
+  gwin = new Uint8Array(MW * MH);
   GS.flowTile = -1;
   flowAt = -9;
   dens = new Uint8Array(MW * MH);

@@ -7,6 +7,7 @@ import { SUNV, addLight, lineQ, quad, scaleNow, scaled, setH, viewH, viewW } fro
 import { PROP_K, TILT } from '../core/scale.js';
 import { R } from './atlas.js';
 import { MAS, drawRoof } from './masonry.js';
+import { stoneShake } from '../game/ways-up.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
 import { query } from '../world/nav.js';
@@ -24,9 +25,10 @@ export function drawGrave(i) {
     k = Math.floor(h * 8) % 8,
     sc = 1.2 + hsh(ty * 7, tx * 3) * 0.4,
     ox = (hsh(tx * 5, ty) - 0.5) * 8,
-    x = (tx + 0.5) * TILE + ox,
+    sh = stoneShake(i), // (something under it: game/ways-up.js)
+    x = (tx + 0.5) * TILE + ox + sh * 0.5,
     y = (ty + 0.5) * TILE,
-    tilt = (hsh(tx, ty * 11) - 0.5) * 0.18; // no two rows alike: size, offset and lean vary
+    tilt = (hsh(tx, ty * 11) - 0.5) * 0.18 + sh * 0.035; // no two rows alike: size, offset and lean vary
   if (GS.SHMODE) {
     setH(18 * sc);
     quad(R.pixel, x, y - 6, 0, 5 * sc, 1.6, 1, 1, 1, 1, 0, 0, 0, 0);

@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What each place on the road does that no other does. The maps alone made every stop play the same; these are the
 // moments that belong to one place:
-//  - the quarry: the dead come up out of the pit, and the haul ramp is the only way up
+//  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js)
 //  - Mill River bridge: a horde comes along Route 9 from both ends, and the bridge is the only way over
 //  - the Starlite Motel: the Fire Chief walks out of the burnt fire station across the road
 //  - County Hospital: on the last night the wards empty out, and Patient Zero comes out of the front door
@@ -27,16 +27,28 @@ export function placeStage(bt) {
     d = Math.sqrt(d2(x, y, GS.P.x, GS.P.y));
   return d > 300 * GK && d < 1300 && reachPt(x, y) ? [x, y] : null; // too close, or cut off: it comes the usual way
 }
-// the quarry at night: most of the dead come up out of the pit, from out of sight on its floor
+// the quarry at night: most of the dead come up out of the pit by the ramp. From its floor to the yard is over half a
+// minute's walk, so only some set out from down there: the rest are already on the ramp or at its foot, as near as they
+// can be without being seen to appear
 export function pitSpot(minD) {
   if (LAYOUT !== 'quarry' || !GS.nightLive || GS.nightDone || Math.random() > 0.65) return null;
-  for (let k = 0; k < 30; k++) {
-    const x = rand(10.5, 50.5) * TILE,
-      y = rand(39.5, 55.5) * TILE;
-    if (d2(x, y, GS.P.x, GS.P.y) < minD * minD || blockPt(x, y) || !reachPt(x, y) || inView(x, y)) continue;
-    return [x, y];
+  const deep = Math.random() < 0.25;
+  let best = null,
+    bd = 1e9;
+  for (let k = 0, n = 0; k < 40 && n < (deep ? 1 : 5); k++) {
+    const y = rand(deep ? 39.5 : 33, deep ? 55.5 : 43.5),
+      x = deep ? rand(10.5, 50.5) : y < 38 ? rand(28.5, 32.5) : rand(24.5, 36.5),
+      X = x * TILE,
+      Y = y * TILE,
+      d = d2(X, Y, GS.P.x, GS.P.y);
+    if (d < minD * minD || blockPt(X, Y) || !reachPt(X, Y) || inView(X, Y)) continue;
+    n++;
+    if (d < bd) {
+      bd = d;
+      best = [X, Y];
+    }
   }
-  return null;
+  return best;
 }
 // at the start of a night: anything this place does tonight
 export function placeNight() {
@@ -47,7 +59,7 @@ export function placeNight() {
       t: 3.2,
       fn: () =>
         GS.state === 'play' &&
-        showStreak('Out of the pit', 'They are climbing out of the quarry · the haul ramp is the only way up', true),
+        showStreak('Out of the pit', 'They are climbing out of the quarry · most of them come up the haul ramp', true),
     });
   if (LAYOUT === 'hospital' && lastNight(w)) wardsEmpty();
 }

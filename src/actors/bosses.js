@@ -241,7 +241,7 @@ export function bossPhaseText(e, ph) {
   return t[ph - 1];
 }
 export const STAGGERABLE = { move: 1, rear: 1, inhale: 1, gslam: 1, pswing: 1, chop: 1, brace: 1, crouch: 1, act: 1 };
-function bossAct(e, name, wind, fn, o = {}) {
+export function bossAct(e, name, wind, fn, o = {}) {
   // a wind-up the player can read (the body tells it), then the move happens; a stagger cancels it
   e.st = 'act';
   e.act = name;

@@ -991,8 +991,29 @@ GS.WETV = 0.42;
 // sides, the dark at the bottom (the far wall seen more than the near one, as the camera looks down from the south);
 // once he's hauled himself out of one, the caved-in earth in it
 export function drawFlatPits() {
-  if (GS.SHMODE || !GS.pits || !GS.pits.length) return;
+  if (GS.SHMODE) return;
   setH(0);
+  // graves something got up out of (game/ways-up.js): the plot broken open from below, earth thrown up round a ragged hole
+  if (GS.burst)
+    for (const b of GS.burst) {
+      if (Math.abs(b.x - GS.camX - viewW / 2) > viewW || Math.abs(b.y - GS.camY - viewH / 2) > viewH) continue;
+      const k = Math.min(1, (GS.time - b.t) / 0.45),
+        q = (x, y, a, w, h, r, g, bl) =>
+          quad(R.pixel, b.x + x * k, b.y + y * k, a, w * k, h * k, r, g, bl, 1, 0, 0, 0, 0);
+      q(0, 0, b.a, 6, 7.2, 0.24, 0.18, 0.12);
+      q(-1, 1, b.a + 0.6, 5.6, 5.4, 0.27, 0.2, 0.135);
+      q(1, 0, b.a - 0.4, 5.2, 6.6, 0.22, 0.165, 0.11);
+      q(0, 0.5, b.a + 0.1, 4.2, 5.4, 0.1, 0.075, 0.055);
+      q(0.6, 0.5, b.a - 0.5, 3.8, 4.4, 0.085, 0.065, 0.05);
+      q(0, 1.8, b.a + 0.05, 3.3, 4.2, 0.025, 0.022, 0.02);
+      q(-0.6, 1.8, b.a + 0.7, 2.9, 3.2, 0.025, 0.022, 0.02);
+      for (let c = 0; c < 6; c++) {
+        const an = b.a * 9 + c * 1.05,
+          d = 13 + ((c * 37) % 5);
+        q(Math.cos(an) * d, Math.sin(an) * d * 0.95, an, 0.9 + (c % 3) * 0.35, 0.8, 0.25, 0.19, 0.13); // clods
+      }
+    }
+  if (!GS.pits || !GS.pits.length) return;
   for (const p of GS.pits) {
     if (Math.abs(p.x - GS.camX - viewW / 2) > viewW || Math.abs(p.y - GS.camY - viewH / 2) > viewH) continue;
     quad(R.pixel, p.x, p.y, 0, 11, 21, 0.25, 0.19, 0.13, 1, 0, 0, 0, 0); // (R.pixel: 4 px a unit)

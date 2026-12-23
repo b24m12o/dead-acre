@@ -19,7 +19,7 @@ import { GUNS } from '../game/arsenal.js';
 import { ZOOM, viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { MW, TILE, WH, WW, isWall } from '../world/map.js';
-import { N8, buildFlow, collide, flow, los, rebuildHash, solidPt } from '../world/nav.js';
+import { blockPt, N8, buildFlow, collide, flow, los, rebuildHash, solidPt } from '../world/nav.js';
 import { SBV, noise, playS, spat, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import {
@@ -77,6 +77,7 @@ import { SPECIAL, makeSpecial } from '../actors/specials.js';
 import { tickJourney } from '../game/journey.js';
 import { leaveStop } from '../game/night-flow.js';
 import { hatchFor, openHatch, tickHatches } from '../world/sewers.js';
+import { cameUp, wayUp } from '../game/ways-up.js';
 import { makePinned } from '../actors/idle.js';
 import { landShove } from '../game/abilities.js';
 // Bodies shove each other apart, the lighter giving way. A fine grid of its own (cells as wide as two walkers) in flat
@@ -725,7 +726,9 @@ export function update(dt) {
               : 1, // specials come alone
         more = t === 'skitter' && !runp ? Math.round(pack * crowdK(GS.wave)) - pack : 0, // (an ordinary night's packs: waves.js)
         sprd = 16 * GK * (more ? 1.7 : 1);
-      for (let i = 0; i < pack + more; i++) {
+      // the way up that belongs to this place, if this pack takes it: over the quarry's edge, out of the graves (ways-up.js)
+      const up = t === 'skitter' ? wayUp(SG, pack + more, runp) : null;
+      const make = (i, sx, sy) => {
         const ne = SPECIAL[t]
           ? makeSpecial(t, sx, sy)
           : t === 'lurker'
@@ -752,9 +755,26 @@ export function update(dt) {
         )
           makeElite(ne);
         if (runp && !ne.run && !ne.elite) asRunner(ne);
+        return ne;
+      };
+      for (let i = 0; i < pack + more; i++) {
         if (i && i < pack && GS.queue[0] === 'skitter') GS.queue.shift();
+        if (!up) {
+          make(i, sx, sy);
+          continue;
+        }
+        const q = up[i];
+        GS.sewerPend = (GS.sewerPend || 0) + 1; // (still to come up: the night isn't over while any are)
+        const rise = () => {
+          if (GS.state === 'levelup' || GS.state === 'pause') return GS.later.push({ t: 0.3, fn: rise }); // after the cards
+          GS.sewerPend = Math.max(0, GS.sewerPend - 1);
+          if (GS.state !== 'play' || !GS.nightLive || GS.nightDone) return;
+          const e = make(0, q.x, q.y);
+          cameUp(e, q);
+        };
+        GS.later.push({ t: q.t, fn: rise });
       }
-      if (!edge && t !== 'lurker') {
+      if (!up && !edge && t !== 'lurker') {
         dust(sx, sy, 7, 50, 1, 1);
         chips(sx, sy, 6, null, 4, 140);
         sfx.dig(sx, sy);
@@ -763,6 +783,7 @@ export function update(dt) {
       }
     }
   } else if (
+    !GS.queue.length && // (the director holding the rest back isn't the night being over: director.js)
     !GS.enemies.length &&
     !(GS.sewerPend > 0) &&
     !GS.evac &&
@@ -824,6 +845,16 @@ export function update(dt) {
         dd = d2(o.x, o.y, b.x, b.y);
       if (dd < rr2 * rr2 && dd > 0.01) {
         const d = Math.sqrt(dd);
+        if (o.big) {
+          // a giant doesn't stop for a drum: it's shouldered out of the way, where there's room
+          const nx = b.x - ((o.x - b.x) / d) * (rr2 - d),
+            ny = b.y - ((o.y - b.y) / d) * (rr2 - d);
+          if (!blockPt(nx, ny)) {
+            b.x = nx;
+            b.y = ny;
+          }
+          continue;
+        }
         o.x += ((o.x - b.x) / d) * (rr2 - d);
         o.y += ((o.y - b.y) / d) * (rr2 - d);
       }

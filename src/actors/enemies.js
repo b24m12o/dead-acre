@@ -210,13 +210,15 @@ export function makeEnemy(type, x, y) {
       e.sc = 1.12;
     } // the last boss is the longest fight
     if (e.btype === 'roadkill') {
-      e.hp *= 1.2;
+      e.hp *= 1.68;
       e.maxHp = e.hp;
       e.sp *= 1.15;
       e.chargeT = 3;
       e.sign = true;
     }
     if (e.btype === 'grave') {
+      e.hp *= 1.5; // long enough for his graves and his bell to matter
+      e.maxHp = e.hp;
       e.mortT = 3;
       e.lant = 1;
       e.lantHits = 0;
