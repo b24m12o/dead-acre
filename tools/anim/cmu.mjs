@@ -6,11 +6,14 @@
 // from a longer take, made a loop over a whole number of strides, turned to face forward and stood in place (its
 // travel kept as a speed and a direction), its bones as the 22 of fig3d.js's fuller skeleton. Writes src/render/motion-cmu.js.
 //   node tools/anim/cmu.mjs path/to/cmu-bvh/data && npx prettier --write src/render/motion-cmu.js
+// Given 'strokes' after the path: men at work with a haft in both hands (chopping wood, digging, a bat swung), for the
+// bosses' axe, spade and pole; writes src/render/motion-strokes.js
 import { writeFileSync } from 'node:fs';
 import { FK } from '../../src/render/motion.js';
 import { mm, poseBVH, readBVH } from './bvh.mjs';
 
-const DATA = process.argv[2];
+const DATA = process.argv[2],
+  STROKES = process.argv[3] === 'strokes';
 // ours, theirs (and the joint its end lies at, null: its own end)
 const MAP = [
   ['pelvis', 'Hips', 'LowerBack'],
@@ -39,24 +42,31 @@ const MAP = [
 // the clips: [ours, file, from, to (seconds: a steady stretch of it), mirrored (its left for its right), once (a move
 // played through once, not a loop: kept whole, facing as it faced at its start, its travel kept as a speed and a
 // direction and the hips about the straight line from where they began to where they ended)]
-const CLIPS = [
-  ['zwalk', '104/104_41.bvh', 3.0, 11.4], // ZombieWalk
-  ['zwalk2', '120/120_22.bvh', 5.4, 9.8], // Zombie
-  ['walk', '069/69_01.bvh', 1.4, 3.8], // walk forward
-  ['back', '069/69_34.bvh', 1.1, 3.8], // walk backwards
-  ['side', '069/69_42.bvh', 0.9, 4.2], // walk sideways
-  ['sideM', '069/69_42.bvh', 0.9, 4.2, 1], // the same, to the other side
-  ['limp', '091/91_16.bvh', 3.1, 7.0], // Limp
-  ['hurt', '091/91_24.bvh', 6.8, 15.6], // HurtLegWalk
-  ['drunk', '091/91_09.bvh', 4.2, 14.8], // DrunkWalk
-  ['bpedal', '006/06_06.bvh', 0.3, 3.0], // basketball: backward dribble (a quick backpedal)
-  ['shuf', '006/06_08.bvh', 0.5, 2.7], // basketball: sideways dribble (a shuffle)
-  ['shufM', '006/06_08.bvh', 0.5, 2.7, 1],
-  ['bstep', '076/76_11.bvh', 0.6, 2.9], // quick large steps backwards (the dodge, backing off)
-  ['run', '016/16_45.bvh', 0.05, 1.12], // run/jog: a natural run at about the hero's pace
-  ['broll', '090/90_01.bvh', 2.3, 5.25, 0, 1], // a backward somersault (the dodge, backing off): sit back, over, up
-  ['kick', '086/86_01.bvh', 32.3, 33.55, 0, 1], // kick: a front kick off the right foot, knee up, out at the belly and back down (the shove)
-];
+const CLIPS = STROKES
+  ? [
+      ['chop', '079/79_01.bvh', 2.25, 3.55, 0, 1], // chopping wood: up over the right shoulder, down (0.68 s in), and held there
+      ['maul', '080/80_71.bvh', 5.35, 6.35, 0, 1], // chopping wood: another man's, higher and slower (down 0.85 s in)
+      ['bat', '124/124_07.bvh', 2.2, 3.5, 0, 1], // a baseball swing, right-handed
+      ['dig', '079/79_04.bvh', 4.35, 5.85, 0, 1], // digging: the spade driven in, levered, and the dirt thrown
+    ]
+  : [
+      ['zwalk', '104/104_41.bvh', 3.0, 11.4], // ZombieWalk
+      ['zwalk2', '120/120_22.bvh', 5.4, 9.8], // Zombie
+      ['walk', '069/69_01.bvh', 1.4, 3.8], // walk forward
+      ['back', '069/69_34.bvh', 1.1, 3.8], // walk backwards
+      ['side', '069/69_42.bvh', 0.9, 4.2], // walk sideways
+      ['sideM', '069/69_42.bvh', 0.9, 4.2, 1], // the same, to the other side
+      ['limp', '091/91_16.bvh', 3.1, 7.0], // Limp
+      ['hurt', '091/91_24.bvh', 6.8, 15.6], // HurtLegWalk
+      ['drunk', '091/91_09.bvh', 4.2, 14.8], // DrunkWalk
+      ['bpedal', '006/06_06.bvh', 0.3, 3.0], // basketball: backward dribble (a quick backpedal)
+      ['shuf', '006/06_08.bvh', 0.5, 2.7], // basketball: sideways dribble (a shuffle)
+      ['shufM', '006/06_08.bvh', 0.5, 2.7, 1],
+      ['bstep', '076/76_11.bvh', 0.6, 2.9], // quick large steps backwards (the dodge, backing off)
+      ['run', '016/16_45.bvh', 0.05, 1.12], // run/jog: a natural run at about the hero's pace
+      ['broll', '090/90_01.bvh', 2.3, 5.25, 0, 1], // a backward somersault (the dodge, backing off): sit back, over, up
+      ['kick', '086/86_01.bvh', 32.3, 33.55, 0, 1], // kick: a front kick off the right foot, knee up, out at the belly and back down (the shove)
+    ];
 // a bone's other-side twin (mirrored clips take it)
 const TWIN = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];
 // the shortest turn taking a to b (both unit)
@@ -348,14 +358,14 @@ for (const [key, file, a0, a1, mir, once] of CLIPS) {
   );
 }
 writeFileSync(
-  new URL('../../src/render/motion-cmu.js', import.meta.url),
+  new URL(STROKES ? '../../src/render/motion-strokes.js' : '../../src/render/motion-cmu.js', import.meta.url),
   `/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Written by tools/anim/cmu.mjs from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). The data used in
 // this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 // As motion.js's FK: each clip's frames (the 22 bones' turns, against FK's rest, quaternions), root (the hips about
 // their path, in leg lengths), dur, ns (the strides in it), ph0 (where in a stride it starts), v (leg lengths a second), st (the part of a stride a foot is down), go (its
 // direction of going against where it faces, radians: 0 forward, + to the right)
-export const FKC = ${JSON.stringify(OUT)};
+export const ${STROKES ? 'FKS' : 'FKC'} = ${JSON.stringify(OUT)};
 `
 );
-console.log('wrote src/render/motion-cmu.js');
+console.log('wrote', STROKES ? 'src/render/motion-strokes.js' : 'src/render/motion-cmu.js');

@@ -675,49 +675,6 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
   ONE: true,
   MRES: 0.5,
 };
-// the Fire Chief's hose, still coupled to him (fig3d.js GIANT3D.chief tow): one length of it along +x, its canvas jacket
-// charred through to the rubber in places; and the brass nozzle at its end, its mouth along +x
-const HOSE = {
-  BONES,
-  BOUNDS: [
-    [-7.2, -2.4, -2.4],
-    [7.2, 2.4, 2.4],
-  ],
-  GLSL:
-    LIB +
-    `
-int gCo; vec3 gCol;
-float model(vec3 p){ return sdCap(p,vec3(-5.4,0.0,0.0),vec3(5.4,0.0,0.0),1.5,1.5)+0.12*sin(atan(p.z,p.y)*8.0+p.x*2.2)+0.35*(fbm(vec2(p.x*0.4,atan(p.z,p.y)))-0.5); }
-void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float b=fbm(vec2(p.x*0.35+4.0,p.y*0.6+p.z*0.4));
-  gCol=mix(hx(0xb29a6a),hx(0x2a211a),smoothstep(0.42,0.62,b)); gCol=mix(gCol,hx(0xa02a1c),step(abs(abs(p.y)-0.7),0.22)*step(0.0,p.z)*(1.0-smoothstep(0.42,0.6,b))); gCol*=0.8+0.3*sin(atan(p.z,p.y)*8.0+p.x*2.2)*0.5; }
-`,
-  REGION,
-  SCALE: 1,
-  RIGID: true,
-  ONE: true,
-  MRES: 0.4,
-};
-const NOZZLE = {
-  BONES,
-  BOUNDS: [
-    [-3.6, -3.4, -3.4],
-    [13.0, 3.4, 3.4],
-  ],
-  GLSL:
-    LIB +
-    `
-int gCo; vec3 gCol;
-float model(vec3 p){ float r=length(p.yz); float d=sdCap(p,vec3(-1.6,0.0,0.0),vec3(1.0,0.0,0.0),2.3,2.3); d=max(d,abs(p.x)-2.0)+0.18*step(0.5,fract(atan(p.z,p.y)*1.9));
-  d=min(d,sdCap(p,vec3(1.0,0.0,0.0),vec3(9.6,0.0,0.0),1.7,1.05)); d=min(d,max(r-1.75,abs(p.x-10.4)-0.9)); d=max(d,-sdCap(p,vec3(9.0,0.0,0.0),vec3(13.0,0.0,0.0),0.75,0.75));
-  d=min(d,sdCap(p,vec3(3.4,0.0,1.4),vec3(1.6,0.0,3.0),0.42,0.42)); return d; }
-void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; gCol=hx(0xb08a3c)*(0.7+0.5*fbm(p.xy*0.9)); gCol=mix(gCol,hx(0x1c1612),smoothstep(5.0,11.0,p.x+2.0*fbm(p.xy))); }
-`,
-  REGION,
-  SCALE: 1,
-  RIGID: true,
-  ONE: true,
-  MRES: 0.34,
-};
 // what the Gravekeeper drags (fig3d.js GIANT3D.grave tow): a length of heavy chain along +x (links turned about), and at
 // its end a coffin, its foot toward him at the origin, along +x: six-sided, plain boards, a cross on its lid, one
 // board sprung, the earth it came out of still on it
@@ -900,8 +857,6 @@ export const GUNS = {
   spade: SPADE,
   lantern: LANTERN,
   gkstone: GSTONE,
-  cfhose: HOSE,
-  cfnozzle: NOZZLE,
   gkchain: CHAIN,
   gkcoffin: COFFIN,
   pzarms: PZARMS,

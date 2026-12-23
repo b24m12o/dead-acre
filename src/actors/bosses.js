@@ -31,7 +31,7 @@ import { crushCrystals, hurtPlayer } from '../game/combat.js';
 import { bossSlam, queenTail, toWorld } from './projectiles.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { hsh } from '../render/blocks.js';
-import { carAt, damageCar, firePool, ignite, smoke } from '../world/fire.js';
+import { carAt, damageCar, firePool, flame, ignite, smoke } from '../world/fire.js';
 import { makeNoise, startAlarm } from '../game/noise.js';
 import { radarTile } from '../ui/radar.js';
 export const WCOL = {
@@ -67,11 +67,12 @@ export function bossVoice(e, dt) {
       if (ph >= 2) smoke(x, y - 20, 1, 50);
     }
   }
-  // the Chief's hose lays fire, not water, now: it drips from the nozzle behind him
-  if (bt === 'chief' && e._towEnd && Math.random() < dt * 16) {
-    const [nx, ny] = e._towEnd;
-    sparks(nx, ny, [1, 0.55, 0.15], 1, 46);
-    if (Math.random() < 0.25) smoke(nx, ny - 4, 1, 34);
+  // the Chief never went out: his right shoulder and arm still burn, and what comes off them streams away behind him
+  // (where they are: fig3d.js giantFK); the more he's hurt the more of him is alight
+  if (bt === 'chief' && e._burn && Math.random() < dt * (34 + 14 * ph)) {
+    const [bx, by] = e._burn[Math.floor(Math.random() * Math.min(e._burn.length, 2 + ph))];
+    flame(bx, by, 1, 3, 1 + 0.15 * ph);
+    if (Math.random() < 0.05) smoke(bx, by - 6, 1, 24);
   }
   if (bt === 'pz') {
     e.hbT = (e.hbT || 0) - dt;
@@ -1322,8 +1323,7 @@ export function bossChief(dist, dt, e, lead, ph) {
     e.extT = [6, 5, 4][ph];
     const n = 1 + ph;
     e.busyT = 0.35 * n + 0.9;
-    e.clawW = 0.85;
-    e.clawT = 0.85;
+    e.toss = Array.from({ length: n }, (_, i) => GS.time + 0.35 + i * 0.35); // (from his left hand, one after another: fig3d.js)
     for (let i = 0; i < n; i++)
       GS.later.push({
         t: 0.35 + i * 0.35,
@@ -1355,8 +1355,7 @@ export function bossChief(dist, dt, e, lead, ph) {
     e.tailT = CHIEF.flareEvery[ph];
     const n = Math.min(2, e.flares); // (two at a time, of the four he carries: chief-moves.js chiefRestock for more)
     e.flares -= n;
-    e.clawW = 0.75;
-    e.clawT = Math.max(e.clawT, 0.75);
+    e.toss = [GS.time + 0.3];
     sfx.flareLight(e.x, e.y); // road flares: struck, then lobbed where you're heading; the ground burns for a few seconds and it walks straight through
     GS.later.push({
       t: 0.3,

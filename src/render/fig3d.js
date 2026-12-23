@@ -17,6 +17,7 @@ import { DOWN_T, downEl, downReal, lyState, pantsOf, supOK } from './draw-bodies
 import { GK, HEROIC, PER_M, TILT, gaitOfSpeed, strideLen } from '../core/scale.js';
 import { FK, MOTION } from './motion.js';
 import { FKC } from './motion-cmu.js';
+import { FKS } from './motion-strokes.js';
 import { flinch } from './flinch.js';
 import { inert } from './inertia.js';
 import { ragKnock, ragPose } from './ragdoll.js';
@@ -650,7 +651,8 @@ function rowOf(e) {
     !e.crawl &&
     !e.half &&
     !e.ride &&
-    !(e.hp <= 0 && e === GS.P)
+    !(e.hp <= 0 && e === GS.P) &&
+    !e._gfk
   )
     inert(e, DATA, e._r3 * TW * 4, MM, e === GS.P || !!e.npc, DATA[e._r3 * TW * 4 + NB * 12 + 24] | 0);
   return e._r3;
@@ -4410,6 +4412,10 @@ function poseZombie22(e, D, o) {
     for (let b = 0; b < 22; b++) if ((m14 >> X22[b]) & 1) m22 |= 1 << b;
     D[q] = m22;
   }
+  // the men among the bosses: from the hips up as recordings of men at work have them
+  const gk = e.c3d && e.dying === undefined && GIANT3D[giantKey(e)];
+  e._gfk = !!(gk && gk.prop && !gk.beast && !(e.emerge < 1) && !(e.z > 2) && e._ax);
+  if (e._gfk) giantFK(e, D, o, MM);
   // on its feet and going about, its legs walk as the recording does (its hips and all above them as its own pose has
   // them: the lurch, the hunch, the reach)
   if (
@@ -5129,6 +5135,529 @@ function changedHand(e, sd, sh, L, F, Rt, ground) {
     Math.max(ground, sh[2] + u * L),
   ];
 }
+// ---- the men among the bosses, by recordings (motion-strokes.js: wood chopped, a bat swung, a spade at work; the
+// walk's own arms the rest of the time) ----
+// Each thing one does is a stretch of a recording, its beats brought to the fight's own (the blow lands when the game
+// says it does), and what he holds goes where his two hands have it: the hips lead, the arms follow, the head of the
+// axe last. From one to the next his whole trunk and both arms are eased across. His legs stay his own (fkLegs)
+let THROW_L = null; // (the recorded overhand throw, its left for its right: his right has the axe in it)
+function throwL() {
+  if (THROW_L) return THROW_L;
+  const c = FK.clips.throw,
+    tw = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];
+  return (THROW_L = {
+    ...c,
+    frames: c.frames.map(f => {
+      const q = [];
+      for (let b = 0; b < 22; b++) {
+        const s = tw[b] * 4;
+        q.push(-f[s], f[s + 1], -f[s + 2], f[s + 3]);
+      }
+      return q;
+    }),
+    root: c.root.map(r => [r[0], -r[1], r[2]]),
+  });
+}
+// a recording's time from the fight's: pairs of (the fight's, the recording's), straight between
+const beats = (s, ...p) => {
+  if (s <= p[0][0]) return p[0][1];
+  for (let i = 1; i < p.length; i++)
+    if (s <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (s - p[i - 1][0]) / (p[i][0] - p[i - 1][0]));
+  return p[p.length - 1][1];
+};
+// what he's doing. id: a new one eases in from the last (fade, s); c, t: the recording and where in it; yaw: its turn
+// to his front; lead: whose hand is nearer the head of what he holds (1 the right, -1 the left; 0: his right has it
+// alone); dir: then, which way it points (its rise, its bearing off his front, or null: as his forearm has it, and how
+// far down); u: how far along it his right hand is; arm: where a hand is put over the recording (from its shoulder, in
+// arm's lengths: ahead, out, up); lean, tw: how much of his own weight-shift (giantPose) goes on top, and how much of
+// the lean his arms go with; edge: 1 the blade the way it's swung (round), 0 the way it falls
+function giantMove(e, t) {
+  const key = giantKey(e),
+    st = e.st,
+    act = st === 'act' ? e.act : null,
+    pz = key === 'pz',
+    grave = key === 'grave',
+    X = e._gx || (e._gx = {}),
+    s = Math.sin((e.stride || 0) * Math.PI * 2),
+    hv = Math.sin(t * 7),
+    stT = Math.max(0, e.stT || 0),
+    mv = Math.hypot(e.vx || 0, e.vy || 0);
+  if (X.st !== st) {
+    X.st = st;
+    X.d0 = stT; // (how long it has to go, at its start)
+  }
+  // carried: his arms as a man's go, walking; what he has in his right hand going with it
+  const own = pz
+      ? { dir: [1.45, 0.08], u: 33, arm: { r: [0.42 + 0.06 * s, 0.3, -0.4] } } // walked beside it, as a patient walks one
+      : grave
+        ? { dir: [-0.62, Math.PI - 0.12], u: 3 } // trailed by its grip, the blade scraping along behind him
+        : { dir: null, dip: -0.22, u: 15 }, // by the middle of its handle, level, the head before him
+    C = FK.clips,
+    walk = pz ? FKC.zwalk : C.walk,
+    go = {
+      id: 'go',
+      c: walk,
+      t: fkT(walk, e._fph || 0),
+      loop: 1,
+      still: pz ? C.zidle : C.idle,
+      fade: 0.35,
+      lean: 0.8,
+      tw: 0.6,
+      aw: 0.25,
+      ...own,
+    };
+  if (e.stunT > 0)
+    return {
+      ...go,
+      id: 'stun',
+      c: FKC.drunk,
+      t: t * 0.8,
+      still: null,
+      fade: 0.25,
+      lean: 1,
+      tw: 1,
+      aw: 0.35,
+      arm: null,
+    };
+  // a two-handed blow down (the axe, the spade; over Engine 4's roof on his way in): raised over what time there is, down in the last of it, and left there
+  const chop = (id, c, D, R, up, down, end, lead) => ({
+    id,
+    c,
+    t: beats(D, [0, 0.02], [Math.max(0.05, R - 0.16), up], [R, down], [R + 0.5, end]),
+    lead,
+    aim: lyS(R - 0.13, R - 0.02, D), // (and on the line it was shown on)
+    fade: 0.16,
+    lean: D > R - 0.14 ? 0.6 : 0.25,
+    tw: 0.1,
+    aw: 0.55,
+    low: -0.62, // (into the street ahead of him, not at his own feet)
+  });
+  if (st === 'chop' || st === 'gslam' || act === 'knell') {
+    X.c0 = t - (X.d0 - stT);
+    X.cR = X.d0;
+    X.cE = t;
+  }
+  if (
+    X.cE !== undefined &&
+    (t - X.cE < 0.02 || (st === 'move' && (e.stuckT > 0 || e.recT > 0.25 || t - X.cE < 0.45)))
+  ) {
+    const D = t - X.c0,
+      m = grave
+        ? chop('maul', FKS.maul, D, X.cR, 0.66, 0.85, 0.98, -1)
+        : chop('chop', FKS.chop, D, X.cR, 0.5, 0.68, 1.15, 1);
+    if (e.stuckT > 0) m.t += 0.03 * hv; // (he hauls at it)
+    return m;
+  }
+  X.cE = undefined;
+  // a thing flung with his left (flares, an extinguisher), the axe in his right the while: let go when it leaves him
+  if (e.toss) {
+    const i = e.toss.findIndex(q => t < q + 0.22);
+    if (i < 0) e.toss = null;
+    else {
+      const r = t - e.toss[i];
+      if (r > -0.4)
+        return {
+          ...go,
+          id: 'toss' + i,
+          soft: 0.55,
+          arm: { r: [0.25, 0.42, -0.72] },
+          c: throwL(),
+          t: beats(r, [-0.4, 0.02], [-0.13, 0.24], [0, 0.36], [0.22, 0.43]),
+          loop: 0,
+          still: null,
+          fade: 0.12,
+          lean: 0.4,
+          tw: 0,
+          aw: 0.6,
+        };
+    }
+  }
+  if (act === 'restock') return { ...go, id: 'restock', c: C.push, t: 0.6 + (t % 1.4), still: null, lean: 0.7, aw: 1 };
+  // dug in: the hook (thrust out low, and dragged back), a spadeful flung, a headstone levered up; Patient Zero's pole
+  // driven out at you, wheels first
+  const dig = (id, tt, o = {}) => ({ id, c: FKS.dig, t: tt, lead: -1, fade: 0.14, lean: 0.4, tw: 0.15, aw: 1, ...o });
+  if (act === 'hook' || act === 'spear' || act === 'shovel' || act === 'rip') {
+    X.dk = act;
+    X.dE = t;
+    const D = X.d0 - stT;
+    if (act === 'shovel') return dig('dig', beats(D, [0, 0.3], [X.d0 * 0.45, 0.56], [X.d0, 0.98]));
+    if (act === 'rip') return dig('dig', beats(D, [0, 0.36], [0.14, 0.58], [X.d0, 0.86]) + 0.03 * hv, { lean: 0.6 });
+    return dig('dig', beats(D, [0, 0.05], [X.d0, 0.38]));
+  }
+  if (X.dk && st === 'move' && e._actT !== undefined) {
+    const D = t - X.dE;
+    if ((X.dk === 'shovel' || X.dk === 'rip') && D < 0.55)
+      return dig('dig', beats(D, [0, X.dk === 'rip' ? 0.86 : 0.98], [0.16, 1.17], [0.55, 1.42]), { lean: 0.2 });
+    if ((X.dk === 'hook' || X.dk === 'spear') && D < 0.95)
+      return dig('dig', beats(D, [0, 0.38], [0.1, 0.56], [0.35, 0.62], [0.95, 0.95]), { lean: D < 0.45 ? 0.85 : 0.4 });
+  }
+  X.dk = null;
+  if (st === 'pswing')
+    return { id: 'whirl', c: FKS.bat, t: 0.74, lead: 1, fade: 0.14, lean: 0.8, tw: 0, aw: 0.3, yaw: 1.2, edge: 1 };
+  // swung round him, both hands on it (Patient Zero jabs with the pole's foot): wound back, through, and on round after
+  if (e.clawT > 0 && !(e.toss && e.toss.length)) {
+    if (!(t - X.sE < 0.05)) X.s0 = t - Math.max(0, (e.clawW || 0.75) - e.clawT);
+    X.sE = t;
+  }
+  if (X.sE !== undefined && t - X.sE < 0.24 && (e.clawT > 0 || !(e.recT > 0.25 && t - X.sE > 0.12))) {
+    const D = t - X.s0;
+    if (pz)
+      return dig('jab', beats(D, [0, 0.1], [0.55, 0.38], [0.65, 0.56], [0.85, 0.62], [1.2, 0.95]), {
+        lean: D > 0.55 ? 0.7 : 0.3,
+      });
+    return {
+      id: 'swing',
+      c: FKS.bat,
+      t: beats(D, [0, 0.2], [0.5, 0.56], [0.67, 0.73], [0.85, 0.83], [1.15, 0.88]),
+      lead: 1,
+      fade: 0.16,
+      lean: 0.35,
+      tw: 0,
+      aw: 0.7,
+      yaw: 1.2,
+      edge: 1,
+    };
+  }
+  X.sE = undefined;
+  if (st === 'rear' || st === 'roar' || st === 'inhale') {
+    const q = 0.03 * Math.sin(t * 13),
+      in_ = st === 'inhale';
+    return {
+      ...go,
+      id: 'roar',
+      c: C.idle,
+      t,
+      still: null,
+      fade: 0.22,
+      lean: 1,
+      tw: 1,
+      aw: 0.6,
+      u: pz ? 33 : go.u,
+      dir: pz ? [1.4, 0.1] : [0.35, 0.7],
+      arm: { r: in_ ? [0.3, 0.45, -0.5] : [0.12, 0.72, -0.28 + q], l: [0.12, 0.72, -0.28 - q] },
+    };
+  }
+  if (st === 'pit')
+    return {
+      ...go,
+      id: 'pit',
+      c: C.zidle,
+      t,
+      still: null,
+      lean: 1,
+      arm: { r: [0.75, 0.2, 0.25 + 0.2 * Math.sin(t * 6)], l: [0.75, 0.15, 0.25 - 0.2 * Math.sin(t * 6)] },
+      dir: [0.5, 0],
+      u: 8,
+    };
+  if (st === 'brace')
+    return {
+      id: 'brace',
+      c: FKS.bat,
+      t: beats(X.d0 - stT, [0, 0.2], [X.d0, 0.5]),
+      lead: 1,
+      fade: 0.2,
+      lean: 0.8,
+      tw: 0,
+      aw: 0.6,
+      yaw: 1.2,
+    };
+  if (st === 'rush' || st === 'charge' || st === 'sprint' || act === 'bolt')
+    return {
+      ...go,
+      id: 'run',
+      c: C.jog,
+      t: (((((e._fph || 0) + C.jog.ph0) % 1) + 1) % 1) * C.jog.dur,
+      still: null,
+      fade: 0.2,
+      lean: 1,
+      tw: 1,
+      aw: 0.35,
+      arm: null,
+      dir: null,
+      dip: pz ? -0.5 : -0.1,
+      u: pz ? 30 : grave ? 14 : go.u,
+    };
+  if (e.recT > 0.25) return { ...go, id: 'spent', c: C.zidle, t, still: null, fade: 0.35, lean: 1, aw: 0.45 };
+  if (e.blindT > 0)
+    return {
+      ...go,
+      id: 'blind',
+      arm: { r: [0.7, 0.2, -0.35], l: [0.6, 0.35, -0.2] },
+      dir: [-0.35, Math.sin(t * 1.7) * 0.5],
+      u: 5,
+    };
+  if (mv > 0) return go;
+  return go;
+}
+const GQ = new Float32Array(88),
+  GQ2 = new Float32Array(88),
+  GRt = new Float32Array(3),
+  GRt2 = new Float32Array(3);
+// (his hands' own way with a thing: the hole of his fist, where it is and which way it runs, in his rest)
+function gripOf(MM, hk) {
+  if (MM.gripHk) return MM.gripHk;
+  const r0 = REST,
+    m0 = MODEL_END;
+  REST = MM.rest14;
+  MODEL_END = MM.ends14;
+  const G = [gripRest(5, 1, hk), gripRest(7, -1, hk)].map(g => ({ c: Array.from(g.c), b: Array.from(g.b) }));
+  REST = r0;
+  MODEL_END = m0;
+  return (MM.gripHk = G);
+}
+// a turn toward the way b from a, no further than `most`
+const turnTo = (a, b, most) => {
+  const ax = cross(a, b),
+    s = len(ax),
+    th = Math.atan2(s, dot(a, b));
+  return s < 1e-5 ? I3() : rotA(mul(ax, 1 / s), Math.min(th, most));
+};
+function giantFK(e, D, o, MM) {
+  const G = GIANT3D[giantKey(e)],
+    A = e._ax,
+    M = giantMove(e, GS.time);
+  REST = MM.rest;
+  MODEL_END = MM.ends;
+  const r = REST,
+    AL = fkAlign(MM),
+    par = MM.bones.map(b => b[1]),
+    k = [Math.hypot(D[o], D[o + 4], D[o + 8]), Math.hypot(D[o + 2], D[o + 6], D[o + 10])],
+    Hl = r[14][2] * k[1],
+    yaw = A.yaw,
+    F = [Math.cos(yaw), Math.sin(yaw), 0],
+    Rt = [-F[1], F[0], 0],
+    t = GS.time,
+    S =
+      e._gf && t - e._gf.t < 0.4 && t >= e._gf.t
+        ? e._gf
+        : (e._gf = { t, id: null, q: new Float32Array(88), rt: new Float32Array(3), a: {} }),
+    dt = Math.min(0.05, t - S.t),
+    GB = e._gb ? e._gb.v : [0, 0, 0, 0, 0];
+  S.t = t;
+  // the recording's moment (and standing still, how he stands)
+  fkSnap(GQ, GRt, M.c, M.t, !!M.loop);
+  if (M.still) {
+    const w = 1 - clamp((Math.hypot(e._mvx ?? e.vx ?? 0, e._mvy ?? e.vy ?? 0) / Hl - 0.08) / 0.5, 0, 1);
+    if (w > 0) {
+      fkSnap(GQ2, GRt2, M.still, t, true);
+      for (let b = 0; b < 14; b++) fkMix(GQ, GQ2, b, w);
+      for (let j = 0; j < 3; j++) GRt[j] += (GRt2[j] - GRt[j]) * w;
+    }
+  }
+  if (M.soft) {
+    // (his trunk only part of the way with it: he has thirty pounds of axe in the other hand)
+    fkSnap(GQ2, GRt2, FK.clips.idle, t, true);
+    for (let b = 0; b < 6; b++) fkMix(GQ, GQ2, b, M.soft);
+  }
+  if (S.id !== M.id) {
+    S.from = S.id === null ? null : { q: S.q.slice(), rt: S.rt.slice(), a: { ...S.a }, X: S.X, Z: S.Z };
+    S.id = M.id;
+    S.t0 = t;
+  }
+  const w0 = S.from ? clamp((t - S.t0) / (M.fade || 0.2), 0, 1) : 1,
+    w = w0 * w0 * (3 - 2 * w0);
+  if (w < 1) {
+    for (let b = 0; b < 14; b++) fkMix(GQ, S.from.q, b, 1 - w);
+    for (let j = 0; j < 3; j++) GRt[j] += (S.from.rt[j] - GRt[j]) * (1 - w);
+  }
+  S.q.set(GQ);
+  S.rt.set(GRt);
+  // what goes with it, eased across the same way
+  const V = {
+      yaw: M.yaw || 0,
+      lean: M.lean ?? 0.5,
+      tw: M.tw ?? 0.5,
+      aw: M.aw ?? 0.5,
+      two: M.lead ? 1 : 0,
+      u: M.u ?? 2,
+      g: 0,
+      ar: M.arm && M.arm.r ? 1 : 0,
+      al: M.arm && M.arm.l ? 1 : 0,
+    },
+    put = n => (S.a[n] = w < 1 ? lerp(S.from.a[n] ?? V[n], V[n], w) : V[n]);
+  for (const n of ['yaw', 'lean', 'tw', 'aw', 'two', 'ar', 'al']) put(n);
+  for (const sd of ['r', 'l']) {
+    const T = M.arm && M.arm[sd];
+    if (T) {
+      const P = S['p' + sd] || (S['p' + sd] = T.slice());
+      for (let i = 0; i < 3; i++) P[i] += (T[i] - P[i]) * (S.a['a' + sd] < 0.05 ? 1 : 1 - Math.exp(-14 * dt));
+    }
+  }
+  // his trunk, neck and arms as recorded, over his hips where the fight has them; his own weight put into it on top
+  const Ry = Rz(yaw + S.a.yaw),
+    J = [],
+    R = [],
+    sw = mv(Ry, [GRt[0] * Hl, GRt[1] * Hl, GRt[2] * Hl]),
+    W = b => (b === 0 ? 0 : b === 1 ? 0.4 : b === 2 ? 0.75 : 1);
+  const row = [D[o], D[o + 1], D[o + 2], D[o + 4], D[o + 5], D[o + 6], D[o + 8], D[o + 9], D[o + 10]];
+  for (let b = 0; b < 14; b++) {
+    R[b] = mm(mm(Ry, q9([GQ[b * 4], GQ[b * 4 + 1], GQ[b * 4 + 2], GQ[b * 4 + 3]])), AL[b]);
+    const lf = W(b);
+    if (lf) {
+      const f = lf * (b > 6 && b !== 10 ? S.a.aw : b === 5 ? 0.6 : 1);
+      R[b] = mm(mm(mm(Rz(yaw), mm(Ryb(GB[0] * S.a.lean * f), Rxb(GB[2] * f))), Rz(GB[1] * S.a.tw * lf - yaw)), R[b]);
+    }
+    if (b === 0) J[0] = add(add(mv(row, r[0]), [D[o + 3], D[o + 7], D[o + 11]]), sw);
+    else {
+      const d = mv(R[par[b]], sc3(sub(r[b], r[par[b]]), k));
+      J[b] = add(J[par[b]], d);
+    }
+  }
+  // a hand put somewhere of its own (over the recording)
+  const L0 = len(sc3(sub(r[8], r[7]), k)) + len(sc3(sub(r[9], r[8]), k)),
+    reach = (ub, sd, tg, pole) => {
+      const [Rf, wr] = limb(D, o, ub, ub + 1, R[3], J[ub], tg, pole, k, [R[ub], R[ub + 1]]),
+        R1 = [
+          D[o + ub * 12],
+          D[o + ub * 12 + 1],
+          D[o + ub * 12 + 2],
+          D[o + ub * 12 + 4],
+          D[o + ub * 12 + 5],
+          D[o + ub * 12 + 6],
+          D[o + ub * 12 + 8],
+          D[o + ub * 12 + 9],
+          D[o + ub * 12 + 10],
+        ];
+      const turn = mm(Rf, [
+        R[ub + 1][0],
+        R[ub + 1][3],
+        R[ub + 1][6],
+        R[ub + 1][1],
+        R[ub + 1][4],
+        R[ub + 1][7],
+        R[ub + 1][2],
+        R[ub + 1][5],
+        R[ub + 1][8],
+      ]);
+      R[ub] = [
+        R1[0] / k[0],
+        R1[1] / k[0],
+        R1[2] / k[1],
+        R1[3] / k[0],
+        R1[4] / k[0],
+        R1[5] / k[1],
+        R1[6] / k[0],
+        R1[7] / k[0],
+        R1[8] / k[1],
+      ];
+      R[ub + 2] = mm(turn, R[ub + 2]);
+      R[ub + 1] = Rf;
+      J[ub + 1] = add(J[ub], mv(R[ub], sc3(sub(r[ub + 1], r[ub]), k)));
+      J[ub + 2] = wr;
+    },
+    poleOf = (sd, up) => nrm(add(add(mul(F, -0.35), mul(Rt, sd * 0.75)), [0, 0, up ? -0.35 : -0.6]));
+  for (const [ub, sd, n] of [
+    [7, 1, 'r'],
+    [11, -1, 'l'],
+  ]) {
+    const a = S.a['a' + n],
+      P = S['p' + n];
+    if (!(a > 0.01) || !P) continue;
+    const tg = add(J[ub], mul(add(add(mul(F, P[0]), mul(Rt, sd * P[1])), [0, 0, P[2]]), L0));
+    reach(ub, sd, lerp3(J[ub + 2], tg, a), poleOf(sd, P[2] > -0.2));
+  }
+  // what he holds: by both hands, along the line through them; by his right alone, as his forearm carries it
+  const has = !(e.dying > 0.2) && (!G.has || G.has(e)),
+    [Gr, Gl] = gripOf(MM, G.grip),
+    hole = (hb, g) => add(J[hb], mv(R[hb], sc3(sub(g.c, r[hb]), k)));
+  let hr = hole(9, Gr);
+  const hl = hole(13, Gl);
+  let X, Zt;
+  if (M.lead) {
+    const d = mul(sub(hr, hl), M.lead),
+      l = len(d);
+    X = nrm(d);
+    if (M.aim > 0) X = nrm(lerp3(X, [F[0] * Math.cos(M.low), F[1] * Math.cos(M.low), Math.sin(M.low)], M.aim));
+    if (M.low !== undefined && X[2] < Math.sin(M.low)) {
+      const h = Math.hypot(X[0], X[1]) || 1,
+        c = Math.cos(M.low) / h;
+      X = [X[0] * c, X[1] * c, Math.sin(M.low)];
+    }
+    if (giantKey(e) === 'pz') X = mul(X, -1);
+    const gl = clamp(l / k[0] / ((FIGK * G.k) / k[0]), 5, 12) * M.lead * (giantKey(e) === 'pz' ? -1 : 1);
+    V.g = -gl;
+    V.u = giantKey(e) === 'pz' ? (M.lead > 0 ? 42 : 34) : M.lead > 0 ? 3 + Math.abs(gl) : 4;
+  } else if (M.dir) {
+    const [p, a] = M.dir;
+    X = [Math.cos(p) * Math.cos(yaw + a), Math.cos(p) * Math.sin(yaw + a), Math.sin(p)];
+  } else {
+    // (square to his forearm, the head before him, dipping)
+    const fa = nrm(sub(J[9], J[8])),
+      f = nrm(sub(F, mul(fa, dot(F, fa))));
+    X = nrm(add(f, mul(fa, -(M.dip || 0))));
+  }
+  // (kept in his own frame, so it eases with him as he turns)
+  const toL = v => [v[0] * F[0] + v[1] * F[1], v[0] * Rt[0] + v[1] * Rt[1], v[2]],
+    toW = v => [v[0] * F[0] + v[1] * Rt[0], v[0] * F[1] + v[1] * Rt[1], v[2]],
+    ease = (a, b) => {
+      if (!(w < 1) || !a) return b;
+      const n = nrm(lerp3(a, b, w));
+      return Array.from(n);
+    };
+  let Xl = ease(S.from && S.from.X, toL(X));
+  put('u');
+  put('g');
+  Zt = M.edge
+    ? [Xl[1], -Xl[0], 0]
+    : [
+        Xl[2] * (Xl[0] / (Math.hypot(Xl[0], Xl[1]) || 1)),
+        Xl[2] * (Xl[1] / (Math.hypot(Xl[0], Xl[1]) || 1)),
+        -Math.hypot(Xl[0], Xl[1]),
+      ];
+  let Zl = ease(S.from && S.from.Z, Zt);
+  Zl = nrm(sub(Zl, mul(Xl, dot(Zl, Xl))));
+  S.X = Array.from(Xl);
+  S.Z = Array.from(Zl);
+  X = toW(Xl);
+  // each fist closed on it: the forearm turned about its length some of the way, the wrist the rest
+  const fist = (hb, g) => {
+    const fa = nrm(sub(J[hb], J[hb - 1])),
+      b0 = nrm(mv(R[hb], sc3(g.b, k))),
+      p1 = nrm(sub(b0, mul(fa, dot(b0, fa)))),
+      p2 = nrm(sub(X, mul(fa, dot(X, fa)))),
+      th = Math.atan2(dot(cross(p1, p2), fa), dot(p1, p2));
+    R[hb - 1] = mm(rotA(fa, th * 0.6), R[hb - 1]);
+    R[hb] = mm(rotA(fa, th), R[hb]);
+    R[hb] = mm(turnTo(nrm(mv(R[hb], sc3(g.b, k))), X, 0.9), R[hb]);
+  };
+  const s = FIGK * G.k;
+  if (has) {
+    fist(9, Gr);
+    hr = hole(9, Gr);
+    const two = S.a.two;
+    if (two > 0.01) {
+      const at = add(hr, mul(X, S.a.g * s));
+      const pole = nrm(sub(J[12], mul(add(J[11], J[13]), 0.5)));
+      for (let i = 0; i < 2; i++) {
+        fist(13, Gl);
+        const off = sub(hole(13, Gl), J[13]);
+        reach(11, -1, lerp3(J[13], sub(at, off), two), pole);
+      }
+      fist(13, Gl);
+    }
+  }
+  for (let b = 0; b < 14; b++) bone(D, o, b, mul3(R[b], k), J[b], r[b]);
+  // where it all is, for what hangs off him
+  A.X = Array.from(X);
+  A.Z = Array.from(toW(mul(Zl, 1)));
+  A.two = S.a.two;
+  A.prop = has;
+  A.foot = [hr[0] - X[0] * S.a.u * s, hr[1] - X[1] * S.a.u * s, hr[2] - X[2] * S.a.u * s];
+  if (giantKey(e) === 'pz') A.foot[2] = Math.max(A.foot[2], 0.8);
+  e._hw = [Array.from(J[13]), Array.from(J[9])];
+  e._bm = D.slice(o + 3 * 12, o + 4 * 12);
+  if (G.burn)
+    e._burn = G.burn.map(([b, x, y, z]) => {
+      const v = add(J[b], mv(R[b], sc3(sub([x, y, z], r[b]), k)));
+      return [v[0], v[1] - v[2] * TILT];
+    });
+  if (!e.headless) {
+    const hc = add(J[5], mv(R[5], sc3(mul(sub(MODEL_END[5], r[5]), 0.55), k)));
+    e.__hx = e.__lhx = hc[0];
+    e.__hy = e.__lhy = hc[1] - hc[2] * TILT;
+    e.__ha = Math.atan2(R[5][3], R[5][0]);
+  }
+}
 function giantBody(e) {
   const t = GS.time,
     T = giantPose(e, t),
@@ -5154,8 +5683,13 @@ export const GIANT3D = {
     grow: 1.7 / 1.5,
     tgt: chiefTarget,
     grip: 1.252,
-    // the hose he went in with, still on him, dragging: from his left hip, in lengths, to its nozzle
-    tow: { link: 'cfhose', n: 11, seg: 6.6, k: 0.62, at: [-6, -7, 27], end: 'cfnozzle', ek: 0.8, lie: 1 },
+    // what of him is still alight (the bone it's on, and where in his rest)
+    burn: [
+      [3, -3, 7.5, 50],
+      [3, -4.5, 3.5, 48],
+      [8, 0, 18, 38],
+      [3, -4, -6, 49],
+    ],
   },
   grave: {
     model: 'grave',
@@ -5429,9 +5963,9 @@ function giantLantern(e, G) {
     E = e._lanE || (e._lanE = { id: e.id + 7 });
   drawPick3D(E, 'lantern', [X[0], Y[0], ax[0], X[1], Y[1], ax[1], X[2], Y[2], ax[2]], at[0], at[1], at[2], s, s, 1, 99);
 }
-// what a giant drags after him (the Fire Chief's hose, the Gravekeeper's coffin on its chain): a line of points, each a
+// what a giant drags after him (the Gravekeeper's coffin on its chain): a line of points, each a
 // link's length from the last, the first at his belt, the rest on the road with its drag on them, so it swings wide of a
-// turn, bunches when he stops and snakes when he runs. The last length is the thing at its end, lying as it's pulled
+// turn and runs up on him when he stops. The last length is the thing at its end, lying as it's pulled
 function giantTow(e, W) {
   const M = e._bm,
     p = W.at,
@@ -5533,7 +6067,6 @@ function giantTow(e, W) {
       99
     );
   }
-  e._towEnd = [P[n + 1][0], P[n + 1][1]]; // (the nozzle's mouth: what's burning at it, bosses.js)
 }
 // one thing roped flat to a giant's back (the Gravekeeper's headstone): it goes as his chest goes
 function giantBack(e, G) {
