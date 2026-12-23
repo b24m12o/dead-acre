@@ -22,7 +22,7 @@ export const BOND = {
 };
 // tonight so far: how low you got (a share), who you got up, whether any of you was hurt, whether you've been paid back
 export const night = () => GS.nf || (GS.nf = { low: 1, up: null, hurt: false, paid: false });
-const standing = () => GS.buddies.filter(b => !(b.down > 0) && b.hp > 0);
+const onFeet = () => GS.buddies.filter(b => !(b.down > 0) && b.hp > 0);
 
 // once a frame, before they're given anything to do
 export function tendYou(p, dt) {
@@ -37,14 +37,14 @@ export function tendYou(p, dt) {
   p.hotT = hot ? 3 : Math.max(0, (p.hotT || 0) - dt); // (a moment's gap in them isn't the end of it)
   if (!p.trouble && hot && share < BOND.low) {
     p.trouble = true;
-    const s = standing().sort((a, b) => d2(a.x, a.y, p.x, p.y) - d2(b.x, b.y, p.x, p.y))[0];
+    const s = onFeet().sort((a, b) => d2(a.x, a.y, p.x, p.y) - d2(b.x, b.y, p.x, p.y))[0];
     if (s) GS.later.push({ t: 0.7, fn: () => p.trouble && bark(s, 'low') });
   } else if (p.trouble && (share > BOND.ok || !(p.hotT > 0) || !(p.hp > 0) || p.ride)) p.trouble = false;
   // one has hold of you: who owes you, and is near enough to come
   const e = p.held;
   p.heldT = e && !e.dead ? (p.heldT || 0) + dt : 0;
   if (e && !e.dead && !e.big && p.heldT > BOND.wait && !N.paid && !GS.buddies.some(b => b.rush)) {
-    const s = standing()
+    const s = onFeet()
       .filter(b => b.owe && d2(b.x, b.y, e.x, e.y) < BOND.owe ** 2 && los(b.x, b.y, e.x, e.y))
       .sort((a, b) => d2(a.x, a.y, e.x, e.y) - d2(b.x, b.y, e.x, e.y))[0];
     if (s) s.rush = { e, t: 1.8 };
