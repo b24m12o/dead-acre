@@ -800,6 +800,14 @@ export const sfx = {
     tone(110, 0.16, 'sine', 0.16, 0.5, 0, 0, b);
     noise(0.1, 0.05, 900, 200, 'lowpass', 0, b);
   },
+  // going through someone's car: things shifted about, a glovebox, coins
+  rummage(x, y) {
+    if (!thrNear('rummage', 500, x, y)) return;
+    const b = spat(x, y);
+    noise(0.16, 0.05, 2600, 700, 'bandpass', 0, b);
+    noise(0.09, 0.04, 1500, 400, 'bandpass', 0.14, b);
+    if (Math.random() < 0.4) tone(1900, 0.05, 'triangle', 0.012, 0.7, 0.22, 0, b);
+  },
   boom2(x, y) {
     if (!thr('boom2', 60)) return;
     const b = spat(x, y);

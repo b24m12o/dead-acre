@@ -8,7 +8,8 @@ import { GS } from '../core/gs.js';
 import { store } from '../core/settings.js';
 import { LV, S, equip } from './state.js';
 import { EVOS, UP } from './upgrades.js';
-import { makeSurvivor, budSetup, spotNear } from '../actors/backups.js';
+import { TRAITS, makeSurvivor, budSetup, spotNear } from '../actors/backups.js';
+import { PEOPLE8, personOf } from '../actors/people.js';
 import { TAU, rand } from '../core/util.js';
 
 const KEY = 'rr_run',
@@ -67,6 +68,7 @@ export function runData() {
       max: b.max,
       vo: b.vo,
       dk: b.dk,
+      owe: b.owe,
     })),
   };
   return d;
@@ -116,10 +118,16 @@ export function restoreRun(d) {
       look: s.look,
       tint: s.tint,
     });
-    budSetup(b, { nm: s.nm, tr: s.tr });
+    // (a run saved before there were eight of them: someone of the same job, by one of their names)
+    const nm =
+      TRAITS[s.tr]?.hero || personOf(s)
+        ? s.nm
+        : Object.keys(PEOPLE8).find(n => PEOPLE8[n].tr === s.tr && !(d.RUN.lost || []).includes(n)) || s.nm;
+    budSetup(b, { nm, tr: s.tr });
     b.max = Math.max(b.max, s.max || 0);
     b.hp = Math.min(b.max, s.hp > 0 ? s.hp : b.max * 0.5); // one carried aboard down comes round on the road, not fresh
-    if (typeof s.vo === 'string') b.vo = s.vo; // the same voice they had
+    if (typeof s.vo === 'string' && !personOf(b)) b.vo = s.vo; // the same voice they had
+    b.owe = !!s.owe; // you got them up once, and they haven't forgotten (backups.js payBack)
     if (s.dk > 1) b.dk = s.dk; // the marksman's own rifle, if they went back for it (threads.js)
     GS.buddies.push(b);
   }

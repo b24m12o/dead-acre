@@ -2720,15 +2720,18 @@ function heroArms(p, D, o, C) {
 // the hero's (or a survivor's) looks, after its bones in its row
 function heroLooks(p, D, o, id) {
   const q = o + NB * 12,
-    L = (p.hv && CO_LOOK[p.hv]) || HERO_LOOK[p.npc ? 1 + (id % (HERO_LOOK.length - 1)) : 0],
+    L = (p.hv && CO_LOOK[p.hv]) || p.wear || HERO_LOOK[p.npc ? 1 + (id % (HERO_LOOK.length - 1)) : 0],
     fl = p.hitT > 0 ? 0.12 : 0;
   D.set([p.x, p.y + 40, GS.gA ?? 1, fl], q);
-  D.set([...L.sk.map(x => x * 0.86), L.hd === 'long' ? 1 : 0], q + 4);
+  D.set(
+    [...L.sk.map(x => x * 0.86), L.hd === 'long' || (L.kits && L.kits.some(q => q === 'long' || q === 'bun')) ? 1 : 0],
+    q + 4
+  );
   D.set([...L.sh, L.sl], q + 8);
   D.set([...L.pa, 1.1], q + 12);
   D.set([...L.ha, 0], q + 16);
   D.set([1, 1, 1, L.pat], q + 20);
-  D.set([0, L.hat, 0, 0.25], q + 24);
+  D.set([0, L.hat || 0, 0, 0.25], q + 24);
   p._kits = L.kits || (L.kits = [L.hd]);
   D.set([0, 0, 0, 0], q + 28);
 }
@@ -3044,6 +3047,15 @@ function poseHeroFK(p, D, o) {
       sk = { shoulder: 1, compact: 0.9, pistol: 0.72, hip: 0.62 }[H.style] ?? 1;
     for (let b = 1; b <= 10; b++) if (STEADY[b]) fkMix(FKQ, FK2, b, STEADY[b] * sk * wMove);
   }
+  // down on his knees at something, or watching a street from them: his legs as the recording of a man kneeling at work
+  // has them (his trunk too, a part of it, when he's at work)
+  const knW = clamp(Math.max(p.kneel || 0, p.low || 0), 0, 1) * (1 - wMove);
+  if (knW > 0.01) {
+    fkSnap(FK2, FKR2, C.kneel, 1.4 + 0.5 * Math.sin(t * 0.7 + (p.id || 0)), false);
+    for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, knW);
+    for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * knW;
+    if (p.kneel > 0.01) for (let b = 1; b <= 5; b++) fkMix(FKQ, FK2, b, 0.6 * p.kneel);
+  }
   // a hit: the trunk and head jolted back, as the recording flinches
   const hurtK = p.hurt > 0 ? Math.sin(Math.PI * clamp(1 - p.hurt / 0.18, 0, 1)) * 0.85 : 0;
   if (hurtK > 0) {
@@ -3195,7 +3207,9 @@ function poseHeroFK(p, D, o) {
             ? 0.16 + 0.5 * Math.sin(Math.PI * Math.min(1, p._lad.over * 1.15)) * (1 - 0.3 * p._lad.over)
             : 0.16
           : 0) +
-        0.62 * (p.kneel || 0)) *
+        0.18 * (p.kneel || 0) +
+        0.5 * (p.lean || 0) +
+        0.1 * (p.bow || 0)) *
       (1 - allK),
     roll = 0.13 * acc[1] * (1 - allK),
     // his weight coming over each foot as he runs: the shoulders turn against the hips and dip to the foot that's down
@@ -3240,7 +3254,7 @@ function poseHeroFK(p, D, o) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
       const brake = Math.max(0, -acc[0]) * (1 - allK);
-      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.42 * (p.kneel || 0)) * Hl; // (kneel: down beside someone hurt)
+      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD) * Hl;
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
       if (thF && still) {
         // (over the feet he stands on: they're held, so his weight goes from one to the other)
@@ -3276,7 +3290,11 @@ function poseHeroFK(p, D, o) {
       const L = lk[i],
         fp = (ph + i * 0.5) % 1,
         down =
-          allK > 0 || stepB > 0 || p.ride || (i === 0 && kK > 0.05) ? false : still || wMove < 0.05 ? true : fp < stK,
+          allK > 0 || stepB > 0 || p.ride || knW > 0.05 || (i === 0 && kK > 0.05)
+            ? false
+            : still || wMove < 0.05
+              ? true
+              : fp < stK,
         ank = J[ti + 2],
         // a hold let go, or eased in or out, takes the foot from where it was to where the recording has it over a
         // few frames, not in one (settle)
@@ -3425,12 +3443,20 @@ function ladFoot(p, i, hip, dt) {
 }
 // down beside someone hurt: both hands low in front of them, at work
 function helpHand(p, side, t, aim, Hl) {
-  if (!(p.kneel > 0.4)) return null;
+  if (p.bow > 0.4) {
+    // standing by someone who's gone: the hands together in front, the gun put up
+    const c = Math.cos(aim),
+      s = Math.sin(aim),
+      o = (side ? 1 : -1) * Hl * 0.05;
+    return [p.x + c * Hl * 0.26 - s * o, p.y + s * Hl * 0.26 + c * o, Hl * 0.98];
+  }
+  if (!(p.kneel > 0.4) && !(p.lean > 0.3)) return null;
+  const up = p.lean > 0.3 ? 0.72 : 0; // (through a car's window, into a bin: higher)
   const f = Hl * (0.78 + 0.07 * Math.sin(t * 5.2 + side * 2.4)),
     o = (side ? 1 : -1) * Hl * (0.15 + 0.04 * Math.sin(t * 3.7 + side)),
     c = Math.cos(aim),
     s = Math.sin(aim);
-  return [p.x + c * f - s * o, p.y + s * f + c * o, Hl * (0.24 + 0.05 * Math.sin(t * 6.1 + side * 1.9))];
+  return [p.x + c * f - s * o, p.y + s * f + c * o, Hl * (0.24 + up + 0.05 * Math.sin(t * 6.1 + side * 1.9))];
 }
 function ladHand(p, side, sh, dt) {
   // (the left hand goes with the right foot, the right hand with the left)
@@ -4871,7 +4897,7 @@ export function drawHero3D(p) {
   if (!drawFig3D(p)) return false;
   // (pouring fuel: the can in his hands, not the gun: heroArms)
   if (p._lad && !p._lad.free) return true; // (up the truck's ladder: the gun is slung, both hands on the rungs)
-  if (p.kneel > 0.4) return true; // (and working on someone hurt)
+  if (p.kneel > 0.4 || p.lean > 0.3 || p.bow > 0.4) return true; // (and working on someone hurt, going through a car, standing by the dead)
   if (p.pour && p._can) {
     const cE = p._canE || (p._canE = { id: p.id + 3 });
     drawPick3D(cE, 'jerry', p._can.R, p._can.c[0], p._can.c[1], p._can.c[2], p._can.s, p._can.s, 1, 99, [0, 0, 7.2]);

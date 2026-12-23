@@ -60,6 +60,8 @@ export function nightSetup() {
   GS.obj = null;
   GS.ev = null;
   GS.nightHit = false;
+  GS.nf = null; // (the night's facts: actors/bonds.js)
+  GS.vigil = null;
   GS.nightDone = false;
   const boss = bossNight(GS.wave),
     last = lastNight(GS.wave);

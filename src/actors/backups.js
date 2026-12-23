@@ -23,6 +23,8 @@ import { makeNoise } from '../game/noise.js';
 import { radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
 import { tending } from './posts.js';
+import { night } from './bonds.js';
+import { PEOPLE8, personOf } from './people.js';
 GS.nightLive = false;
 GS.obj = null;
 GS.ev = null;
@@ -33,24 +35,6 @@ GS.lightning = 0;
 GS.lightT = 0;
 // buddies can be hurt: contact with the dead hurts them (less than you), they patch up when it is quiet, and at zero they go down
 // a downed buddy bleeds out in 12 s unless you stand next to them for 1.5 s; bled out, they are gone and the Backup card can be offered again
-const BUD_NAMES = [
-  'Dale',
-  'Rhonda',
-  'Marcus',
-  'Ellie',
-  'Tomas',
-  'Jess',
-  'Hank',
-  'Carmen',
-  'Wes',
-  'Priya',
-  'Ray',
-  'Nadia',
-  'Lou',
-  'Trish',
-  'Bo',
-  'Maria',
-];
 export const TRAITS = {
   // each backup brings one thing: you learn who they are by what they do
   medic: {
@@ -105,16 +89,22 @@ function companionRoll(n = GS.wave) {
 export function rollBud(n) {
   const C = companionRoll(n);
   if (C) return C;
-  const free = Object.keys(TRAITS).filter(t => !TRAITS[t].hero && !GS.buddies.some(b => b.tr === t)),
-    used = ['Dr. Hale'].concat(
-      GS.buddies.map(b => b.nm),
-      GS.RUN.lost || [],
-      (GS.RUN.aboard || []).map(b => b.nm)
-    );
-  return {
-    nm: pick(BUD_NAMES.filter(n => !used.includes(n))) || pick(BUD_NAMES),
-    tr: pick(free.length ? free : Object.keys(TRAITS).filter(t => !TRAITS[t].hero)),
-  };
+  // one of the eight (people.js): not one with you, aboard, promised already or lost this run; a job nobody with you
+  // does, if there's one, and a voice nobody with you has
+  const here = GS.buddies.concat(GS.RUN.aboard || []),
+    out = here
+      .map(b => b.nm)
+      .concat(
+        GS.RUN.lost || [],
+        (GS.RUN.nextBud && GS.RUN.nextBud.nm) || [],
+        (GS.obj && GS.obj.s && GS.obj.s.bud && GS.obj.s.bud.nm) || []
+      ),
+    all = Object.keys(PEOPLE8).filter(n => !here.some(b => b.nm === n)),
+    ok = all.filter(n => !out.includes(n)),
+    job = n => !here.some(b => b.tr === PEOPLE8[n].tr),
+    own = n => !here.some(b => b.vo === PEOPLE8[n].vo),
+    nm = pick([ok.filter(n => job(n) && own(n)), ok.filter(job), ok.filter(own), ok, all].find(L => L.length));
+  return { nm, tr: PEOPLE8[nm].tr };
 }
 export const budMax = b =>
   (100 + 12 * Math.max(1, GS.wave)) * (b.tr === 'cop' ? 1.4 : b.tr === 'deputy' ? 1.7 : b.tr === 'slinger' ? 0.95 : 1);
@@ -126,6 +116,12 @@ export function budSetup(b, r) {
     b.look = TRAITS[r.tr].look; // and their own clothes, untinted
     b.tint = null;
     if (GS.RUN) (GS.RUN.met = GS.RUN.met || {})[r.tr] = true;
+  }
+  const who = personOf(b); // one of the eight: their voice and their clothes
+  b.wear = who ? who.look : null;
+  if (who) {
+    b.vo = who.vo;
+    b.tint = null;
   }
   b.gun = TRAITS[r.tr].gun;
   b.max = Math.max(b.max, budMax(b));
@@ -247,6 +243,7 @@ export function buddyShoot(s, dt, slow) {
     if (dd > rng * rng) return;
     if (e.lure && e.lure.alarm > 0 && dd > (200 * GK) ** 2) return; // leave the ones pounding on a car alone: that bait is yours
     if (mm) dd /= (e.elite ? 4 : 1) * (e.maxHp > 150 ? 2 : 1); // the marksman picks the big ones
+    if (GS.P.trouble && d2(GS.P.x, GS.P.y, e.x, e.y) < (130 * GK) ** 2) dd *= 0.08; // you're badly hurt: what's on you first
     if (dd < bd && los(s.x, s.y, e.x, e.y)) {
       bd = dd;
       tgt = e;
@@ -429,6 +426,7 @@ export function buddyHurt(s, p, dt) {
           s.hp -= e.dmg * (e.type === 'queen' ? 0.8 : 0.35);
           s.inv = 0.6;
           s.hurt = 0.15;
+          night().hurt = true;
           blow(s, e.x, e.y, 12);
           bleed(s.x, s.y, 16, s.x - e.x, s.y - e.y, 5, BLOOD, 200);
           if (s.hp > 0) bark(s, 'hurt');
@@ -447,6 +445,8 @@ export function buddyHurt(s, p, dt) {
       s.down = GS.buddies.some(b => b !== s && b.tr === 'medic' && !(b.down > 0)) ? 24 : 18;
       s.downMax = s.down;
       s.rev = 0;
+      s.kneel = s.low = s.lean = s.bow = 0;
+      s.rush = s.task = null;
       s.strideAmp = 0;
       bleed(s.x, s.y, 16, 0, 0, 20, BLOOD, 300, 1.2);
       pool(s.x, s.y, 1.1, BLOOD);
@@ -474,6 +474,10 @@ export function buddyHurt(s, p, dt) {
     s.rev = 0;
     s.hp = s.max * 0.5;
     s.inv = 1.2;
+    if (close) {
+      s.owe = true; // you did that: they won't forget it (bonds.js)
+      night().up = s;
+    }
     floatText(s.x, s.y - 40, 'Back on their feet', '#8ef0b8', 15);
     sfx.ammo();
     bark(s, 'up', 0.5);
@@ -485,6 +489,8 @@ export function buddyHurt(s, p, dt) {
     if (i >= 0) GS.buddies.splice(i, 1);
     // they lie where they fell, as they fell (drawn in 3D, as the recorded fall leaves them); the last few kept
     s.gone = true;
+    s.fellW = GS.wave;
+    s.kneel = s.low = s.lean = s.bow = 0;
     s.down = 0;
     (GS.fallen = GS.fallen || []).push(s);
     if (GS.fallen.length > 6) GS.fallen.shift();
@@ -519,12 +525,16 @@ const pspdOf = p => Math.hypot(p.vx, p.vy); // standing still, a survivor steps 
 // (wide: you've been standing a while, so they stand off a bit further, each with their own ground to watch, not in a huddle)
 export function buddySlot(p, s, i, taken, wide = false) {
   // the best open spot round the player for survivor i, nearest to where the formation wants it
-  const pref = p.formA + Math.PI + (i - (GS.buddies.length - 1) / 2) * (wide ? 1.5 : 0.95),
-    R0 = wide ? 122 : 84,
+  const pref = p.formA + Math.PI + (i - (GS.buddies.length - 1) / 2) * (wide || p.trouble ? 1.5 : 0.95), // (you're badly hurt: in close, and all round you)
+    R0 = wide ? 122 : p.trouble ? 58 : 84,
     gap = (wide ? 70 : 44) * GK;
   let best = null,
     bs = 1e9;
-  for (const R of wide ? [122 * GK, 96 * GK, 72 * GK] : [84 * GK, 64 * GK, 48 * GK])
+  for (const R of wide
+    ? [122 * GK, 96 * GK, 72 * GK]
+    : p.trouble
+      ? [58 * GK, 48 * GK, 72 * GK]
+      : [84 * GK, 64 * GK, 48 * GK])
     for (let k = 0; k < 16; k++) {
       const a = pref + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (TAU / 16),
         x = p.x + Math.cos(a) * R,

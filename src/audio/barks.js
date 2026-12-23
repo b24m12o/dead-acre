@@ -7,6 +7,7 @@ import { pick, rand } from '../core/util.js';
 import { AC, BUD_F, spat } from './audio.js';
 import { BARK_LINES, BARK_VOICES } from './bark-lines.js';
 import { HERO_LINES, HERO_RULE } from './hero-lines.js';
+import { personOf } from '../actors/people.js';
 
 // per line kind: [seconds before the same survivor says it again, seconds before anyone does, chance it is said,
 // priority]. Priority 2 talks over a recent line. Nobody talks while Channel 9 is on the air: a line due then is
@@ -17,7 +18,7 @@ const RULE = {
   elite: [12, 10, 1, 1],
   reload: [8, 5, 0.55, 1],
   kill: [12, 7, 0.2, 0],
-  hurt: [6, 2.5, 0.6, 1],
+  hurt: [16, 4, 0.6, 1],
   down: [0, 0, 1, 2],
   up: [0, 0, 1, 2],
   behind: [10, 8, 1, 2],
@@ -32,12 +33,18 @@ const RULE = {
   join: [0, 0, 1, 1],
   found: [8, 8, 0.8, 0],
   chopper: [20, 20, 1, 2],
+  low: [25, 14, 1, 2], // you, badly hurt
+  owed: [0, 0, 1, 2], // one of them pulled off you (backups.js payBack)
+  dawnLow: [0, 0, 1, 1], // the night it was (threads.js dawnTalk)
+  dawnUp: [0, 0, 1, 1],
+  dawnClean: [0, 0, 1, 1],
+  dawnBoss: [0, 0, 1, 1],
 };
 const buf = {},
   lastK = {},
   have = {},
   talking = [];
-const onAir = () => GS.radioT > 0 || (GS.radioQ && GS.radioQ.length > 0);
+export const onAir = () => GS.radioT > 0 || (GS.radioQ && GS.radioQ.length > 0);
 // Channel 9 is coming on: whoever is talking stops (a quick fade, not a click)
 export function hushBarks() {
   if (!AC) return;
@@ -83,15 +90,27 @@ const HV_KIND = {
   boss: 'boss',
   big: 'boss',
   up: 'heal',
-  join: 'heal',
+  join: 'join',
   panic: 'grab',
   chopper: 'clear',
+  low: 'youlow',
+  owed: 'owed',
+  dawnLow: 'dawnLow',
+  dawnUp: 'dawnUp',
+  dawnClean: 'dawnClean',
+  dawnBoss: 'dawnBoss',
 };
 export function bark(s, kind, delay = 0) {
   const R = RULE[kind],
     hv = s && s.hv,
     hk = hv && HV_KIND[kind],
-    L = hv ? HERO_LINES[hv] && HERO_LINES[hv][Array.isArray(hk) ? pick(hk) : hk] : BARK_LINES[kind];
+    who = !hv && personOf(s),
+    mine = who && who.say[kind], // one of the eight: mostly in their own words (always, where nobody else has any)
+    L = hv
+      ? HERO_LINES[hv] && HERO_LINES[hv][Array.isArray(hk) ? pick(hk) : hk]
+      : mine && (!BARK_LINES[kind] || Math.random() < 0.6)
+        ? mine
+        : BARK_LINES[kind];
   if (!s || !R || !L || !s.nm || GS.state !== 'play') return true;
   if (s.down > 0 && kind !== 'down') return true;
   const code = hv ? 'P' + hv : voiceOf(s);

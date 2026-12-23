@@ -1,5 +1,5 @@
 # Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
-# Records what your backups say (src/audio/bark-lines.js) in each of their voices with Kokoro TTS and puts the clips
+# Records what your backups say (src/audio/bark-lines.js, src/actors/people.js) in their voices with Kokoro TTS and puts the clips
 # in the voice bundle next to Channel 9's: assets/vox.<hash>.bin, listed in assets/pack.json with speaker codes
 # bM0, bM1, bF0, bF1. Clips from an earlier run are replaced, Channel 9's are kept as they are. Run from the repo root:
 #   python3 tools/voices/barks.py
@@ -17,7 +17,7 @@ STRETCH = {'Aaaaaaaaaaaaaaah!': (0.55, 1.1)}
 
 src = subprocess.check_output(
     ['node', '--input-type=module', '-e',
-     "import('./src/audio/bark-lines.js').then(m=>console.log(JSON.stringify({L:m.BARK_LINES,V:m.BARK_VOICES,T:m.THREAD_LINES})))"],
+     "Promise.all([import('./src/audio/bark-lines.js'),import('./src/actors/people.js')]).then(([m,p])=>console.log(JSON.stringify({L:m.BARK_LINES,V:m.BARK_VOICES,T:m.THREAD_LINES,P:p.PEOPLE8})))"],
     cwd=ROOT).decode()
 cfg = json.loads(src)
 lines = sorted({t for ts in cfg['L'].values() for t in ts}
@@ -75,7 +75,9 @@ made = 0
 for g, vs in cfg['V'].items():
     for i, voice in enumerate(vs):
         code = f'b{g}{i}'
-        for t in lines:
+        # what everyone says, and what the ones with this voice say in their own words (src/actors/people.js)
+        own = {t for w in cfg['P'].values() if w['vo'] == code for ts in w['say'].values() for t in ts}
+        for t in lines + sorted(own - set(lines)):
             b, dur = record(t, voice)
             cid = code + hashlib.sha1(t.encode()).hexdigest()[:7]
             rows.append([cid, t, dur, len(blob), len(b), code])

@@ -35,6 +35,14 @@ export const HERO_LINES = {
     quiet: ['Go to sleep.', 'Quiet now.'],
     horde: ["That's half the county.", 'Lord, look at them all.'],
     grab: ['Hands off!', 'Get off!'],
+    // (at your side, not as you: barks.js)
+    join: ['Precinct Nine. What is left of it.', 'I can hold a line. Point me at it.'],
+    youlow: ["You're hurt! Behind the badge, now!"],
+    owed: ['Get your hands off them!'],
+    dawnLow: ["I've written enough death reports. Not yours."],
+    dawnUp: ["You could've left me. You didn't."],
+    dawnClean: ["Clean night. I'll put that in the log."],
+    dawnBoss: ['Nobody at the precinct would believe that.'],
   },
   grenadier: {
     reload: ['Loading.', 'Six more.', 'Hold that thought.'],
@@ -48,6 +56,13 @@ export const HERO_LINES = {
     quiet: ['Night, friend.', 'Not a sound.'],
     horde: ["Well. That's a crowd.", "Should've kept riding."],
     grab: ['Let go of me!', 'Off!'],
+    join: ['Heard you could use a fast hand.', 'Mind if I ride along?'],
+    youlow: ["You're leaking, partner! Get back!"],
+    owed: ["That's one I owed you."],
+    dawnLow: ['Thought I would be riding on alone.'],
+    dawnUp: ["You turned back for me. Most don't."],
+    dawnClean: ['Smooth as a Sunday. Unnerving.'],
+    dawnBoss: ["Well. That's a story for somebody."],
   },
 };
 // per kind: [seconds before you say that kind of thing again, chance it is said, priority]. Priority 2 is said even

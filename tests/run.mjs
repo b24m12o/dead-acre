@@ -49,6 +49,7 @@ const ALL = [
   'moves',
   'opening',
   'companions',
+  'bonds',
   'pacing',
   'title',
   'kit',

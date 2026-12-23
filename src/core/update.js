@@ -62,6 +62,7 @@ import {
   rescueFollower,
 } from '../actors/backups.js';
 import { doTask, giveTasks } from '../actors/posts.js';
+import { payBack, tendYou } from '../actors/bonds.js';
 import { radioTick } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
@@ -395,20 +396,22 @@ export function update(dt) {
     if (rs && rs.slot) p.__slots.push(Object.assign([rs.slot.x, rs.slot.y], { rs: 1 }));
   } // the spots your people hold, rebuilt once a frame
   p.stillT = pspd < 20 ? (p.stillT || 0) + dt : 0;
+  tendYou(p, dt); // (you in trouble, and who owes you: actors/bonds.js)
   giveTasks(p); // (what there is to do, and who does it: actors/posts.js)
   GS.buddies.slice().forEach((s, i) => {
     // a copy: one may bleed out and leave mid-loop
     if (buddyHurt(s, p, dt)) return; // down: it sits where it fell and keeps shooting
     budPerk(s, dt, Math.hypot(p.x - s.x, p.y - s.y));
     if (GS.evac && GS.evac.t >= GS.evac.land - 3 && !GS.evac.leave && !GS.evac.ride && budBoard(s, dt)) return; // wheels down: they run for the door
-    if (doTask(s, p, dt)) return;
+    if (payBack(s, p, dt) || doTask(s, p, dt)) return;
     // each survivor holds a spot round you: open ground you can see, out of your line of fire, clear of the others; kept while you stand still, so nobody shuffles about
     const taken = p.__slots;
     let sl = s.slot;
-    const wide = p.stillT > 1.6 && !s.tgt;
+    const wide = p.stillT > 1.6 && !s.tgt && !p.trouble;
     const bad =
       !sl ||
       (wide && !sl.wide) ||
+      !!p.trouble !== !!sl.tr ||
       Math.hypot(p.x - sl.px, p.y - sl.py) > (pspd > 60 * GK ? 0 : 30 * GK) ||
       solidPt(sl.x, sl.y) ||
       (s.coneT = sl && Math.abs(angDiff(p.aimA, Math.atan2(sl.y - p.y, sl.x - p.x))) < 0.4 ? (s.coneT || 0) + dt : 0) >
@@ -422,7 +425,9 @@ export function update(dt) {
         s.fails = (s.fails || 0) + 1;
       } else s.fails = 0;
       const b = s.fails >= 2 ? null : buddySlot(p, s, i, taken, wide);
-      sl = s.slot = b ? { x: b[0], y: b[1], px: p.x, py: p.y, wide } : { x: s.x, y: s.y, px: p.x, py: p.y, wide };
+      sl = s.slot = b
+        ? { x: b[0], y: b[1], px: p.x, py: p.y, wide, tr: p.trouble }
+        : { x: s.x, y: s.y, px: p.x, py: p.y, wide, tr: p.trouble };
       if (!b) s.fails = 0;
       s.stuckT = 0;
       s.pgD = undefined;
@@ -516,7 +521,7 @@ export function update(dt) {
           uy = ny / nl;
         }
       } // you are in the way: go round you, not into you
-      const v = Math.min(Math.max(S.speed * 1.15, pspd * 1.1), dd * 5);
+      const v = Math.min(Math.max(S.speed * (p.trouble ? 1.4 : 1.15), pspd * 1.1), dd * 5);
       dvx = ux * v;
       dvy = uy * v;
       if (pspd > 60 * GK) {

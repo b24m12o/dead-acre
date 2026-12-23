@@ -565,7 +565,7 @@ export function init() {
   sfxRev = null;
   SBV = {};
   gunHDdone = false;
-  BUD_F = new Set(['Rhonda', 'Ellie', 'Jess', 'Carmen', 'Priya', 'Nadia', 'Trish', 'Maria', 'Dr. Hale']);
+  BUD_F = new Set(['Rhonda', 'Jess', 'Priya', 'Nadia', 'Dr. Hale']);
   budKey = (b, k) => 'bud' + k + (BUD_F.has(b.nm) ? 'F' : 'M');
   RLD = {
     pistol: ['magOutP', 'magInP', 'slideP'],

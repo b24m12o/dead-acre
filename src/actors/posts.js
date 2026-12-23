@@ -10,6 +10,7 @@ import { TAU, angDiff, d2, damp, lerp } from '../core/util.js';
 import { S } from '../game/state.js';
 import { blockPt, collide, firstSolid, los, query } from '../world/nav.js';
 import { budLook, buddyShoot } from './backups.js';
+import { giveHabits } from './habits.js';
 import { boardCab, takeCan, truckWork } from '../game/journey.js';
 
 const HELP = 70 * GK, // how near you must be to someone down to help them up (backups.js buddyHurt)
@@ -99,7 +100,7 @@ function work(p, up) {
   return null;
 }
 const drop = s => {
-  s.task = s.pour = s.kneel = null;
+  s.task = s.pour = null; // (getting up off their knees: ease, below)
   s.slot = null;
 };
 // once a frame, before they move: who does what
@@ -109,8 +110,8 @@ export function giveTasks(p) {
     key = W ? `${W.key}|${up.map(idOf).join()}` : '';
   if (W && key === given && up.some(b => b.task)) return;
   given = key;
-  for (const b of GS.buddies) if (b.task) drop(b);
-  if (!W) return;
+  for (const b of GS.buddies) if (b.task && (W || !b.task.hab)) drop(b);
+  if (!W) return giveHabits(p, room, clear); // no job: what each does when it's quiet
   const free = up.slice();
   for (const t of W.spots()) {
     if (!free.length) break;
@@ -122,16 +123,30 @@ export function giveTasks(p) {
     s.task = { ...t, way: way.concat([[t.x, t.y]]), i: 0, there: false, t: 0, best: 1e9 };
   }
 }
+// down on their knees at it, or on one to watch, or bent in over something, or with their head down; and up again
+function ease(s, T, dt) {
+  const on = k => T && T.there && T.k === k && !close(s, 130 * GK),
+    to = (v, w, r) => {
+      const q = lerp(s[v] || 0, w, damp(r, dt));
+      s[v] = w === 0 && q < 0.004 ? 0 : q;
+    };
+  if (!T && !s.kneel && !s.low && !s.lean && !s.bow) return;
+  to('kneel', on('help') || on('tend') ? 1 : 0, 7);
+  to('low', on('watch') ? 1 : 0, T ? 5 : 11);
+  to('lean', on('rummage') ? T.low : 0, 6);
+  to('bow', on('vigil') ? 1 : 0, 3.5);
+}
 // one of them at a task this frame. True: that was their frame; false: they follow you as usual
 export function doTask(s, p, dt) {
   const T = s.task;
+  ease(s, T, dt);
   if (!T) return false;
   const last = T.i >= T.way.length - 1,
     [gx, gy] = T.way[T.i],
     dx = gx - s.x,
     dy = gy - s.y,
     dd = Math.hypot(dx, dy),
-    hands = T.k === 'pour' || T.k === 'help', // (both hands on it: the gun waits)
+    hands = T.k === 'pour' || T.k === 'help' || T.k === 'tend' || T.k === 'rummage' || T.k === 'vigil', // (both hands on it: the gun waits)
     pressed = hands && close(s, 130 * GK); // one of the dead right there: the gun comes first
   T.there = last && (dd < (T.k === 'board' ? 20 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
   if (!last && dd < 14) {
@@ -148,7 +163,7 @@ export function doTask(s, p, dt) {
     s.noTask = GS.time + 5;
     return false;
   }
-  const v = T.there || pressed ? 0 : Math.min(S.speed * 1.15, last ? dd * 6 + 12 : 1e9),
+  const v = T.there || pressed ? 0 : Math.min(S.speed * (T.hab ? 0.62 : 1.15), last ? dd * 6 + 12 : 1e9), // (in no hurry, when it's quiet)
     acc = damp(9, dt),
     ox = s.x,
     oy = s.y;
@@ -174,7 +189,6 @@ export function doTask(s, p, dt) {
   s.stride += (spd * dt) / (76 * GK);
   s.recoil = Math.max(0, (s.recoil || 0) - dt * 40 * GK);
   s.stuckT = s.lostT = 0;
-  s.kneel = lerp(s.kneel || 0, T.k === 'help' && T.there && !pressed ? 1 : 0, damp(7, dt));
   if (T.there && T.k === 'can') {
     takeCan(T.can, s);
     drop(s);
@@ -186,7 +200,7 @@ export function doTask(s, p, dt) {
   }
   if (hands && !pressed) {
     // both hands on the job: the can carried in front of them on the way, tipped up at the filler (journey.js fuelRun)
-    const a = T.there ? T.face : s.moveA;
+    const a = T.there || dd < 16 ? T.face : s.moveA;
     if (T.k === 'pour' && !T.there) s.pour = { a, k: 0, carry: true };
     s.tgt = null;
     s.aim += angDiff(s.aim, a) * damp(9, dt);

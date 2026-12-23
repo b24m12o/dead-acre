@@ -3,7 +3,7 @@ import { restoreRun, runData, saveRun } from './save.js';
 import { kitOffer } from './kits.js';
 import { MUS } from '../audio/audio.js';
 import { GS } from '../core/gs.js';
-import { pick, rand } from '../core/util.js';
+import { pick } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { WEAPON_NIGHTS, gunOpen, nextGuns } from './arsenal.js';
 import { HELIPAD, lamps } from '../world/map.js';
@@ -38,7 +38,8 @@ import {
   stopNow,
   truckLive,
 } from './journey.js';
-import { mournDawn } from './threads.js';
+import { dawnTalk, mournDawn } from './threads.js';
+import { beginVigil } from '../actors/habits.js';
 import { BOSS_HORDE_J, STOPS } from './route.js';
 import { newRun } from './run.js';
 import { $ } from '../core/errors.js';
@@ -146,6 +147,7 @@ export const DAWN_IDLE = 6;
 export const dawnBusy = () =>
   GS.crates.some(c => !c.open) ||
   (GS.boonDrops || []).length > 0 ||
+  !!GS.vigil ||
   (!!GS.RUN.trapDawn && GS.RUN.trapDawn === GS.wave && anyTraps()) ||
   (GS.RUN.arrW === GS.wave && GS.time - (GS.RUN.arrT ?? -99) < 15);
 export function nightCleared() {
@@ -168,9 +170,10 @@ export function nightCleared() {
       const a = pick(up),
         b = pick(up);
       GS.later.push({ t: 1.4, fn: () => bark(a, 'clear') });
-      if (Math.random() < 0.6) GS.later.push({ t: rand(8, 12), fn: () => bark(b, 'idle') });
+      dawnTalk(b); // and after it, something about the night it was
     }
-  } // your people say it first, and now and then someone has something to say at dawn
+  } // your people say it first, and then someone has something to say about it
+  GS.later.push({ t: 1.6, fn: beginVigil }); // (one of you lost: the others go to them)
   endHorde();
   if (GS.wave > 0 && !bossNight(GS.wave)) sfx.clear();
   if (GS.P && GS.P.stains)
