@@ -837,7 +837,7 @@ export function bossRoadkillChase(dt, e, ph) {
       () => {
         e.sign = false;
         C.signBack = GS.time + [3.2, 2.6, 2.0][ph];
-        const [sx, sy] = toWorld(e, 40, 30),
+        const [sx, sy] = toWorld(e, 66, -36),
           base = aimAt(v, sx, sy);
         GS.ebullets.push({
           k: 'sign',
@@ -996,7 +996,7 @@ export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
       0.8,
       () => {
         e.sign = false;
-        const [sx, sy] = toWorld(e, 40, 30);
+        const [sx, sy] = toWorld(e, 66, -36); // (off its left antler)
         GS.ebullets.push({
           k: 'sign',
           x: sx,
@@ -1631,6 +1631,11 @@ export function bossCharge(G, bt, dt, e, ph) {
   e.vx = e.tvx;
   e.vy = e.tvy;
   e.face = Math.atan2(e.ly, e.lx);
+  // Roadkill comes in behind its antlers: they reach you before the rest of it does
+  if (bt === 'roadkill' && !e.chase && !e.bait && hitsP(e.x + e.lx * 50, e.y + e.ly * 50, 21)) {
+    hurtPlayer(e.dmg * 1.5, e.x, e.y);
+    e.stT = Math.min(e.stT, 0.12);
+  }
   if (Math.random() < 0.6) dust(e.x, e.y, 1, 40, 1.2, 0.8);
   if (!G && Math.random() < 0.3) bleed(e.x, e.y, 10, -e.lx, -e.ly, 1, BLOOD, 80);
   if (bt === 'roadkill' && e.sign && Math.random() < 0.5)

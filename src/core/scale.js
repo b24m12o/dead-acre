@@ -56,11 +56,13 @@ export let TILT = 0.45;
 export const TILTED = 0.45; // the tilt, when it's on (Settings: Camera); off, straight down
 export const setTilt = on => (TILT = on ? TILTED : 0);
 // how high a standing figure's picture reaches up the screen from its feet: a round that strikes anywhere on it hits
+// (Roadkill is as high as its hump; Patient Zero, down on its arms, not much more than a man)
+const queenTop = e => (e.btype === 'roadkill' ? 66 : e.mut ? 44 : 120);
 export const bodyTop = e =>
   TILT *
   (e.crawl || e.down > 0 || e.half
     ? 8
-    : (e.type === 'hound' ? 22 : e.type === 'queen' ? 120 : 50) * (figK(e) / PEOPLE));
+    : (e.type === 'hound' ? 22 : e.type === 'queen' ? queenTop(e) : 50) * (figK(e) / PEOPLE));
 // a body's gait at a speed v (its top speed top): how far it has gone from a walk into a run (runK), strides a second
 // (f: a step with each foot), and the part of a stride each foot is down (st: past half, both are down at once, walking;
 // well under, there are moments with neither, running). People change the length of their stride more than its beat
@@ -69,3 +71,34 @@ export const gaitOfSpeed = (v, top) => {
     runK = x * x * (3 - 2 * x);
   return { runK, f: 0.95 + 1.0 * runK, st: 0.6 - 0.22 * runK }; // (a soldier with his gun up: a quick, short-stepped jog)
 };
+
+// The rounds of a body, seen from above, that can be struck: [x, y, how far out], its middle first. One for most;
+// Roadkill, long as a car, has its shoulders and head before it and its haunches behind
+const ONE = [[0, 0, 0]],
+  LONG = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+export function bodyParts(e) {
+  if (e.type !== 'queen' || e.btype !== 'roadkill') {
+    ONE[0][0] = e.x;
+    ONE[0][1] = e.y;
+    ONE[0][2] = e.r;
+    return ONE;
+  }
+  const a = e.a || 0,
+    c = Math.cos(a),
+    n = Math.sin(a);
+  for (const [i, d, r] of BEAST_PARTS) {
+    LONG[i][0] = e.x + c * d;
+    LONG[i][1] = e.y + n * d;
+    LONG[i][2] = r;
+  }
+  return LONG;
+}
+const BEAST_PARTS = [
+  [0, 0, 26],
+  [1, 44, 17],
+  [2, -27, 21],
+];

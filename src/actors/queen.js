@@ -150,7 +150,15 @@ export function updateQueen(e, dt, ux, uy, dist) {
         );
       } // kicked up beside the foot, not over the body: the street's own grey-brown (white dust glowed pink under
       // Engine 4's red strobe)
-      if (thr('gstep', 160)) noise(0.14, 0.12 * clamp(1 - d / 900, 0, 1), 180, 50, 'lowpass', 0, spat(e.x, e.y));
+      if (e.mut) {
+        if (thr('gstep', 110)) sfx.scrabble(e.x, e.y); // (six hands on the road)
+      } else if (bt === 'roadkill' && thr('ghoof', 120)) {
+        const b = spat(e.x, e.y),
+          v = 0.07 * clamp(1 - d / 700, 0, 1); // hooves: the beat of them quicker as it runs
+        for (let i = 0; i < (sp > 95 ? 3 : 2); i++)
+          noise(0.045, v * rand(0.7, 1.1), rand(900, 1500), 380, 'bandpass', i * (sp > 95 ? 0.07 : 0.16), b);
+        noise(0.12, v * 1.6, 200, 60, 'lowpass', 0, b);
+      } else if (thr('gstep', 160)) noise(0.14, 0.12 * clamp(1 - d / 900, 0, 1), 180, 50, 'lowpass', 0, spat(e.x, e.y));
     }
   } // weight: every footfall
   if (e.rev < 1) e.rev = Math.min(1, e.rev + dt / (e.revT || 0.8)); // out of the dark into the light (draw-enemies.js)

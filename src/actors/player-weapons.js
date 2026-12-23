@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { chaseShootDown } from '../game/chase.js';
 import { BOON, boonOn } from '../game/boons.js';
-import { BOX, GK, TILT, bodyTop } from '../core/scale.js';
+import { BOX, GK, TILT, bodyParts, bodyTop } from '../core/scale.js';
 import { roofStop } from '../world/roofs.js';
 import { camKick } from '../render/camera.js';
 import { flyK, inHand } from '../render/draw-player.js';
@@ -96,6 +96,7 @@ export const aimH = p => (p && p._mz && GS.time - (p._mzT ?? -9) < 0.25 ? p._mz[
 // the creature drawn under the crosshair (gx, gy, read on the ground), if any: anywhere on its picture, from its feet
 // to the top of it as the camera's tilt stands it up (bodyTop), a little either side; of two, the one whose middle
 // is nearest. A crawler, one knocked down, a dog: what you point at is what you aim at, not the gun's height above it
+const AIMAT = { x: 0, y: 0, r: 0 }; // (which part of it)
 export function aimedAt(gx, gy) {
   let best = null,
     bd = 1e9;
@@ -105,12 +106,18 @@ export function aimedAt(gx, gy) {
     // above where a standing figure's picture reaches)
     const fy = e.y - (e.z || 0) * 0.6,
       top = bodyTop(e),
-      hw = e.r + (e.crawl || e.down > 0 ? 8 : 11);
-    if (Math.abs(gx - e.x) > hw || gy < fy - top - 8 || gy > fy + 6) continue;
-    const d = Math.abs(gx - e.x) + Math.abs(gy - (fy - top / 2)) * 0.7;
-    if (d < bd) {
-      bd = d;
-      best = e;
+      pad = e.crawl || e.down > 0 ? 8 : 11;
+    for (const [px, py, pr] of bodyParts(e)) {
+      const dy = py - e.y;
+      if (Math.abs(gx - px) > pr + pad || gy < fy + dy - top - 8 || gy > fy + dy + 6) continue;
+      const d = Math.abs(gx - px) + Math.abs(gy - (fy + dy - top / 2)) * 0.7;
+      if (d < bd) {
+        bd = d;
+        best = e;
+        AIMAT.x = px;
+        AIMAT.y = py;
+        AIMAT.r = pr;
+      }
     }
   }
   return best;
@@ -171,12 +178,13 @@ export function aimPoint(p, gx, gy) {
     // cross: roundLift), only kept a little in on the body: on the edge of one, half the spread went past it
     // at it where it stands, and at the height on it the crosshair is on (head, chest, legs: kept a little in on the
     // body, half the spread went past one aimed at the edge): the gun dips or lifts to it (roundH)
-    const fy = e.y - (e.z || 0) * 0.6,
+    const A = AIMAT,
+      fy = A.y - (e.z || 0) * 0.6,
       top = bodyTop(e),
       ay = clamp(gy, fy - top + 4, fy - 4);
     AIMON.e = e;
-    AIMON.h = (e.y - ay) / TILT;
-    return [clamp(gx, e.x - e.r * 0.5, e.x + e.r * 0.5) + TRK.vx * t, e.y + TRK.vy * t];
+    AIMON.h = (A.y - ay) / TILT;
+    return [clamp(gx, A.x - A.r * 0.5, A.x + A.r * 0.5) + TRK.vx * t, A.y + TRK.vy * t];
   }
   TRK.e = null;
   AIMON.e = null;
@@ -689,14 +697,13 @@ export function updatePBullet(b, dt) {
     }
   if (used) return;
   const pic = !!b.pl;
-  query(b.x, b.y, 140 * GK, e => {
+  query(b.x, b.y, GS.boss && GS.boss.btype === 'roadkill' ? 90 : 140 * GK, e => {
     if (e.dead || e.emerge < 0.6 || b.hits.includes(e.id)) return;
     // where the round actually struck: anywhere on its picture, feet to head (the camera's tilt shows it standing up),
     // anywhere along the way it came this frame (a rifle round goes further in one than a body is wide)
-    const fy = e.y - e.z * 0.6,
-      ft = fy - bodyTop(e),
-      rr2 = e.r + 5,
-      mv = Math.hypot(b.vx, b.vy) * dt,
+    let fy = e.y - e.z * 0.6,
+      ft = fy - bodyTop(e);
+    const mv = Math.hypot(b.vx, b.vy) * dt,
       n = Math.max(1, Math.ceil(mv / 6));
     let hx = 0,
       hy = 0,
@@ -706,34 +713,40 @@ export function updatePBullet(b, dt) {
     // (yours: where it is on the street, at the height it is at then, against the body standing there, its feet up)
     const ez = ((e.z || 0) * 0.6) / TILT,
       eh = bodyTop(e) / TILT;
-    for (let k = n; k >= 0 && !hitIt; k--) {
-      const gx = b.x - (b.vx * dt * k) / n,
-        gy = b.y - (b.vy * dt * k) / n;
-      if (pic) {
-        if (d2(gx, gy, e.x, e.y) >= rr2 * rr2) continue;
-        // (taken where it passes nearest the middle of it, not where it first came within reach: going down the
-        // screen at a head, that edge is a chest's height short of the crosshair)
-        const sp = Math.hypot(b.vx, b.vy) || 1,
-          dc = Math.max(0, (e.x - b.sx) * (b.vx / sp) + (e.y - b.sy) * (b.vy / sp)),
-          cx = b.sx + (b.vx / sp) * dc,
-          cy = b.sy + (b.vy / sp) * dc,
-          [lx, ly] = roundLift(b, cx, cy),
-          h = roundH(b, dc);
-        // (a dog, a crawler, one down: as tall as the line a round flies along, whatever its build; a round going
-        // over it would be fired over a body you'd see it cross. A round still goes under one in the air, and over
-        // a head when it was fired up past it)
-        if (h < ez - 2 || h > ez + Math.max(eh, b.h0) + 2) continue;
-        hitIt = true;
-        hx = cx;
-        hy = cy + e.z;
-        px = cx + lx; // (where it was seen to strike: the blood comes from there, a head shot rocks the head)
-        py = clamp(cy + ly, ft, fy);
-      } else if (d2(gx, gy, e.x, clamp(gy, ft, fy)) < rr2 * rr2) {
-        hitIt = true;
-        hx = gx;
-        hy = gy + e.z;
-        px = gx;
-        py = clamp(gy, ft, fy);
+    for (const [cx0, cy0, cr] of bodyParts(e)) {
+      if (hitIt) break;
+      const rr2 = cr + 5;
+      fy = cy0 - e.z * 0.6;
+      ft = fy - bodyTop(e);
+      for (let k = n; k >= 0 && !hitIt; k--) {
+        const gx = b.x - (b.vx * dt * k) / n,
+          gy = b.y - (b.vy * dt * k) / n;
+        if (pic) {
+          if (d2(gx, gy, cx0, cy0) >= rr2 * rr2) continue;
+          // (taken where it passes nearest the middle of it, not where it first came within reach: going down the
+          // screen at a head, that edge is a chest's height short of the crosshair)
+          const sp = Math.hypot(b.vx, b.vy) || 1,
+            dc = Math.max(0, (cx0 - b.sx) * (b.vx / sp) + (cy0 - b.sy) * (b.vy / sp)),
+            cx = b.sx + (b.vx / sp) * dc,
+            cy = b.sy + (b.vy / sp) * dc,
+            [lx, ly] = roundLift(b, cx, cy),
+            h = roundH(b, dc);
+          // (a dog, a crawler, one down: as tall as the line a round flies along, whatever its build; a round going
+          // over it would be fired over a body you'd see it cross. A round still goes under one in the air, and over
+          // a head when it was fired up past it)
+          if (h < ez - 2 || h > ez + Math.max(eh, b.h0) + 2) continue;
+          hitIt = true;
+          hx = cx;
+          hy = cy + e.z;
+          px = cx + lx; // (where it was seen to strike: the blood comes from there, a head shot rocks the head)
+          py = clamp(cy + ly, ft, fy);
+        } else if (d2(gx, gy, cx0, clamp(gy, ft, fy)) < rr2 * rr2) {
+          hitIt = true;
+          hx = gx;
+          hy = gy + e.z;
+          px = gx;
+          py = clamp(gy, ft, fy);
+        }
       }
     }
     if (!hitIt) return;
@@ -751,7 +764,7 @@ export function updatePBullet(b, dt) {
     GS.HITB = b.small ? null : b;
     // where on it: across its picture, and how far up it from its feet (blood, the flinch: game/combat.js, flinch.js)
     const up = fy - py;
-    e.hitP = [clamp(px, e.x - e.r, e.x + e.r), e.y, (up + e.z * 0.6) / GK];
+    e.hitP = [e.type === 'queen' ? px : clamp(px, e.x - e.r, e.x + e.r), e.y, (up + e.z * 0.6) / GK];
     e.hitHd = up > bodyTop(e) * 0.8 ? 1 : 0;
     // a head shot counts as one: it rocked the head and looked it, and did no more than a body shot (a boss's head
     // is no softer than the rest of it; a pellet's a smaller share of a shot)

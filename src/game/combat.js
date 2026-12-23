@@ -147,7 +147,7 @@ function bossDefense(e, dmg, src, hx, hy) {
         e.signWear = 0;
         signKnocked(e);
       }
-    } // enough rounds into the sign and it is torn out of its hands
+    } // enough rounds into the sign and it is torn out of its antlers
     if (front && fr < 1) {
       dmg *= fr;
       armor = fr < 0.7;

@@ -15,6 +15,8 @@ import { browser, ROOT } from '../../tests/lib/harness.mjs';
 import { SDF_LIB } from '../../src/render/sdf-lib.js';
 import { MODELS as PEOPLE } from './humanoid.mjs';
 import { DOG, EGG } from './creatures.mjs';
+import { BEAST } from './beast.mjs';
+import { MANYARMS } from './manyarms.mjs';
 import { GUNS } from './guns.mjs';
 import { VEHICLES } from './vehicles.mjs';
 import { PICKUPS } from './pickups.mjs';
@@ -33,6 +35,8 @@ const MODELS = Object.fromEntries(
     ...PEOPLE,
     dog: DOG,
     egg: EGG,
+    beast: BEAST,
+    pz3: MANYARMS,
     ...GUNS,
     ...VEHICLES,
     ...PICKUPS,
@@ -138,7 +142,7 @@ precision highp float; precision highp int;
 uniform highp sampler2D uPos; uniform float uSeed; out vec4 o;
 ${lib}
 ${glsl}
-vec3 grad(vec3 p){ vec2 e=vec2(0.12,-0.12); return normalize(e.xyy*model(p+e.xyy)+e.yyx*model(p+e.yyx)+e.yxy*model(p+e.yxy)+e.xxx*model(p+e.xxx)); }
+vec3 grad(vec3 p){ vec2 e=vec2(0.12,-0.12); vec3 g=e.xyy*model(p+e.xyy)+e.yyx*model(p+e.yyx)+e.yxy*model(p+e.yxy)+e.xxx*model(p+e.xxx); float l=length(g); return l>1e-7?g/l:vec3(0.0,0.0,1.0); } // (flat to a hair, as inside a slot: up, not nowhere)
 void main(){ vec3 p=texelFetch(uPos,ivec2(gl_FragCoord.xy),0).xyz;
   for(int i=0;i<4;i++){ p-=grad(p)*model(p); } // onto the surface
   vec3 n=grad(p);
