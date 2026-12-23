@@ -14,7 +14,7 @@ import { mouse } from '../core/input.js';
 import { drawRadar } from './radar.js';
 import { jobBar } from './jobbar.js';
 import { drawCrosshair } from './crosshair.js';
-import { safeLabel } from './hud.js';
+import { hudRects, safeLabel } from './hud.js';
 import { drawInd, drawMarkersUI, pushInd } from './markers.js';
 import { FPSV } from '../core/main.js';
 let wheelUp = false;
@@ -28,9 +28,17 @@ export function drawUI() {
     ui.textAlign = 'right';
     ui.textBaseline = 'alphabetic';
     ui.fillStyle = f >= 55 ? 'rgba(160,230,180,0.85)' : f >= 40 ? 'rgba(240,210,140,0.9)' : 'rgba(255,140,120,0.95)';
-    ui.fillText(`${f} FPS · ${RW}×${RH}`, VW - 14, VH - 36 * TS());
+    const gp = hudRects().find(r => r.id === 'gunPlate'), // (it was under the gun's panel, showing through)
+      fx = gp ? gp.r - 2 : VW - 14,
+      fy = gp && gp.t > VH / 2 ? gp.t - 9 : VH - 36 * TS(),
+      s = `${f} FPS · ${RW}×${RH}`;
+    ui.lineWidth = 3;
+    ui.lineJoin = 'round';
+    ui.strokeStyle = 'rgba(14,16,20,0.8)';
+    ui.strokeText(s, fx, fy);
+    ui.fillText(s, fx, fy);
     ui.textAlign = 'left';
-  } // the frame-rate readout: bottom right, clear of the HUD
+  } // the frame-rate readout: bottom right, just over the gun's panel
   if (GS.P && GS.P.spore > 0.01 && GS.state === 'play') {
     const k = GS.P.spore,
       g = ui.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.12, VW / 2, VH / 2, Math.max(VW, VH) * 0.6);

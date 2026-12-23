@@ -826,7 +826,7 @@ export function generateMap() {
   bakeMap();
 }
 let asphaltTileCache;
-function getAsphaltTile() {
+export function asphaltTile() {
   if (asphaltTileCache) return asphaltTileCache;
   const n = 192,
     cv = document.createElement('canvas');
@@ -1279,7 +1279,7 @@ function bakeMap() {
   }
   // High-frequency asphalt aggregate is clipped only to roadway tiles. Curbs, lane paint, tire skids, puddles and decals remain on top.
   if (!GROUND.on) {
-    const pat = a.createPattern(getAsphaltTile(), 'repeat');
+    const pat = a.createPattern(asphaltTile(), 'repeat');
     if (pat) {
       a.save();
       a.beginPath();

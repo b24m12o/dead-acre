@@ -553,6 +553,18 @@ export function pickIcon(u, s) {
   return cv;
 }
 const txt = v => (typeof v === 'function' ? v() : v);
+// what kind of card it is, for the painted end of its tag (style.css): something for your guns, for your body, kit and
+// skills, or your hero's own
+const cardKind = u =>
+  u.evo
+    ? 'combo'
+    : u.gun || u.kit || u.cat === 'Gun mod'
+      ? 'gun'
+      : u.cat === 'Body'
+        ? 'body'
+        : u.hero
+          ? 'hero'
+          : 'gear';
 export function renderPicks() {
   const box = $('cards');
   box.innerHTML = '';
@@ -562,6 +574,7 @@ export function renderPicks() {
     b.type = 'button';
     b.className = 'card' + (u.evo ? ' evo' : '');
     b.id = 'card' + i;
+    if (!u.job) b.dataset.kind = cardKind(u);
     const lv = LV[u.id] || 0;
     const ds = txt(u.short) || txt(u.desc), // the one line; the full text is on hover and in the Pause screen
       cb = EVOS.find(v => !LV[v.id] && v.need[u.id] && (LV[u.id] || 0) < v.need[u.id] && evoOpen(v, yourGuns())); // say which combo this card builds toward

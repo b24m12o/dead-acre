@@ -1,6 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
+import { TS } from '../core/settings.js';
 import { GS } from '../core/gs.js';
 import { gunPic, picWidth } from './gunpics.js';
 import { lvBank, lvRest, lvWait } from '../game/upgrades.js';
@@ -87,6 +88,9 @@ export function hudRects() {
   }
   const rb = radarBox();
   out.push({ id: 'radar', l: rb.x0 - 6, t: rb.y0 - 6, r: rb.x0 + rb.S0 + 6, b: rb.y0 + rb.S0 + 6 });
+  const gp = out.find(q => q.id === 'gunPlate');
+  if (GS.meta.hud.fps && gp && gp.t > VH / 2)
+    out.push({ id: 'fps', l: gp.r - 150 * TS(), t: gp.t - 24 * TS(), r: gp.r, b: gp.t }); // (the frame-rate readout sits on it: draw-ui.js)
   HUDF.rects = out;
   return out;
 }
@@ -134,7 +138,7 @@ function hudFade() {
       cur = HUDF.a[q.id] ?? 1,
       v = cur + (tgt - cur) * Math.min(1, dt * (hid || aimUnder ? 9 : 4));
     HUDF.a[q.id] = v;
-    if (q.id === 'radar') continue;
+    if (q.id === 'radar' || q.id === 'fps') continue; // (drawn, not on the page)
     const el = $(q.id),
       fv = (v * op).toFixed(2);
     if (el.dataset.hf !== fv) {

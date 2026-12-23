@@ -36,6 +36,7 @@ const ALL = [
   'heroes',
   'cards',
   'guns',
+  'readouts',
   'bossmoves',
   'nightfeel',
   'follow',

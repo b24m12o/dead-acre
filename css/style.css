@@ -1826,7 +1826,57 @@ body[data-st='cine'] #bossBox {
     transform 0.16s ease,
     box-shadow 0.16s ease;
 }
+/* its end dipped in paint, as equipment tags are, by what it's for: guns blue, your body red, kit and skills green,
+   your hero's own ochre, a combo gold. The words on it say so too */
+#levelup .card[data-kind] {
+  --paint: #4d6434;
+}
+#levelup .card[data-kind='gun'] {
+  --paint: #35556f;
+}
+#levelup .card[data-kind='body'] {
+  --paint: #97382b;
+}
+#levelup .card[data-kind='hero'] {
+  --paint: #a8661c;
+}
+#levelup .card[data-kind='combo'] {
+  --paint: #b98a1e;
+}
+#levelup .card[data-kind] {
+  padding-top: 38px;
+}
+#levelup .card[data-kind]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 27px;
+  border-radius: 5px 5px 0 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 240, 200, 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 30%, rgba(0, 0, 0, 0.16)), var(--paint);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 88%,
+    93% 95%,
+    84% 90%,
+    71% 97%,
+    60% 91%,
+    47% 98%,
+    35% 92%,
+    22% 99%,
+    11% 92%,
+    0 97%
+  );
+  pointer-events: none;
+}
+#levelup .card[data-kind] .k > span {
+  color: color-mix(in srgb, var(--paint) 78%, #1d1811);
+  font-weight: 600;
+}
 #levelup .card::before {
+  z-index: 1;
   /* the punched hole, its brass eyelet */
   content: '';
   position: absolute;

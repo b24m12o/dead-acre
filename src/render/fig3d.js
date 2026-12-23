@@ -4914,28 +4914,17 @@ export function figCam(rect, size) {
 // ---- a gun on its own, side on, for the weapon wheel and the panel (ui/gunpics.js lights it and keeps the picture) ----
 let FLAT = false; // seen square on, not from the street's camera
 export const gunSpan = gm => FIG.models?.[gm]?.bb || null;
-// its colours and the lie of its surface, W pixels wide: { w, h, alb, nrm } (rows from the top), or null until it can
-export function gunSheet(gm, W) {
-  if (!fig3dOn() || !gunSpan(gm) || rowN > ROWS - 8) return null;
-  const MM = FIG.models[gm],
-    mg = FIG.models['mag_' + gm],
-    b = [...MM.bb];
-  if (mg?.bb) {
-    b[2] = Math.min(b[2], mg.bb[2]);
-    b[3] = Math.max(b[3], mg.bb[3]);
-  }
-  const pad = 0.8,
-    sc = FIGK * MM.scale,
-    w = (b[1] - b[0] + pad * 2) * sc,
-    H = Math.ceil(((b[3] - b[2] + pad * 2) * sc * W) / w),
-    keep = {
-      fb: gl.getParameter(gl.FRAMEBUFFER_BINDING),
-      vp: gl.getParameter(gl.VIEWPORT),
-      sm: GS.SHMODE,
-      ga: GS.gA,
-      sci: gl.isEnabled(gl.SCISSOR_TEST),
-      bl: gl.isEnabled(gl.BLEND),
-    };
+// what draw() draws, on its own off the screen, W by W pixels, seen by a camera over rect; then read out: the colours
+// and the lie of the surface of its first H rows (from the bottom up), or whatever read() makes of each go
+function offscreen(W, go) {
+  const keep = {
+    fb: gl.getParameter(gl.FRAMEBUFFER_BINDING),
+    vp: gl.getParameter(gl.VIEWPORT),
+    sm: GS.SHMODE,
+    ga: GS.gA,
+    sci: gl.isEnabled(gl.SCISSOR_TEST),
+    bl: gl.isEnabled(gl.BLEND),
+  };
   figFlush();
   const fb = gl.createFramebuffer(),
     tx = [0, 1, 2].map(i => {
@@ -4951,29 +4940,23 @@ export function gunSheet(gm, W) {
   gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.viewport(0, 0, W, W);
-  gl.clear(gl.COLOR_BUFFER_BIT);
   GS.SHMODE = 0;
   GS.gA = 1;
-  FLAT = true;
-  // laid on its side, muzzle to the right, its left side up, rolled a touch so the top of it shows
-  const t = 0.2,
-    c = Math.cos(t),
-    s = Math.sin(t),
-    R = [1, 0, 0, 0, -s, -c, 0, -c, s],
-    h = { _grip: [0, 0, 0], _gunR: R };
-  figCam([(b[0] - pad) * sc, -(b[3] + pad) * sc * c - 0.0, w, w], W);
-  for (const [k, m] of [gm, 'mag_' + gm].entries())
-    if (FIG.models[m]) drawFig3D({ id: 30000 + k, holder: h, gm: m, x: 0, y: 0, npc: 1 });
-  figFlush();
-  figCam(null, 0);
-  FLAT = false;
-  const read = i => {
+  const shoot = (rect, H, draw) => {
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    figCam(rect, W);
+    draw();
+    figFlush();
+    figCam(null, 0);
+    const read = i => {
       const px = new Uint8Array(W * H * 4);
       gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
       gl.readPixels(0, W - H, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return px;
-    },
-    out = { w: W, h: H, len: b[1] - b[0], alb: read(0), nrm: read(2) };
+    };
+    return { w: W, h: H, alb: read(0), nrm: read(2) };
+  };
+  const out = go(shoot);
   gl.bindFramebuffer(gl.FRAMEBUFFER, keep.fb);
   gl.deleteFramebuffer(fb);
   tx.forEach(q => gl.deleteTexture(q));
@@ -4985,6 +4968,58 @@ export function gunSheet(gm, W) {
   GS.SHMODE = keep.sm;
   GS.gA = keep.ga;
   return out;
+}
+// its colours and the lie of its surface, W pixels wide: { w, h, alb, nrm } (rows from the top), or null until it can
+export function gunSheet(gm, W) {
+  if (!fig3dOn() || !gunSpan(gm) || rowN > ROWS - 8) return null;
+  const MM = FIG.models[gm],
+    mg = FIG.models['mag_' + gm],
+    b = [...MM.bb];
+  if (mg?.bb) {
+    b[2] = Math.min(b[2], mg.bb[2]);
+    b[3] = Math.max(b[3], mg.bb[3]);
+  }
+  const pad = 0.8,
+    sc = FIGK * MM.scale,
+    w = (b[1] - b[0] + pad * 2) * sc,
+    H = Math.ceil(((b[3] - b[2] + pad * 2) * sc * W) / w);
+  // laid on its side, muzzle to the right, its left side up, rolled a touch so the top of it shows
+  const t = 0.2,
+    c = Math.cos(t),
+    s = Math.sin(t),
+    R = [1, 0, 0, 0, -s, -c, 0, -c, s],
+    h = { _grip: [0, 0, 0], _gunR: R };
+  return offscreen(W, shoot => {
+    FLAT = true;
+    const o = shoot([(b[0] - pad) * sc, -(b[3] + pad) * sc * c, w, w], H, () => {
+      for (const [k, m] of [gm, 'mag_' + gm].entries())
+        if (FIG.models[m]) drawFig3D({ id: 30000 + k, holder: h, gm: m, x: 0, y: 0, npc: 1 });
+    });
+    FLAT = false;
+    o.len = b[1] - b[0];
+    return o;
+  });
+}
+// one of the dead (e) walking to the right, as it walks in the street, for the aim preview (ui/aimprev.js): the next n
+// pictures of it, W pixels square and span units across with its feet at the middle, one every dt seconds. The game's
+// clock is only borrowed. draw(e) puts it in the street (draw-enemies.js). Null until it can
+export function walkSheets(e, W, span, n, dt, draw) {
+  if (!fig3dOn() || !is3D(e)) return null;
+  const T = GS.time;
+  return offscreen(W, shoot => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      fig3dFrame();
+      e._wt = (e._wt ?? (T || 0)) + dt;
+      GS.time = e._wt;
+      e.x += e.vx * dt;
+      e.anim += dt;
+      out.push(shoot([e.x - span / 2, e.y - span * 0.62, span, span], W, () => draw(e)));
+    }
+    GS.time = T;
+    fig3dFrame();
+    return out;
+  });
 }
 // ---------- drawing ----------
 const queue = [];

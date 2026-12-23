@@ -2,7 +2,6 @@
 import { setTilt } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU } from '../core/util.js';
 import { TS, TSH, TSU, opt, saveMeta, store } from '../core/settings.js';
 import {
   ACTIONS,
@@ -22,7 +21,7 @@ import { DEVICE_RENDER_CAP, gfxPreset, resize } from '../render/sprites.js';
 import { warm as warmBoss3D } from '../render/boss3d.js';
 import { initAudio, playS } from '../audio/audio.js';
 import { applyVol, setMusic, setMuted } from '../audio/music.js';
-import { CH_COLS, paintCH } from './crosshair.js';
+import { aimPreview } from './aimprev.js';
 import { PRACTICE_FROM, openPractice } from '../game/practice.js';
 import { tutHint } from '../game/tutorial.js';
 import { DIFF_DESC, renderDistricts } from './menu.js';
@@ -134,7 +133,7 @@ function showTab(t) {
   for (const el of document.querySelectorAll('#settings [data-sec]')) el.hidden = el.dataset.sec !== t;
   if (waiting) stopWaiting();
   if (t === 'controls') keyCard($('keyEdit'), true);
-  if (t === 'display' && !chPrevRaf) chPrevRaf = requestAnimationFrame(chPreview);
+  if (t === 'display') aimPreview();
 }
 export function syncOpts() {
   const mark = (el, on) => {
@@ -184,85 +183,6 @@ export function syncOpts() {
   document.documentElement.style.setProperty('--ts', TS());
   document.documentElement.style.setProperty('--tsh', TSH());
 }
-/* live crosshair preview in Settings: a patch of night street, a shambler drifting under the reticle, a shot every so often */
-let chPrevRaf;
-function chPreview() {
-  const cv = $('chPrev');
-  if (!cv || $('settings').hidden || !cv.offsetWidth) {
-    chPrevRaf = 0;
-    return;
-  }
-  const dpr = Math.min(2, window.devicePixelRatio || 1),
-    W = cv.offsetWidth,
-    H = cv.offsetHeight;
-  if (cv.width !== Math.round(W * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
-  const c = cv.getContext('2d'),
-    t = performance.now() / 1000;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // asphalt, a lane mark and a puddle of lamp light
-  c.fillStyle = '#1b1f24';
-  c.fillRect(0, 0, W, H);
-  const g = c.createRadialGradient(W * 0.72, H * 0.2, 4, W * 0.72, H * 0.2, W * 0.7);
-  g.addColorStop(0, 'rgba(255,190,110,0.16)');
-  g.addColorStop(1, 'rgba(255,190,110,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(214,170,60,0.35)';
-  for (let x = -10; x < W; x += 30) c.fillRect(x, H * 0.62, 16, 3);
-  for (let i = 0; i < 40; i++) {
-    const x = (i * 73.13) % W,
-      y = (i * 41.7) % H;
-    c.fillStyle = i % 3 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.25)';
-    c.fillRect(x, y, 2, 2);
-  }
-  // a zombie shuffling across; the reticle turns hot when it is over him
-  const zx = W * 0.5 + Math.sin(t * 0.55) * W * 0.36,
-    zy = H * 0.5 + Math.sin(t * 1.1) * 4,
-    mx = W * 0.5,
-    my = H * 0.5;
-  c.fillStyle = 'rgba(0,0,0,0.35)';
-  c.beginPath();
-  c.ellipse(zx + 3, zy + 5, 11, 7, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = '#4c5446';
-  c.beginPath();
-  c.ellipse(zx, zy, 8, 10.5, 0, 0, TAU);
-  c.fill();
-  c.strokeStyle = '#6f7a62';
-  c.lineWidth = 4;
-  c.lineCap = 'round';
-  for (const sd of [-1, 1]) {
-    c.beginPath();
-    c.moveTo(zx + sd * 6, zy - 3);
-    c.lineTo(zx + sd * 5 - 9, zy + sd * 1 - 4);
-    c.stroke();
-  }
-  c.fillStyle = '#8a8f74';
-  c.beginPath();
-  c.arc(zx + 3, zy, 5, 0, TAU);
-  c.fill();
-  const hot = Math.abs(zx - mx) < 14 ? 1 : 0;
-  chPrevSt.hot = (chPrevSt.hot || 0) + (hot - (chPrevSt.hot || 0)) * 0.3;
-  const ch = GS.meta.ch,
-    col = CH_COLS[ch.col] || CH_COLS.lime,
-    k = ch.size * 0.72,
-    kick = Math.max(0, 1 - (t % 1.4) / 0.18);
-  paintCH(
-    c,
-    mx,
-    my,
-    k,
-    chPrevSt.hot > 0.5 ? '#ffffff' : col,
-    (11 + kick * 7) * k - chPrevSt.hot * 3 * k,
-    chPrevSt.hot,
-    false
-  );
-  chPrevRaf = requestAnimationFrame(chPreview);
-}
-let chPrevSt;
 let settingsFrom;
 function openSettings(from) {
   settingsFrom = from;
@@ -464,8 +384,6 @@ export function init() {
     saveMeta();
     syncOpts();
   });
-  chPrevRaf = 0;
-  chPrevSt = { hot: 0 };
   settingsFrom = 'menu';
   $('settingsBtn').addEventListener('click', () => openSettings('menu'));
   $('settingsBtn2').addEventListener('click', () => openSettings('pause'));

@@ -1,11 +1,11 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { jobBar } from './jobbar.js';
 import { GS } from '../core/gs.js';
-import { TAU } from '../core/util.js';
+import { TAU, clamp } from '../core/util.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
 import { ZOOM } from '../render/sprites.js';
 import { S, magSize, standing } from '../game/state.js';
+import { GUNS } from '../game/arsenal.js';
 import { mouse } from '../core/input.js';
 import { HITMK, aimedAt } from '../actors/player-weapons.js';
 export const CH_COLS = {
@@ -100,7 +100,7 @@ export function paintCH(ui, mx, my, k, c2, sp, chHot, game) {
   ui.restore();
   if (!game || GS.P.ride || (GS.evac && GS.evac.ride)) return; // on a mounted gun: no reload bar, no ammo count
   if (GS.P.reload > 0) {
-    jobBar(mx, my + 38 * k, 1 - GS.P.reload / GS.P.reloadMax, { col: '#ffd08a', w: 54 }); // (under the sights, out of the way of what you're looking at)
+    reloadRing(ui, mx, my, k);
   } else if (GS.P.mag && GS.P.mag[GS.P.gun] <= Math.ceil(magSize(GS.P.gun) * 0.2)) {
     ui.save();
     ui.font = `600 ${11 * TS()}px JetBrains Mono, monospace`;
@@ -113,4 +113,34 @@ export function paintCH(ui, mx, my, k, c2, sp, chHot, game) {
     ui.fillText(lt, mx, my + 38 * k);
     ui.restore();
   }
+}
+// a reload, round the sights, where you're looking: filling clockwise from the top. A gun loaded a round at a time has
+// a piece of the ring for each it holds, filled as they go in
+function reloadRing(ui, x, y, k) {
+  const p = GS.P,
+    f = clamp(1 - p.reload / (p.reloadMax || 1), 0, 1),
+    one = GUNS[p.gun].perShell,
+    n = one ? magSize(p.gun) : 1,
+    got = one ? p.mag[p.gun] + f : f,
+    r = 25 * k,
+    gap = n > 1 ? Math.min(0.16, 1.2 / n) : 0,
+    w = 3.6 * Math.max(0.8, k);
+  ui.save();
+  ui.lineCap = 'butt';
+  const ring = (col, lw, upTo) => {
+    ui.strokeStyle = col;
+    ui.lineWidth = lw;
+    for (let i = 0; i < n; i++) {
+      const q = clamp(upTo - i, 0, 1);
+      if (q <= 0) break;
+      const a = -Math.PI / 2 + (i / n) * TAU + gap / 2;
+      ui.beginPath();
+      ui.arc(x, y, r, a, a + (TAU / n - gap) * q);
+      ui.stroke();
+    }
+  };
+  ring('rgba(10,12,16,0.72)', w + 3, n);
+  ring('rgba(226,232,220,0.2)', w, n);
+  ring('#ffd08a', w, got);
+  ui.restore();
 }
