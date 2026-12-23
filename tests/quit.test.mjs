@@ -39,7 +39,7 @@ export async function run(b) {
   await ev(`(() => { $('quitBtn').click(); $('quitBtn').click(); 1 })()`); // asked once, then sure
   for (let i = 0; i < 20 && (await ev(`AC.state`)) !== 'running'; i++) await pg.waitForTimeout(25); // (the wake)
   const q = await ev(
-    `(() => ({ st: AC.state, t: AC.currentTime, menu: !$('menu').hidden, gs: GS.state, gate: musGate.gain.value }))()`
+    `(() => ({ st: AC.state, t: AC.currentTime, menu: !$('menu').hidden, gs: GS.state, gate: musGate.gain.value, quietTo }))()`
   );
   const t0 = Date.now(),
     trace = [];
@@ -65,7 +65,10 @@ export async function run(b) {
     `a pause should slide the sound out before freezing it, and back in after: paused ${p1}, back ${p2} (volume ${vol})`
   );
   check(
-    q.st === 'running' && trace[0][1] <= 0.03 && trace.every((r, i) => !i || r[1] >= trace[i - 1][1] - 0.005),
+    q.st === 'running' &&
+      q.quietTo - 0.8 > q.t &&
+      trace.every(r => r[0] > q.quietTo - 0.8 || r[1] <= 0.03) &&
+      trace.every((r, i) => !i || r[1] >= trace[i - 1][1] - 0.005),
     `the sound should wake with the quit, silent a moment, then fade up: quit at ${JSON.stringify(q)}, then ${JSON.stringify(trace.slice(0, 5))}`
   );
   check(
