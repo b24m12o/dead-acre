@@ -17,7 +17,7 @@ import { WHT } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
 import { noise, playS, spat, SBV } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
-import { S, cam, gd, heroGun, startReload } from '../game/state.js';
+import { S, cam, gd, heroGun, standing, startReload } from '../game/state.js';
 import { makeEnemy } from './enemies.js';
 // the height you aim at: the gun's (its muzzle's, as posed). The crosshair marks the point at that height under it,
 // so the rounds, drawn at the gun's height, pass through it; and the crosshair on one of the dead's chests aims at
@@ -282,7 +282,7 @@ function firePlayer0(cwx, cwy, p, target) {
     G = GUNS[g],
     hb = heroGun(g),
     km = kitMod(g),
-    still = Math.hypot(p.vx, p.vy) < 40 * GK,
+    still = standing(p),
     braced = (km.brace && still) || (g === 'rifle' && S.evo.marks); // a bipod down, or the Marksman combo
   if (p.mag[g] <= 0) {
     if (GS.time - (p.lastShotT || -9) > 0.14) startReload();
@@ -406,7 +406,8 @@ function firePlayer0(cwx, cwy, p, target) {
           vy: Math.sin(a) * sp,
           life: (G.life + G.muzzle / sp) * S.rangeK * rand(0.85, 1.08),
           dmg: dm,
-          pierce: S.pierce + dp,
+          pierce: S.pierce + (G.pierce || 0) + dp,
+          fall: G.fall,
           bounce: S.bounce,
           hits: [],
           pellet: true,
@@ -432,7 +433,7 @@ function firePlayer0(cwx, cwy, p, target) {
         const cc = Math.cos(aa),
           ss = Math.sin(aa),
           QM = muzzleOf(q, G, cc, ss),
-          br = (g === 'rifle' && Math.hypot(q.vx, q.vy) < 40 * GK) || braced,
+          br = (g === 'rifle' && standing(q)) || braced,
           a =
             aa +
             rand(-G.spread, G.spread) *
@@ -440,7 +441,7 @@ function firePlayer0(cwx, cwy, p, target) {
               (S.spreadMul || 1) *
               (1 + 1.6 * (GS.P.spore || 0)) *
               km.spread *
-              (br ? (g === 'lmg' ? 0.4 : 0.5) : 1); // stand still and the rifle is braced: tighter, and through one more body
+              (br ? (g === 'lmg' ? 0.4 : 0.5) : 1); // stand still and the rifle is braced: tighter, and through two bodies
         GS.pbullets.push({
           x: q.x + cc * 14 * GK,
           y: q.y + ss * 14 * GK,
@@ -454,7 +455,7 @@ function firePlayer0(cwx, cwy, p, target) {
           vy: Math.sin(a) * G.speed,
           life: Math.max(G.life, REACH / G.speed) + G.muzzle / G.speed,
           dmg: dm * k,
-          pierce: S.pierce + hb.pierce + km.pierce + (G.pierce || 0) + (br && g === 'rifle' ? 1 : 0) + dp,
+          pierce: S.pierce + hb.pierce + km.pierce + (G.pierce || 0) + (br && g === 'rifle' ? 2 : 0) + dp,
           crit: km.crit + (g === 'rifle' && S.evo.marks ? 0.15 : 0),
           fall: G.fall || 0.85,
           ap: g === 'rifle' || g === 'lmg' || g === 'lever' ? 1 : 0,

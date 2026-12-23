@@ -9,7 +9,7 @@ import { clamp } from '../core/util.js';
 import { GUNS } from '../game/arsenal.js';
 import { ui } from '../render/gl.js';
 import { VH, VW, ZOOM } from '../render/sprites.js';
-import { S, hasAmmo, magSize } from '../game/state.js';
+import { S, hasAmmo, magSize, standing } from '../game/state.js';
 import { placeStreak } from './callouts.js';
 import { underBoss } from '../game/waves.js';
 import { AB, abCd, shoveCd } from '../game/abilities.js';
@@ -209,7 +209,7 @@ function gunPanel() {
     rl
       ? 'Reloading…'
       : G.name +
-          (GS.P.gun === 'rifle' && Math.hypot(GS.P.vx, GS.P.vy) < 40 && GS.time - (GS.P.lastShotT || -9) < 1.2
+          (GS.P.gun === 'rifle' && (standing(GS.P) || S.evo.marks) && GS.time - (GS.P.lastShotT || -9) < 1.2
             ? ' · braced'
             : GS.P.gun === 'lmg' && GS.time - (GS.P.lastShotT || -9) < 0.22
               ? ' · slowed'

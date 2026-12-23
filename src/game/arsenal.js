@@ -63,7 +63,7 @@ export const GUNS = {
     reg: 'h_shotgun',
     fam: 'shotgun',
     ammo: 'shells',
-    dmg: 13, // (buckshot is the close-quarters gun: it was the weakest even there)
+    dmg: 16, // (buckshot is for when they're on you: up close it beats every rifle, past a few metres it does nothing)
     rate: 1.35,
     pellets: 8,
     spread: 0.36,
@@ -74,6 +74,8 @@ export const GUNS = {
     mag: 6,
     reload: 0.42,
     perShell: true,
+    pierce: 1, // through the first body into the one behind
+    fall: 0.65,
     give: 24,
     snd: 'shotgun',
     shell: 1.5,
@@ -83,7 +85,7 @@ export const GUNS = {
     reg: 'h_smg',
     fam: 'pistol',
     ammo: 'light',
-    dmg: 9,
+    dmg: 10, // (the gun to run with: on the move the assault rifle has nothing over it)
     rate: 13,
     spread: 0.09,
     speed: 1050,
@@ -110,7 +112,7 @@ export const GUNS = {
     kick: 5,
     mag: 30,
     reload: 1.6,
-    pierce: 1,
+    pierce: 0, // through bodies only when braced: stand still, and each round goes through two
     fall: 0.55,
     give: 120,
     snd: 'rifle',
@@ -131,6 +133,8 @@ export const GUNS = {
     kick: 9,
     mag: 10,
     reload: 2.0,
+    pierce: 1,
+    fall: 0.65,
     give: 30,
     snd: 'autoshot',
     shell: 1.5,
@@ -224,7 +228,7 @@ for (const g of Object.values(GUNS)) {
   g.kick *= GK;
 }
 export const GUN_ORDER = ['pistol', 'shotgun', 'smg', 'rifle', 'auto', 'hunter', 'lever', 'lmg', 'launcher'];
-export const AMMO_MAX = { light: 480, shells: 90, rifle: 400, heavy: 60, gren: 18 },
+export const AMMO_MAX = { light: 480, shells: 120, rifle: 400, heavy: 60, gren: 18 },
   AMMO_BOX = { light: 48, shells: 10, rifle: 40, heavy: 7, gren: 2 };
 // where the arsenal grows: a weapon case lands at the start of these nights (the boss drops the auto shotgun)
 export const WEAPON_NIGHTS = { 2: 1, 4: 1, 7: 1, 9: 1, 12: 1 }; // spread over the run: something new to look forward to until night 12
@@ -235,13 +239,13 @@ export const GUN_DESC = {
     "Seven .30-30 rounds, loaded one at a time. Hits hard, goes through three bodies and Roadkill's sign. Uses heavy ammo.",
   launcher: 'Six 40 mm grenades lobbed over cars and headstones to where you aim. Blows a crowd apart. Uses grenades.',
   shotgun:
-    'Eight pellets a shell. Tears through anything up close, weak past a few metres. A close blast knocks a zombie flat. Uses shells.',
-  smg: 'Thirteen rounds a second from a 32-round mag. Light hits, easy to control. Uses light ammo.',
+    'For when they are on you. Eight pellets a shell, each through one body into the next. Weak past a few metres. A close blast knocks a zombie flat. Uses shells.',
+  smg: 'The one to run with. Thirteen rounds a second from a 32-round mag: light hits, easy to control on the move. Uses light ammo.',
   rifle:
-    'Accurate, punches through one body per round. Stand still to brace it: tighter, and through one more. Uses rifle ammo.',
+    'Accurate at any range. Stand still to brace it: tighter, and every round goes through two bodies. On the move it stops in the first. Uses rifle ammo.',
   hunter: 'Five heavy rounds. Each one drops most of the dead and goes through four of them. Slow to cycle.',
   lmg: 'A 100-round belt and a long reload. Holds a street on its own, but you walk slowly while it fires. Uses rifle ammo.',
-  auto: 'A semi-auto shotgun: ten shells as fast as you can pull. Pushes them back, rarely knocks one down. Uses shells.',
+  auto: 'A semi-auto shotgun: ten shells as fast as you can pull, each pellet through one body into the next. Pushes them back, rarely knocks one down. Uses shells.',
 };
 // when each gun can first come your way: the light ones early, the ones that hold a street on their own late, so the
 // run grows into its firepower (a weapon case only holds guns whose night has come; a loadout's gun waits for it too)

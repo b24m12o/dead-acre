@@ -152,6 +152,7 @@ export function heroGun(g) {
   return b;
 }
 // the Soldier's brace: full once he has stood still for a moment, gone the moment he moves
+export const standing = p => Math.hypot(p.vx, p.vy) < 40 * GK; // still enough to brace a rifle
 export const braced = () => !!GS.RUN && GS.RUN.hero === 'ranger' && !!GS.P && GS.P.brace >= 1 && !GS.P.ride;
 export function braceTick(p, dt) {
   if (p.rollHot > 0) p.rollHot -= dt;

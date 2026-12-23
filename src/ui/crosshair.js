@@ -5,7 +5,7 @@ import { TAU } from '../core/util.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
 import { ZOOM } from '../render/sprites.js';
-import { magSize } from '../game/state.js';
+import { S, magSize, standing } from '../game/state.js';
 import { mouse } from '../core/input.js';
 import { HITMK, aimedAt } from '../actors/player-weapons.js';
 export const CH_COLS = {
@@ -31,7 +31,7 @@ export function drawCrosshair() {
     sp =
       (11 + Math.max(0, GS.P.fireCd) * 22 + GS.P.recoil * 0.9 + (GS.P.heat || 0) * 9) *
         k *
-        (GS.P.gun === 'rifle' && Math.hypot(GS.P.vx, GS.P.vy) < 40 ? 0.6 : 1) -
+        (GS.P.gun === 'rifle' && (standing(GS.P) || S.evo.marks) ? 0.6 : 1) -
       chHot * 3 * k; /* a braced rifle: the gap closes */
   paintCH(ui, mx, my, k, c2, sp, chHot, true);
   // a round of yours landed: four short ticks on the diagonals, out past the ring, there and gone (a kill: further
