@@ -73,6 +73,7 @@ const ALL = [
   'hang',
   'boss3d',
   'bodies',
+  'hafts',
   'boons',
   'pockets',
   'flow',
