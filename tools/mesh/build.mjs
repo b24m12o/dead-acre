@@ -28,6 +28,7 @@ const arg = (k, d) => {
   return i > 0 ? process.argv[i + 1] : d;
 };
 const LODS = [+arg('--res', 0.8), +arg('--res-lo', 1.4)]; // each model twice: close up, and for a crowd (what ships)
+const DROP = arg('--drop', '').split(',').filter(Boolean); // (with --merge: models no longer used, left out)
 const ONLY = arg('--only', null); // just these models (comma-separated), for a quick look
 // each model, and what its kind may wear over it (zombie+cap, riot+shield: see humanoid.mjs's KIT)
 const MODELS = Object.fromEntries(
@@ -467,6 +468,7 @@ if (!process.argv.includes('--preview-only')) {
       mine = new Set(built.map(m => m.name));
     for (const [n, m] of Object.entries(h0.models)) {
       if (mine.has(n)) continue;
+      if (DROP.some(o => n === o || n.startsWith(o + '+') || n.startsWith(o + '@'))) continue;
       const vb = old.subarray(b0 + m.vo, b0 + m.vo + m.nv * 16),
         ib = old.subarray(b0 + m.io, b0 + m.io + m.ni * 2);
       head.models[n] = { ...m, vo: off, io: off + vb.length };

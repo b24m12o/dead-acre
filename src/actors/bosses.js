@@ -67,6 +67,12 @@ export function bossVoice(e, dt) {
       if (ph >= 2) smoke(x, y - 20, 1, 50);
     }
   }
+  // the Chief's hose lays fire, not water, now: it drips from the nozzle behind him
+  if (bt === 'chief' && e._towEnd && Math.random() < dt * 16) {
+    const [nx, ny] = e._towEnd;
+    sparks(nx, ny, [1, 0.55, 0.15], 1, 46);
+    if (Math.random() < 0.25) smoke(nx, ny - 4, 1, 34);
+  }
   if (bt === 'pz') {
     e.hbT = (e.hbT || 0) - dt;
     if (e.hbT <= 0) {

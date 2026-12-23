@@ -267,6 +267,7 @@ float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix
 float fbm(vec2 p){ float s=0.0, a=0.5; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.2); a*=0.5; } return s*1.15; }`;
 const DRESS = `
 float hsh(float x){ return fract(sin(x*91.7)*43758.5); }
+vec3 gE=vec3(0.0); // (what of its clothes is burning: the light it gives off)
 // what it died in, painted on the body as it was cut (o: the body's own place, made to the ordinary build): the
 // uniforms with their badges and bands, the jackets, the hoodie's pocket, a tie, a cardigan's buttons
 float inb(vec2 p, vec2 c, vec2 h){ vec2 d=abs(p-c)-h; return step(max(d.x,d.y),0.0); }
@@ -330,6 +331,22 @@ vec3 dress(vec3 c, vec3 o, int v, float sm, float pm, float seed){
     s=mix(s,vec3(0.12,0.1,0.08),fr*step(abs(o.y+1.85),0.3)*step(fract(z/2.3),0.22)*tor*step(z,44.0)); }
   else if(v==18){ // a black dress for a funeral, a grey knitted shawl over the shoulders
     float sw=max(tor*step(42.4,z),arm*step(37.5,z)); s=mix(s,vec3(0.46,0.45,0.48)*(0.9+0.14*sin(o.y*5.0+z*2.0)),sw); }
+  else if(v==21){ // the Fire Chief's turnout coat, after the fire: the same bands, scorched black up from its hem and over one
+    // shoulder, the cloth cracked there, and the cracks still burning
+    float b=max(max(step(abs(z-40.2),0.75),step(abs(z-33.4),0.75))*tor,arm*step(abs(z-28.4),0.7));
+    s=mix(s,refl,b); s=mix(s,silv,b*(step(abs(z-40.2),0.25)+step(abs(z-33.4),0.25)+step(abs(z-28.4),0.25)));
+    float pb=step(abs(z-8.2),0.7); pc=mix(pc,refl,pb);
+    float n1=fbm(vec2(o.y*0.24+o.x*0.13+seed,z*0.2)), ch=smoothstep(0.42,0.6,n1+0.34*smoothstep(36.0,20.0,z)+0.3*smoothstep(1.0,8.5,o.y)+0.12*bk);
+    float cr=abs(vn(vec2(o.y*0.9+o.x*0.5,z*0.75)+seed*3.0)-0.5), cr2=abs(vn(vec2(o.y*0.45-o.x*0.7,z*0.5)+9.0)-0.5);
+    float em=ch*smoothstep(0.055,0.0,min(cr*1.25,cr2))*smoothstep(0.46,0.72,fbm(vec2(z*0.2+seed*2.0,o.y*0.3+o.x*0.2)));
+    vec3 char0=vec3(0.075,0.062,0.055)*(0.7+0.7*vn(vec2(o.y*2.2,z*1.8)));
+    s=mix(s,char0,ch); pc=mix(pc,char0,smoothstep(0.35,0.55,n1+0.22*smoothstep(4.0,24.0,z)));
+    s=mix(s,vec3(0.95,0.32,0.06),em); gE=vec3(1.25,0.36,0.05)*em*sm; }
+  else if(v==22){ // the Gravekeeper's coveralls, long in the ground: earth caked up from the boots, moss and white root hair
+    s=mix(s,s*0.72,fr*step(ay,0.18)*step(30.0,z)); float e1=fbm(vec2(o.y*0.3+o.x*0.2+seed,z*0.22)), e2=fbm(vec2(o.y*0.7,z*0.6+o.x*0.4+4.0));
+    vec3 mud=vec3(0.21,0.155,0.105)*(0.75+0.5*vn(vec2(o.y*1.6,z*1.4))); s=mix(s,mud,smoothstep(0.5,0.64,e1+0.1*bk)); pc=mix(pc,mud,smoothstep(0.42,0.6,e1+0.5*smoothstep(26.0,2.0,z)));
+    s=mix(s,vec3(0.25,0.32,0.13)*(0.7+0.6*vn(o.yz*2.4)),smoothstep(0.58,0.7,e2)*smoothstep(33.0,43.0,z));
+    float rt=abs(vn(vec2(o.y*1.1+0.6*sin(z*0.5),z*0.16)+seed*5.0)-0.5); s=mix(s,vec3(0.6,0.55,0.42),smoothstep(0.03,0.0,rt)*smoothstep(0.45,0.6,e1)); }
   else if(v==20){ // Patient Zero's hospital gown: washed-out green with a small diamond print, the neck tie undone, torn
     // and stained down the front; split up the back (its skin shows there), the hem ragged at the knee
     vec2 dg=fract(vec2(o.y*0.32+z*0.32,o.y*0.32-z*0.32)); float pr=step(abs(dg.x-0.5)+abs(dg.y-0.5),0.13);
@@ -526,7 +543,7 @@ void main(){
     float gl2=length(g), m2=abs(dt)*1.2; if(gl2>m2) g*=m2/gl2; // (never past the horizon at its edges)
     if(abs(dt)>1e-9) n=normalize(abs(dt)*n-g); nz=max(n.z,0.0); }
   float sh=(0.4+0.6*pow(nz,1.2))*mix(1.0,vAO,0.8)*(pk?mix(0.8,1.0,smoothstep(0.0,5.0,vW.z)):mix(0.62,1.0,smoothstep(0.0,26.0,vW.z)));
-  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-clamp(dot(normalize(vN),vec3(0.0,0.41,0.912)),0.0,1.0),2.2)*rimK+vec3(pk?0.0:vK.y)+vE*vM.w;
+  vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-clamp(dot(normalize(vN),vec3(0.0,0.41,0.912)),0.0,1.0),2.2)*rimK+vec3(pk?0.0:vK.y)+vE*vM.w+gE;
   // ...and now and then a shine runs across it, corner to corner (vK.y: where the band is, in its own units), as light
   // catches a lid or a can: what tells you at a glance it's a thing you could take, not more of the street
   if(pk) em+=vec3(1.0,0.93,0.78)*0.75*exp(-pow((vO.x*0.8-vO.y*0.6-vK.y)/1.7,2.0))*(0.35+0.65*nz);
@@ -910,15 +927,15 @@ function lookOf(e, name, id) {
   if (name === 'grave')
     return (e._lk = {
       m: name,
-      kits: ['cap'],
-      pat: 21, // the groundskeeper's coveralls (DRESS 11): the zip, the chest pocket
+      kits: ['brim'],
+      pat: 32, // the groundskeeper's coveralls, long in the ground (DRESS 22)
       slv: 2,
       pa: [0.24, 0.23, 0.18], // (the coveralls' legs, a shade darker: worn through at the knees with kneeling)
       paw: 1.1,
       ha: [0.5, 0.5, 0.48],
       bald: false,
       sty: 1, // (grey stubble)
-      hat: 7 + 16 * 7, // the groundskeeper's green cap
+      hat: 3 + 16 * 14, // a wide black hat, its band brown
     });
   if (name === 'pz2')
     return (e._lk = {
@@ -950,7 +967,7 @@ function lookOf(e, name, id) {
     return (e._lk = {
       m: name,
       kits: ['fire'],
-      pat: 15, // his turnout coat: the yellow and silver bands (DRESS 5)
+      pat: 31, // his turnout coat, what the fire left of it (DRESS 21)
       slv: 2,
       pa: [0.46, 0.38, 0.22], // the turnout trousers, bands at the shins
       paw: 1.1,
@@ -5130,12 +5147,23 @@ function giantBody(e) {
 }
 // (k: their size against yours, and so their things'; grow: how much of that is over the size their bodies were made at)
 export const GIANT3D = {
-  chief: { model: 'chief', prop: 'axe', k: 1.7, grow: 1.7 / 1.5, tgt: chiefTarget, grip: 1.252 },
+  chief: {
+    model: 'chief',
+    prop: 'axe',
+    k: 1.7,
+    grow: 1.7 / 1.5,
+    tgt: chiefTarget,
+    grip: 1.252,
+    // the hose he went in with, still on him, dragging: from his left hip, in lengths, to its nozzle
+    tow: { link: 'cfhose', n: 11, seg: 6.6, k: 0.62, at: [-6, -7, 27], end: 'cfnozzle', ek: 0.8, lie: 1 },
+  },
   grave: {
     model: 'grave',
     prop: 'spade',
-    k: 1.7,
-    grow: 1.7 / 1.42,
+    k: 1.75,
+    grow: 1.75 / 1.6,
+    // a coffin on a chain from his belt
+    tow: { link: 'gkchain', n: 5, seg: 7.4, k: 0.84, at: [-6, 3, 27], end: 'gkcoffin', ek: 0.92, len: 41, lie: 0.7 },
     tgt: graveTarget,
     grip: 1.252,
     lantern: [1.0, -9.6, 30.0], // (on his belt at his left hip, in his rest: what lights him; gone when it's shot off)
@@ -5143,7 +5171,22 @@ export const GIANT3D = {
     // (where its middle is in his rest, which way its worn face looks, which way its head points: model units)
     back: { model: 'gkstone', p: [-10.4, 0, 41.5], n: [-0.8, 0, 0.6], up: [0.6, 0, 0.8], k: 0.95 },
   },
-  pz: { model: 'pz', prop: 'ivpole', k: 1.62, tgt: pzTarget, grip: 1.3 },
+  pz: {
+    model: 'pz',
+    prop: 'ivpole',
+    k: 1.7,
+    tgt: pzTarget,
+    grip: 1.3,
+    // what's coming through its back: further out with each turn of the fight (k by phase), and never quite still
+    back: {
+      model: 'pzarms',
+      p: [-5.6, 0, 40.5],
+      n: [-0.93, 0, 0.36],
+      up: [0.36, 0, 0.93],
+      k: [0.8, 1.05],
+      live: true,
+    },
+  },
   pz2: { model: 'pz3', many: true, prop: null, k: 1.86 }, // (changed: nothing in its hands; its own arms, the claws)
   roadkill: {
     beast: true, // (on four legs: poseBeast)
@@ -5353,6 +5396,7 @@ export function drawGiant3D(e) {
   }
   if (G.sling && e._bm && !(e.dying > 0.2) && pick3dOn('tyre')) giantSling(e, G.sling);
   if (G.back && e._bm && !e.slabGone && !(e.dying > 0.2) && FIG.models[G.back.model]) giantBack(e, G);
+  if (G.tow && e._bm && FIG.models[G.tow.link]) giantTow(e, G.tow);
   if (G.lantern && e._bm && e.lant && !(e.dying > 0.2) && FIG.models.lantern) giantLantern(e, G);
   return true;
 }
@@ -5385,6 +5429,112 @@ function giantLantern(e, G) {
     E = e._lanE || (e._lanE = { id: e.id + 7 });
   drawPick3D(E, 'lantern', [X[0], Y[0], ax[0], X[1], Y[1], ax[1], X[2], Y[2], ax[2]], at[0], at[1], at[2], s, s, 1, 99);
 }
+// what a giant drags after him (the Fire Chief's hose, the Gravekeeper's coffin on its chain): a line of points, each a
+// link's length from the last, the first at his belt, the rest on the road with its drag on them, so it swings wide of a
+// turn, bunches when he stops and snakes when he runs. The last length is the thing at its end, lying as it's pulled
+function giantTow(e, W) {
+  const M = e._bm,
+    p = W.at,
+    A = [
+      M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3],
+      M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7],
+      M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11],
+    ],
+    n = W.n,
+    yaw = e._ax ? e._ax.yaw : e.a || 0,
+    t = GS.time;
+  let S = e._tow;
+  if (!S || Math.hypot(S.p[0][0] - A[0], S.p[0][1] - A[1]) > 90 || t < S.t || t - S.t > 0.5) {
+    S = e._tow = { t, p: [], q: [], E: [] };
+    for (let i = 0; i <= n + 1; i++) {
+      const d = i > n ? n * W.seg + (W.len || W.seg * 1.6) : i * W.seg,
+        v = [A[0] - Math.cos(yaw) * d * 0.96, A[1] - Math.sin(yaw) * d * 0.96 + Math.sin(i * 1.4) * 2, i ? 1.2 : A[2]];
+      S.p.push(v);
+      S.q.push(v.slice());
+    }
+    for (let i = 0; i <= n; i++) S.E.push({ id: e.id + 40 + i });
+  }
+  const P = S.p,
+    Q = S.q,
+    dt = clamp(t - S.t, 0, 0.05);
+  S.t = t;
+  if (dt > 0) {
+    for (let i = 1; i < P.length; i++) {
+      const g = P[i][2] <= 1.3,
+        f = Math.exp(-(g ? (i > n - 1 && W.len ? 16 : 9) : 2) * dt);
+      for (let k = 0; k < 3; k++) {
+        const v = (P[i][k] - Q[i][k]) * f;
+        Q[i][k] = P[i][k];
+        P[i][k] += v;
+      }
+      P[i][2] -= 260 * dt * dt;
+    }
+    for (let it = 0; it < 14; it++) {
+      P[0][0] = A[0];
+      P[0][1] = A[1];
+      P[0][2] = A[2];
+      for (let i = 0; i < P.length - 1; i++) {
+        const L = i === n ? W.len || W.seg * 1.6 : W.seg,
+          dx = P[i + 1][0] - P[i][0],
+          dy = P[i + 1][1] - P[i][1],
+          dz = P[i + 1][2] - P[i][2],
+          d = Math.hypot(dx, dy, dz) || 1;
+        if (i < n && d < L && W.end === 'gkcoffin') continue; // (a chain goes slack)
+        const w0 = i ? (i === n && W.len ? 0.7 : 0.5) : 0,
+          w1 = i ? 1 - w0 : 1,
+          c = (d - L) / d;
+        for (const [k, v] of [
+          [0, dx],
+          [1, dy],
+          [2, dz],
+        ]) {
+          P[i][k] += v * c * w0;
+          P[i + 1][k] -= v * c * w1;
+        }
+      }
+      for (let i = 1; i < P.length; i++) if (P[i][2] < 1.2) P[i][2] = 1.2;
+      if (W.len) {
+        P[n][2] = Math.min(P[n][2], 2.6); // (too heavy to lift: its foot comes off the ground a hand's breadth)
+        P[n + 1][2] = 1.2;
+      }
+    }
+  } else {
+    P[0][0] = A[0];
+    P[0][1] = A[1];
+    P[0][2] = A[2];
+  }
+  const al = e.dying !== undefined ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1;
+  if (al <= 0.01) return;
+  for (let i = 0; i <= n; i++) {
+    const a = P[i],
+      b = P[i + 1],
+      X = nrm(sub(b, a)),
+      last = i === n,
+      ro = last ? 0 : i * 1.3,
+      up = Math.abs(X[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1],
+      Y0 = nrm(cross(up, X)),
+      Z0 = cross(X, Y0),
+      c = Math.cos(ro),
+      sn = Math.sin(ro),
+      Y = add(mul(Y0, c), mul(Z0, sn)),
+      Z = cross(X, Y),
+      k = last ? W.ek : W.k,
+      o = last ? a : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    drawPick3D(
+      S.E[i],
+      last ? W.end : W.link,
+      [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]],
+      o[0],
+      o[1],
+      last && W.len ? 0.4 : o[2],
+      k,
+      k,
+      al,
+      99
+    );
+  }
+  e._towEnd = [P[n + 1][0], P[n + 1][1]]; // (the nozzle's mouth: what's burning at it, bosses.js)
+}
 // one thing roped flat to a giant's back (the Gravekeeper's headstone): it goes as his chest goes
 function giantBack(e, G) {
   const M = e._bm,
@@ -5397,10 +5547,14 @@ function giantBack(e, G) {
       ]),
     p = b.p,
     Z = dir(b.n),
-    u = dir(b.up),
+    sw = b.live ? 0.16 * Math.sin(GS.time * 2.3) + 0.07 * Math.sin(GS.time * 7.1) : 0,
+    u = dir([b.up[0], b.up[1] + sw, b.up[2]]),
     X = nrm(sub(u, mul(Z, dot(u, Z)))),
     Y = cross(Z, X),
-    s = FIGK * G.k * b.k,
+    grown = Array.isArray(b.k)
+      ? (e._bk = (e._bk ?? b.k[0]) + ((b.k[Math.min(e.ph > 0 ? e.ph : 0, 1)] ?? b.k[0]) - (e._bk ?? b.k[0])) * 0.03)
+      : b.k,
+    s = FIGK * G.k * grown * (b.live ? 1 + 0.035 * Math.sin(GS.time * 5.1) + 0.02 * Math.sin(GS.time * 13) : 1),
     E = e._backE || (e._backE = { id: e.id + 8 });
   drawPick3D(
     E,
