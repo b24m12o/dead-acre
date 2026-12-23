@@ -211,12 +211,6 @@ export function begin() {
       },
     });
 }
-// the first weapon-case night at or after night w
-export const firstCase = w =>
-  Object.keys(WEAPON_NIGHTS)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .find(n => n >= w) || w;
 // Continue: the run saved at its last dawn, picked up at that dawn
 export function continueRun() {
   offAir();

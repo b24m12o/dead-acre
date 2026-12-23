@@ -38,7 +38,6 @@ export function resetShock() {
   craters = [];
   fronts.length = 0;
 }
-export const cratersNow = () => craters;
 
 // what's underfoot: 'a' the road, 'c' concrete (the pavement, a floor), 'd' dirt and grass
 export function surfaceAt(x, y) {

@@ -1716,9 +1716,6 @@ function mountedGun(r, P, dt) {
     floatText(P.x, P.y - 60, 'Overheated', '#ff8a5a', 15);
   } // the barrel glows and the gun locks up a moment
 }
-export function rideHeat() {
-  return riding() ? GS.truck.ride.heat : 0;
-}
 
 // one frame of whatever the journey has going: the truck coming, the ride, or the road out
 export function tickJourney(dt, onLeave) {
@@ -1762,7 +1759,6 @@ export function wayOut() {
 }
 // every can still out there, for the markers and the drawing
 export const truckCans = () => (GS.truck && !GS.truck.gone && GS.truck.dry ? GS.truck.cans.filter(c => !c.got) : []);
-export const truckGarage = () => (GS.truck && !GS.truck.gone && GS.truck.dry ? GS.truck.garage : null);
 export function journeyLights() {
   const T = GS.truck;
   if (T && !T.gone && T.lights !== false) {

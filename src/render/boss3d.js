@@ -893,7 +893,6 @@ export function clipAbom(hx, hy, yaw) {
 let P3 = null,
   bad = false,
   pend = null;
-export const B3D = { ms: 0 };
 // Its shader is big, and some machines' drivers take many seconds over it, holding the whole browser still if the game
 // waits on it. So it is built in the background from the moment the game loads (init, and when the setting is turned
 // on), and only asked about once the driver says it's done: till then the Abomination is drawn from its pictures.

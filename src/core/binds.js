@@ -57,7 +57,6 @@ export function setBind(id, code) {
 export function resetBinds() {
   GS.meta.keys = {};
 }
-export const bindsChanged = () => Object.keys((GS.meta && GS.meta.keys) || {}).length > 0;
 
 // the name on the keycap: the layout's own letter where the browser tells us, else the US one
 let LAYOUT = null;

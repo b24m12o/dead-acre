@@ -232,21 +232,6 @@ export function bossHint(e) {
   if (e.btype === 'chief' && e.tankGone) return 'Air tank gone · its back is open · the gear is torn';
   return BOSS_HINT[e.btype] || '';
 }
-export function bossPhaseText(e, ph) {
-  const t = {
-    abom: ['It lays eggs and charges · it leaps twice now', 'Three leaps · slip through the gaps in the bile'],
-    roadkill: [
-      'Here comes the sign · it turns and charges twice',
-      'Every car it hits sets the next one screaming · three charges now',
-    ],
-    chief: ['It is calling its crew on the radio', 'It swings wild now'],
-    grave: ['It tears up headstones · stay off fresh graves', 'Two slams now · the crack splits three ways'],
-    pz: ['It leaves infection where it walks · it swings twice', 'Its scream wakes the whole town'],
-  }[e.btype] || ['', ''];
-  if (e.chase && e.btype === 'roadkill')
-    return ['It bowls tyres off its back at the truck now', 'Four tyres at a time · it runs closer'][ph - 1]; // (chase.js)
-  return t[ph - 1];
-}
 export const STAGGERABLE = { move: 1, rear: 1, inhale: 1, gslam: 1, pswing: 1, chop: 1, brace: 1, crouch: 1, act: 1 };
 export function bossAct(e, name, wind, fn, o = {}) {
   // a wind-up the player can read (the body tells it), then the move happens; a stagger cancels it

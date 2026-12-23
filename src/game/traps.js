@@ -65,12 +65,6 @@ export function giveTraps(kit) {
     trapKitShow(kit);
   } // the first ever, however it came: what it is and the keys
 }
-// into your pack without a word (the road pays what it promised: routes.js says so itself)
-export function giveTrapsQuiet(kit) {
-  GS.RUN.traps = { ...have() };
-  for (const [t, n] of Object.entries(kit)) GS.RUN.traps[t] = Math.min(TRAP_MAX[t] || 3, (GS.RUN.traps[t] || 0) + n);
-  if (!(have()[GS.RUN.trapSel] > 0)) GS.RUN.trapSel = TRAP_ORDER.find(t => have()[t] > 0);
-}
 export function selectTrap(t) {
   if (!(have()[t] > 0)) return false;
   GS.RUN.trapSel = t;
