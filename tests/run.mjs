@@ -72,6 +72,7 @@ const ALL = [
   'pz',
   'hang',
   'boss3d',
+  'bodies',
   'boons',
   'pockets',
   'flow',
