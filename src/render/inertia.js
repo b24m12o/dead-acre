@@ -121,15 +121,12 @@ export function inert(e, D, o, MM, hero, lost = 0) {
     return;
   }
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
-  // (and a giant's arms go with what's in his hands, on springs of their own: eased apart from it, it flew out of them)
-  const held = !hero && !!(e.c3d && e._ax && (e._ax.prop || e._zh)),
-    quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
+  const quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
     own = quick ? (e.throwLite ? 10 : 6) : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt));
   let jump = false;
   for (let b = 0; b < nb && !jump; b++) {
     if (hero && !(b >= 6 && b <= Math.min(13, own - 1))) continue;
-    if (held && b >= 6 && b <= 13) continue;
     if ((lost >> b) & 1) continue; // (a part it has lost isn't posed: whatever its row does is no jump of the body's)
     // (the turn between last frame's and this one's, by its trace: cos of its angle)
     const A = S.last[b],
@@ -145,9 +142,7 @@ export function inert(e, D, o, MM, hero, lost = 0) {
     for (let b = 0; b < nb; b++) {
       const shown = S.cur ? S.cur[b] : S.last[b];
       S.off[b] =
-        b && !((lost >> b) & 1) && !(b >= own) && !(held && b >= 6 && b <= 13)
-          ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1])))
-          : [0, 0, 0];
+        b && !((lost >> b) & 1) && !(b >= own) ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1]))) : [0, 0, 0];
     }
     S.t0 = t;
   }

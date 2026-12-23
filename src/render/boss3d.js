@@ -323,7 +323,7 @@ function poseLive(e) {
   if (S.st === 'leap' && !air) S.land = now;
   S.act = act;
   S.st = st;
-  const spat = now - (S.spit ?? -9) < 0.3,
+  const spat = now - (S.spit ?? -9) < 0.34,
     vx = e.vx || 0,
     vy = e.vy || 0,
     sp = Math.hypot(vx, vy),
@@ -350,8 +350,10 @@ function poseLive(e) {
     z = 15 + 3 * Math.sin(now * 3.1);
     pitch = -0.2 + 0.07 * Math.sin(now * 2.3);
     roll = 0.24 * Math.sin(now * 1.9 + 0.8);
+    yo = 0.2 * Math.sin(now * 1.9); // (swaying right round over its feet: from above, that's what shows)
+    fw = -8 + 9 * Math.sin(now * 2.6 + 1.2);
     hp = -0.4;
-    hy = 0.35 * Math.sin(now * 2.7);
+    hy = 0.5 * Math.sin(now * 2.7);
     K = 50;
   } else if (st === 'crouch') {
     // gathered to spring: down on its haunches, its weight back, its hindquarters working
@@ -384,16 +386,20 @@ function poseLive(e) {
     const u = sm(1 - e.stT / 0.4);
     z = 30 + 8 * u;
     pitch = 0.26 * u;
-    fw = -20 * u;
+    fw = -36 * u;
+    yo = 0.07 * Math.sin(now * 17) * u; // (gagging)
     hp = 0.55 * u;
-    swell = 1 + 0.08 * u;
+    hy = 0.2 * Math.sin(now * 17) * u;
+    swell = 1 + 0.12 * u;
     K = 140;
   } else if (spat) {
     z = 23;
     pitch = -0.17;
-    fw = 26;
+    fw = 42;
     hp = -0.4;
-    K = 420;
+    hy = 0;
+    swell = 0.96;
+    K = 460;
   } else if (act === 'hosewind' || act === 'hose') {
     // braced low under its tail as it comes up over, shaken by what goes through it, turning with the sweep
     z = 21 + (act === 'hose' ? Math.sin(now * 51) * 1.3 : 0);
@@ -406,8 +412,11 @@ function poseLive(e) {
     // straining, its hindquarters down on the street
     z = 23;
     pitch = 0.27 + 0.05 * Math.sin(now * 15);
-    fw = 10;
+    fw = 8 - 10 * Math.max(0, Math.sin(now * 7.5)); // (bearing down, again and again, its back end working from side to side)
+    yo = 0.1 * Math.sin(now * 7.5);
     hp = 0.1 * Math.sin(now * 15);
+    hy = -0.16 * Math.sin(now * 7.5);
+    swell = 1.02 + 0.05 * Math.sin(now * 7.5);
   } else if (claw > 0) {
     // down and through behind its blades
     z = 24;
@@ -884,7 +893,6 @@ export function clipAbom(hx, hy, yaw) {
 let P3 = null,
   bad = false,
   pend = null;
-export const B3D = { ms: 0 };
 // Its shader is big, and some machines' drivers take many seconds over it, holding the whole browser still if the game
 // waits on it. So it is built in the background from the moment the game loads (init, and when the setting is turned
 // on), and only asked about once the driver says it's done: till then the Abomination is drawn from its pictures.

@@ -31,7 +31,7 @@ import { crushCrystals, hurtPlayer } from '../game/combat.js';
 import { bossSlam, queenTail, toWorld } from './projectiles.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { hsh } from '../render/blocks.js';
-import { carAt, damageCar, firePool, ignite, smoke } from '../world/fire.js';
+import { carAt, damageCar, firePool, flame, ignite, smoke } from '../world/fire.js';
 import { makeNoise, startAlarm } from '../game/noise.js';
 import { radarTile } from '../ui/radar.js';
 export const WCOL = {
@@ -66,6 +66,13 @@ export function bossVoice(e, dt) {
       bleed(x, y, 20, rand(-1, 1), rand(-1, 1), 1, BILE, 70);
       if (ph >= 2) smoke(x, y - 20, 1, 50);
     }
+  }
+  // the Chief never went out: his right shoulder and arm still burn, and what comes off them streams away behind him
+  // (where they are: fig3d.js giantFK); the more he's hurt the more of him is alight
+  if (bt === 'chief' && e._burn && Math.random() < dt * (34 + 14 * ph)) {
+    const [bx, by] = e._burn[Math.floor(Math.random() * Math.min(e._burn.length, 2 + ph))];
+    flame(bx, by, 1, 3, 1 + 0.15 * ph);
+    if (Math.random() < 0.05) smoke(bx, by - 6, 1, 24);
   }
   if (bt === 'pz') {
     e.hbT = (e.hbT || 0) - dt;
@@ -224,21 +231,6 @@ export function bossHint(e) {
       : 'Lantern smashed · it burns now · fire hurts it double';
   if (e.btype === 'chief' && e.tankGone) return 'Air tank gone · its back is open · the gear is torn';
   return BOSS_HINT[e.btype] || '';
-}
-export function bossPhaseText(e, ph) {
-  const t = {
-    abom: ['It lays eggs and charges · it leaps twice now', 'Three leaps · slip through the gaps in the bile'],
-    roadkill: [
-      'Here comes the sign · it turns and charges twice',
-      'Every car it hits sets the next one screaming · three charges now',
-    ],
-    chief: ['It is calling its crew on the radio', 'It swings wild now'],
-    grave: ['It tears up headstones · stay off fresh graves', 'Two slams now · the crack splits three ways'],
-    pz: ['It leaves infection where it walks · it swings twice', 'Its scream wakes the whole town'],
-  }[e.btype] || ['', ''];
-  if (e.chase && e.btype === 'roadkill')
-    return ['It bowls tyres off its back at the truck now', 'Four tyres at a time · it runs closer'][ph - 1]; // (chase.js)
-  return t[ph - 1];
 }
 export const STAGGERABLE = { move: 1, rear: 1, inhale: 1, gslam: 1, pswing: 1, chop: 1, brace: 1, crouch: 1, act: 1 };
 export function bossAct(e, name, wind, fn, o = {}) {
@@ -1316,8 +1308,7 @@ export function bossChief(dist, dt, e, lead, ph) {
     e.extT = [6, 5, 4][ph];
     const n = 1 + ph;
     e.busyT = 0.35 * n + 0.9;
-    e.clawW = 0.85;
-    e.clawT = 0.85;
+    e.toss = Array.from({ length: n }, (_, i) => GS.time + 0.35 + i * 0.35); // (from his left hand, one after another: fig3d.js)
     for (let i = 0; i < n; i++)
       GS.later.push({
         t: 0.35 + i * 0.35,
@@ -1349,8 +1340,7 @@ export function bossChief(dist, dt, e, lead, ph) {
     e.tailT = CHIEF.flareEvery[ph];
     const n = Math.min(2, e.flares); // (two at a time, of the four he carries: chief-moves.js chiefRestock for more)
     e.flares -= n;
-    e.clawW = 0.75;
-    e.clawT = Math.max(e.clawT, 0.75);
+    e.toss = [GS.time + 0.3];
     sfx.flareLight(e.x, e.y); // road flares: struck, then lobbed where you're heading; the ground burns for a few seconds and it walks straight through
     GS.later.push({
       t: 0.3,

@@ -15,7 +15,8 @@ const CONTINUE = `function (N) {
   const d = savedRun();
   if (!d || d.wave !== GS.wave) return;
   N.contW = GS.wave;
-  const lay = GS.RUN.layout, stop = GS.RUN.stop, how = GS.RUN.moveOut, sig = GS.RUN.nextSig && GS.RUN.nextSig.s, owned = GS.P.owned.join(), s0 = { ...S }, lv0 = JSON.stringify(LV), hp0 = [Math.round(GS.P.hp), S.maxHp], lvl0 = GS.level;
+  const lay = GS.RUN.layout, stop = GS.RUN.stop, how = GS.RUN.moveOut, sig = GS.RUN.nextSig && GS.RUN.nextSig.s, owned = GS.P.owned.filter(g => g !== GS.P.temp).join(), /* (a drum gun picked up off the street is lost at dawn) */
+    s0 = { ...S }, lv0 = JSON.stringify(LV), hp0 = [Math.round(GS.P.hp), S.maxHp], lvl0 = GS.level;
   $('hud').hidden = true; GS.state = 'menu'; menuInit(); continueRun();
   X.n++;
   const w = 'dawn ' + GS.wave + ': ';

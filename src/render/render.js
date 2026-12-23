@@ -1324,6 +1324,10 @@ export function render() {
         }
       } else if (e.btype === 'chief' && e.dying === undefined) {
         addLight(e.x + Math.cos(e.a) * 110, e.y + Math.sin(e.a) * 110, 170, 0.5, 0.46, 0.36);
+        if (e._burn) {
+          const k = 0.8 + 0.2 * Math.sin(GS.time * 21) * Math.sin(GS.time * 7);
+          addLight(e._burn[0][0], e._burn[0][1], 120 + 20 * (e.ph || 0), 0.95 * k, 0.42 * k, 0.1 * k);
+        } // (his shoulder, alight)
         if (e.ph >= 1) {
           const fk = 0.75 + Math.sin(GS.time * 11 + e.id) * 0.15 + Math.sin(GS.time * 4.3) * 0.1;
           addLight(e.x, e.y, 150 + 60 * e.ph, 0.45 * fk, 0.2 * fk, 0.05 * fk);

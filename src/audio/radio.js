@@ -604,12 +604,6 @@ export function radioTick(dt) {
   radioVoice(l, who);
 }
 
-// said now, not queued: for a line the screen is already showing (the radio's question card), so the voice and the
-// words arrive together even though the game is held while you read
-export function radioNow(line, who) {
-  hushBarks();
-  radioVoice(line, who || (GS.RUN && GS.RUN.voice) || 'Reyes');
-}
 // runs once, in order with every other part's init, when the game starts (see src/index.js)
 export function init() {
   TIPS = {

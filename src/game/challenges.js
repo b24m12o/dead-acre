@@ -390,7 +390,6 @@ export const LOADOUTS = {
   },
   buddy: { name: 'Buddy System', buddy: true, desc: 'Start with one survivor in your backup.', req: 'rescue5' },
 };
-export const loadoutOpen = id => Object.hasOwn(LOADOUTS, id) && (!LOADOUTS[id].req || chalDone(LOADOUTS[id].req));
 function chalDoneSafe(chal, id) {
   return !!(chal && chal[id] === true);
 }

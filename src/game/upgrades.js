@@ -777,7 +777,6 @@ export function offerKits(ids) {
   $('levelup').classList.add('arming');
   setTimeout(() => $('levelup').classList.remove('arming'), 650);
 }
-export const kitName = id => (KITS[id] ? KITS[id].name : id);
 // Tab or the Later button: the cards go back in the bank, as they were, and come up again when you press Tab or the
 // next fight is over
 export function pickLater() {

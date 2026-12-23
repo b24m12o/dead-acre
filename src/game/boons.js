@@ -126,14 +126,6 @@ export function tickBoons(dt) {
   if (boonOn('adren') && P.held) releaseGrab(1);
   if (P.temp && !(P.mag[P.temp] > 0) && !(P.fireCd > 0.05)) dropTemp(P);
 }
-export function resetBoons() {
-  GS.boonDrops = [];
-  GS.boonT = -99;
-  if (GS.P) {
-    GS.P.boons = {};
-    if (GS.P.temp) dropTemp(GS.P);
-  }
-}
 // what fire, a blast or anything else does to you in turnout gear (combat.js hurtPlayer)
 export const gearK = why => (!boonOn('gear') ? 1 : why === 'fire' || why === 'an explosion' ? 0 : BOON.gear);
 // the drops on the ground, for the screen markers and the lights

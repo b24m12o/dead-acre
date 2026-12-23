@@ -6,7 +6,7 @@
 // and comes. Two at most to a body; a body fed on long enough is left (its bones picked: nothing to come back to).
 import { PEOPLE } from '../core/scale.js';
 import { GS } from '../core/gs.js';
-import { TAU, angDiff } from '../core/util.js';
+import { TAU } from '../core/util.js';
 import { HLOOK } from '../render/draw-player.js';
 import { NPC_TINTS } from './backups.js';
 import { cars } from '../world/map.js';
@@ -174,5 +174,3 @@ export function stopFeed(e, done = false) {
 // how far it sees, kneeling at a body
 export const feedSight = e => (e.feed && e.feed.st === 'eat' ? FEED.sight : 1);
 export const feeding = e => !!e.feed && e.feed.st === 'eat';
-// facing toward the body it's kneeling at
-export const feedFace = (e, a) => (feeding(e) ? e.a + angDiff(e.a, e.feedA) : a);

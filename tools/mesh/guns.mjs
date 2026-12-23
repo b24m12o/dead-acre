@@ -675,9 +675,88 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
   ONE: true,
   MRES: 0.5,
 };
+// what the Gravekeeper drags (fig3d.js GIANT3D.grave tow): a length of heavy chain along +x (links turned about), and at
+// its end a coffin, its foot toward him at the origin, along +x: six-sided, plain boards, a cross on its lid, one
+// board sprung, the earth it came out of still on it
+const CHAIN = {
+  BONES,
+  BOUNDS: [
+    [-5.8, -1.7, -1.7],
+    [5.8, 1.7, 1.7],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float link(vec3 p){ vec2 q=vec2(max(abs(p.x)-1.0,0.0),p.y); return length(vec2(length(q)-0.95,p.z))-0.36; }
+float model(vec3 p){ return min(min(link(p),min(link(p-vec3(4.4,0.0,0.0)),link(p+vec3(4.4,0.0,0.0)))),min(link(vec3(p.x-2.2,p.z,p.y)),link(vec3(p.x+2.2,p.z,p.y)))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; gCol=mix(hx(0x6a6660),hx(0x6e3f22),smoothstep(0.4,0.62,fbm(p.xy*1.1+p.z)))*(0.8+0.3*vn(p.xy*2.0)); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.28,
+};
+const COFFIN = {
+  BONES,
+  BOUNDS: [
+    [-1.6, -11.4, -0.6],
+    [47.6, 11.4, 13.4],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float hexa(vec2 q, float g){ float w=q.x<33.0?mix(5.6,9.8,clamp(q.x/33.0,0.0,1.0)):mix(9.8,6.4,clamp((q.x-33.0)/13.0,0.0,1.0)); return max(max(-q.x,q.x-46.0),(abs(q.y)-w)*0.95)-g; } // narrow at the foot, widest at the shoulders
+float box(vec3 p){ return max(hexa(p.xy,0.0),max(-p.z,p.z-9.6))-0.15; }
+float lid(vec3 p){ vec3 q=p; q.z-=0.05*max(q.x-24.0,0.0)*step(0.0,q.y)*0.9; float d=max(hexa(q.xy,0.7),abs(q.z-10.6)-0.8); d=max(d,-(abs(q.y-0.2-0.3*sin(q.x*0.2))-0.14+step(q.z,10.9)*2.0)); return max(d,-(abs(abs(q.y)-5.0)-0.12+step(q.z,10.9)*2.0)); }
+float crs(vec3 p){ return min(sdBox(p,vec3(27.0,0.0,11.8),vec3(9.0,0.9,0.35),0.1),sdBox(p,vec3(32.0,0.0,11.8),vec3(0.9,4.2,0.35),0.1)); }
+float ring(vec3 p){ vec3 q=p-vec3(-0.4,0.0,6.0); return length(vec2(length(q.xy)-1.4,q.z))-0.32; }
+float model(vec3 p){ return min(min(box(p),lid(p)),min(crs(p),ring(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float gr=fbm(vec2(p.x*0.16,p.y*2.6+p.z*2.6));
+  if(crs(p)<min(box(p),lid(p))||ring(p)<min(box(p),lid(p))) gCol=mix(hx(0x7a766e),hx(0x6e3f22),smoothstep(0.45,0.65,fbm(p.xy*0.9)));
+  else { gCol=mix(hx(0x7a5533),hx(0x4c321f),smoothstep(0.3,0.7,gr)); gCol=mix(gCol,hx(0x8d8468),smoothstep(0.62,0.8,fbm(p.xy*0.35+9.0))*0.5); }
+  gCol=mix(gCol,hx(0x34281c),smoothstep(0.5,0.72,fbm(p.xy*0.2+p.z*0.25+2.0))*0.85+smoothstep(4.0,0.0,p.z)*0.4); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.6,
+};
+// what's coming through Patient Zero's back (fig3d.js GIANT3D.pz back): the gown split over it, three thin arms out to
+// the elbow and the wrist, their hands closed or groping. Its back at the origin, its spine up +x, out along +z
+const PZARMS = {
+  BONES,
+  BOUNDS: [
+    [-11.0, -11.5, -2.5],
+    [15.0, 11.5, 17.0],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float hnd(vec3 p, vec3 at, vec3 o, float cl){ o=normalize(o); vec3 s=normalize(cross(o,vec3(0.2,0.5,0.8))), u=cross(s,o); float d=sdEll(p,at,vec3(1.15));
+  for(int i=0;i<5;i++){ float a=(float(i)-2.0)*0.36; vec3 dr=normalize(o*cos(a)+s*sin(a)); vec3 k=at+dr*2.1, t=k+normalize(dr*(1.0-cl)-u*(0.4+cl))*1.8; d=smin(d,smin(sdCap(p,at+dr*0.7,k,0.42,0.34),sdCap(p,k,t,0.33,0.15),0.2),0.25); } return d; }
+float a1(vec3 p){ vec3 a=vec3(3.0,-2.6,0.0), b=vec3(7.5,-6.4,6.0), c=vec3(11.0,-4.2,12.4); return smin(smin(sdCap(p,a,b,1.9,1.05),sdCap(p,b,c,1.1,0.62),0.6),hnd(p,c,c-b,0.2),0.5); }
+float a2(vec3 p){ vec3 a=vec3(-1.5,2.4,0.0), b=vec3(-3.0,7.2,5.0), c=vec3(2.6,9.0,9.6); return smin(smin(sdCap(p,a,b,1.7,0.95),sdCap(p,b,c,1.0,0.58),0.6),hnd(p,c,c-b,0.7),0.5); }
+float a3(vec3 p){ vec3 a=vec3(-5.0,-1.6,0.0), b=vec3(-8.0,-3.6,4.4); return smin(sdCap(p,a,b,1.6,0.9),hnd(p,b,b-a,0.4),0.5); }
+float mound(vec3 p){ return sdEll(p,vec3(-0.5,-0.4,-1.8),vec3(9.0,5.6,3.6))+0.5*(fbm(p.xy*0.4)-0.5)*2.0; }
+float ribs(vec3 p){ float d=1e3; for(int i=0;i<5;i++){ float x=-5.0+float(i)*2.6; for(int s=0;s<2;s++){ float k=s==0?1.0:-1.0; vec3 a=vec3(x,k*3.6,0.4), b=vec3(x+0.4,k*3.2,3.2+0.6*sin(float(i)*2.0+k)), c=vec3(x+0.6,k*1.4,4.4+0.6*sin(float(i)*2.0+k)); d=min(d,min(sdCap(p,a,b,0.48,0.4),sdCap(p,b,c,0.4,0.14))); } } return d; }
+float model(vec3 p){ return min(smin(mound(p),min(a1(p),min(a2(p),a3(p))),1.3),ribs(p)); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; vec3 sk=mix(hx(0xa9ab8c),hx(0x7f8f72),fbm(p.xy*0.5)); float ar=min(a1(p),min(a2(p),a3(p)));
+  if(ribs(p)<min(mound(p),ar)) gCol=hx(0xd6cbb0)*(0.75+0.4*fbm(p.xz)); else gCol=mix(mix(hx(0x7d1f18),hx(0x4a100e),fbm(p.xy*0.8)),sk,smoothstep(1.2,5.0,p.z+1.5*fbm(p.xy)));
+  gCol=mix(gCol,hx(0x6a1a14),smoothstep(0.6,0.74,fbm(p.xy*0.7+p.z*0.5))*0.7); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.42,
+};
 // Patient Zero's IV pole, torn out of the ward with it (fig3d.js GIANT3D.pz): from the five-wheeled base at its foot (the
-// origin; the legs across it) along +x, a chrome pole to the hooks at its top, and the bag hanging from one of them
-// (when the pole stands, -x is down), its line cut and swinging
+// origin; the legs across it) along +x, a chrome pole to the hooks at its top (when the pole stands, -x is down)
 const IVPOLE = {
   BONES,
   BOUNDS: [
@@ -694,21 +773,44 @@ float legs(vec3 p){ float a=atan(p.z,p.y), r=length(p.yz); float sa=mod(a+0.6283
 float pole(vec3 p){ return sdCap(p,vec3(0.0,0.0,0.0),vec3(49.6,0.0,0.0),0.38,0.3); }
 float hooks(vec3 p){ float d=sdCap(p,vec3(49.0,-4.0,0.0),vec3(49.0,4.0,0.0),0.24,0.24);
   for(int i=-1;i<=1;i+=2){ vec3 q=p-vec3(48.2,float(i)*4.0,0.0); d=min(d,length(vec2(length(q.xy)-0.8,q.z))-0.17+step(0.0,q.x)*0.0); } return d; }
-float bag(vec3 p){ vec3 q=p-vec3(43.2,4.0,0.0); return sdBox(q,vec3(0.0),vec3(3.6,1.9,0.42),0.5); }
-float line(vec3 p){ return sdCap(p,vec3(39.4,4.0,0.0),vec3(31.0,5.6,1.2),0.1,0.1); }
-float model(vec3 p){ return min(min(min(legs(p),pole(p)),hooks(p)),min(bag(p),line(p))); }
+float model(vec3 p){ return min(min(legs(p),pole(p)),hooks(p)); }
 void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
-  float b=bag(p), m=model(p);
-  if(b<=m+0.02){ gCol=mix(hx(0xd8dcc8),hx(0x7a8a30),smoothstep(43.8,40.0,p.x)); gCol=mix(gCol,hx(0xe8eae0),step(46.2,p.x)); } /* the bag: what's left in it, a sick yellow-green */
-  else if(legs(p)<=m+0.02) gCol=hx(0x3a3c40)*(0.85+0.2*fbm(p.yz*1.2));
+  float m=model(p);
+  if(legs(p)<=m+0.02) gCol=hx(0x3a3c40)*(0.85+0.2*fbm(p.yz*1.2));
   else gCol=hx(0xb4b8bc)*(0.8+0.3*fbm(vec2(p.x*0.3,p.y+p.z)));
-  gCol=mix(gCol,hx(0x5a2a1c),clamp((fbm(p.xy*0.6+5.0)-0.58)*1.8,0.0,0.6)*step(b,m+0.02)*0.0+clamp((fbm(vec2(p.x*0.4,p.y)+5.0)-0.6)*1.6,0.0,0.45)); } /* old blood on it */
+  gCol=mix(gCol,hx(0x5a2a1c),clamp((fbm(vec2(p.x*0.4,p.y)+5.0)-0.6)*1.6,0.0,0.45)); } /* old blood on it */
 `,
   REGION,
   SCALE: 1,
   RIGID: true,
   ONE: true,
   MRES: 0.3,
+};
+// the drip bag that still hangs from one of its hooks (fig3d.js: hung), from its loop at the origin down (-z): what's left
+// in it a sick yellow-green, its line cut and trailing
+const IVBAG = {
+  BONES,
+  BOUNDS: [
+    [-1.4, -2.8, -19.0],
+    [2.0, 2.8, 0.6],
+  ],
+  GLSL:
+    LIB +
+    `
+int gCo; vec3 gCol;
+float loop(vec3 p){ return length(vec2(length(p.yz-vec2(0.0,-0.4))-0.5,p.x))-0.16; }
+float bag(vec3 p){ return sdBox(p-vec3(0.0,0.0,-4.9),vec3(0.0),vec3(0.46,2.0,3.6),0.5); }
+float line(vec3 p){ return min(sdCap(p,vec3(0.0,0.0,-8.6),vec3(0.5,0.4,-13.0),0.14,0.13),sdCap(p,vec3(0.5,0.4,-13.0),vec3(1.4,-0.6,-17.6),0.13,0.11)); }
+float model(vec3 p){ return min(bag(p),min(loop(p),line(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99;
+  if(bag(p)<=model(p)+0.02){ gCol=mix(hx(0x7a8a30),hx(0xd8dcc8),smoothstep(-4.4,-3.4,p.z)); gCol=mix(gCol,hx(0xe8eae0),step(-1.9,p.z)); gCol*=0.85+0.25*fbm(p.yz*0.8); }
+  else gCol=hx(0xc8ccc4); }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.24,
 };
 // the evac helicopter (the picture's own shape: src/render/shapes/vehicles.js), as a mesh for the 3D street: a UH-60-style
 // medevac in olive drab, nose along +x, its wheels on z = 0, in the street's own units. Its main rotor is drawn apart
@@ -777,7 +879,11 @@ export const GUNS = {
   spade: SPADE,
   lantern: LANTERN,
   gkstone: GSTONE,
+  gkchain: CHAIN,
+  gkcoffin: COFFIN,
+  pzarms: PZARMS,
   ivpole: IVPOLE,
+  ivbag: IVBAG,
   axe: AXE,
   stopsign: SIGN,
   tyre: TYRE,
