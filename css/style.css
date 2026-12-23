@@ -1891,6 +1891,18 @@ body[data-st='cine'] #bossBox {
     0 0 0 3px #a8925e,
     0 0 0 4px rgba(60, 44, 18, 0.45);
 }
+@media (max-height: 480px) {
+  /* a phone on its side: the paint takes no room of its own */
+  #levelup .card[data-kind] {
+    padding-top: 26px;
+  }
+  #levelup .card[data-kind]::after {
+    height: 19px;
+  }
+  #levelup .card::before {
+    top: 5px;
+  }
+}
 #levelup .card:hover,
 #levelup .card:focus-visible,
 #levelup .card.sel {
