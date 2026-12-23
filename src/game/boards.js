@@ -18,11 +18,11 @@ export const postsOf = b => b.pts || [[b.x, b.y]];
 
 // the dead at the boards: held back at each post, and the ones that may pound on it do (pound(e): may this one
 // pound). heavy: a boss breaks a board it touches and a brute hits three times as hard; climbOver: a climber goes
-// over it. onBreak(b): said when one gives
+// over it. onBreak(b): said when one gives. nail: you can nail them back
 export function tickBoards(
   list,
   dt,
-  { pound = () => true, rate = 0.5, onBreak = null, heavy = false, climbOver = false } = {}
+  { pound = () => true, rate = 0.5, onBreak = null, heavy = false, climbOver = false, nail = false } = {}
 ) {
   for (const b of list) {
     b.hitT = Math.max(0, (b.hitT || 0) - dt);
@@ -60,30 +60,48 @@ export function tickBoards(
       shake(0.05);
       if (onBreak) onBreak(b);
     }
-    if (!b.door) nailBack(b, dt); // a door (doors.js) is not nailed back: broken, it is gone
   }
+  if (nail) nailBack(list, dt); // (a house's own door, doors.js, isn't: broken, it is gone)
 }
-// nailing it back: you, standing still beside it, with nothing of theirs in the way
-function nailBack(b, dt) {
+// the board you'd nail back from where you are: the nearest battered one in reach, and whether one of the dead is in the
+// gap itself (one waiting its turn outside doesn't stop you; one half through does). Null: none in reach
+export const NAIL = { reach: 90 * GK, still: 60 * GK, rate: 0.42 };
+export function boardAt(list) {
   const P = GS.P;
-  if (
-    P &&
-    P.hp > 0 &&
-    b.hp < b.max &&
-    d2(P.x, P.y, b.x, b.y) < (58 * GK) ** 2 &&
-    Math.hypot(P.vx || 0, P.vy || 0) < 30 * GK
-  ) {
-    const blocked =
-      b.broken &&
-      GS.enemies.some(e => !e.dead && postsOf(b).some(([px, py]) => d2(e.x, e.y, px, py) < (BAR_R + e.r) ** 2));
-    if (!blocked) {
-      b.hp = Math.min(b.max, b.hp + b.max * 0.42 * dt);
-      b.fix = 0.25;
-      if (Math.random() < dt * 5) sfx.dig(b.x, b.y);
-      if (b.broken && b.hp >= b.max * 0.35) {
-        b.broken = false;
-        floatText(b.x, b.y - 30, 'Boarded', '#c8e6a0', 13);
-      }
+  if (!P || !(P.hp > 0)) return null;
+  let b = null,
+    bd = NAIL.reach ** 2;
+  for (const q of list) {
+    const d = d2(P.x, P.y, q.x, q.y);
+    if (d < bd && (q.broken || q.hp < q.max * (q.fix > 0 ? 1 : 0.9))) {
+      bd = d;
+      b = q;
     }
-  } else b.fix = Math.max(0, (b.fix || 0) - dt);
+  }
+  if (!b) return null;
+  const half = ((b.w || 1) * TILE) / 2,
+    jam =
+      b.broken &&
+      GS.enemies.some(e => {
+        if (e.dead || e.fly) return false;
+        const dx = e.x - b.x,
+          dy = e.y - b.y,
+          u = dx * b.nx + dy * b.ny;
+        return u < e.r + 4 && u > -PLANK - e.r && Math.abs(dy * b.nx - dx * b.ny) < half + e.r * 0.5;
+      });
+  return { b, jam, still: Math.hypot(P.vx || 0, P.vy || 0) < NAIL.still };
+}
+// nailing it back: you, standing still beside it, with none of them in the gap
+function nailBack(list, dt) {
+  const N = boardAt(list),
+    on = N && N.still && !N.jam ? N.b : null;
+  for (const b of list) if (b !== on) b.fix = Math.max(0, (b.fix || 0) - dt);
+  if (!on) return;
+  on.hp = Math.min(on.max, on.hp + on.max * NAIL.rate * dt);
+  on.fix = 0.25;
+  if (Math.random() < dt * 5) sfx.dig(on.x, on.y);
+  if (on.broken && on.hp >= on.max * 0.35) {
+    on.broken = false;
+    floatText(on.x, on.y - 30, 'Boarded', '#c8e6a0', 13);
+  }
 }

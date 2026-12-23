@@ -530,7 +530,7 @@ export function drawMarkersUI(toS) {
       ui.fillStyle = 'rgba(20,24,29,0.78)';
       rr(ui, x - w / 2, y, w, 20 * k, 10 * k);
       ui.fill();
-      ui.fillStyle = pr.b.fix > 0 ? '#c8e6a0' : '#f2ead8';
+      ui.fillStyle = pr.jam ? '#ff9a7a' : pr.b.fix > 0 ? '#c8e6a0' : '#f2ead8';
       ui.fillText(pr.label, x, y + 10 * k);
     } // by a board that needs you: what to do
   }

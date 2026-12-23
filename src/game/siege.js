@@ -16,7 +16,7 @@ import { chips, floatText, shake } from '../render/effects.js';
 import { showStreak } from '../ui/callouts.js';
 import { makeSurvivor } from '../actors/backups.js';
 import { finishObjective } from './objective-flow.js';
-import { BAR_R, tickBoards } from './boards.js';
+import { BAR_R, boardAt, tickBoards } from './boards.js';
 
 const isWallT = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || !!grid[ty * MW + tx];
 // the gaps in a ruined house's walls, and the floor inside
@@ -221,7 +221,7 @@ export function tickSiege(dt) {
   }
   // the boards: the dead pound on them, and you nail them back
   for (const b of o.bars) {
-    if (P && !b.broken && (o.sealed || !b.door)) {
+    if (P && (o.sealed || (!b.broken && !b.door))) {
       const rr = BAR_R + (P.r || 14),
         dd = d2(P.x, P.y, b.x, b.y);
       if (dd < rr * rr) {
@@ -239,7 +239,8 @@ export function tickSiege(dt) {
               P.y = b.y + py + b.ny * inn;
             }
           }
-        } // barred in: a board only ever pushes you back inside, never out of the house
+        } // barred in: a board only ever pushes you back inside, never out of the house; and one that's broken is a hole the
+        // dead climb in by, not a way out (you stepped out through it, nailed it up behind you and were locked out)
         else if (dd > 0.01) {
           const d = Math.sqrt(dd);
           P.x += ((P.x - b.x) / d) * (rr - d);
@@ -249,6 +250,7 @@ export function tickSiege(dt) {
     } // you can't get through the boards either: only by the door, and only until it's barred
   }
   tickBoards(o.bars, dt, {
+    nail: true,
     pound: e => e.sg,
     onBreak: b => {
       if (!o.brokeSaid) {
@@ -356,12 +358,15 @@ export function tickSiege(dt) {
 // the prompt, by a board that needs you
 export function siegePrompt() {
   const o = GS.obj,
-    P = GS.P;
-  if (!o || o.type !== 'siege' || o.done || !P) return null;
-  for (const b of o.bars)
-    if (b.hp < b.max * 0.9 && d2(P.x, P.y, b.x, b.y) < (58 * GK) ** 2)
-      return { b, label: b.fix > 0 ? 'Nailing it back up' : 'Stand still to board it up' };
-  return null;
+    N = o && o.type === 'siege' && !o.done && boardAt(o.bars);
+  if (!N) return null;
+  const { b, jam } = N;
+  return {
+    b,
+    jam,
+    label: jam ? 'Clear the gap first' : b.fix > 0 ? 'Nailing it back up' : 'Stand still to board it up',
+    f: b.fix > 0 ? b.hp / b.max : 0,
+  };
 }
 export const siegeText = o =>
   o.sealed
