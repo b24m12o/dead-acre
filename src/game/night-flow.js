@@ -202,8 +202,11 @@ export function nightCleared() {
   saveMeta();
   if (GS.RUN.endless || GS.wave < FINAL_NIGHT) {
     GS.interT = 11;
-    if (GS.RUN.bossDawn) radio(GS.RUN.bossDawn);
-    if (STORY[GS.wave] && !GS.RUN.endless) storyDawn(GS.wave);
+    // (after a boss: where there's a story to tell, that alone. What the radio had to say about the boss it has just said,
+    // as it fell; said again at dawn, with the story and where to go next after it, it talked for over half a minute)
+    const story = STORY[GS.wave] && !GS.RUN.endless;
+    if (GS.RUN.bossDawn && !story) radio(GS.RUN.bossDawn);
+    if (story) storyDawn(GS.wave);
     else if (!GS.RUN.bossDawn) radio(pick(RADIO.dawn), null, 0);
     GS.RUN.bossDawn = null;
     for (const b of GS.buddies) {
