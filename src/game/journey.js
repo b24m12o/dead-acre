@@ -38,6 +38,7 @@ import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { carTop } from '../render/fig3d.js';
+import { GUN_U, LADDER, PICK, climbAt, gunSpot } from '../render/ladder.js';
 
 export const journeyOn = () => !!(GS.RUN && GS.RUN.journey && !GS.RUN.hm && !GS.RUN.practice);
 export const stopNow = () => (GS.RUN && Number.isInteger(GS.RUN.stop) ? GS.RUN.stop : stopAt(GS.wave + 1));
@@ -49,12 +50,6 @@ export const leaveAfter = w => {
 };
 export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
 
-// the ladder up the box truck's back doors (its mesh: tools/mesh/vehicles.mjs): where it is on the truck, how far back
-// you stand from it, the roof's height, and how long the climb takes and the step over the top
-const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.85, walk: 0.8, gun: 0.4, wait: 4 };
-// (walk: along the roof to where the gun is, GUN_U; gun: to take it up; wait: how long, at most, he waits up there for the last of your people)
-const GUN_U = -30,
-  STEP_UP = 1.6; // (how he gathers pace over the top: its speed at the end is the walk's at its start)
 // the cab: its doorways' middle along it, how far out you stand to get in, how far in the seats are, its floor's height;
 // and the filler necks, one on each flank, up from the tanks slung under the box (tools/mesh/vehicles.mjs)
 const CAB = { u: 43, out: 32, in: 6, floor: 9 },
@@ -339,6 +334,7 @@ const capOf = (T, P, inset = 16) => {
 }; // (inset 16: where you stand to pour)
 // the cans, off his back and set down in a row beside where he stands to pour, full ones to one side of him; each is
 // lifted from there, emptied into the filler and put down on the other
+const CAN_GAP = 13;
 function setDown(T, W) {
   const c = Math.cos(T.a),
     s = Math.sin(T.a),
@@ -349,6 +345,9 @@ function setDown(T, W) {
       .filter((o, i, L) => L.indexOf(o) === i && o.cans > 0 && o._back && d2(o.x, o.y, W.x, W.y) < 130 ** 2)
       .flatMap(o => Array.from({ length: o.cans }, (_, i) => o._back.can(i, o.cans))),
     at = (u, v) => [T.x + u * c - v * sd * s, T.y + u * s + v * sd * c],
+    // (each on its own bit of floor, with a hand's breadth of it between them, seen from above as well: they stand 14
+    // high. Two abreast out from the truck, and the next two beyond them)
+    spot = (side, i) => at(FILLER.u + side * (17 + CAN_GAP * (i >> 1)), 31.5 + 15 * (i % 2)),
     B = W._back;
   T.row = {
     sd,
@@ -356,9 +355,9 @@ function setDown(T, W) {
     a: T.a - (sd * Math.PI) / 2,
     f: [...at(FILLER.u, FILLER.v), FILLER.z],
     cans: T.cans.map((_, i) => ({
-      full: at(FILLER.u + 11 + (i % 2), 29.5 + 4.6 * i),
-      out: at(FILLER.u - 11 - ((i * 2) % 3), 29.5 + 4.6 * (N - 1 - i)),
-      turn: [0.25, -0.35, 0.12][i % 3],
+      full: spot(1, i),
+      out: spot(-1, N - 1 - i),
+      turn: [0.12, -0.14, 0.05][i % 3],
       from: had[i] || (B ? B.can(i, N) : [W.x, W.y, 20]),
     })),
   };
@@ -811,26 +810,21 @@ export function jumpDown(T) {
 }
 // one frame of climbing aboard; true when he's at the gun and it can go
 function climbTick(T, P, dt) {
-  // climbing on: round to the ladder up its back doors, up it a rung at a time (a hand on the rungs, the gun down in
-  // the other), and over the top onto the roof of the box (fig3d.js poses it: P._lad, and lifts him: _climbZ)
+  // climbing on: round to the ladder up its back doors, up it and over onto the roof (render/ladder.js has where all of
+  // him is, moment by moment; fig3d.js poses him by it: P._lad), along the roof, and the truck's gun up off it
   const C = T.climb,
     L = LADDER,
     c = Math.cos(T.a),
     s = Math.sin(T.a),
     at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c],
-    [fx, fy] = at(L.u - L.off, L.v), // the foot of it, facing it
-    [lx, ly] = at(L.u - L.off + 3, L.v), // up against it, climbing
-    [tx, ty] = at(L.u + 16, L.v * 0.5); // on the roof, a stride in
+    [fx, fy] = at(L.u - L.off, L.v); // the foot of it, facing it
   C.t += dt;
   const walkT = C.walkT || (C.walkT = Math.max(0.3, (Math.hypot(C.x0 - fx, C.y0 - fy) * 1.25) / 150)),
     tU = C.t - walkT,
-    w = clamp(tU / L.up, 0, 1),
-    o = clamp((tU - L.up) / L.over, 0, 1),
-    r = clamp((tU - L.up - L.over) / L.walk, 0, 1);
+    r = clamp((tU - L.time) / L.walk, 0, 1);
   P.vx = P.vy = 0;
   P.aimA = P.bodyA = T.a;
   P._climbV = null;
-  C.stage = tU < 0 ? 'walk' : w < 1 ? 'ladder' : 'over'; // (draw-props.js: over the truck only once he's on its roof)
   if (tU < 0) {
     // (from beside it: back past its corner first, not through it)
     if (!C.way) {
@@ -856,61 +850,44 @@ function climbTick(T, P, dt) {
     P.y = ay + ((by - ay) * Math.min(d, l)) / l;
     P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
     P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
-  } else if (w < 1) {
-    // a rung at a time, up to his feet on the top one: each a push up off the lower foot, quick then slow
-    const n = L.top / 6,
-      q = w * n,
-      e = Math.floor(q) + smooth(q - Math.floor(q));
-    P.x = lerp(fx, lx, Math.min(1, w * 4));
-    P.y = lerp(fy, ly, Math.min(1, w * 4));
-    P._climbZ = ((e / n) * L.top) / carTop0(T);
-    P._lad = { dz: (e / n) * L.top, u: L.u, v: L.v, T };
-    if (Math.floor(q) !== C.rung) {
-      C.rung = Math.floor(q);
-      noise(0.05, 0.05, 900 + C.rung * 40, 300, 'bandpass'); // a boot on a rung
-    }
-  } else if (o < 1) {
-    // over the top: hands on the roof's edge, a step up off the top rung and onto it
-    // (gathering pace as he comes over, and straight on into the walk: no stop at the edge)
-    const e = o ** STEP_UP,
-      dz = lerp(L.top, L.roof, smooth(Math.min(1, o / 0.8))); // (up on the lead leg as it straightens)
-    P._lad = {
-      dz,
-      u: L.u,
-      v: L.v,
-      roof: L.roof,
-      T,
-      over: Math.max(0.001, o),
-      free: o > 0.62,
-      from: P._lad && P._lad.from,
-    };
-    P.x = lerp(lx, tx, e);
-    P.y = lerp(ly, ty, e);
-    P._climbZ = dz / carTop0(T);
-    if (o > 0.6) {
-      const v = (STEP_UP * o ** (STEP_UP - 1)) / L.over;
-      P._climbV = [(tx - lx) * v, (ty - ly) * v];
-    }
+  } else if (tU < L.time) {
+    const A = climbAt(tU),
+      x = P.x,
+      y = P.y;
+    [P.x, P.y] = at(A.hip[0], A.hip[1]);
+    P._climbZ = A.up / carTop0(T);
+    P._lad = { ...A, T };
+    if (A.walk > 0 && dt > 0) P._climbV = [((P.x - x) / dt) * A.walk, ((P.y - y) / dt) * A.walk];
+    // (a boot or a hand landing: a clank on a rung, a thud on the roof)
+    const on = A.feet.findIndex((f, i) => C.toe && C.toe[i] > 0 && !(A.toe[i] > 0));
+    if (on >= 0)
+      if (A.feet[on][2] > L.roof) noise(0.09, 0.08, 240, 90, 'lowpass');
+      else noise(0.05, 0.05, 800 + A.feet[on][2] * 7, 300, 'bandpass');
+    C.toe = A.toe;
   } else {
-    // up: along the roof to the gun, turning to where you aim
-    const [gx, gy] = at(GUN_U, 0),
-      a = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x);
-    P._lad = null;
-    const e = 1 - (1 - r) ** 2, // (slowing to a stand at the gun)
+    // up: along the roof to the truck's gun, and it up off the roof into his hands (his own away: fig3d.js), and round
+    // with it to where you aim
+    const [tx, ty] = at(...climbAt(L.time).hip),
+      [gx, gy] = at(GUN_U, 0),
+      a = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x),
+      e = 1 - (1 - r) ** 2, // (slowing to a stand at the gun)
       v = (2 * (1 - r)) / L.walk;
+    P._lad = null;
     P.x = lerp(tx, gx, e);
     P.y = lerp(ty, gy, e);
     P._climbV = r < 1 ? [(gx - tx) * v, (gy - ty) * v] : null;
     P._climbZ = L.roof / carTop0(T);
-    C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * (r < 1 ? 0 : damp(9, dt)); // (looking where he's going, then round to the aim)
+    P._onGun = clamp((tU - L.time - L.walk) / L.gun, 0, 1);
+    C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * (P._onGun < 0.6 ? 0 : damp(9, dt)); // (looking where he's going, then round to the aim)
     P.aimA = P.bodyA = C.aim;
-    // there: his own gun away and the truck's machine gun up, and his torch goes out with it (render.js)
-    P._onGun = clamp((tU - L.up - L.over - L.walk) / L.gun, 0, 1);
-    P.swap = r < 1 ? 0 : 0.3 * (1 - P._onGun);
+    if (P._onGun >= 0.45 && !C.gun) {
+      C.gun = true;
+      sfx.ammo(); // (its belt, as he picks it up)
+    }
     if (P._onGun >= 1) {
       // and it sets off once everyone's in the cab and its doors are shut (whoever can't get there is hauled in)
       const all = T.ride || (!GS.buddies.some(b => !(b.down > 0)) && !T.getting.length && !T.door[0] && !T.door[1]);
-      if (all || tU - L.up - L.over - L.walk > L.wait) {
+      if (all || tU - L.time - L.walk > L.wait) {
         P._climbZ = P._onGun = 0;
         P._climbV = null;
         P.busy = false;
@@ -919,6 +896,14 @@ function climbTick(T, P, dt) {
     }
   }
   return false;
+}
+// the truck's gun, while nobody has it: lying up on the roof by where you stand to it, on its bipod (draw-props.js
+// draws it there, and he picks it up from there: fig3d.js)
+export function roofGun() {
+  const T = GS.truck,
+    P = GS.P;
+  if (!T || T.gone || !P || P.ride === 'truck' || P._onGun >= PICK || (P._climbZ > 0 && !T.climb)) return null;
+  return gunSpot(T);
 }
 function tickTruck(dt) {
   const T = GS.truck,
@@ -974,7 +959,6 @@ function tickTruck(dt) {
   keepOff(T, P);
   if (T.parked && T.climb) {
     if (climbTick(T, P, dt)) {
-      sfx.ammo();
       startRide(T);
     }
     return;

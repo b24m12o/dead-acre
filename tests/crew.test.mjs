@@ -6,9 +6,36 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openGame, check, ROOT } from './lib/harness.mjs';
+import { LADDER, climbAt } from '../src/render/ladder.js';
 
 export const name = 'crew: your people share out the work, and a full team is offered no one new';
 export async function run(b) {
+  // up the ladder: every foot within a leg's length of his hips once he's on it, nothing he holds on by moving while he
+  // holds it, and no part of him going from one place to another at a jump
+  {
+    let far = 0,
+      jump = 0,
+      was = null;
+    for (let t = 0; t <= LADDER.time; t += 1 / 120) {
+      const A = climbAt(t),
+        d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      for (const i of [0, 1])
+        if (A.footK[i] === 1 && t < 2.4)
+          far = Math.max(far, d(A.feet[i], [A.hip[0], A.hip[1] + (i ? -3.7 : 3.7), A.hip[2] - 0.5]));
+      if (was)
+        for (const [a, b] of [
+          [A.hip, was.hip],
+          ...[0, 1].flatMap(i => [
+            [A.feet[i], was.feet[i]],
+            [A.hands[i], was.hands[i]],
+          ]),
+        ])
+          jump = Math.max(jump, d(a, b));
+      was = A;
+    }
+    check(far < 23, `his feet are in reach of the rungs all the way up (${far.toFixed(1)})`);
+    check(jump < 2, `nothing of him jumps on the way up (${jump.toFixed(2)} a frame)`);
+  }
   const { errs, ev } = await openGame(b, { noFrames: true });
   const o = JSON.parse(
     await ev(`(() => {
@@ -35,13 +62,13 @@ export async function run(b) {
     const door2 = GS.buddies.filter(s => s.task && s.task.k === 'post'); out.posts = door2.map(at);
     out.facing = door2.every(s => Math.sin(s.task.face) >= -0.01);
     out.you2 = P.cans || 0;
-    let k = 0; out.set = 0; while (T.dry && k++ < 900) { fr(); if (T.row && !out.set) { out.set = T.row.cans.length; out.after = [P, ...GS.buddies].reduce((n, s) => n + (s.cans || 0), 0); } } out.fuelled = !T.dry; out.took = k + 150 + w0; out.n = T.cans.length;
+    let k = 0; out.set = 0; while (T.dry && k++ < 900) { fr(); if (T.row && !out.set) { out.set = T.row.cans.length; out.after = [P, ...GS.buddies].reduce((n, s) => n + (s.cans || 0), 0); const S = T.row.cans.flatMap(q => [q.full, q.out]); out.apartC = Math.min(...S.flatMap((a, i) => S.slice(i + 1).map(b => Math.hypot(a[0] - b[0], a[1] - b[1])))); } } out.fuelled = !T.dry; out.took = k + 150 + w0; out.n = T.cans.length;
     // the height he stands at on the ride: the roof's, all along it, not what's under it
     { const c = { veh3d: 'v_truck' }; out.roof = 1e9; for (let u = -56; u <= 0; u += 4) for (let v = -16; v <= 16; v += 4) out.roof = Math.min(out.roof, carTop(c, u, v)); }
     // and it comes out past you, not with you on its nose
     k = 0; while (!T.parked && k++ < 900) fr(); { const c = Math.cos(T.a), s = Math.sin(T.a); out.nose = Math.abs(-(P.x - T.x) * s + (P.y - T.y) * c) > 24; }
     // climbing up the back: they get in the cab
-    { const w = wayOut(); P.x = w.x; P.y = w.y; near(); k = 0; let at0 = null; out.doors = 0; while (!(T.ride) && k++ < 900) { at0 = [P.x, P.y, GS.buddies.length + (T.getting || []).length]; fr(); if (T.door) out.doors = Math.max(out.doors, T.door[1], T.door[0]); if (T.climb && out.left === undefined && T.climb.t > 2.2) out.left = GS.buddies.length; } out.aboard = (T.bud || []).length; fr(); out.jump = +Math.hypot(P.x - at0[0], P.y - at0[1]).toFixed(1); out.outside = at0[2]; out.stale = (T.bud || []).some(s => s.task); }
+    { const w = wayOut(); P.x = w.x; P.y = w.y; near(); k = 0; let at0 = null; out.doors = 0; while (!(T.ride) && k++ < 900) { at0 = [P.x, P.y, GS.buddies.length + (T.getting || []).length]; fr(); if (T.climb && k % 6 === 0) { render(); out.away = (out.away || '') + (P._slg > 0.99 ? 'a' : P._slg > 0 ? '~' : 'h'); } if (T.door) out.doors = Math.max(out.doors, T.door[1], T.door[0]); if (T.climb && out.left === undefined && T.climb.t > 2.2) out.left = GS.buddies.length; } out.aboard = (T.bud || []).length; fr(); out.jump = +Math.hypot(P.x - at0[0], P.y - at0[1]).toFixed(1); out.outside = at0[2]; out.stale = (T.bud || []).some(s => s.task); }
     // on foot again: someone down, the medic goes to them by himself, down beside them; with you there, the rest ring you
     GS.truck = null; P.ride = false; P.inv = 0; GS.buddies = [N, R, C]; for (const s of GS.buddies) s.task = null; P.x = door[0] - 100; P.y = door[1] + 200; [P.x, P.y] = spotNear(P, 10, 60); near(); fr(60);
     R.hp = 0; R.down = 18; R.downMax = 18; R.rev = 0; [P.x, P.y] = spotNear(R, 80, 110); let kn = 0, r0 = 0; for (let i = 0; i < 360 && R.down > 0; i++) { fr(); kn = Math.max(kn, N.kneel || 0); r0 = Math.max(r0, R.rev); }
@@ -68,6 +95,8 @@ export async function run(b) {
     o.you2 === 0 && o.set === o.n && o.after === 0,
     `the pourer takes the cans from you and the others, and sets all ${o.n} down (${o.set})`
   );
+  check(o.apartC > 11, `the cans stand clear of each other (${o.apartC.toFixed(1)} apart, 10 long)`);
+  check(/^h*~*a+$/.test(o.away), `his own gun is put away once on the climb, and stays there (${o.away})`);
   check(o.roof > 50, `the truck's roof is one height all along (${o.roof.toFixed(1)} at its lowest)`);
   check(o.nose, 'the truck comes out past you, not with you on its nose');
   check(
