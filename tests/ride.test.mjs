@@ -48,17 +48,17 @@ const RIDE = String.raw`(() => {
     if (GS.P._r3 !== undefined) { const M = FIG.models.hero, q0 = GS.P._r3 * (NB * 3 + 8) * 4, at = b => { const q = q0 + b * 12, v = M.rest[b], D = DATA; return [0, 4, 8].map(i => D[q + i] * v[0] + D[q + i + 1] * v[1] + D[q + i + 2] * v[2] + D[q + i + 3]); };
       g.gun.arms = [6, 10].map(b => { const e = at(b + 2), u = at(b + 1).map((v, i) => v - e[i]), w = at(b + 3).map((v, i) => v - e[i]); return Math.round(Math.acos((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / Math.hypot(...u) / Math.hypot(...w)) * 57.3); }); } }
   GS.P.hp = 70; GS.xp = GS.xpNeed * 3; mouse.down = false;
-  const o = { minHp: GS.P.hp, maxCl: 0, cards: false, over: false, block: !!T.ride.block, t: 0, g, gap: 0 };
+  const o = { minHp: GS.P.hp, maxCl: 0, cards: false, over: false, block: !!T.ride.block, t: 0, g, gap: -99, far: -99, into: 99 };
   { const P0 = T.ride.path.pts, P2 = [P0[0]]; for (const q of P0) if (Math.hypot(q[0] - P2[P2.length - 1][0], q[1] - P2[P2.length - 1][1]) >= 100) P2.push(q); let turn = 0; for (let k = 1; k < P2.length - 1; k++) turn += Math.abs(angDiff(Math.atan2(P2[k][1] - P2[k - 1][1], P2[k][0] - P2[k - 1][0]), Math.atan2(P2[k + 1][1] - P2[k][1], P2[k + 1][0] - P2[k][0]))); o.turn = Math.round(turn * 180 / Math.PI); let west = 0, tot = 0; for (let k = 1; k < P2.length; k++) { const dx = P2[k][0] - P2[k - 1][0]; tot += Math.hypot(dx, P2[k][1] - P2[k - 1][1]); west += Math.max(0, -dx); } o.west = Math.round((100 * west) / tot); o.len = Math.round(T.ride.path.len / TILE); o.endX = Math.round(P0[P0.length - 1][0] / TILE); } // the turning, sampled every 100 px: the corners it takes, not the wobble of the smoothing
   let hits = T.ride.block ? T.ride.block.hp : 0;
   for (let i = 0; i < 60 * 90 && GS.state === 'play'; i++) {
     fr(); o.t++;
     const B = T.ride.block;
-    if (B && B.hp < hits) {
-      hits = B.hp;
-      const f = B.fwd - (B.hp ? 7 : 0), nx = T.x + Math.cos(T.a) * (59 + RIG_NOSE), ny = T.y + Math.sin(T.a) * (59 + RIG_NOSE);
-      for (const c of B.cars) o.gap = Math.max(o.gap, Math.round((c.x + B.dx * f - nx) * B.dx + (c.y + B.dy * f - ny) * B.dy - 21));
-    } // at each ram: from the ram on its bumper to the side of each wreck, as drawn
+    if (B && B.on && B.hp > 0) {
+      const room = ramRoom(T, B); // (from the ram's plates to the wrecks' boxes, as drawn; below nothing: into them)
+      o.far = Math.max(o.far, Math.round(room)); o.into = Math.min(o.into, Math.round(room));
+      if (B.hp < hits) { hits = B.hp; o.gap = Math.max(o.gap, Math.round(room)); }
+    }
     o.minHp = Math.min(o.minHp, GS.P.hp);
     o.maxCl = Math.max(o.maxCl, GS.enemies.filter(e => e.cling && !e.dead).length);
   }
@@ -107,7 +107,10 @@ export async function run(b) {
     o.g.gun.on && o.g.gun.off < 0.02 && o.g.gun.turned && o.g.gun.step < 0.2,
     `on the truck's gun, his hands should be on it and it should turn with him: ${JSON.stringify(o.g.gun)}`
   );
-  check(!o.block || o.gap <= 6, `the bumper stops ${o.gap} px short of the roadblock`);
+  check(
+    !o.block || (o.gap <= 1 && o.far <= 12 && o.into >= -8),
+    `the ram on the wrecks at each push (${o.gap} px off), half a metre back between (${o.far}), not in them (${o.into})`
+  );
   check(o.stateEnd === 'travel', `the ride ended in state ${o.stateEnd}`);
   check(
     !o.over && o.minHp >= 30,

@@ -3,7 +3,7 @@ import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { clamp, d2 } from '../core/util.js';
 import { gl } from '../render/gl.js';
-import { RIG_NOSE } from '../game/truck-dims.js';
+import { rigNose } from '../game/truck-dims.js';
 import { MH, MW, TILE, TRAD, WH, WW, cars, grid, isWall, ttype } from './map.js';
 export function texFromCanvas(c, mip, premul = true) {
   const t = gl.createTexture();
@@ -65,7 +65,7 @@ const FENCE_W = 4; // half its thickness: posts and wire
 // the box that is drawn, turned as it sits (render/cars.js: 78 by 38, a truck 118 by 44), its overhang past its own
 // tiles included; a wreck stays where it burnt.
 export const SQUARE = t => t === 1 || t === 5 || t === 13 || t === 14; // (13, 14: a building's furniture, world/buildings.js)
-const carHalf = c => (c.truck ? [59, 22] : [39, 19]);
+export const carHalf = c => (c.truck ? [59, 22] : [39, 19]);
 let CM = null,
   CMfor = null,
   CMn = -1,
@@ -132,8 +132,9 @@ function inCar(c, x, y) {
     sa = Math.sin(c.a),
     dx = x - c.x,
     dy = y - c.y,
-    n = c.rig ? RIG_NOSE / 2 : 0; // (the ram on its nose)
-  return [dx * ca + dy * sa - n, -dx * sa + dy * ca, hl + n, hw, ca, sa];
+    v = -dx * sa + dy * ca,
+    n = c.rig ? rigNose(v) / 2 : 0; // (the ram on its nose)
+  return [dx * ca + dy * sa - n, v, hl + n, hw, ca, sa];
 }
 export function inCarPt(x, y, pad = 0) {
   const L = carsNear(Math.floor(x / TILE), Math.floor(y / TILE));
