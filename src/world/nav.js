@@ -56,6 +56,8 @@ const isFence = (tx, ty) =>
   tx >= 0 && ty >= 0 && tx < MW && ty < MH && grid[ty * MW + tx] === 1 && ttype[ty * MW + tx] === 9;
 const fenceRun = (tx, ty) =>
   (isFence(tx - 1, ty) || isFence(tx + 1, ty) ? 1 : 0) | (isFence(tx, ty - 1) || isFence(tx, ty + 1) ? 2 : 0);
+export const fenceAt = (x, y) => isFence(Math.floor(x / TILE), Math.floor(y / TILE));
+const shut = (tx, ty) => isWall(tx, ty) && !isFence(tx, ty);
 const FENCE_W = 4; // half its thickness: posts and wire
 // A wall is the square block that is drawn (it used to be a round post in each tile, touching the next: a body
 // caught on every joint walking along one, and slipped between two that met corner to corner). A car or a truck is
@@ -352,6 +354,14 @@ export function firstSolid(x0, y0, x1, y1, step = 6, skip = false) {
 export function los(x0, y0, x1, y1) {
   return !firstSolid(x0, y0, x1, y1, 14, true);
 }
+// nothing between that a body can't walk through (sight goes over water, and through a chain-link fence)
+export function walkLine(x0, y0, x1, y1) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 2)));
+  for (let i = 1; i < n; i++)
+    if (isWall(Math.floor((x0 + ((x1 - x0) * i) / n) / TILE), Math.floor((y0 + ((y1 - y0) * i) / n) / TILE)))
+      return false;
+  return true;
+}
 export let flow;
 let flowAt;
 let dens, heap;
@@ -585,7 +595,8 @@ export function steer(e, tx, ty, fld, inView) {
     return d < e.r * 2 + 24 ? [dx / d, dy / d, d] : crowdDir(e, dx, dy, d, tx, ty);
   const F = fld || flow,
     cx = Math.floor(e.x / TILE),
-    cy = Math.floor(e.y / TILE);
+    cy = Math.floor(e.y / TILE),
+    run = isFence(cx, cy) ? fenceRun(cx, cy) : 0;
   let best = F[cy * MW + cx],
     bx = cx,
     by = cy;
@@ -593,7 +604,15 @@ export function steer(e, tx, ty, fld, inView) {
     const nx = cx + ox,
       ny = cy + oy;
     if (isWall(nx, ny)) continue;
-    if (ox && oy && (isWall(cx + ox, cy) || isWall(cx, cy + oy))) continue;
+    if (run) {
+      // (up against a fence, in its own tile: not to the far side of it. It pushed at the wire for a minute on end)
+      if (
+        (run & 1 && oy && oy > 0 !== e.y > (cy + 0.5) * TILE) ||
+        (run & 2 && ox && ox > 0 !== e.x > (cx + 0.5) * TILE)
+      )
+        continue;
+      if (ox && oy && (shut(cx + ox, cy) || shut(cx, cy + oy))) continue;
+    } else if (ox && oy && (isWall(cx + ox, cy) || isWall(cx, cy + oy))) continue;
     const v = F[ny * MW + nx] + (ox && oy ? 0.8 : 0);
     if (v < best) {
       best = v;

@@ -39,7 +39,8 @@ async function worker() {
       }
       let best = 0,
         bl = -1;
-      for (let k = 0; k + WIN <= o.length; k++) {
+      for (let k = o[0][5] ? 30 : 0; k + WIN <= o.length; k++) {
+        // (a boss there from the start: not his entrance, which stops the fight, but the fight)
         const l = o.slice(k, k + WIN).reduce((s, x) => s + x[0], 0) / WIN;
         if (l > bl) {
           bl = l;

@@ -127,6 +127,7 @@ function car(k, tx, ty, o = {}) {
     tanker: !!o.tanker,
     police: !!o.police,
     amb: !!o.amb,
+    kerb: !!o.kerb,
   });
   return true;
 }
@@ -457,8 +458,9 @@ export const LAYOUTS = {
     shop(k, 33, 21, 7, 7, 'hardware', [[2, 3, 1]]);
     shop(k, 39, 22, 6, 6, 'barber', [[2, 2, 1]]);
     shop(k, 50, 21, 7, 7, 'bank', [[2, 3, 1]]);
-    // parked at the kerb where they were left. The one outside the diner is what the moment there turns on (moments.js)
-    car(k, 16, 29, { burnt: false, jit: rand(-0.03, 0.03) });
+    // parked at the kerb where they were left. The one outside the diner is what the moment there turns on (moments.js):
+    // always a plain car, as the radio calls it (fire.js: never the fuel van)
+    car(k, 16, 29, { burnt: false, kerb: true, jit: rand(-0.03, 0.03) });
     for (const [x, y, p] of [
       [5, 29, 0.6],
       [40, 29, 0.8],

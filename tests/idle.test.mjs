@@ -22,9 +22,9 @@ export async function run(b) {
       if (c.truck || c.tanker || c.dead) continue;
       e = makePinned({ x: c.x + 500 * GK, y: c.y });
       if (!e) continue;
-      // (a clear walk up to it, for the test)
+      // (a clear walk up to it, for the test, and back: at a shut door it'd stop and beat on that)
       const a = e.pin.a, x = e.x + Math.cos(a) * 200, y = e.y + Math.sin(a) * 200;
-      if (blockPt(x, y) || !los(x, y, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20)) { e.dead = true; GS.enemies = GS.enemies.filter(q => q !== e); e = null; }
+      if (blockPt(x, y) || !los(x, y, e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20) || shutDoorAcross(x, y, e.x, e.y)) { e.dead = true; GS.enemies = GS.enemies.filter(q => q !== e); e = null; }
     }
     out.made = !!e;
     if (!e) return out;
@@ -49,20 +49,26 @@ export async function run(b) {
     for (let i = 0; i < 30; i++) { GS.spawnT = 1e9; P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); GS.enemies = GS.enemies.filter(q => q === e); }
     out.unpinned = !e.pin && !e.lurk && e.crawl;
     const d0 = Math.hypot(e.x - P.x, e.y - P.y);
-    for (let i = 0; i < 240; i++) { GS.spawnT = 1e9; P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); GS.enemies = GS.enemies.filter(q => q === e); }
+    // (out from under on the car's far side, it has to work its way round it first: up to eight seconds)
+    for (let i = 0; i < 480 && d0 - Math.hypot(e.x - P.x, e.y - P.y) < 45; i++) { GS.spawnT = 1e9; P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); GS.enemies = GS.enemies.filter(q => q === e); }
     out.came = Math.round(d0 - Math.hypot(e.x - P.x, e.y - P.y));
     e.dead = true; GS.enemies.length = 0;
     // idle: one far from you, left to itself, soon does something of its own
     victims.length = 0; // (none of the town's dead about to go and feed on instead)
     const rate = IDLE.rate; IDLE.rate = 50;
-    const z = makeEnemy('skitter', P.x + 900, P.y); z.emerge = 1; z.aw = 0; if (z.run) { z.run = false; z.sp /= 2.5; }
-    for (let t = 0; t < 30 && blockPt(z.x, z.y); t++) z.y += 40;
+    let zx = P.x + 900, zy = P.y; // (on open ground: put down in a wall, it'd be moved out of it, and maybe to right beside you)
+    for (let t = 0; t < 400; t++) {
+      const a = t * 2.4, r = 600 + t * 2; zx = P.x + Math.cos(a) * r; zy = P.y + Math.sin(a) * r;
+      if (![[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]].some(([x, y]) => blockPt(zx + x, zy + y))) break;
+    }
+    out.open = !blockPt(zx, zy);
+    const z = makeEnemy('skitter', zx, zy); z.emerge = 1; z.aw = 0; if (z.run) { z.run = false; z.sp /= 2.5; }
     const kz = q => q === z;
     let kinds = new Set();
     for (let i = 0; i < 60 * 8; i++) { step(1, kz); if (z.idle) kinds.add(z.idle.k); if (z.idle && z.idle.k === 'sway') break; }
     IDLE.rate = rate;
     out.idled = [...kinds];
-    if (z.idle && z.idle.k === 'sway') { const x0 = z.x, y0 = z.y; step(60, kz); out.swayStill = Math.round(Math.hypot(z.x - x0, z.y - y0)); } // (how far it went in a second)
+    if (z.idle && z.idle.k === 'sway') { step(60, kz); /* (it may have been walking: first it comes to a stop) */ const x0 = z.x, y0 = z.y; step(60, kz); out.swayStill = Math.round(Math.hypot(z.x - x0, z.y - y0)); } // (how far it went in a second)
     // noticing you ends it
     z.aw = 9; step(2, kz);
     out.ended = !z.idle;
@@ -91,9 +97,10 @@ export async function run(b) {
     o.grabbed && o.free && o.stillPinned,
     `walking right by, it should take your ankle; rolled free, it's still pinned: ${JSON.stringify(o)}`
   );
-  check(o.unpinned && o.came > 15, `the last of the night, it should drag itself out and come: ${JSON.stringify(o)}`);
+  check(o.unpinned && o.came >= 45, `the last of the night, it should drag itself out and come: ${JSON.stringify(o)}`);
+  check(o.open, `no open ground found to stand it on: ${JSON.stringify(o)}`);
   check(o.idled.length > 0, `one left to itself should do something of its own: ${JSON.stringify(o)}`);
-  check(o.swayStill === undefined || o.swayStill < 8, `swaying, it should stand where it is: ${JSON.stringify(o)}`);
+  check(o.swayStill === undefined || o.swayStill < 3, `swaying, it should stand where it is: ${JSON.stringify(o)}`);
   check(o.ended, `noticing you should end it: ${JSON.stringify(o)}`);
   check(!o.windows || (o.beats >= 2 && o.atWindow < 22), `at a window it should beat on it: ${JSON.stringify(o)}`);
   check(!errs.length, 'page errors: ' + errs.join(' | '));
