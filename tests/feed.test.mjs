@@ -15,12 +15,15 @@ export async function run(b) {
     hold();
     out.victims = victims.length;
     out.clear = victims.every(v => !blockPt(v.x, v.y));
-    const v = victims.find(canKneel), P = GS.P;
+    const P = GS.P;
+    // (a body, and a spot a few metres off that it can be seen from: not with the car it lies by in between)
+    let v = null, at = null;
+    for (const b of victims) for (const [dx, dy] of [[-60, 50], [60, 50], [-60, -50], [60, -50], [0, 75], [75, 0]]) if (!v && canKneel(b) && !blockPt(b.x + dx, b.y + dy) && los(b.x + dx, b.y + dy, b.x, b.y)) { v = b; at = [b.x + dx, b.y + dy]; }
     if (!v) return out;
     // you far off, out of its way; it a few metres from the body
     P.x = v.x + 900; P.y = v.y;
     for (let i = 0; i < 30 && blockPt(P.x, P.y); i++) P.y += 40;
-    const e = makeEnemy('skitter', v.x - 60, v.y + 50); e.emerge = 1; e.aw = 0; if (e.run) { e.run = false; e.sp /= 2.5; } // (an ordinary walker: a runner doesn't stop to feed)
+    const e = makeEnemy('skitter', ...at); e.emerge = 1; e.aw = 0; if (e.run) { e.run = false; e.sp /= 2.5; } // (an ordinary walker: a runner doesn't stop to feed)
     const step = n => { for (let i = 0; i < n; i++) { hold(); P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); GS.enemies = GS.enemies.filter(o => o === e); } };
     let t = 0;
     while (t < 60 * 20 && !(e.feed && e.feed.st === 'eat')) { step(1); t++; }

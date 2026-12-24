@@ -4672,22 +4672,26 @@ function haulArms(e, D, o, MM) {
 // hands it plants (its own pose) taking it from there
 const KB = new Float32Array(22 * 12),
   KC = new Float32Array(22 * 12);
+// (the recording starts out flat on its back, arms straight out: a crumpled body would spread itself into that star
+// first. It lies a moment longer, and goes straight into the part where it draws itself up)
+const GU_SKIP = 0.62,
+  GU_LATE = 0.18;
 function knockPose(e, D, o, MM) {
   if (!ragKnock(e, D, o, MM, KB, 0)) return;
   const el = downEl(e),
     GU = FK.clips.getup,
     ct = downReal(e) - (DOWN_T - GU.dur); // (its get-up timed to finish as the game stands it up)
-  const rec = e.sup && supOK(e) && ct > 0;
+  const rec = e.sup && supOK(e) && ct > GU_LATE;
   if (!rec && el < 0.55) return void D.set(KB, o); // (lying as it fell)
   if (rec) {
-    getupRows(e, D, o, MM, GU, ct);
+    getupRows(e, D, o, MM, GU, GU_SKIP + ((ct - GU_LATE) * (GU.dur - GU_SKIP)) / (GU.dur - GU_LATE));
     const wE = lyS2(GU.dur - 0.2, GU.dur, ct); // (at its last, into its own standing pose, already in D)
     if (wE > 0) blendPose(KC, 0, D, o, wE, D, o, MM);
     else D.set(KC, o);
   }
   // it begins to get up: eased out of how it lay into that (inertia.js). From here on, killed or knocked over again, it
   // falls from however far up it is
-  if (!e._rk.left) e._ease = 0.35;
+  if (!e._rk.left) e._ease = 0.45;
   e._rk.left = true;
 }
 const lyS2 = (a, b, x) => {

@@ -107,7 +107,7 @@ export function tickWorld(dt) {
       (q.k === 3 || q.k === 4) &&
       q.life > 0 &&
       q.life < dt * 1.5 &&
-      GS.decals.length < 380 &&
+      (GS.decals.length < 380 || q.reg === R.bonnet) && // (a street full of marks: no more chips, but a car's bonnet doesn't vanish)
       (q.stay || Math.random() < 0.35)
     ) {
       const d = decal(

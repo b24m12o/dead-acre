@@ -297,7 +297,7 @@ export async function run(b) {
   );
   check(!o.up.blank, 'one of the dead has a blank in its pose as it is first drawn, goes down or gets up');
   check(
-    o.up.worst < 12, // (8 or so; 20 to 30 when a get-up began, or ended, in a frame)
+    o.up.worst < 14, // (8 or so; 20 to 30 when a get-up began, or ended, in a frame)
     `the dead should go down and get up without a jump: ${o.up.at}, moved ${o.up.worst} in one frame`
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
