@@ -1,7 +1,8 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Gravekeeper's own fight (actors/grave-pits.js): open graves dug as his night falls, out of sight. Seeing, he goes
 // round them; blind (the lantern smashed) he walks at the gunfire and into one, is hit harder down there, keeps to
-// it through a turn of the fight, and hauls himself out; the grave caves in behind him.
+// it through a turn of the fight, and hauls himself out; the grave caves in behind him. Kept off, he hunts you under the
+// hill; led across an open grave, he breaks out into it.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'grave: the open graves, round them seeing, into one blind';
@@ -45,14 +46,20 @@ export async function run(b) {
     // the headstone on his back: it takes your rounds until it breaks, and then his back is the weak side
     { const back = d => { const hp = q.hp; q.recT = q.stunT = 0; q.st = 'move'; hurtEnemy(q, d, false, 0, 0, 0, 'bolt', q.x - Math.cos(q.a) * 20, q.y - Math.sin(q.a) * 20); return hp - q.hp; };
       q.hp = q.maxHp * 0.6; q.slabGone = false; q.slab = undefined; out.slab1 = back(20); let n = 1; while (!q.slabGone && n < 400) { back(20); n++; } out.slabN = n; out.slabStun = q.stunT; out.slab2 = back(20); }
-    // kept off, seeing: he goes under the hill and comes up by a grave near you; nothing hits him down there, and he's open after
-    { q.hp = q.maxHp; q.blindT = 0; q.recT = q.stunT = 0; q.st = 'move'; q.z = 0; let g = null;
-      for (let k = 0; k < 6000 && !g; k++) { const x = rand(300, WW - 300), y = rand(300, WH - 300); if (blockPt(x, y) || !reachPt(x, y)) continue; P.x = x; P.y = y; const h = graveBy({ x: 0, y: 0 }); if (h && Math.hypot(h[0] - x, h[1] - y) > 40) g = h; }
-      const px = P.x, py = P.y; for (let k = 0; k < 6000; k++) { const x = px + rand(-600, 600), y = py + rand(-600, 600); if (Math.hypot(x - px, y - py) > 420 && !blockPt(x, y) && reachPt(x, y)) { q.x = x; q.y = y; break; } }
-      quiet(); q.dvT = 0; q.dvF = 0; let from = null, under = 0, hurt = 0, warned = false, t0 = 0;
-      for (let i = 0; i < 60 * 12; i++) { st(1); q.mortT = q.hkT = q.k2T = q.tailT = q.knT = 99; if (q.st !== 'delve') { q.busyT = Math.min(q.busyT, 0); } P.x = px; P.y = py; if (q.st === 'delve' && !from) from = [q.x, q.y];
-        if (q.under) { under++; const hp = q.hp; hurtEnemy(q, 500, false, 1, 0); hurt += hp - q.hp; if (GS.warns.length) warned = true; } if (from && q.st !== 'delve') { t0 = i; break; } }
-      out.delve = !!from; out.under = +(under / 60).toFixed(1); out.uHurt = hurt; out.warned = warned; out.by = Math.round(Math.hypot(q.x - px, q.y - py)); out.dz = q.z; out.openT = q.recT; const hp = q.hp; hurtEnemy(q, 40, false, 1, 0); out.after = hp - q.hp; }
+    // kept off, seeing: he goes under the hill and hunts you by your feet, wherever you walk; nothing hits him down
+    // there, the ground cracks before he's out of it, close by you, and he's open after
+    const hunt = (walk, n) => {
+      q.hp = q.maxHp; q.blindT = 0; q.recT = q.stunT = 0; q.st = 'move'; q.z = 0; q.dvN = 0; quiet(); q.dvT = 0; q.dvF = 9;
+      const r = { went: false, under: 0, hurt: 0, warn: 0, by: 1e9, open: 0, end: '' }; let up = 0;
+      for (let i = 0; i < 60 * n; i++) { st(1); q.mortT = q.hkT = q.k2T = q.tailT = q.knT = 99; walk(i); if (q.st === 'delve') { r.went = true; if (q.dv.up && !up) { up = GS.time; r.by = Math.round(Math.hypot(q.dv.x - P.x, q.dv.y - P.y)); r.warned = GS.warns.some(w => w.k === 'dead'); } }
+        if (q.under) { r.under += 1 / 60; const hp = q.hp; hurtEnemy(q, 500, false, 1, 0); r.hurt += hp - q.hp; } if (r.went && q.st !== 'delve') { r.warn = up ? GS.time - up : 0; r.open = q.recT; r.end = q.st; r.z = q.z; break; } }
+      const hp = q.hp; hurtEnemy(q, 40, false, 1, 0); r.after = hp - q.hp; return r; };
+    { let L = null; // open ground to walk down, him a way off behind
+      for (let k = 0; k < 40000 && !L; k++) { const x = rand(400, WW - 1000), y = rand(400, WH - 400); let ok = true; for (let d = -360; d <= 420 && ok; d += 20) if (!freeAround(x + d, y, 22) || GS.pits.some(p => !p.filled && Math.hypot(p.x - x - d, p.y - y) < 130)) ok = false; if (ok) L = [x, y]; }
+      if (!L) return { err: 'no open ground' };
+      P.x = L[0]; P.y = L[1]; q.x = L[0] - 330; q.y = L[1]; out.hunt = hunt(i => { P.x = Math.min(L[0] + 400, P.x + 80 / 60); P.y = L[1]; }, 12); }
+    // led across an open grave, he breaks out into it, stuck
+    { const g = GS.pits.find(p => !p.filled); P.x = g.x + 110; P.y = g.y; q.x = g.x - 200; q.y = g.y; out.led = hunt(() => { P.x = g.x + 110; P.y = g.y; }, 8); }
     return out; })()`);
   await pg.close();
   check(
@@ -61,8 +68,20 @@ export async function run(b) {
   );
   check(!o.err, o.err);
   check(
-    o.delve && o.under > 0.6 && !o.uHurt && o.warned && o.by < 170 && o.dz === 0 && o.openT > 0.6 && o.after > 0,
-    'kept off, he should go under the hill and come up by you: ' + JSON.stringify(o)
+    o.hunt.went &&
+      o.hunt.under > 0.6 &&
+      !o.hunt.hurt &&
+      o.hunt.warned &&
+      o.hunt.warn > 0.6 &&
+      o.hunt.by < 70 &&
+      o.hunt.z === 0 &&
+      o.hunt.open > 0.6 &&
+      o.hunt.after > 0,
+    'kept off, he should go under the hill, follow you and come up by your feet: ' + JSON.stringify(o.hunt)
+  );
+  check(
+    o.led.went && o.led.end === 'pit',
+    'under the hill, led across an open grave, he should break out into it: ' + JSON.stringify(o.led)
   );
   check(
     o.pits === 3 && o.solid,

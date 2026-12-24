@@ -1,8 +1,8 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each place's own moment has to happen where and when it should: the quarry's dead come up out of the pit, the
 // bridge's horde comes from both ends of Route 9, the Fire Chief pulls up at the motel's fire station in Engine 4, and on the
-// last night the hospital's wards empty and Patient Zero comes out of the front door. From the quarry's second rush some
-// climb over the pit's edge by you, and Hollow Hill's last rush gets up out of the graves on every side: each shown at
+// last night the hospital's wards empty and Patient Zero comes out of the front door. From their second rush on, some of
+// the quarry's climb over the pit's edge by you, and Hollow Hill's get up out of the graves on every side: each shown at
 // least a second before, never right on top of you, and no more of them than the night had (game/ways-up.js).
 import { openGame, check } from './lib/harness.mjs';
 
@@ -53,7 +53,7 @@ export async function run(b) {
     ways[id] =
       await g.ev(`(() => { ${at(id, d, stop, night, px, py)} const c0 = cameUp, w0 = wayUp, o = { n: 0, near: 1e9, soon: 1e9, first: 1e9, sides: [0, 0, 0, 0], off: 0, before: 0, open: 0 };
       if (!GS.RUN.sg || !ownWay()) return { none: GS.RUN.sig };
-      wayUp = function (SG, n, r) { const u = w0(SG, n, r); if (u) { if (u.length !== n) o.off += 99; for (const q of u) { q.t0 = GS.time; if (ownWay() === 'grave' ? SG.i < SG.cuts.length : SG.i < 1) o.before++; } } return u; };
+      wayUp = function (SG, n, r) { const u = w0(SG, n, r); if (u) { if (u.length !== n) o.off += 99; for (const q of u) { q.t0 = GS.time; if (SG.i < 1) o.before++; } } return u; };
       cameUp = function (e, q) { o.n++; o.near = Math.min(o.near, Math.hypot(q.x - o.px, q.y - o.py)); o.soon = Math.min(o.soon, GS.time - q.t0); const ty = q.y / TILE; if (q.way === 'rim' ? !(ty > 35 && ty < 39.5) : ttype[q.s.i] !== 8) o.off++; o.sides[Math.floor(((Math.atan2(q.y - GS.P.y, q.x - GS.P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4]++; return c0(e, q); };
       for (let i = 0; i < 60 * 130 && !GS.nightDone && o.n < 40; i++) { o.px = GS.P.x; o.py = GS.P.y; GS.P.x = ${px} * TILE; GS.P.y = ${py} * TILE; ${fr} if (i % 90 === 0) for (const e of GS.enemies.slice()) if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 90) killEnemy(e, 999, 'bolt'); if (i % 600 === 599) for (const e of GS.enemies.slice()) killEnemy(e, 999, 'bolt'); }
       o.open = (GS.burst || []).length; cameUp = c0; wayUp = w0; return o; })()`);
@@ -61,6 +61,7 @@ export async function run(b) {
     check(!g.errs.length, 'page errors: ' + g.errs.join(' | '));
   }
   for (const [id, o] of Object.entries(ways)) {
+    check(!(o.none && id === 'hill'), `hill: a ${o.none} drawn on the graves' own night`);
     if (o.none) continue; // (a siege drawn that night: no rushes)
     check(o.n >= 4, `${id}: only ${o.n} came up its own way ${JSON.stringify(o)}`);
     check(!o.off, `${id}: ${o.off} came up somewhere else`);

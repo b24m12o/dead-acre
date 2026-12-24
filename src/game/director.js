@@ -15,6 +15,7 @@ import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { TAU, clamp, d2, rand } from '../core/util.js';
 import { S } from './state.js';
+import { HILL_J } from './route.js';
 import { spawnRing } from './waves.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -112,8 +113,9 @@ export function dirTick(dt, SG) {
     }
   }
 }
-// the queue waits while you get your breath
-export const dirHold = SG => !!SG && !!GS.dir && GS.dir.ph === 'relax';
+// the queue waits while you get your breath (not in Hollow Hill's last rush: once the hill is up, it doesn't let go)
+const noRest = SG => GS.RUN.journey && !GS.RUN.practice && GS.wave === HILL_J && SG.i >= SG.cuts.length;
+export const dirHold = SG => !!SG && !!GS.dir && GS.dir.ph === 'relax' && !noRest(SG);
 // a breather on: the far crowd keeps its slow pace (and the straggler rule doesn't take that for being stuck)
 export const dirRelax = () => !!GS.dir && GS.dir.ph === 'relax' && !!GS.RUN.sg;
 // the pace for one of the crowd, pd2 its distance from you squared

@@ -14,7 +14,7 @@ import { OBJ_NAME } from './objective-flow.js';
 import { planHorde, smallHorde } from './horde.js';
 import { giveTraps, trapKitStreak } from './traps.js';
 import { planSiege, siegeHouse } from './siege.js';
-import { BOSS_HORDE_J, HORDE_J } from './route.js';
+import { BOSS_HORDE_J, HILL_J, HORDE_J } from './route.js';
 // every ordinary night from the second on has its own signature, known at dawn: weather, a horde, car alarms, a dog
 // pack, brutes. The first ones bring in one new threat each; later ones are dealt from a deck, never the same twice
 // running. Job and boss nights have their own story instead
@@ -48,6 +48,7 @@ export function planSig(w) {
       !(J && s === 'horde' && (w < 6 || bossNight(w + 1) || HORDE_J[w - 1] || HORDE_J[w + 1])) && // later on the road a horde can come on any night, not only where the story puts one
       !used.slice(-3).includes(s) &&
       !(s === 'alarm' && !cars.some(c => c.hasAlarm && !c.alarmUsed && !c.dead)) &&
+      !(J && s === 'siege' && w === HILL_J) && // (the hill's night is its graves': ways-up.js)
       !(s === 'siege' && ((used.includes('siege') && used.lastIndexOf('siege') > used.length - 5) || !siegeHouse()))
   );
   return pick(deck.length ? deck : J ? ['storm'] : ['horde', 'storm']);
