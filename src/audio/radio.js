@@ -106,6 +106,8 @@ export const RADIO = {
     siege: 'We lost everyone in that house. Nothing more you could have done.',
   },
   placeHawk: {
+    guard:
+      'Nine, the Guard held that bridge for a week. Their heavy gun is still there, in the sandbags by the road. And there are mines on both banks, so read the signs.',
     span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
   }, // (his, on the nights he has the channel)
   okHawk: {

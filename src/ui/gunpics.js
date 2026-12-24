@@ -13,9 +13,10 @@ const nrm = v => {
 const KEY = nrm([-0.5, -0.72, 0.62]),
   HALF = nrm([KEY[0], KEY[1], KEY[2] + 1]),
   BACK = nrm([0.55, 0.62, 0.2]);
-// { img, dark (its outline alone), w, h, len (its length, in the models' units) }, or null until the models are in
-export function gunPic(id) {
-  const gm = gunModel(id);
+// of the gun with that id, or of a model by its own name (the Guard's heavy gun): { img, dark (its outline alone), w, h,
+// len (its length, in the models' units) }, or null until the models are in
+export const gunPic = id => modelPic(gunModel(id));
+export function modelPic(gm) {
   if (PICS[gm]) return PICS[gm];
   const s = gunSheet(gm, W);
   if (!s) return null;

@@ -86,7 +86,8 @@ export function meshArrived(packed) {
       };
       if (name.startsWith('v_') && !name.includes('@'))
         M[name].top = topOf(dv, base + m.vo, m.nv, new Uint16Array(buf, base + m.io, m.ni));
-      if (head.models['mag_' + name] || m.gun || GUNSHAPE.test(name)) M[name].bb = spanOf(dv, base + m.vo, m.nv);
+      if (head.models['mag_' + name] || m.gun || name === 'st_hmg' || GUNSHAPE.test(name))
+        M[name].bb = spanOf(dv, base + m.vo, m.nv);
     }
     // each build against the ordinary zombie's: how wide its shoulders and hips, how long its arms and legs, how tall,
     // how big its head; the poses scale their reaches and steps by them
@@ -3543,6 +3544,43 @@ function heroArms(p, D, o, C) {
     HL = lerp3(HL, p._pH[1], pw);
     if (pw > 0.4) [onR, onL] = p._pO;
   }
+  if (p.hmg) {
+    // at the Guard's heavy gun (game/guardpost.js): a hand round each of its two grips, shaken by it; laying a belt in,
+    // the left goes to the can and up over the feed, then hauls the handle back on the right
+    const K = p.hmg,
+      w = lyS(0, 1, K.k),
+      GR = Rz(K.a),
+      on = (x, y, z) =>
+        add(v3(K.x - Math.cos(K.a) * K.kick * 1.6, K.y - Math.sin(K.a) * K.kick * 1.6, 23), mv(GR, v3(x, y, z))),
+      u = K.load > 0 ? 1 - K.load / 2.3 : -1,
+      R0 = on(-15, 2.3, 2.4),
+      L0 = on(-15, -2.3, 2.4),
+      way = (from, pts) => {
+        let at = from;
+        for (const [a, b, q] of pts) at = lerp3(at, q, lyS(a, b, u));
+        return at;
+      };
+    let r1 = R0,
+      l1 = L0;
+    if (u >= 0) {
+      l1 = way(L0, [[0.02, 0.14, on(-4, -1, 6.6)], [0.18, 0.26, on(-6, -1, 10)], [0.3, 0.42, on(1.5, 5, 3.4)], [0.5, 0.6, on(1.5, 2, 4.4)], [0.64, 0.7, on(-4, -1, 7)], [0.86, 0.97, L0]]); // prettier-ignore
+      r1 = way(R0, [
+        [0.68, 0.76, on(-3.6, 3, 3)],
+        [0.78, 0.84, on(-9.5, 3.4, 3)],
+        [0.88, 0.98, R0],
+      ]);
+    }
+    GH = lerp3(GH, r1, w);
+    HL = lerp3(HL, l1, w);
+    if (w > 0.3) {
+      const f = mv(GR, [1, 0, 0]);
+      onR = { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
+      onL =
+        u > 0.02 && u < 0.92
+          ? { k: 'work', b: mv(GR, [0, 1, 0.2]), a: mv(GR, [1, 0, -0.5]), wa: 0.5 }
+          : { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
+    }
+  }
   if (HR) GH = HR;
   if (C.rh) {
     GH = C.rh;
@@ -3950,7 +3988,7 @@ function poseHeroFK(p, D, o) {
     // his own gun put away, or on its way there or back. Between one can of fuel and the next it stays there
     slg = (p._slg = (() => {
       const S = p._slg || 0,
-        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck');
+        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck' || (p.hmg && p.hmg.on));
       if (climb || p.pour) p._slT = t;
       const quick = p.tgt || t - (p.lastShotT ?? -9) < 0.3, // (wanted now)
         want = climb || p.pour || (S > 0 && !quick && t - (p._slT ?? -9) < 0.7 && t >= p._slT);
