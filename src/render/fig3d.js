@@ -4086,7 +4086,9 @@ const THROW = { cock: 0.13, out: 0.29, down: 0.41 };
 const throwU = (p, t) => {
   const s = t - (p.throwT ?? -9),
     dur = p.throwLite ? 0.36 : 0.62;
-  return s >= 0 && s < dur && !(p.reload > 0) ? { s, dur } : null;
+  // (his hands were at a reload since it began: not taken up halfway, when that's done)
+  if (p.reload > 0) p._ldT = t;
+  return s >= 0 && s < dur && !(p._ldT >= p.throwT) ? { s, dur } : null;
 };
 // the roll's length, and the recording's moment at u through it: down into it from a crouch with his weight going forward
 // (begun in the middle of the dive he was upright one frame and upside down two later), over, and up onto his feet
