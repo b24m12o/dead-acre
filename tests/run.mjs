@@ -14,6 +14,7 @@ const ALL = [
   'story',
   'moments',
   'clues',
+  'drawbridge',
   'shootdown',
   'wreck',
   'kinds',

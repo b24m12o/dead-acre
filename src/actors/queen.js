@@ -151,7 +151,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
       } // kicked up beside the foot, not over the body: the street's own grey-brown (white dust glowed pink under
       // Engine 4's red strobe)
       if (e.mut) {
-        if (thr('gstep', 110)) sfx.scrabble(e.x, e.y); // (six hands on the road)
+        if (thr('gstep', 100)) sfx.hands(e.x, e.y, 1.2 * clamp(1 - d / 900, 0.2, 1)); // (six hands on the road)
       } else if (bt === 'roadkill' && thr('ghoof', 120)) {
         const b = spat(e.x, e.y),
           v = 0.07 * clamp(1 - d / 700, 0, 1); // hooves: the beat of them quicker as it runs

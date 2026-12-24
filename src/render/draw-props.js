@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { spanProps } from '../game/drawbridge.js';
 import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
@@ -498,6 +499,7 @@ export function drawCasters() {
   if (GS.obj && GS.obj.type === 'rescue' && GS.obj.s.hp > 0 && !GS.obj.joined) push(GS.obj.s.y, drawRanger, GS.obj.s);
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
+  spanProps(push); // Mill River's gates, and the bridge itself as it goes up
   DQ.sort((a, b) => a.y - b.y);
   if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)
   for (const q of DQ) {

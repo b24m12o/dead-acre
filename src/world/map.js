@@ -18,7 +18,7 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { BELL_AT, LAYOUTS, PIT, paintLayout } from './layouts.js';
+import { BELL_AT, LAYOUTS, PIT, SPAN, paintLayout } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -168,6 +168,7 @@ export function generateMap() {
   roofs = [];
   const D = (GS.RUN && GS.RUN.district) || 'town';
   BELL_AT.on = false;
+  SPAN.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
   if (LAYOUT === 'main' && D !== 'town') LAYOUT = ''; // (Main Street is the town's: anywhere else it's that district's own map)
   HELIPAD = null;
@@ -2020,7 +2021,7 @@ function bakeMap() {
     for (let tx = 0; tx < MW; tx++) {
       const t = ttype[ty * MW + tx];
       if (!t || t === 1 || t === 4 || t === 11) continue;
-      if (t === 2 && LAYOUT === 'quarry' && PIT.clear.has(ty * MW + tx)) continue;
+      if (t === 2 && (LAYOUT === 'quarry' || SPAN.on) && PIT.clear.has(ty * MW + tx)) continue;
       const x = tx * TILE + TILE / 2,
         y = ty * TILE + TILE / 2,
         r = t === 3 ? 22 : t === 8 ? 18 : t === 9 ? 14 : 32;

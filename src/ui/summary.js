@@ -14,7 +14,12 @@ import { STOPS } from '../game/route.js';
 import { stopNow } from '../game/journey.js';
 import { drawCounty } from './countymap.js';
 import { stat } from '../game/challenges.js';
+import { personOf } from '../actors/people.js';
 
+const afterOf = nm =>
+  nm === 'Dr. Hale'
+    ? 'Writing it all down. Her brother is on the first page.'
+    : personOf({ nm })?.after || 'Made it across the river.';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const clock = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
 export function summaryData(won) {
@@ -45,7 +50,8 @@ export function summaryData(won) {
       kits: kits.filter(k => KITS[k] && KITS[k].gun === g).map(k => KITS[k].name),
     })),
     ups,
-    with: GS.buddies.filter(b => b.nm && !(b.hp <= 0)).map(b => b.nm),
+    with: (won ? R.aboard || [] : GS.buddies).filter(b => b.nm && !(b.hp <= 0)).map(b => b.nm),
+    left: won ? GS.buddies.filter(b => b.nm).map(b => b.nm) : [],
     lost: (R.lost || []).slice(),
     score: GS.score,
     kills: GS.kills,
@@ -124,8 +130,13 @@ export function renderSummary(id, won) {
         .concat(D.ups.length ? [`<i>${D.ups.map(u => `${esc(u.name)} ${u.lv}`).join(', ')}</i>`] : []),
       ''
     )}${list(
-      'Who was with you',
-      D.with.map(n => esc(n)).concat(D.lost.map(n => `<s>${esc(n)}</s> <i>lost</i>`)),
+      won ? 'What became of them' : 'Who was with you',
+      D.with
+        .map(n => (won ? `<b>${esc(n)}</b> ${esc(afterOf(n))}` : esc(n)))
+        .concat(
+          D.left.map(n => `<s>${esc(n)}</s> <i>left behind</i>`),
+          D.lost.map(n => `<s>${esc(n)}</s> <i>lost on the way</i>`)
+        ),
       'Nobody joined you'
     )}<div class="sumfoot"><button class="opt" type="button" data-copy>Copy summary</button><span class="copied" hidden>Copied</span></div></div>`;
   if (GS.RUN.journey)

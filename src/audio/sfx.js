@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { clamp, rand, randi } from '../core/util.js';
-import { AC, DRYS, RLD, SBV, duck, noise, playR, playS, spat, thr, thrNear, tone } from './audio.js';
+import { AC, DRYS, RLD, SBV, duck, noise, playR, playS, spat, thr, thrNear, throat, tone } from './audio.js';
 import { alarmNote } from '../game/noise.js';
 // handling (a magazine, a bolt, a pump, a shell thumbed in) 12-15 dB under the gun it belongs to: the recorded takes
 // came in as loud as the shots
@@ -107,6 +107,45 @@ export const sfx = {
     const b = spat(x, y);
     noise(0.06, (0.03 + 0.03 * k) * 2, 900, 400, 'bandpass', 0, b); // (heard under the calm: it was 28 dB down)
     noise(0.16, (0.02 + 0.025 * k) * 2, rand(2200, 3200), 1500, 'bandpass', 0.02, b);
+  },
+  // someone going into the river: the smack of the water, the body of it closing over, the drops coming back down
+  plunge(x, y) {
+    if (!thr('plunge', 70)) return;
+    const b = spat(x, y);
+    noise(0.09, 0.2, 1500, 500, 'bandpass', 0, b);
+    noise(0.5, 0.17, 620, 160, 'lowpass', 0.03, b);
+    noise(0.6, 0.05, 3400, 1500, 'highpass', 0.12, b);
+    tone(rand(70, 95), 0.3, 'sine', 0.12, 0.6, 0.02, 0, b);
+  },
+  // the drawbridge: its horn (two flat notes, a ship's), the motors taking its weight, and tons of steel letting go or
+  // coming home
+  spanHorn(x, y) {
+    const b = spat(x, y);
+    for (const t of [0, 1.15])
+      for (const [f, v] of [
+        [146, 0.1],
+        [184, 0.075],
+        [293, 0.03],
+      ])
+        tone(f, 0.95, 'sawtooth', v, 0.985, t, 620, b);
+  },
+  spanMotor(x, y, dur) {
+    const b = spat(x, y);
+    tone(41, dur, 'sawtooth', 0.09, 1.12, 0, 210, b);
+    tone(83, dur, 'square', 0.028, 1.1, 0, 420, b);
+    noise(dur, 0.06, 340, 420, 'bandpass', 0, b);
+    for (let t = 0.1; t < dur; t += 0.17) noise(0.03, 0.045, 1900, 1300, 'bandpass', t, b); // the pawl on the rack
+  },
+  spanClunk(x, y) {
+    const b = spat(x, y);
+    tone(52, 0.6, 'sine', 0.3, 0.55, 0, 0, b);
+    noise(0.22, 0.2, 480, 110, 'lowpass', 0, b);
+    for (const [f, t] of [
+      [311, 0],
+      [467, 0.02],
+      [742, 0.03],
+    ])
+      tone(f, 0.8, 'triangle', 0.035, 0.99, t, 0, b);
   },
   // a dog somewhere a long way off, barking at something: two or three rough barks, then a pause and maybe another
   // run; the distance takes the top off it and blurs it
@@ -640,26 +679,79 @@ export const sfx = {
   roar(x, y, bt = x === undefined ? null : (GS.curBoss && GS.curBoss.btype) || (GS.boss && GS.boss.btype)) {
     if (!thr('roar', 400)) return;
     const b = spat(x, y),
-      k = rand(0.9, 1.1);
+      k = rand(0.9, 1.1),
+      mut = !!(GS.curBoss && GS.curBoss.mut);
     duck(0.32, 1.5, 0.8); // each boss has its own voice, and the music holds back while it roars
     // and a real throat under it: a recorded take, slowed until it is the size of the thing (asset pack only)
     if (x !== undefined) {
-      if (bt === 'roadkill') playR('zgrowl', 0.26, x, y, 0.5);
+      if (bt === 'roadkill') playR('zgrowl', 0.2, x, y, 0.42);
       else if (bt === 'grave') playR('zgroan', 0.2, x, y, 0.55);
       else if (bt === 'chief') playR('zgrowl', 0.2, x, y, 0.72);
-      else if (bt === 'pz') playR('zscream', 0.24, x, y, 0.7);
-      else if (bt) {
+      else if (bt === 'pz') {
+        playR('zscream', 0.24, x, y, mut ? 0.52 : 0.7);
+        if (mut) playR('zscream', 0.15, x, y, 0.86, 0.17);
+      } else if (bt) {
         playR('zretch', 0.2, x, y, 0.5);
         playR('zgrowl', 0.2, x, y, 0.6, 0.15);
       }
     }
     if (bt === 'roadkill') {
-      tone(42 * k, 1.0, 'sawtooth', 0.11, 2.4, 0, 420, b);
-      tone(44 * k, 1.0, 'square', 0.05, 2.2, 0.02, 300, b);
-      noise(0.9, 0.22, 600, 120, 'lowpass', 0, b);
-      for (let i = 0; i < 6; i++) noise(0.06, 0.08, 300, 100, 'lowpass', 0.15 + i * 0.11, b);
+      // the stag that's in there somewhere: a bellow out of the chest, and over it, breaking through, a bugle that climbs
+      // and holds and falls off, with the air whistling round it
+      throat(b, {
+        f: [
+          [0, 62 * k],
+          [0.25, 92 * k],
+          [0.9, 84 * k],
+          [1.45, 48 * k],
+        ],
+        a: [
+          [0, 0],
+          [0.09, 1],
+          [0.8, 0.85],
+          [1.45, 0],
+        ],
+        rough: 0.85,
+        rate: 24,
+        form: [
+          [230, 1.6, 1.5],
+          [560, 2.6, 1.1],
+          [1150, 4, 0.5],
+        ],
+        vol: 0.25,
+      });
+      for (const [m, v] of [
+        [1, 0.075],
+        [2, 0.03],
+        [3.01, 0.012],
+      ])
+        throat(b, {
+          type: 'triangle',
+          f: [
+            [0, 270 * k * m],
+            [0.2, 470 * k * m],
+            [0.36, 610 * k * m],
+            [0.44, 980 * k * m], // (it breaks up into the high note, as a stag's does)
+            [0.62, 1090 * k * m],
+            [0.9, 1160 * k * m],
+            [1.12, 1080 * k * m],
+            [1.3, 760 * k * m],
+            [1.6, 300 * k * m],
+          ],
+          a: [
+            [0, 0],
+            [0.3, 0.35],
+            [0.5, 1],
+            [1.2, 0.9],
+            [1.55, 0],
+          ],
+          vib: 9 * m,
+          delay: 0.16,
+          vol: v,
+        });
+      noise(1.2, 0.07, 1300, 2400, 'bandpass', 0.3, b);
       return;
-    } // a bellow like an engine revving against the limiter
+    }
     if (bt === 'grave') {
       tone(96 * k, 1.8, 'sine', 0.1, 0.7, 0, 0, b);
       tone(144 * k, 1.6, 'triangle', 0.04, 0.72, 0.05, 600, b);
@@ -670,9 +762,68 @@ export const sfx = {
       noise(0.9, 0.22, 1100, 500, 'bandpass', 0, b);
       tone(110 * k, 0.9, 'square', 0.05, 0.75, 0, 650, b);
       noise(0.5, 0.1, 5000, 3000, 'highpass', 0.85, b);
+      noise(1.5, 0.15, 240, 520, 'lowpass', 0.05, b);
+      for (let i = 0; i < 9; i++) noise(0.02, 0.07, rand(1800, 4200), 1500, 'highpass', 0.1 + i * rand(0.08, 0.15), b);
       return;
-    } // a shout trapped in the mask, then the regulator hisses
+    } // a shout trapped in the mask, then the regulator hisses; and the fire on him flares up with it
     if (bt === 'pz') {
+      if (mut) {
+        // six arms, and more than one voice in there by now: a man's, a woman's and something high, never together
+        for (const [f0, d, v, fm] of [
+          [
+            118,
+            0,
+            0.38,
+            [
+              [620, 5, 1.4],
+              [1150, 7, 0.9],
+              [2600, 8, 0.35],
+            ],
+          ],
+          [
+            236,
+            0.13,
+            0.24,
+            [
+              [780, 6, 1.3],
+              [1420, 8, 0.9],
+              [2900, 8, 0.45],
+            ],
+          ],
+          [
+            447,
+            0.29,
+            0.13,
+            [
+              [950, 6, 1.2],
+              [1900, 7, 0.9],
+              [3300, 8, 0.6],
+            ],
+          ],
+        ])
+          throat(b, {
+            f: [
+              [0, f0 * 0.8 * k],
+              [0.22, f0 * 1.35 * k],
+              [0.8, f0 * 1.2],
+              [1.5, f0 * 0.62],
+            ],
+            a: [
+              [0, 0],
+              [0.12, 1],
+              [0.95, 0.8],
+              [1.6, 0],
+            ],
+            rough: 0.55,
+            rate: 31 + d * 40,
+            vib: f0 * 0.03,
+            form: fm,
+            delay: d,
+            vol: v,
+          });
+        noise(1.4, 0.09, 1900, 500, 'bandpass', 0.1, b);
+        return;
+      }
       tone(330 * k, 1.1, 'sawtooth', 0.06, 0.55, 0, 1800, b);
       tone(495 * k, 0.9, 'sawtooth', 0.03, 0.5, 0.03, 2200, b);
       noise(1.0, 0.16, 2600, 700, 'bandpass', 0, b);
@@ -682,10 +833,70 @@ export const sfx = {
     tone(70 * k, 1.1, 'sawtooth', 0.09, 0.6, 0, 500, b);
     if (bt === 'abom') noise(0.7, 0.08, 1900, 900, 'bandpass', 0.1, b);
   },
+  // the beast, between moves: two hard breaths out of its nose and the chest behind them, now and then a click of teeth
+  snort(x, y) {
+    const b = spat(x, y);
+    for (const [t, v] of [
+      [0, 1],
+      [0.24, 0.7],
+    ]) {
+      noise(0.17, 0.17 * v, 900, 380, 'bandpass', t, b);
+      noise(0.12, 0.05 * v, 3600, 1600, 'highpass', t, b);
+      throat(b, {
+        f: [
+          [0, 74],
+          [0.2, 52],
+        ],
+        a: [
+          [0, 0],
+          [0.02, 1],
+          [0.2, 0],
+        ],
+        rough: 0.8,
+        rate: 22,
+        form: [
+          [210, 2, 1.4],
+          [480, 3, 0.7],
+        ],
+        vol: 0.17 * v,
+        delay: t,
+      });
+    }
+    if (Math.random() < 0.4) for (let i = 0; i < 3; i++) noise(0.02, 0.06, 1700, 900, 'bandpass', 0.62 + i * 0.075, b);
+  },
+  // its antlers catching something, or a round finding them: bone, not iron
+  antler(x, y) {
+    const b = spat(x, y);
+    for (const [f, d, t] of [
+      [540, 0.07, 0],
+      [910, 0.05, 0.004],
+      [1480, 0.03, 0.008],
+    ])
+      tone(f * rand(0.94, 1.06), d, 'triangle', 0.075, 0.8, t, 0, b);
+    noise(0.03, 0.12, 2100, 900, 'bandpass', 0, b);
+  },
+  // Patient Zero at the last: hands coming down on the road, flat and wet, one after another
+  hands(x, y, v = 1) {
+    const b = spat(x, y),
+      n = randi(2, 3);
+    for (let i = 0; i < n; i++) {
+      const t = i * rand(0.05, 0.09);
+      noise(0.05, 0.13 * v, rand(1000, 1700), 420, 'bandpass', t, b);
+      tone(rand(100, 135), 0.07, 'sine', 0.085 * v, 0.6, t, 0, b);
+      noise(0.05, 0.03 * v, 3300, 1600, 'highpass', t + 0.01, b);
+    }
+  },
+  // the Chief, still alight: the low breath of the fire on him, and what's in it cracking
+  burning(x, y, k = 1) {
+    const b = spat(x, y);
+    noise(1.1, 0.075 * k, 190, 420, 'lowpass', 0, b);
+    for (let i = 0, n = randi(3, 7); i < n; i++)
+      noise(rand(0.01, 0.025), rand(0.04, 0.1) * k, rand(1500, 4500), 1200, 'highpass', rand(0, 1), b);
+  },
   bossArmor(x, y, bt) {
     if (!thr('barm', 80)) return;
     const b = spat(x, y); // what the armour is made of, by ear
-    if (bt === 'roadkill') return sfx.signClang(x, y);
+    if (bt === 'roadkill') return Math.random() < 0.55 ? sfx.antler(x, y) : sfx.signClang(x, y);
     if (bt === 'chief') {
       tone(2200, 0.22, 'sine', 0.025, 1, 0, 0, b);
       tone(3300, 0.12, 'sine', 0.012, 1, 0, 0, b);

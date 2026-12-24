@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { riverBetween } from '../game/drawbridge.js';
 import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
 import { GK, strideLen } from '../core/scale.js';
@@ -98,6 +99,7 @@ const turnRate = e =>
             : 3.4;
 
 export function comeRound(e, r0 = 420, r1 = 560) {
+  if (riverBetween(e.x, GS.P.x)) return; // (cut off by the drawbridge: it waits at the water like the rest)
   if (e.hunt && GS.time - (e.roundT ?? -99) < 15) return; // (brought round a moment ago and on its way: let it come)
   e.roundT = GS.time;
   const [sx, sy] = spawnNear(r0, r1);
@@ -659,7 +661,14 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
     face = Math.atan2(uy, ux),
     rate = 6;
   MV.gone = false;
-  if (e.rout > 0 && em && e.type !== 'flower') {
+  if (e.hush > 0) {
+    // Daniel is down, and for a moment nothing is telling them what to do (boss-flow.js danielRests)
+    e.hush -= dt;
+    e.run = e.charging = false;
+    e.aw = 0;
+    face = Math.atan2(GS.hushAt[1] - e.y, GS.hushAt[0] - e.x);
+    rate = 2.4;
+  } else if (e.rout > 0 && em && e.type !== 'flower') {
     e.rout -= dt;
     const fa = Math.atan2(e.y - p.y, e.x - p.x) + Math.sin(GS.time * 1.7 + e.id) * 0.5;
     tvx = Math.cos(fa) * e.sp * 1.15;

@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { farBank, riverBetween } from './drawbridge.js';
 import { requeueStreak } from '../ui/callouts.js';
 import { pitSpot } from './setpieces.js';
 import { flow, reachPt } from '../world/nav.js';
@@ -133,6 +134,10 @@ function ringAt(minD, maxD, a0 = null, spread = 0) {
     const ps = pitSpot(minD);
     if (ps) return ps;
   } // at the quarry they come up out of the pit
+  {
+    const fb = farBank();
+    if (fb) return fb;
+  } // Mill River with its bridge up: half of them come along the road on the far bank, and stand there
   const P = GS.P;
   for (let k = 0; k < 48; k++) {
     const a = a0 !== null && k < 32 ? a0 + rand(-spread, spread) : rand(0, TAU),
@@ -146,7 +151,7 @@ function ringAt(minD, maxD, a0 = null, spread = 0) {
       ty = Math.floor(y / TILE);
     let ok = true;
     for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (isWall(tx + i, ty + j)) ok = false;
-    if (ok && reachPt(x, y)) return [x, y];
+    if (ok && (reachPt(x, y) || riverBetween(x, P.x))) return [x, y];
   }
   return pointAt(minD, false);
 }
@@ -176,7 +181,7 @@ function pointAt(minD, edge) {
           break;
         }
     if (!ok && !edge) continue;
-    if (!reachPt(x, y) && k < 36) continue; // nothing is born in a pocket it can't walk out of: the night would never end
+    if (!reachPt(x, y) && !riverBetween(x, GS.P.x) && k < 36) continue; // nothing is born in a pocket it can't walk out of: the night would never end
     if (
       x > cam.x - 30 * GK &&
       x < cam.x + viewW + 30 * GK &&

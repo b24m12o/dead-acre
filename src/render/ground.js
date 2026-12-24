@@ -15,7 +15,8 @@ import { FS_VS } from './bake.js';
 import { gl, program } from './gl.js';
 import { RW, bset, emptyVAO, flush, gfxPreset, quad, setH, viewH, viewW } from './sprites.js';
 import { LAYOUT, MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
-import { PIT } from '../world/layouts.js';
+import { PIT, SPAN, onSpanT, riverPh } from '../world/layouts.js';
+import { spanOpen } from '../game/drawbridge.js';
 import { texFromCanvas } from '../world/nav.js';
 import { shockLean, shocking } from '../world/shock.js';
 
@@ -38,7 +39,7 @@ let RUB = [];
 const FS = () => `#version 300 es
 precision highp float; precision highp sampler2DArray;
 uniform sampler2D uAlb; uniform sampler2D uEmi; uniform sampler2D uNrm; uniform sampler2DArray uM; uniform sampler2D uId;
-uniform vec4 uCam; uniform vec2 uW; uniform vec3 uGr; uniform vec2 uDry; uniform float uK[5]; uniform float uHi; uniform float uRW;
+uniform vec4 uCam; uniform vec2 uW; uniform vec3 uGr; uniform vec2 uDry; uniform float uK[5]; uniform float uHi; uniform float uRW; uniform vec4 uRiv; uniform vec4 uSpn;
 in vec2 vUv; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
@@ -53,10 +54,31 @@ S surf(int k, vec2 w, float lod, float pat){
     float bx=textureLod(uM,vec3(v+vec2(0,e),l),lod).a, by=textureLod(uM,vec3(v-vec2(e,0),l),lod).a; // (turned a quarter: so are its slopes)
     s.c=mix(s.c,b.rgb,pat); s.h=mix(s.h,b.a,pat); s.g=mix(s.g,vec2(bx-b.a,by-b.a),pat); }
   return s; }
+// Mill River: its banks are the layout's two curves (world/layouts.js riverAt). Deep and dark in the middle and brown at the
+// edges, running down the screen: ripples the lamps and the moon catch, streaks of foam drawn out along the current,
+// broken white where it meets a bank or a pier. Under the bridge but for the part that's up (uSpn)
+float rip(vec2 w, float t){ return vn(vec2(w.x*0.085,w.y*0.036-t*0.62)+3.0)*0.5+vn(vec2(w.x*0.21+t*0.05,w.y*0.10-t*1.25))*0.32+vn(vec2(w.x*0.30-t*0.1,w.y*0.42-t*1.9))*0.18; }
+float swl(vec2 w, float t){ return vn(vec2(w.x*0.045+0.6*sin(w.y*0.02),w.y*0.17-t*0.95)+7.0)*0.62+vn(vec2(w.x*0.11-t*0.06,w.y*0.36-t*1.7))*0.38; } // (its ripples lie across the current)
+bool river(vec2 w, out vec3 c, out vec2 n){
+  if(uRiv.x<0.5) return false; float ph=uRiv.y, t=uRiv.z, ty=w.y/${TILE}.0;
+  float l=(25.0+sin(ty*0.21+ph)*1.4+sin(ty*0.53+ph*2.0)*0.45)*${TILE}.0, r=(34.5+sin(ty*0.17+ph+2.0)*1.3+sin(ty*0.61+ph*3.0)*0.4)*${TILE}.0;
+  float in0=min(w.x-l,r-w.x); if(in0<0.0) return false;
+  bool gap=w.x>uSpn.x&&w.x<uSpn.z&&w.y>uSpn.y-7.0&&w.y<uSpn.w+7.0; float dy=max(uSpn.y-7.0-w.y,w.y-uSpn.w-7.0); // (how far from the bridge)
+  if(dy<0.0&&!(gap&&uRiv.w>0.5)) return false;
+  float a=rip(w,t), b=swl(w,t); n=vec2(b-swl(w+vec2(2.0,0.0),t),b-swl(w+vec2(0.0,2.0),t))*vec2(1.2,1.5); a=mix(a,b,0.45);
+  c=mix(vec3(0.15,0.145,0.105),vec3(0.052,0.082,0.092),smoothstep(0.0,95.0,in0+18.0*(a-0.5))); c*=0.55+0.95*a;
+  float st=vn(vec2(w.x*0.11,w.y*0.012-t*0.33)+11.0), fo=smoothstep(0.66,0.86,st)*smoothstep(0.35,0.7,vn(vec2(w.x*0.5,w.y*0.16-t*1.9)))*0.20;
+  float e=smoothstep(11.0+7.0*a,1.0,in0); fo=max(fo,e*(0.18+0.30*smoothstep(0.45,0.75,vn(vec2(w.x*0.3,w.y*0.3-t*1.4)))));
+  if(dy>0.0&&w.y>uSpn.w){ float pr=min(abs(w.x-uSpn.x+8.0),abs(w.x-uSpn.z-8.0)); fo=max(fo,smoothstep(16.0+dy*0.10,4.0,pr)*smoothstep(130.0,10.0,dy)*(0.10+0.4*vn(vec2(w.x*0.4,w.y*0.12-t*2.2)))); } // the wakes of its piers
+  c=mix(c,vec3(0.36,0.39,0.37),fo);
+  c*=dy>0.0?mix(w.y<uSpn.y?0.72:0.38,1.0,smoothstep(0.0,34.0,dy)):1.0; // the bridge's shadow
+  if(gap&&dy<0.0){ float s=min(w.x-uSpn.x,uSpn.z-w.x); if(s<13.0){ c=vec3(0.27,0.27,0.25)*(0.75+0.4*vn(w*0.35))*(s<3.0?0.35:1.0); n=vec2(0.0); return true; } c*=mix(0.35,1.0,smoothstep(13.0,44.0,s)); } // the piers it lifts off
+  return true; }
 void main(){
   vec2 w=uCam.xy+vec2(vUv.x,1.0-vUv.y)*uCam.zw, uv=w/uW; float pw=uCam.z/uRW, lod=max(0.0,log2(pw*4.0)-0.25); // (seen square on, at one size: one level of detail for all of it)
   vec4 p4=texture(uAlb,uv); vec3 p=p4.rgb; float raw=p4.a; // (alpha: how much of the bare ground still shows; a body baked in covers it)
   vec4 nb=texture(uNrm,uv); vec2 n=nb.rg*2.0-1.0; float sp=nb.b;
+  { vec3 rc; vec2 rn; if(river(w,rc,rn)){ float l=length(rn); if(l>0.8) rn*=0.8/l; o0=vec4(rc,1.0); o1=vec4(0.0,0.0,0.0,1.0); o2=vec4(rn*0.5+0.5,0.8,1.0); return; } }
   int k=id(w); bool hard=k>=1&&k<=3;
   float n1=vn(w*0.06), n2=vn(w*0.21+7.0), n3=vn(w*0.9+3.0);
   if(hard){ // the lots' grass comes in over the edge, in tongues
@@ -78,6 +100,7 @@ void main(){
     if(pt>0.0){ float keep=smoothstep(0.12,0.42,vn(w*0.045+40.0)*0.50+vn(w*0.45)*0.30+(0.62-s.h)*0.75); keep=0.12+0.88*keep; p=mix(p,vec3(0.332,0.336,0.345),pt*(1.0-keep));  str=mix(str,0.55,pt*keep); }
   } else if(k==2){ s=surf(2,w,lod,pat); str=uK[2]; bump=1.5; }
   else if(k==3){ s=surf(3,w,lod,pat); str=uK[3]; bump=2.6; }
+  else if(k==7){ s=surf(2,w,lod,pat); str=0.35; bump=0.4; float f=1.0-smoothstep(0.35,0.9,pw/2.2); vec2 q=abs(fract(w/vec2(9.0,4.5))-0.5); float bar=max(smoothstep(0.36,0.46,q.x),smoothstep(0.30,0.42,q.y)); p*=mix(1.0,mix(0.62,1.28,bar),f*raw); } // the steel that lifts, its grating
   else { s=surf(2,w,lod,pat); str=k==5?0.5:0.0; bump=k==5?0.9:0.0; }
   float wet=smoothstep(0.55,0.70,sp); str*=1.0-0.6*wet; bump*=(1.0-0.85*wet)*raw; // under water it's only seen through
   p*=mix(vec3(1.0),s.c/0.45,str*raw);
@@ -165,7 +188,8 @@ export function groundMap() {
     d[i] = r === 1 || r === 3 ? 1 : r === 2 ? 2 : r === 4 ? 3 : 0;
     if (ttype[i] === 5) d[i] = 5;
     if (ttype[i] === 11) d[i] = 6;
-    if (ttype[i] === 2 && !(LAYOUT === 'quarry' && PIT.tiles.has(i)))
+    if (onSpanT(i % MW, (i / MW) | 0) && r === 1) d[i] = 7;
+    if (ttype[i] === 2 && !((LAYOUT === 'quarry' || SPAN.on) && PIT.tiles.has(i)))
       RUB.push({
         i,
         x: ((i % MW) + 0.5) * TILE + rand(-3, 3),
@@ -215,6 +239,8 @@ export function drawGround() {
   gl.uniform2f(U.uDry, ...DRY[D]);
   gl.uniform1fv(U.uK || U['uK[0]'], [K.grass, K.asphalt, K.concrete, K.gravel, K.dirt]);
   gl.uniform1f(U.uRW, RW);
+  gl.uniform4f(U.uRiv, SPAN.on ? 1 : 0, riverPh(), GS.time % 4096, spanOpen() ? 1 : 0);
+  gl.uniform4f(U.uSpn, SPAN.x0 * TILE, SPAN.y0 * TILE, SPAN.x1 * TILE, SPAN.y1 * TILE);
   gl.uniform1f(U.uHi, gfxPreset().cav ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND);

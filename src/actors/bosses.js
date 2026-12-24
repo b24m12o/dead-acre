@@ -91,6 +91,7 @@ export function bossVoice(e, dt) {
     } else if (e.vT <= 0) {
       e.vT = (e.ph || 0) >= 2 ? 1.5 : 2.4;
       sfx.breath(e.x, e.y, (e.ph || 0) >= 1);
+      sfx.burning(e.x, e.y, 1 + 0.35 * (e.ph || 0));
     }
   } else if (bt === 'grave') {
     if (e.vT <= 0 && Math.hypot(e.vx, e.vy) > 40 * GK) {
@@ -100,7 +101,7 @@ export function bossVoice(e, dt) {
   } else if (bt === 'roadkill') {
     if (e.vT <= 0) {
       e.vT = rand(2.2, 3.6);
-      sfx.rumble(e.x, e.y);
+      sfx.snort(e.x, e.y);
     }
   } else if (e.vT <= 0) {
     e.vT = rand(1.8, 3.2);

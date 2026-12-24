@@ -16,6 +16,7 @@ import { resetGadgets } from './gadgets.js';
 import { endHorde } from './horde.js';
 import { stationReset } from './station.js';
 import { momentsReset } from './moments.js';
+import { spanReset } from './drawbridge.js';
 import { resetTraps } from './traps.js';
 import { resetSpecials } from '../actors/specials.js';
 let mapCache = { fresh: false, d: '' };
@@ -121,6 +122,7 @@ export function newRun(forMenu = false) {
   endHorde();
   resetTraps();
   buildDoors(); // a door in each doorway of every house still standing (doors.js)
+  spanReset(); // Mill River's drawbridge (drawbridge.js)
   momentsReset(); // the diner, the school bell, the canopy's lights (moments.js)
   resetSpecials();
   resetAmbience();

@@ -29,6 +29,21 @@ function machine(k, kind, tx, ty, a, ...boxes) {
 }
 // Mill River's banks, in tiles: two gentle curves, a little different each time
 const RIVER = { ph: 0 };
+export const riverPh = () => RIVER.ph;
+// the part of the bridge that opens (game/drawbridge.js), in tiles, up to but not with x1 and y1; its middle, the tender's
+// house and the box on its wall that works it, in px
+export const SPAN = {
+  on: false,
+  x0: 27,
+  x1: 33,
+  y0: 26,
+  y1: 35,
+  cx: 0,
+  house: [0, 0],
+  box: [0, 0],
+};
+export const onSpanT = (tx, ty, m = 0) =>
+  SPAN.on && tx >= SPAN.x0 - m && tx < SPAN.x1 + m && ty >= SPAN.y0 && ty < SPAN.y1;
 export function riverAt(y) {
   const p = RIVER.ph;
   return [
@@ -245,8 +260,9 @@ function streetLamps(k, RX, RY) {
       k.lampAt(bx, by, bx, by - s * 54);
     }
 }
-function highwayLamps(k) {
+function highwayLamps(k, skip = () => false) {
   for (let x = 5, i = 0; x < MW - 4; x += 8, i++) {
+    if (skip(x)) continue;
     const top = i % 2 === 0,
       by = top ? 26.5 * TILE - 14 : 34.5 * TILE + 14;
     k.lampAt((x + 0.5) * TILE, by, (x + 0.5) * TILE, by + (top ? 60 : -60));
@@ -532,8 +548,20 @@ export const LAYOUTS = {
       const [l, r] = riverAt(y + 0.5);
       for (let x = 2; x < MW - 2; x++) if (x + 0.5 > l && x + 0.5 < r) k.set(x, y, 11); // water (11: 10 is a dumpster)
     } // a tile is water where its middle is in the river: the banks are drawn on the same curves
-    car(k, 28, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed across the bridge
-    car(k, 32, 32, { flip: true, burnt: true });
+    SPAN.on = true;
+    SPAN.cx = 30 * TILE;
+    SPAN.house = [21.5 * TILE, 24 * TILE];
+    SPAN.box = [21.5 * TILE + 38, 25.5 * TILE];
+    const clear = [];
+    for (let y = SPAN.y0; y < SPAN.y1; y++) for (let x = SPAN.x0 - 1; x <= SPAN.x1; x++) clear.push([x, y]);
+    for (const x of [20, 21, 22]) clear.push([x, 25]);
+    for (const [x, y] of clear) k.set(x, y, 1); // (nothing left standing on the part that opens, or before its box: free again below)
+    PIT.props = [];
+    PIT.tiles.clear();
+    PIT.clear.clear();
+    machine(k, 'tender', SPAN.house[0] / TILE, SPAN.house[1] / TILE, 0, [20, 23, 22, 24]); // the tender's house, at the end of it
+    car(k, 22, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed where the bridge begins
+    car(k, 36, 32, { flip: true, burnt: true });
     room(k, 41, 18, 7, 6, { style: 'store', doors: [[2, 2, 1]] }); // the bait shop
     homes(k, 3, 3, 3, 22, 24);
     homes(k, 3, 3, 37, 22, 56);
@@ -545,9 +573,25 @@ export const LAYOUTS = {
       for (const x of [Math.floor(l) - 1, Math.ceil(r)])
         if (!ROAD[at(x, y)] && Math.random() < 0.18) Math.random() < 0.6 ? tree(k, x, y, 1.1) : rubble(k, x, y, 1);
     } // trees and rocks along the banks
-    highwayWrecks(k, 14, x => x >= 24 && x <= 36);
+    highwayWrecks(k, 14, x => x >= 18 && x <= 38);
     dressing(k, { boxes: 3, trees: 10 });
-    highwayLamps(k);
+    highwayLamps(k, x => x >= SPAN.x0 - 2 && x <= SPAN.x1);
+    for (const x of [24.4, 35.6]) k.lampAt(x * TILE, 34.5 * TILE + 14, x * TILE, 34.5 * TILE - 46);
+    for (const [x, y] of clear) k.clear(x, y);
+    // its railings, bank to bank: over the part that opens they're there only while it's down
+    for (const [y, s] of [
+      [SPAN.y0, 1],
+      [SPAN.y1, -1],
+    ]) {
+      const [l, r] = riverAt(y),
+        x0 = Math.floor(l) - 1;
+      for (let x = SPAN.x0 - 2; x >= x0 - 1; x -= 2)
+        PIT.props.push({ kind: 'rail', x: (x + 1) * TILE, y: y * TILE + s * 2, a: 0 });
+      for (let x = SPAN.x0; x < SPAN.x1; x += 2)
+        PIT.props.push({ kind: 'rail', x: (x + 1) * TILE, y: y * TILE + s * 2, a: 0, span: true });
+      for (let x = SPAN.x1; x <= Math.ceil(r); x += 2)
+        PIT.props.push({ kind: 'rail', x: (x + 1) * TILE, y: y * TILE + s * 2, a: 0 });
+    }
   },
   // County Hospital: the main building (two wings and the lobby between), its car park on the road, the annex
   // across it, and the helipad on the lawn east of the building, where the evac comes down
@@ -703,6 +747,53 @@ export function paintLayout(a, h, L) {
       a.fillStyle = 'rgba(60,58,54,0.6)';
       for (let x = x0 + 30; x < x1 - 24; x += 34) a.fillRect(x, y - 7, 2, 14); // the joints
     } // the bridge's parapets, bank to bank
+    // the part that opens: steel plates with a grip to them, the joints they lift by, hazard stripes either side of those
+    const sx = SPAN.x0 * TILE,
+      sw = (SPAN.x1 - SPAN.x0) * TILE,
+      sy = SPAN.y0 * TILE + 7,
+      sh = (SPAN.y1 - SPAN.y0) * TILE - 14;
+    a.fillStyle = 'rgba(40,45,49,0.94)';
+    a.fillRect(sx, sy, sw, sh);
+    a.fillStyle = 'rgba(92,96,92,0.95)';
+    for (const y of [sy, sy + sh - 34]) a.fillRect(sx, y, sw, 34); // the walkways
+    a.strokeStyle = 'rgba(16,18,20,0.8)';
+    a.lineWidth = 1.4;
+    for (let y = sy + 34; y <= sy + sh - 34; y += 26) {
+      a.beginPath();
+      a.moveTo(sx, y);
+      a.lineTo(sx + sw, y);
+      a.stroke();
+    }
+    for (let x = sx; x <= sx + sw; x += 40) {
+      a.beginPath();
+      a.moveTo(x, sy);
+      a.lineTo(x, sy + sh);
+      a.stroke();
+    }
+    const my = 30.5 * TILE;
+    a.fillStyle = 'rgba(176,140,42,0.8)';
+    for (const d of [-4.6, 1.8]) a.fillRect(sx, my + d, sw, 2.8);
+    a.fillStyle = 'rgba(184,180,166,0.75)';
+    for (const d of [-68, 65]) for (let x = sx + 12; x < sx + sw - 20; x += 60) a.fillRect(x, my + d, 26, 3);
+    for (const x of [sx, SPAN.cx - 11, SPAN.cx + 1, sx + sw - 10]) {
+      a.save();
+      a.beginPath();
+      a.rect(x, sy + 34, 10, sh - 68);
+      a.clip();
+      a.fillStyle = 'rgba(190,146,32,0.85)';
+      a.fillRect(x, sy, 10, sh);
+      a.strokeStyle = 'rgba(22,22,22,0.9)';
+      a.lineWidth = 7;
+      for (let y = sy; y < sy + sh + 20; y += 20) {
+        a.beginPath();
+        a.moveTo(x - 4, y + 10);
+        a.lineTo(x + 14, y - 8);
+        a.stroke();
+      }
+      a.restore();
+    }
+    a.fillStyle = 'rgba(6,8,9,0.95)';
+    for (const x of [sx - 1.5, SPAN.cx - 1, sx + sw - 1.5]) a.fillRect(x, sy, 3, sh); // the gaps it lifts by
   }
   if (L === 'hospital') {
     const cx = 52.5 * TILE,

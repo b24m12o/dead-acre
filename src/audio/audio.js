@@ -481,6 +481,61 @@ export function noise(dur, vol, f0, f1, type = 'lowpass', delay = 0, bus, when) 
   s.start(t, rand(0, 1));
   s.stop(t + dur + 0.05);
 }
+// a throat: a pitch that rises and falls as it's told to (f: [seconds, Hz] points), as loud as it's told to (a: likewise),
+// rough (rough: how deep the flutter of it, at rate a second), through a mouth (form: [Hz, how narrow, how much] each)
+export function throat(bus, { f, a, type = 'sawtooth', rough = 0, rate = 27, vib = 0, form = [], delay = 0, vol = 1 }) {
+  if (!AC) return;
+  const t0 = AC.currentTime + delay,
+    end = t0 + a[a.length - 1][0],
+    o = AC.createOscillator(),
+    env = AC.createGain(),
+    curve = (p, pts, k, exp) =>
+      pts.forEach(([t, v], i) =>
+        i === 0
+          ? p.setValueAtTime(v * k, t0 + t)
+          : exp
+            ? p.exponentialRampToValueAtTime(Math.max(1e-4, v * k), t0 + t)
+            : p.linearRampToValueAtTime(v * k, t0 + t)
+      );
+  o.type = type;
+  curve(o.frequency, f, 1, true);
+  curve(env.gain, a, vol, false);
+  const osc = (hz, depth, to) => {
+    const m = AC.createOscillator(),
+      g = AC.createGain();
+    m.frequency.value = hz;
+    g.gain.value = depth;
+    m.connect(g);
+    g.connect(to);
+    m.start(t0);
+    m.stop(end + 0.05);
+  };
+  if (vib) osc(5.6, vib, o.frequency);
+  let src = o;
+  if (rough) {
+    const r = AC.createGain();
+    r.gain.value = 1 - rough * 0.5;
+    osc(rate, rough * 0.5, r.gain);
+    osc(rate * 1.73, rough * 0.25, r.gain); // (never quite even: a throat isn't a motor)
+    o.connect(r);
+    src = r;
+  }
+  if (!form.length) src.connect(env);
+  for (const [hz, q, k] of form) {
+    const b = AC.createBiquadFilter(),
+      g = AC.createGain();
+    b.type = 'bandpass';
+    b.frequency.value = hz;
+    b.Q.value = q;
+    g.gain.value = k;
+    src.connect(b);
+    b.connect(g);
+    g.connect(env);
+  }
+  env.connect(bus || sfxBus);
+  o.start(t0);
+  o.stop(end + 0.05);
+}
 // zombie voices come from where the zombie is: panned left or right, quieter with distance, muffled behind walls
 // a sound in the world: louder near you, panned to its side, muffled behind a wall. The pan and the muffle are nine
 // shared buses each way, so a sound costs one gain node, not three; in a big fight the far, quiet ones past a

@@ -724,6 +724,12 @@ const heavyHit = (e, src) => {
     ((g === 'shotgun' || g === 'auto') && d2(e.x, e.y, GS.P.x, GS.P.y) < (160 * GK) ** 2)
   );
 };
+// into the river, and that's that
+export function drowned(e) {
+  killEnemy(e, 0, 'river');
+  e.keep = 0;
+  e.dying = 99;
+}
 export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
   if (GS.P && opt.gore && e.type !== 'queen' && d2(e.x, e.y, GS.P.x, GS.P.y) < (70 * GK) ** 2) {
     GS.P.stains = GS.P.stains || [];
@@ -789,6 +795,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
       mult >= 3 ? '#ff9a5a' : mult > 1 ? '#ffd27a' : 'rgba(242,234,216,0.8)',
       mult > 1 ? 12 : 10
     ); // what it was worth, off the body
+  if (src === 'river') return void (GS.xp += e.xp); // gone under (drawbridge.js): no body, no blood, nothing it carried
   if (S.leech) GS.P.hp = Math.min(S.maxHp, GS.P.hp + S.leech);
   const big = e.type === 'queen',
     ex = e.x,

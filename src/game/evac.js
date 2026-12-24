@@ -21,7 +21,7 @@ import { renderSummary } from '../ui/summary.js';
 import { WINDX } from '../world/physics.js';
 import { DISTRICTS, INFECTION } from './districts.js';
 import { bump, chalRunSummary, checkChal, statMax } from './challenges.js';
-import { TRAITS, freeSpot } from '../actors/backups.js';
+import { freeSpot } from '../actors/backups.js';
 import { RADIO, radio, radioVoice, storyEnd } from '../audio/radio.js';
 import { bossLogHtml } from './boss-flow.js';
 import { planHorde } from './horde.js';
@@ -424,16 +424,10 @@ function winRun() {
   if (rs && !rl) bump('rideAll');
   if (out.length >= 2 && !left.length && !(GS.RUN.lost || []).length) bump('evacAll'); // everyone who came along the road, out with you
   for (let i = 0; i < out.length; i++) bump('saved'); // every one you bring out pays
-  $('wCrew').innerHTML =
-    out.length || left.length
-      ? (out.length
-          ? `Made it out with you: <b>${out.map(b => `${b.nm} (${TRAITS[b.tr].name.toLowerCase()})`).join(', ')}</b>, +${40 * out.length} scrap.`
-          : 'Nobody else made it aboard.') +
-        (left.length ? ` Left behind: ${left.map(b => b.nm).join(', ')}.` : '') +
-        ((GS.RUN.lost || []).length ? ` Lost on the way: ${GS.RUN.lost.join(', ')}.` : '')
-      : (GS.RUN.lost || []).length
-        ? `Lost on the way: ${GS.RUN.lost.join(', ')}.`
-        : '';
+  // (who they were and what became of them: ui/summary.js)
+  $('wCrew').innerHTML = out.length
+    ? `You brought <b>${out.length}</b> ${out.length > 1 ? 'people' : 'person'} out · +${40 * out.length} scrap.`
+    : '';
   if (GS.evac && GS.evac.ride)
     $('wCrew').innerHTML +=
       ` From the door gun: <b>${rk} kills</b>` +
@@ -480,7 +474,7 @@ function winRun() {
     (inf + 1 <= 10 && GS.meta.infMax === inf + 1
       ? `Infection ${inf + 1} unlocked: <b>${INFECTION[inf + 1].name}</b>. ${INFECTION[inf + 1].desc}`
       : '');
-  $('wTitle').textContent = `You made it out of ${DISTRICTS[GS.RUN.district].name}`;
+  $('wTitle').textContent = `You made it out of ${GS.RUN.journey ? 'Dead Acre' : DISTRICTS[GS.RUN.district].name}`;
   $('bossBox').hidden = true;
   setTimeout(() => {
     if (GS.state === 'won') {

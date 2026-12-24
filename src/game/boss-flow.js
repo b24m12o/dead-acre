@@ -7,7 +7,7 @@ import { CLIP_END, boss3dOn, clipAbom } from '../render/boss3d.js';
 import { placeStage } from './setpieces.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
-import { TAU, clamp, d2, rand, randi } from '../core/util.js';
+import { TAU, angDiff, clamp, d2, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { R } from '../render/atlas.js';
 import { LAYOUT, MH, MW, TILE, WH, WW, cars, houses, lamps, roofs, trees, ttype } from '../world/map.js';
@@ -1515,6 +1515,61 @@ export function bossLogHtml() {
     '</div>'
   );
 }
+// Patient Zero was a man called Daniel Hale, and every one of the dead has it from him. When he goes down they stop, all of
+// them, wherever they are, and turn to where he lies with their heads hanging; his sister says goodbye; and then they come
+// apart, and go. The camera goes to him for it. Skipped, or seen before, it's only shorter
+function danielRests(e) {
+  GS.hushAt = [e.x, e.y];
+  GS.P.inv = Math.max(GS.P.inv, 4);
+  const bow = k => {
+      for (const z of GS.enemies) {
+        if (z.dead || !(z.hush > 0)) continue;
+        if (z._hu === undefined) z._hu = z.hunch || 0;
+        const want = Math.atan2(e.y - z.y, e.x - z.x);
+        z.a += angDiff(z.a, want) * 0.06;
+        z.hl = z.a;
+        z.hunch = z._hu + (1.15 - z._hu) * k;
+        z.vx = z.vy = 0;
+      }
+    },
+    go = () => {
+      let n = 0;
+      for (const z of GS.enemies)
+        if (z.hush > 0) {
+          z.hush = 0;
+          if (z._hu !== undefined) z.hunch = z._hu;
+          z._hu = undefined;
+          if (!z.dead) n++;
+          z.rout = rand(4.5, 6.5);
+        }
+      if (n) showStreak('They let you go', 'Whatever held them together was his');
+    };
+  GS.later.push({
+    t: 2.5,
+    fn: () => {
+      if (GS.state !== 'play') return go();
+      cinePlay({
+        x: e.x,
+        y: e.y,
+        steps: [
+          [
+            0.9,
+            () => {
+              radioCut([PATIENT.kill(), BOSS_RADIO.pz.kill].filter(Boolean)); // (over whatever was on)
+            },
+          ],
+        ],
+        reveal: 1.2,
+        end: 6.4,
+        key: 'pzrests',
+        name: 'Daniel Hale',
+        sub: 'The first one bitten · the last one down',
+        onTick: t => bow(clamp(t / 1.6, 0, 1)),
+        onEnd: go,
+      });
+    },
+  });
+}
 export function bossDown(e, alone) {
   // the kill is a checkpoint: the horde breaks, the lights come back, the convoy drops a crate
   if (alone && GS.RUN.gzDue) {
@@ -1532,7 +1587,9 @@ export function bossDown(e, alone) {
       GS.time +
       (GS.RUN.practice
         ? 99
-        : 4.8) /* any other night the win ending rings straight into the quiet; on the last night the silence holds until the evac fight starts */; // the band stops dead with it
+        : storyBoss(bt)
+          ? 60 // (Daniel's: till the rotors come)
+          : 4.8) /* any other night the win ending rings straight into the quiet; on the last night the silence holds until the evac fight starts */; // the band stops dead with it
   // the kill is graded: quick (inside its par) and clean (it cost you under a quarter of your health). Its crate holds
   // 3 picks for both, 2 for either, 1 otherwise
   const fast = secs <= (BOSS_PAR[bt] || 90),
@@ -1559,7 +1616,9 @@ export function bossDown(e, alone) {
       if (GS.state === 'play') lampsBack();
     },
   });
-  {
+  const rests = storyBoss(bt) && !GS.RUN.practice;
+  if (rests) danielRests(e);
+  else {
     const L = BOSS_RADIO[bt];
     if (L)
       GS.later.push({
@@ -1582,11 +1641,12 @@ export function bossDown(e, alone) {
     }
   for (const z of GS.enemies)
     if (!z.dead && z !== e && z.type !== 'queen' && z.type !== 'flower' && z.type !== 'egg') {
-      z.rout = rand(4.5, 6.5);
+      if (rests) z.hush = 99;
+      else z.rout = rand(4.5, 6.5);
       z.lure = null;
       n++;
     }
-  if (n) GS.later.push({ t: 2.3, fn: () => showStreak('They scatter', 'The horde breaks without it') });
+  if (n && !rests) GS.later.push({ t: 2.3, fn: () => showStreak('They scatter', 'The horde breaks without it') });
   if (GS.horde && !GS.horde.done && !GS.horde.finale && !GS.enemies.some(z => z.type === 'queen' && !z.dead && z !== e))
     endHorde(); // the horde it raised dies with it: what is left of it scatters, and whatever had not risen yet never does
   GS.later.push({
@@ -1621,9 +1681,10 @@ export function bossDown(e, alone) {
   } // the auto shotgun for your first boss, the grenade launcher for the Fire Chief
   if (lastNight(GS.wave) && !GS.RUN.endless)
     GS.later.push({
-      t: 5, // after the boss's ending has rung out
+      t: rests ? 7.4 : 5, // after the boss's ending has rung out
       fn: () => {
         if (GS.state === 'play' && !GS.evac) {
+          MUS.cutT = Math.min(MUS.cutT || 0, GS.time);
           nightCleared();
           startEvac();
         }

@@ -4,6 +4,7 @@
 // audio/bark-lines.js). One lost is gone for that run. tools/voices/barks.py reads this file and records every line in
 // its owner's voice, so a line here must match its recording word for word: change one, run the tool again. No imports
 // here, for that reason.
+// after: what became of them, if they got out with you (the winning screen: ui/summary.js)
 // look: what the 3D figure wears (render/fig3d.js HERO_LOOK has what each part is). vo: one of the four voices; two who
 // share one are never with you together (backups.js rollBud)
 export const PEOPLE8 = {
@@ -11,6 +12,7 @@ export const PEOPLE8 = {
     tr: 'medic',
     vo: 'bF0',
     was: 'Night nurse at the county hospital',
+    after: 'Back on nights, across the river. She still asks every patient if they are thirsty.',
     look: {
       sk: [0.55, 0.38, 0.27],
       sh: [0.16, 0.42, 0.44],
@@ -36,6 +38,7 @@ export const PEOPLE8 = {
     tr: 'medic',
     vo: 'bM0',
     was: 'Farm vet',
+    after: 'Looks after the convoy’s dogs. He answers every call now, whatever the hour.',
     look: {
       sk: [0.8, 0.6, 0.48],
       sh: [0.24, 0.36, 0.22],
@@ -62,6 +65,7 @@ export const PEOPLE8 = {
     tr: 'marksman',
     vo: 'bM1',
     was: 'Hunted the river woods all his life',
+    after: 'Went back into the woods once, for the deer. He won’t say what he found.',
     look: {
       sk: [0.78, 0.57, 0.45],
       sh: [0.3, 0.27, 0.18],
@@ -88,6 +92,7 @@ export const PEOPLE8 = {
     tr: 'marksman',
     vo: 'bF1',
     was: 'Forest ranger',
+    after: 'Keeps the count at the new camp. Every morning, by name.',
     look: {
       sk: [0.86, 0.68, 0.56],
       sh: [0.5, 0.45, 0.32],
@@ -117,6 +122,7 @@ export const PEOPLE8 = {
     tr: 'scav',
     vo: 'bF0',
     was: 'Tow-truck driver',
+    after: 'Drives the lead truck. She stops for everybody.',
     look: {
       sk: [0.62, 0.44, 0.33],
       sh: [0.62, 0.27, 0.07],
@@ -147,6 +153,7 @@ export const PEOPLE8 = {
     tr: 'scav',
     vo: 'bM0',
     was: 'Ran the pawnshop',
+    after: 'Opened a shop. The first of everything goes out free, and he’ll deny it.',
     look: {
       sk: [0.72, 0.52, 0.4],
       sh: [0.4, 0.12, 0.2],
@@ -176,6 +183,7 @@ export const PEOPLE8 = {
     tr: 'cop',
     vo: 'bM1',
     was: 'Retired from the county force',
+    after: 'Retired, again. He walks the fence at night anyway.',
     look: {
       sk: [0.36, 0.25, 0.18],
       sh: [0.42, 0.46, 0.52],
@@ -202,6 +210,7 @@ export const PEOPLE8 = {
     tr: 'cop',
     vo: 'bF1',
     was: 'Prison guard for twenty years',
+    after: 'Runs the gate. Nobody was ever this glad to see a prison guard.',
     look: {
       sk: [0.84, 0.66, 0.56],
       sh: [0.13, 0.14, 0.15],
