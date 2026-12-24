@@ -286,7 +286,9 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
   const quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
     haul = !hero && (e.crawl || e.half) && e.dying === undefined && !(e.cfall > 0), // (dragging itself on, its hands are quick too, and hold where they're put: its arms are fig3d.js's haulArms' to smooth)
-    own = quick ? (e.throwLite ? 10 : 6) : haul ? 6 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
+    swap = hero && e._sw && !quick, // (changing guns: his hands go where they go, one with each gun)
+    load = hero && !quick && e.reload > 0, // (nor is the hand at a reload: out to the pouch and back, the bolt snatched back and let go)
+    own = quick ? (e.throwLite ? 10 : 6) : haul || swap ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
     fling = Math.cos(Math.min(3, Math.max(1.1, 66 * dt)));
   const ask = e._ease || 0;
@@ -303,7 +305,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     let tr = 0;
     for (let i = b * 9, n = i + 9; i < n; i++) tr += A[i] * loc[i];
     const c = (tr - 1) / 2;
-    if (haul && armOf(b, own)) continue;
+    if ((haul || swap) && armOf(b, own)) continue;
     if (c < (armOf(b, own) ? fling : lim)) {
       jump = true;
       all = armOf(b, own);
@@ -337,6 +339,8 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     return;
   }
   const f = (1 - u) * (1 - u) * (1 + 2 * u); // (eased out: smooth at both ends)
+  S.f = f;
+  S.dt = dt;
   // the skeleton put back together, hips out: each joint's turn the new one turned back toward the old by f
   const Rw = [],
     J = [],

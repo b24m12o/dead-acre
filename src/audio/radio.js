@@ -70,10 +70,10 @@ export const RADIO = {
   // what the first three places have of their own (game/moments.js)
   place: {
     diner:
-      'Nine, that diner on your street. Somebody chained the door with a crowd inside, and they turned. Noise will bring them out. Fire would settle it.',
-    bell: 'That is the school bell, nine. It still runs on its timer, and they all go to it. A round through it will stop it. Or start it.',
+      'Nine, see that diner on your street? The dead are locked inside. Shoot the car out front till it blows, and stand well back. The fire will get them all.',
+    bell: 'That is the school bell, nine. It rings on a timer, and the dead walk to the sound. Shoot the bell to stop it. Shoot it again and it calls them back.',
     canopy:
-      'Power just came back at the station, nine. The ones that have not found you will go to the light, right by the pumps. Keep out of it.',
+      'The lights are back on at the gas station, nine. The dead walk to the light and stand by the pumps. Get far away, then shoot a pump. The power box by the shop turns the lights off.',
     cold: 'Those white trailers were for the dead, nine. Somebody loaded them the first week, before we knew they get up. Open one while it runs cold and they come out stiff. When the motors run dry, they come out warm.',
     pool: 'Our trucks drew their water from that pool, nine. That old sign over it is still live. Shoot out the box and it comes down in the water. Do not be in there with them.',
   },

@@ -14,8 +14,9 @@ import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
 import { parkAims, parkShot } from '../game/truckpark.js';
 import { genShot } from '../game/objective-update.js';
+import { momentAims } from '../game/moments.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
-import { WHT } from '../render/blocks.js';
+import { WHT, windows } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
 import { noise, playS, spat, SBV } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -203,6 +204,8 @@ export function aimPoint(p, gx, gy) {
   };
   for (const d of GS.decor) if (DECOR[d.kind] && DECOR[d.kind].shoot && !d.down) look(d.x, d.y - 6, 13, 24);
   parkAims(look); // the truck stop's chains
+  momentAims(look); // the diner's chained door, the school bell
+  for (const w of windows || []) if (!w.broke) look(w.x, w.y - 0.6 * TILE, 15, 50); // a lit window: seen over the foot of its wall, so a round fired at it from the side went into the bricks beside it
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
   for (const cr of crystals) if (cr.alive) look(cr.x, cr.y, 28 * BOX, 44 * BOX);
   return best || [gx, gy + aimH(p) * TILT]; // (bare street: the point at the gun's height under the crosshair)

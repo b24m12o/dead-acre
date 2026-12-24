@@ -21,6 +21,8 @@ export async function run(b) {
     return Math.round(((n1 - n0) * 1000) / (Date.now() - t0));
   };
   await ev(`(() => { GS.meta.hud.cap = 60; 1 })()`);
+  // (the menu's first frames get its shaders ready: seconds of it without a graphics card. Then its pace)
+  await pg.waitForFunction(() => globalThis.__eval('(GS.frameN || 0) > 10'), null, { timeout: 120000 });
   const menu = await rate();
   const vMenu = await ev('viewW');
   await ev(

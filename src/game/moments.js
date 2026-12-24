@@ -1,23 +1,25 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The first three places on the road each have one thing that belongs to them, and that you can turn on the dead:
-//  - Main Street, the diner: somebody chained its door with a crowd inside. They press at the lit windows. Noise near it
-//    works them up, the glass cracking as it goes, till they come out; on the last night here they come with its last
-//    surge anyway. Fire or a blast at its front catches them all in there. Either way they're the night's own dead, no more
+//  - Main Street, the diner: somebody chained its door with a crowd inside. They press at the lit windows. The car at the
+//    kerb, shot till it blows, burns them all in there (any fire or blast at its front does). Noise near it works them
+//    up, the glass cracking as it goes, till they come out; a round through a window or a few in the chain lets them out
+//    at once; on the last night here they come with its last surge anyway. They're the night's own dead, no more
 //  - St. Mary's, the school bell: still on its timer. It pulls the dead into the yard for a while. A round through it
 //    rings it, or shuts it up
 //  - the gas station: the power comes back under the canopy, and the dead who haven't found you go to the light, onto the
 //    forecourt, by the pumps (station.js). You're seen from further in it too. The breaker box by the shop cuts it
 import { GS } from '../core/gs.js';
 import { TAU, clamp, d2, rand } from '../core/util.js';
-import { MW, TILE, houses, roofs } from '../world/map.js';
+import { MW, TILE, cars, crystals, houses, roofs } from '../world/map.js';
 import { BELL_AT } from '../world/layouts.js';
 import { WINAT } from '../render/blocks.js';
 import { addLight, lineQ, quad } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { breakWindow } from '../world/wear.js';
 import { clueLights, tickClues } from '../world/clues.js';
-import { ignite } from '../world/fire.js';
-import { sparks } from '../render/effects.js';
+import { carBlastR, ignite } from '../world/fire.js';
+import { chips, floatText, sparks } from '../render/effects.js';
+import { PANE, behindGlass } from '../render/fig3d.js';
 import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { showStreak } from '../ui/callouts.js';
@@ -29,9 +31,11 @@ import { bossNight } from './waves.js';
 export const DINER = {
   crowd: 8, // how many are in there
   ear: 300, // a shot this near its front works them up: most at the door, nothing out here
-  shot: 0.07, // how much, right at the door (1: they're out)
+  shot: 0.04, // how much, right at the door (1: they're out). (Shooting the car till it blows, a pistol's magazine and a
+  // half, has to leave them in there: at 0.07 the noise of it let them out first)
   calm: 0.012, // and how fast they settle, a second
   fire: 70, // flames this near its front get in
+  chain: 90, // what the chain on its door takes: six rounds of the pistol
 };
 export const BELL = { dur: 18, reach: 780, rest: 1.2, late: 40 };
 export const CANOPY = { dur: 30, reach: 620, r: 330, late: 40, box: 330 };
@@ -61,11 +65,11 @@ export function momentsReset() {
         return ty === h.y + h.h - 1 && tx > h.x && tx < h.x + h.w - 1;
       });
     if (door) {
-      GS.diner = { h, door, wins, x: door.x, y, st: R0.diner || 'full', press: 0, bangT: 1, n: 0 };
+      GS.diner = { h, door, wins, x: door.x, y, st: R0.diner || 'full', press: 0, bangT: 1, n: 0, chain: DINER.chain };
       if (GS.diner.st === 'full') {
         door.locked = door.chained = true;
         door.key = 'chain';
-        for (const w of wins) w.crowd = true;
+        for (const w of wins) w.crowd = shutIn(w);
       } else {
         door.broken = true;
         for (const w of wins) breakWindow(w.i, false);
@@ -112,12 +116,100 @@ export function dinerHears(x, y) {
   const D = GS.diner;
   if (!D || D.st !== 'full' || !live()) return;
   const d = toFront(D, x, y);
+  const c = kerbCar(D);
+  if (c && c.fire) return; // (alight already: they stay for it)
   if (d < DINER.ear) D.press = Math.min(1.05, D.press + DINER.shot * (1 - d / DINER.ear));
 }
 // a blast (combat.js), before it does anything else to the street: r as it is on the ground
 export function dinerBlast(x, y, r) {
   const D = GS.diner;
-  if (D && D.st === 'full' && live() && toFront(D, x, y) < r + 24) burst(true);
+  if (D && D.st === 'full' && toFront(D, x, y) < r + 24) burst(true); // (by day, or in the training, it burns as well)
+}
+// a round in its door (combat.js impact): it rattles, they throw themselves at it, and the chain only takes so many
+export function dinerDoor(tx, ty, x, y, b) {
+  const D = GS.diner;
+  if (!D || D.st !== 'full' || ty !== D.h.y + D.h.h - 1 || Math.abs((tx + 0.5) * TILE - D.x) > (D.door.w * TILE) / 2)
+    return false;
+  sparks(D.x + rand(-7, 7), D.y - 4, [1, 0.8, 0.45], 6, 260);
+  chips(x, y, 3, [0.36, 0.25, 0.15], 3, 170);
+  sfx.ting();
+  sfx.thump(D.x, D.y);
+  D.door.hitT = 0.35;
+  D.door.chainT = GS.time;
+  D.bangT = Math.min(D.bangT, 0.12);
+  if (b.small) return true; // (one of your people's: they leave the chain to you)
+  if (!live()) {
+    if (GS.time - (D.saidT ?? -9) > 4)
+      floatText(D.x, D.y - 36, 'The chain holds · leave it for tonight', '#ffd08a', 14);
+    D.saidT = GS.time;
+    return true;
+  }
+  if (D.chain === DINER.chain) showStreak("Mae's Diner", 'Break the chain and they all come out', true);
+  D.chain -= b.dmg;
+  if (D.chain <= 0) {
+    sfx.chainOff(D.x, D.y);
+    burst(false);
+  }
+  return true;
+}
+// what the aim settles on (player-weapons.js): the door's chain, and the bell, at the height each hangs
+export function momentAims(look) {
+  const D = GS.diner,
+    B = GS.bell;
+  if (D && D.st === 'full') look(D.x, D.y, 34, 50);
+  if (B) look(B.x, B.y, 13, 62);
+}
+// the car at its kerb, while it would still do the job
+const kerbCar = D => cars.find(c => !c.dead && !c.burnt && toFront(D, c.x, c.y) < carBlastR(c) + 24);
+// what to say over the three of them, near (ui/markers.js)
+export function momentMarks() {
+  const P = GS.P,
+    m = [];
+  if (!P || !live()) return m;
+  const by = (x, y, r) => Math.hypot(P.x - x, P.y - y) < r;
+  const D = GS.diner;
+  if (D && D.st === 'full') {
+    const c = kerbCar(D);
+    if (c && !c.fire && (by(c.x, c.y, 330) || by(D.x, D.y, 330)))
+      m.push({
+        x: c.x,
+        y: c.y,
+        col: '#ffb35c',
+        low: true,
+        label: 'SHOOT THE CAR · BURN THEM',
+        f: clamp((1 - c.hp / c.max) / 0.7, 0, 1),
+      }); // (how near it is to catching fire)
+    if (by(D.x, D.y, 330) && D.chain < DINER.chain)
+      m.push({
+        x: D.x,
+        y: D.y + 44, // (on the pavement: the chain itself stays in sight)
+        col: '#ff7a5a',
+        low: true,
+        label: 'CHAIN BREAKING · THEY COME OUT',
+        f: 1 - D.chain / DINER.chain,
+      });
+  }
+  const B = GS.bell;
+  if (B && by(B.x, B.y, 330))
+    m.push({
+      x: B.x,
+      y: B.y - 14,
+      col: '#ffb35c',
+      low: true,
+      label: ringing(B) ? 'SHOOT THE BELL · STOP IT' : 'SHOOT THE BELL · CALL THEM',
+    });
+  const C = GS.canopy;
+  if (C && C.on && !C.off && !GS.station) {
+    const box = crystals.find(c => c.alive && c.hue !== 2 && d2(c.x, c.y, C.x, C.y) < CANOPY.box ** 2),
+      pump = crystals
+        .filter(c => c.alive && c.hue === 2)
+        .sort((a, b) => d2(a.x, a.y, P.x, P.y) - d2(b.x, b.y, P.x, P.y))[0];
+    if (box && by(box.x, box.y, 330))
+      m.push({ x: box.x, y: box.y - 14, col: '#9fd0ff', low: true, label: 'SHOOT THE BOX · LIGHTS OFF' });
+    if (pump && by(C.x, C.y, 620))
+      m.push({ x: pump.x, y: pump.y, col: '#ff9a4a', low: true, label: 'SHOOT A PUMP · FROM FAR AWAY' });
+  }
+  return m;
 }
 function burst(fire) {
   const D = GS.diner;
@@ -135,6 +227,10 @@ function burst(fire) {
   if (fire) {
     D.h.burning = true;
     for (const w of D.wins) w.fire = true;
+  }
+  if (!live()) {
+    sfx.groan(D.x, D.y);
+    return showStreak("Mae's Diner", 'They all burned inside');
   }
   let n = 0;
   for (let i = GS.queue.length - 1; i >= 0 && n < DINER.crowd; i--)
@@ -168,12 +264,13 @@ function burst(fire) {
   sfx.groan(D.x, D.y);
   showStreak(
     "Mae's Diner",
-    fire ? 'The fire has the lot of them · that is so many fewer tonight' : 'The chain is off · they are coming out',
+    fire ? `They are burning inside · ${n} fewer to fight tonight` : 'They broke out · here they come',
     !fire
   );
 }
 function tickDiner(D, dt) {
   if (D.st !== 'full') return;
+  tickShutIn(D, dt);
   if (D.door.broken || D.wins.some(w => w.broke)) {
     // its glass shot out, or the door gone some other way
     if (live()) return burst(false);
@@ -189,6 +286,8 @@ function tickDiner(D, dt) {
     if (w) {
       sfx.glassBang(w.x, w.y);
       w.bang = GS.time;
+      const f = w.crowd[0]; // (the one at the glass)
+      if (f && !(f.lunge > 0)) f.lunge = 0.42;
     }
     if (Math.random() < 0.3) sfx.groan(D.x, D.y);
   }
@@ -207,7 +306,7 @@ function tickDiner(D, dt) {
     }
   if (st >= 2 && !D.warned) {
     D.warned = true;
-    showStreak("Mae's Diner", 'They hear you · the glass is going', true);
+    showStreak("Mae's Diner", 'They hear your shots · the glass is cracking', true);
   }
   // (one of the dead that has got in there some way, over the roof or through a wall: it works them up till the door gives,
   // so nothing of the night's can be left shut in)
@@ -225,29 +324,51 @@ function tickDiner(D, dt) {
   for (const f of GS.firePools) if (toFront(D, f.x, f.y) < DINER.fire) return burst(true);
   if (D.press >= 1) burst(false);
 }
-// what's behind the glass (blocks.js): two or three of them against the light, swaying, a hand flat on the pane
+// two of them at each window, in there for good: the street's own dead (the same bodies, moved by the same recordings),
+// one up against the pane with its hands on it, one swaying a step behind
+function shutIn(w) {
+  const at = GS.enemies.length,
+    L = [0, 1].map(k => {
+      const e = makeEnemy('skitter', w.x + (k ? 1 : -1) * (w.i % 2 ? 6.5 : -6.5) + rand(-1.5, 1.5), 0);
+      e.emerge = 1;
+      e.run = false;
+      e.kind = e.trait = null;
+      e.elite = false;
+      e.shield = 0;
+      e.home = e.x;
+      e.a = Math.PI / 2 + rand(-0.3, 0.3);
+      e.aw = 0;
+      e.idle = { k: 'sway', t: 0 };
+      e.hunch = 0;
+      e.back = k; // 0: at the glass; 1: behind
+      return e;
+    });
+  GS.enemies.length = at; // (not out in the street)
+  return L;
+}
+// they turn after you as you go by, and shuffle a little your way
+function tickShutIn(D, dt) {
+  const P = GS.P;
+  for (const w of D.wins)
+    for (const e of w.crowd || []) {
+      const dx = P ? P.x - e.x : 0,
+        near = P ? clamp(1 - Math.hypot(dx, P.y - D.y) / 420, 0, 1) : 0,
+        want = Math.PI / 2 - clamp(Math.atan2(dx, Math.max(40, P ? P.y - D.y : 40)), -0.7, 0.7) * (near > 0 ? 1 : 0),
+        to = e.home + clamp(dx / 60, -1, 1) * 4 * near;
+      e.a += (want - e.a) * Math.min(1, dt * (e.back ? 0.8 : 1.6));
+      e.vx = clamp((to - e.x) * 1.5, -5, 5);
+      e.x += e.vx * dt;
+      e.anim += dt;
+      e.lunge = Math.max(0, (e.lunge || 0) - dt);
+      e.aw = near > 0.3 || D.press > 0.2 ? 9 : 0; // (their arms come up for you)
+    }
+}
+// what's behind the glass (blocks.js): their shapes against the light, cut off by the pane. x, y: the pane's middle
 export function drawCrowd(x, y, w, hw, hh) {
-  const t = GS.time,
-    k = clamp(1 - (t - (w.bang ?? -9)) * 4, 0, 1),
-    n = 2 + (w.i % 2);
-  for (let i = 0; i < n; i++) {
-    const p = w.i * 1.7 + i * 2.4,
-      cx = x + ((i + 0.5) / n - 0.5) * hw * 1.75 + Math.sin(t * (0.8 + i * 0.23) + p) * 1.8,
-      top = y - hh * (0.35 + 0.22 * Math.sin(p * 3)) + Math.sin(t * 1.3 + p) * 0.4 - k * (i === 0 ? 0.8 : 0),
-      lean = Math.sin(p * 5) * 1.2,
-      c = 0.04;
-    quad(R.limb, cx, top + 2.7, Math.PI / 2, 0.36, 0.6, c, c, c, 1, 0, 0, 0, 0); // its head, a little to one side
-    quad(R.pixel, cx + lean * 0.5, top + 6, 0, 0.6, 0.6, c, c, c, 1, 0, 0, 0, 0);
-    const s0 = top + 6.2,
-      sh = y + hh - s0 - 2;
-    quad(R.limb, cx + lean, s0 + 2.4, lean * 0.05, 0.66, 0.66, c, c, c, 1, 0, 0, 0, 0); // and shoulders
-    if (sh > 0) quad(R.pixel, cx + lean, s0 + 2 + sh / 2, 0, 2.55, sh / 4, c, c, c, 1, 0, 0, 0, 0);
-    if ((i + w.i) % 2 === 0) {
-      const hx = cx + 6,
-        hy = top + 4.5 + Math.sin(t * 0.9 + p) * 1.2 - (i === 0 ? k * 2 : 0);
-      lineQ(cx + 3, s0 + 2, hx, hy, 1.5, c, c, c, 1, 0, 0, 0, 0, R.pixel);
-      quad(R.limb, hx, hy, 0, 0.16, 0.36, 0.1, 0.07, 0.055, 1, 0, 0, 0, 0);
-    } // a hand flat on the pane
+  if (!w.crowd.length) return;
+  for (const e of w.crowd.slice().reverse()) {
+    e.y = y - hh + (e.back ? 1.6 : 3.4) + 48 * (e.bs || 1) * PANE.tilt; // (stood so the head is inside the pane, near its top)
+    behindGlass(e, x - hw, y - hh, x + hw, y + hh, e.back ? 0.3 : 0.05);
   }
 }
 
@@ -258,7 +379,7 @@ function ringBell() {
   if (!B || ringing(B)) return;
   B.f = startFlare(B.x, B.y + 60, true, true, { dur: BELL.dur, reach: BELL.reach, school: true });
   say('bell');
-  showStreak('The school bell', 'It pulls them into the yard · a round through it stops it, or rings it again', true);
+  showStreak('The school bell', 'The dead walk to the sound · shoot the bell to stop it', true);
 }
 // a round in the wall it hangs on (wear.js)
 export function bellHit(i, x) {
@@ -295,11 +416,7 @@ function canopyOn() {
   C.f = startFlare(C.x, C.y + 105, true, false, { dur: CANOPY.dur, reach: CANOPY.reach, light: true });
   sfx.zap();
   say('canopy');
-  showStreak(
-    'The canopy lights',
-    'They go to the light, by the pumps · stay out of it, or shoot the breaker box',
-    true
-  );
+  showStreak('The gas station lights', 'The dead walk to the light, by the pumps · stay out of it', true);
 }
 // the breaker box by the shop, shot (lights.js boxCut), or the tanks catching: dark for the night
 export function canopyCut(x, y) {
