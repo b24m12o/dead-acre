@@ -250,7 +250,7 @@ export function chiefRestock(e, dt, dist) {
   }
   if (!GS.RUN.flareTold) {
     GS.RUN.flareTold = true;
-    showStreak('Out of flares', 'He’s going back to Engine 4 for more · blow it up beside him');
+    showStreak('He has no more flares', 'He goes back to his fire truck for more · blow it up when he is next to it');
   }
   // the locker: halfway along the engine's body, on the side he's on
   const c = Math.cos(T.a),
@@ -329,7 +329,7 @@ export function chiefLine(e, dist, dt, ph) {
   sfx.breath(e.x, e.y, true);
   if (GS.RUN && !GS.RUN.lineTold) {
     GS.RUN.lineTold = true;
-    showStreak('He’s burning you in', 'A line of fire each side · he comes down between them', true);
+    showStreak('Fire on both sides of you', 'He runs at you between the two lines · get out of his way', true);
   }
   return true;
 }
@@ -452,7 +452,7 @@ export function engineBlast(c) {
     e.stunT = Math.max(e.stunT || 0, CHIEF.blastStun);
     e.st = 'move';
     e.busyT = 0;
-    floatText(e.x, e.y - 100, 'Engine 4 takes him down!', '#ffd27a', 18);
+    floatText(e.x, e.y - 100, 'His own fire truck knocks him down!', '#ffd27a', 18);
     shake(0.6);
   }
 }

@@ -142,7 +142,7 @@ function fallIn(e, p, ph) {
   sfx.roar(p.x, p.y);
   shake(0.4);
   GS.hitstop = Math.max(GS.hitstop || 0, 0.05);
-  showStreak('Into the grave', 'He is stuck · pour it on');
+  showStreak('He fell in a grave', 'He is stuck · shoot now');
 }
 // down in it: he claws at the sides, the spade thrown up over the edge, and hauls himself out
 export function tickPit(e, dt) {
@@ -168,7 +168,7 @@ export function tickPit(e, dt) {
     chips(p.x, p.y, 8, [0.36, 0.28, 0.2], 4, 220);
     sfx.roar(p.x, p.y);
     shake(0.3);
-    floatText(p.x, p.y - 50, 'The grave caves in', '#c8b898', 14);
+    floatText(p.x, p.y - 50, 'The grave closes', '#c8b898', 14);
   }
 }
 
@@ -234,7 +234,7 @@ export function delveStart(e, dist, dt, ph) {
   sfx.grunt(e.x, e.y, true);
   if (GS.RUN && !GS.RUN.delveTold) {
     GS.RUN.delveTold = true;
-    showStreak('He hunts you under the hill', 'Get off the ground that cracks, or lead him into an open grave', true);
+    showStreak('He is under the ground', 'Get off the ground that cracks · or lead him into an open grave', true);
   }
   return true;
 }

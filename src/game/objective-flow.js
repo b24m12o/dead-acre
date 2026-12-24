@@ -28,23 +28,26 @@ export function objText() {
   if (chaseOn()) {
     const T = GS.truck,
       k = Math.round((100 * Math.max(0, T.hp)) / (T.max || 1));
-    if (GS.RUN.chase.done) return GS.P.ride ? `Truck ${k}% · on to the bridge` : 'Climb back on · the truck is waiting'; // (it's dead)
-    return T.stall ? 'The truck is dead · kill it' : `Truck ${k}% · keep it off the truck`;
+    if (GS.RUN.chase.done) return GS.P.ride ? `Truck ${k}% · on to the bridge` : 'Get back in the truck'; // (it's dead)
+    return T.stall ? 'The truck has stopped · kill it' : `Truck ${k}% · keep it away from the truck`;
   } // (the run for the bridge: chase.js)
   if (GS.evac && GS.evac.leave) return '';
   if (GS.evac && GS.evac.ride)
-    return `Door gun · ${rideKills(GS.evac)} kills${GS.evac.ride.saved + GS.evac.ride.lost ? ` · ${GS.evac.ride.saved} survivors covered` : ''}`;
+    return `Shoot from the helicopter · ${rideKills(GS.evac)} kills${GS.evac.ride.saved + GS.evac.ride.lost ? ` · ${GS.evac.ride.saved} people saved` : ''}`;
   if (GS.evac) {
-    if (GS.evac.t < GS.evac.land) return `Evac in ${Math.ceil(GS.evac.land - GS.evac.t)} s · hold the landing zone`;
+    if (GS.evac.t < GS.evac.land)
+      return `The helicopter lands in ${Math.ceil(GS.evac.land - GS.evac.t)} s · keep the ring clear`;
     const crew = GS.RUN.aboard.length + GS.buddies.length,
       dn = GS.buddies.find(b => b.down > 0),
-      ab = crew ? ` · ${GS.RUN.aboard.length} of ${crew} aboard` + (dn ? ` · ${dn.nm || 'one'} is down` : '') : '';
+      ab = crew
+        ? ` · ${GS.RUN.aboard.length} of ${crew} of your people are in` + (dn ? ` · ${dn.nm || 'one'} is down` : '')
+        : '';
     return (
       (GS.evac.waiting
         ? `Waiting for ${GS.evac.waiting}`
         : GS.evac.hold > 0
-          ? `Hold · ${Math.max(0, 2.5 - GS.evac.hold).toFixed(1)} s`
-          : 'Chopper down · get in') + ab
+          ? `Getting in · ${Math.max(0, 2.5 - GS.evac.hold).toFixed(1)} s`
+          : 'Get in the helicopter') + ab
     );
   }
   if (!GS.obj) return GS.RUN.low && GS.nightLive && !GS.nightDone ? 'Staying hidden · fewer zombies tonight' : '';

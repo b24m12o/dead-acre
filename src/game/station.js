@@ -28,7 +28,7 @@ export function stationCatch(c) {
   const x = rf ? rf.x : ps.reduce((t, p) => t + p.x, 0) / ps.length,
     y = rf ? rf.y : ps.reduce((t, p) => t + p.y, 0) / ps.length;
   GS.station = { x, y, t: STATION.fuse, hiss: 0, lit: 0, from: c };
-  showStreak('The tanks are going', 'Get clear of the forecourt · now', true);
+  showStreak('The gas station will blow up', 'Run away from the pumps now', true);
 }
 export function tickStation(dt) {
   const S = GS.station;
@@ -84,7 +84,7 @@ function blow(S) {
   const rf = roofOf();
   if (rf) roofs.splice(roofs.indexOf(rf), 1); // the canopy is gone
   if (GS.RUN && GS.RUN.metrics) GS.RUN.metrics.station = 1;
-  GS.later.push({ t: 1.2, fn: () => showStreak('The station went up', 'Nothing on the forecourt lived through that') });
+  GS.later.push({ t: 1.2, fn: () => showStreak('The gas station blew up', 'Nothing by the pumps is left alive') });
 }
 // a new map: no fuse burning; and if the station already went up this run, it's a burnt-out shell
 export function stationReset() {

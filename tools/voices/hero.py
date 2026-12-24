@@ -2,11 +2,11 @@
 # Records what you say (src/audio/hero-lines.js), each of the three in their own voice, with Kokoro TTS, and puts
 # the clips in the voice bundle next to Channel 9's and your backups': assets/vox.<hash>.bin, listed in
 # assets/pack.json with speaker codes Pranger, Pbreacher, Pgrenadier, and Pdriver for the driver in the garage. Each voice is a blend of two of the model's
-# voices (HERO_VOICES), so it is nobody else's. Clips from an earlier run are replaced; everything else in the bundle
-# is kept as it is. Run from the repo root:
+# voices (HERO_VOICES), so it is nobody else's. Only lines without a clip are recorded (--all: every one again), and clips
+# of lines nobody says any more go; everything else in the bundle is kept as it is. Run from the repo root:
 #   python3 tools/voices/hero.py
 # Needs kokoro-onnx, numpy, soundfile, ffmpeg, node, and the Kokoro v1.0 model files in KOKORO (default below).
-import os, json, hashlib, subprocess, tempfile
+import os, sys, json, hashlib, subprocess, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 import bundle
@@ -50,9 +50,14 @@ def make(text, voice, speed):
 
 pk, old, had = bundle.load()
 blob, rows = bytearray(), []
+want = {('P' + h, t) for h in cfg['V'] for ts in cfg['L'][h].values() for t in ts}
+want |= {('Pdriver', t) for ts in cfg['D']['lines'].values() for t in ts}
+have = set()
 for cid, txt, dur, o, n, who in had:
     if str(who).startswith('P'):
-        continue  # an earlier run's hero lines: recorded again below
+        if '--all' in sys.argv or (who, txt) not in want:
+            continue  # nobody says it any more; or, with --all, every line is recorded again below
+        have.add((who, txt))
     rows.append([cid, txt, dur, len(blob), n, who])
     blob += old[o:o + n]
 made = 0
@@ -60,12 +65,16 @@ for hero, V in cfg['V'].items():
     code = 'P' + hero
     st = style(V['mix'])
     for t in sorted({t for ts in cfg['L'][hero].values() for t in ts}):
+        if (code, t) in have:
+            continue
         b, dur = make(t, st, V['speed'])
         rows.append([code + hashlib.sha1(t.encode()).hexdigest()[:7], t, dur, len(blob), len(b), code])
         blob += b
         made += 1
 st = style(cfg['D']['voice']['mix'])  # the driver in the garage
 for t in sorted({t for ts in cfg['D']['lines'].values() for t in ts}):
+    if ('Pdriver', t) in have:
+        continue
     b, dur = make(t, st, cfg['D']['voice']['speed'])
     rows.append(['Pdriver' + hashlib.sha1(t.encode()).hexdigest()[:7], t, dur, len(blob), len(b), 'Pdriver'])
     blob += b

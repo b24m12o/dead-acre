@@ -377,7 +377,7 @@ function doorGun(e, r, dt) {
   if (r.heat >= 1) {
     r.over = GUN_HEAT.lock;
     noise(0.6, 0.08, 6000, 3000, 'highpass');
-    floatText(GS.P.x, GS.P.y - 60, 'Overheated', '#ff8a5a', 15);
+    floatText(GS.P.x, GS.P.y - 60, 'Too hot · wait a moment', '#ff8a5a', 15);
   } // the barrel glows and the gun locks up a moment
 }
 // the dead coming out of the streets under you, ahead of the chopper, running; and a few crowds gathered round a car
@@ -456,7 +456,7 @@ function groups(e, r, dt) {
         dijk(fl, [ty * MW + tx], false);
         g.lure = { x: g.x, y: g.y, alarm: 1e9, flare: true, flow: fl };
       } // one lure for the group, with its own way through the streets
-      showStreak('Survivors below', 'Cover them as you go over · keep the dead off them', true, () => !g.done);
+      showStreak('People below', 'Shoot the dead near them as you fly over', true, () => !g.done);
       for (let i = 0; i < 12; i++) {
         const sp = spotNear(g.x, g.y, 300, 460);
         if (!sp) continue;

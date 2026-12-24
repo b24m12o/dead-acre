@@ -80,7 +80,7 @@ export function atCab(T, z, dt) {
       // (cut off by other news, it's only said again while one is at a door; if not, it's told the next time)
       showStreak(
         'It’s at the cab door',
-        'Shoot it off before the door gives',
+        'Shoot it off before the door opens',
         true,
         () => (GS.RUN.cabTold = cabDoors().length > 0)
       );
@@ -119,7 +119,11 @@ function got(T, C, z, i) {
     who.hp = Math.min(who.hp, who.max * 0.3);
     C.hurt.push(who);
     bark(who, 'hurt');
-    showStreak(`${who.nm || 'One of yours'} is hurt`, 'Half health for the next night · keep them off the cab', true);
+    showStreak(
+      `${who.nm || 'One of yours'} is hurt`,
+      'Only half health for the next night · keep the dead off the front of the truck',
+      true
+    );
   }
   z.cling = null;
   hurtEnemy(z, z.hp + 1, false, ox, oy, 3, 'truck');

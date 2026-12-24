@@ -19,12 +19,14 @@ float barrel(vec3 p){ float d=cylZ(p.zyx,vec2(2.4,0.0),0.72,4.0,30.0,0.15); d=mi
 float grips(vec3 p){ vec3 q=vec3(p.x+15.0,abs(p.y)-2.3,p.z-2.2); float d=max(length(q.xy)-0.62,abs(q.z)-2.3); d=min(d,sdCap(vec3(p.x,abs(p.y),p.z),vec3(-13.0,0.6,4.3),vec3(-15.0,2.3,4.5),0.4,0.4)); return min(d,sdCap(vec3(p.x,abs(p.y),p.z),vec3(-13.0,0.6,0.3),vec3(-15.0,2.3,0.0),0.4,0.4)); }
 float can(vec3 p){ return sdBox(p,vec3(1.6,6.4,-0.6),vec3(4.2,2.0,2.6),0.3); }
 float belt(vec3 p){ float d=1e3; for(int i=0;i<5;i++){ float t=float(i)/4.0; vec3 c=vec3(2.0,mix(5.6,2.6,t),mix(2.2,3.4,t)+0.9*sin(t*3.1)); d=min(d,sdCap(p,c-vec3(2.2,0.0,0.0),c+vec3(2.4,0.0,0.0),0.42,0.2)); } return d; }
-float model(vec3 p){ return min(min(min(body(p),jacket(p)),min(barrel(p),grips(p))),min(can(p),belt(p))); }
+float lamp(vec3 p){ float d=cylZ(p.zyx,vec2(3.0,-4.0),1.9,1.0,5.4,0.3); d=max(d,-cylZ(p.zyx,vec2(3.0,-4.0),1.5,5.0,6.0,0.05)); d=min(d,cylZ(p.zyx,vec2(3.0,-4.0),1.1,-0.6,1.4,0.3)); return min(d,sdCap(p,vec3(2.4,-1.2,3.0),vec3(2.4,-2.6,3.0),0.5,0.5)); } /* a searchlight, clamped to its left side */
+float model(vec3 p){ return min(lamp(p),min(min(min(body(p),jacket(p)),min(barrel(p),grips(p))),min(can(p),belt(p)))); }
 void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float m=model(p), f=fbm(p.xz*0.9+p.y); gCol=mix(hx(0x565b60),hx(0x3b3f43),f); gCol=mix(gCol,hx(0x9ba0a4),0.5*smoothstep(0.6,0.75,fbm(p.xy*0.7+p.z+3.0)));
   if(barrel(p)<=m+0.03) gCol=hx(0x26282a)*(0.8+0.5*f); if(grips(p)<=m+0.03&&abs(p.z-2.2)<2.2&&p.x<-14.2) gCol=hx(0x4a3324)*(0.8+0.4*f);
-  if(can(p)<=m+0.03) gCol=mix(hx(0x4f5a38),hx(0x3c462b),f)*(p.z>1.6?0.6:1.0); if(belt(p)<=m+0.03) gCol=p.x>3.4?hx(0xa0603a):hx(0xb88a3c); }
+  if(can(p)<=m+0.03) gCol=mix(hx(0x4f5a38),hx(0x3c462b),f)*(p.z>1.6?0.6:1.0); if(belt(p)<=m+0.03) gCol=p.x>3.4?hx(0xa0603a):hx(0xb88a3c);
+  if(lamp(p)<=m+0.03) gCol=p.x>4.8&&length(p.yz-vec2(-4.0,3.0))<1.55?hx(0xfff4d6):hx(0x4a5236)*(0.8+0.4*f); }
 `,
-  [-16.5, -4, -4],
+  [-16.5, -6.4, -4],
   [31.5, 9, 7.5],
   0.34
 );

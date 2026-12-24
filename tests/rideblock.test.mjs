@@ -79,7 +79,7 @@ export async function run(b) {
     );
     check(o.drumOff > 30, `the drum shoved off the truck's way: ${o.drumOff} px off the middle`);
     check(o.walked > 40, `on foot, back through the gap: ${o.walked} px past it`);
-    check(o.obj === 'Climb back on · the truck is waiting', `the line after: ${o.obj}`);
+    check(o.obj === 'Get back in the truck', `the line after: ${o.obj}`);
   } else check(o.noneOk, `no roadblock only on a road too short for one: ${JSON.stringify(o)}`);
   // Roadkill: a new sign from somewhere you can see; slower, lighter slams in front of the stopped truck
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
