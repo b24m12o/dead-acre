@@ -10,7 +10,7 @@ for (const k of Object.keys(RADIO)) { if (k==='okHawk'||k==='failHawk') { walk(R
 GS.RUN.district='cemetery'; both(RADIO.n1); both(RADIO.last); GS.RUN.district='town';
 walk(TIPS, t=>{ if (typeof t==='string') both(t); }); walk(BOSS_RADIO, both);
 const all = S => { for (const e of Object.values(S)) for (const [who,v] of [e, ...e.slice(2)]) T(typeof v==='function' ? v() : v, who); }; const bud = GS.buddies;
-for (const [ok_,bs] of [[false,[]],[true,[]],[true,[{nm:'Dr. Hale'}]]]) { GS.RUN.haleOk=ok_; GS.buddies=bs; all(STORY); all(STORY_J); for (const l of [PATIENT.pre(), PATIENT.kill()]) if (l) T(l[1], l[0]); for (const f of [0,1,3]) for (const c of [[],['a']]) { GS.RUN.favours=f; GS.RUN.aboard=c; const [who,t]=storyEnd(); T(t,who); } } GS.buddies=bud; GS.RUN.haleOk=false; GS.RUN.aboard=[];
+for (const [ok_,bs] of [[false,[]],[true,[]],[true,[{nm:'Dr. Hale'}]]]) { GS.RUN.haleOk=ok_; GS.buddies=bs; all(STORY); all(STORY_J); for (const l of [PATIENT.pre(), PATIENT.kill(), CLUE_LINES.deer(), CLUE_LINES.amb()]) if (l) T(l[1], l[0]); for (const f of [0,1,3]) for (const c of [[],['a']]) { GS.RUN.favours=f; GS.RUN.aboard=c; const [who,t]=storyEnd(); T(t,who); } } GS.buddies=bud; GS.RUN.haleOk=false; GS.RUN.aboard=[];
 for (const [l,[who,t]] of Object.entries(ARRIVE)) T(t, who);
 for (const c of Object.values(RCH)) both(c.line);
 for (const d of ['east','south-east','south','south-west','west','north-west','north','north-east']) both('Nine, big group breaking through on your ' + d + ' side. Find a choke point.');

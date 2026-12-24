@@ -16,7 +16,7 @@ export async function run(b) {
     for (const h of Object.keys(HERO_LINES)) for (const k of Object.keys(HERO_LINES[h])) for (const t of HERO_LINES[h][k]) { n++; if (!GS.VOX.some(r => r[4] === 'P' + h && r[1] === t)) out.miss.push(h + ': ' + t); }
     out.n = n;
     for (const t of Object.values(DRIVER.lines).flat()) if (!GS.VOX.some(r => r[4] === 'Pdriver' && r[1] === t)) out.miss.push('driver: ' + t);
-    out.kinds = Object.keys(HERO_LINES).every(h => Object.keys(HERO_RULE).every(k => (HERO_LINES[h][k] || []).length >= 2));
+    out.kinds = Object.keys(HERO_LINES).every(h => Object.keys(HERO_RULE).every(k => (HERO_LINES[h][k] || []).length >= (k === 'deer' || k === 'amb' ? 1 : 2)));
     const start = h => {
       GS.meta.unlocked[h] = true; GS.meta.hero = h; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play';
       GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0; GS.nightLive = false; GS.interT = 999;
@@ -50,7 +50,7 @@ export async function run(b) {
     !o.miss.length && o.n >= 70,
     `every line should have a clip in its hero's voice: ${o.n} lines, missing ${o.miss.slice(0, 4).join(' | ')}`
   );
-  check(o.kinds, 'each of the three should have at least two lines of every kind');
+  check(o.kinds, 'each of the three should have at least two lines of every kind (one, of what's only ever said once)');
   check(
     o.said.ranger && o.said.breacher && o.said.grenadier,
     `each of the three should say their own line, shown over their head: ${JSON.stringify(o.said)}`

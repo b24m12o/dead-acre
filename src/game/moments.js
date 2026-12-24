@@ -15,6 +15,7 @@ import { WINAT } from '../render/blocks.js';
 import { addLight, lineQ, quad } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { breakWindow } from '../world/wear.js';
+import { clueLights, tickClues } from '../world/clues.js';
 import { ignite } from '../world/fire.js';
 import { sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
@@ -323,6 +324,7 @@ export function canopyHot(x, y) {
   return f > 0 ? k * Math.min(1, f * 1.6) : 0;
 }
 export function momentLights() {
+  clueLights();
   const C = GS.canopy,
     k = canopyK();
   if (k)
@@ -341,6 +343,7 @@ export function momentLights() {
   if (D && D.st === 'full') addLight(D.x, D.y + 26, 200, 0.42, 0.27, 0.11); // its lights left on, warm on the pavement
 }
 export function tickMoments(dt) {
+  tickClues();
   if (GS.diner) tickDiner(GS.diner, dt);
   const C = GS.canopy;
   if (C && C.on && !C.off && (GS.station || !GS.nightLive || GS.nightDone || (C.f && !(C.f.alarm > 0))))

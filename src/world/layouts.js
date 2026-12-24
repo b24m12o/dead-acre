@@ -8,6 +8,7 @@
 // k: the map builder's own tools (set, free, the arrays, bigRuin, lampAt), passed in by generateMap.
 import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
+import { paintClues, putAmbulance, putDaniel } from './clues.js';
 
 const at = (x, y) => y * MW + x;
 // the quarry's own things: what stands there, for the street's furniture to draw (render/decor.js), and the squares its
@@ -450,6 +451,7 @@ export const LAYOUTS = {
     paint(8, 18, 50, 27, 4);
     paint(28, 32, 32, 36, 4);
     paint(9, 37, 51, 56, 4);
+    putDaniel(k, car, tree); // on the road in (clues.js)
     room(k, 10, 10, 8, 7, { style: 'store', doors: [[2, 3, 1]] }); // the office
     room(k, 34, 10, 12, 8, { style: 'store', p: 0.9, doors: [[2, 2, 8]] }); // the equipment shed, open at the front
     // the pit's wall, cut back in steps: along its north edge, but for the ramp, and down both its sides
@@ -585,8 +587,9 @@ export const LAYOUTS = {
     k.helipad([52.5 * TILE, 13.5 * TILE]);
     for (const x of [13, 16, 19, 36, 39, 42])
       if (Math.random() < 0.6) car(k, x, 23, { vert: true, flip: Math.random() < 0.5 });
-    car(k, 27, 23, { vert: true, truck: true, amb: true, col: '#e6e4dc', burnt: false });
-    car(k, 31, 23, { vert: true, truck: true, amb: true, col: '#e6e4dc', burnt: Math.random() < 0.5 }); // the ambulance bay
+    PIT.props = [];
+    putAmbulance(k, car); // St. Mary's (clues.js)
+    car(k, 31, 23, { vert: true, truck: true, amb: true, col: '#e6e4dc', burnt: false }); // and one of County's own
     room(k, 34, 37, 12, 8, { style: 'store', doors: [[0, 4, 1]] }); // the annex
     paint(10, 36, 30, 37, 4);
     paint(19, 38, 20, 52, 4); // the garden paths
@@ -769,6 +772,7 @@ export function paintLayout(a, h, L) {
       a.stroke();
     }
   } // stall lines
+  paintClues(a, L);
   a.restore();
   void h;
 }

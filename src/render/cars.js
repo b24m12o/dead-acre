@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { deerMarks } from '../world/clues.js';
 import { TILT } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { clamp } from '../core/util.js';
@@ -200,10 +201,11 @@ function carMarks(c) {
         0
       );
     }
-  if (c.amb && !c.burnt) {
-    const z = (carTop(c, 34, 0) + 0.5) * TILT;
-    quad(R.lightbar2, c.x + ca * 34, c.y + sa * 34 - z, c.a, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0); // its dead light bar, over the cab
-  }
+  if (c.open && !c.burnt) {
+    const z = carTop(c, 14, 0) * TILT;
+    quad(R.stmarys, c.x + ca * 14, c.y + sa * 14 - z, c.a + Math.PI / 2, 1, 1, 0.8, 0.8, 0.8, 0.92, 0, 0, 0, 0);
+  } // whose it is
+  if (c.deer && !c.burnt) deerMarks(c, (u, v) => carTop(c, u, v) * TILT);
   if (c.police && !c.burnt && !(c.fire > 0.5)) {
     const on = Math.sin(GS.time * 14) > 0,
       u = -4,

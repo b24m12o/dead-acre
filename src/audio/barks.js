@@ -39,6 +39,7 @@ const RULE = {
   dawnUp: [0, 0, 1, 1],
   dawnClean: [0, 0, 1, 1],
   dawnBoss: [0, 0, 1, 1],
+  daniel: [0, 0, 1, 2], // who the first patient was, the dawn you're told (threads.js)
 };
 const buf = {},
   lastK = {},

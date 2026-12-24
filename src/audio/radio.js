@@ -168,6 +168,21 @@ const DANIEL = [
         : '',
   ],
 ];
+// what's said of what's left on the ground of it (world/clues.js), after you've said what you see: his car on the quarry
+// road (nights 9 and 10, before anyone has told you), and the ambulance at County
+export const CLUE_LINES = {
+  deer: () =>
+    haleAlive()
+      ? ['Hale', 'I know that car, nine. Do not ask me about it. Not now.']
+      : [
+          'Reyes',
+          "A blue wagon? One like it was outside St. Mary's the night this started. Whoever drove it walked in bleeding.",
+        ],
+  amb: () =>
+    haleAlive()
+      ? ['Hale', 'That is our ambulance. I closed those doors on him myself.']
+      : ['Reyes', 'That is the one from her file, nine. So he got there.'],
+};
 // Patient Zero, once you know who he is: as he comes out, and as he falls. [who, line], a function of who is left to say it
 export const PATIENT = {
   pre: () =>

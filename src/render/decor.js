@@ -331,7 +331,7 @@ export function genDecor() {
       const s = spot((tx, ty, i) => side(tx, ty, i) && side(tx + 1, ty, i + 1) && ROAD[i - MW] === 1, 6);
       if (s) GS.decor.push({ kind: 'bus', tx: s[0], ty: s[1], x: (s[0] + 1) * TILE, y: (s[1] + 0.5) * TILE, a: 0 });
     }
-    const pc = cars.filter(c => !c.truck && !c.burnt);
+    const pc = cars.filter(c => !c.truck && !c.burnt && !c.deer);
     if (pc.length) {
       const c = pick(pc);
       c.police = true;
@@ -349,7 +349,7 @@ export function genDecor() {
       ttype[ty * MW + tx] = 10;
       GS.decor.push({ kind: 'dumpster', tx, ty, x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, a: 0 });
     }
-    const pc = cars.filter(c => !c.truck && !c.burnt);
+    const pc = cars.filter(c => !c.truck && !c.burnt && !c.deer);
     for (let j = 0; j < 2 && pc.length; j++) {
       const c = pc.splice(randi(0, pc.length - 1), 1)[0];
       c.police = true;
@@ -376,7 +376,8 @@ export function genDecor() {
     put('tire', 2, lot);
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
-  if (LAYOUT === 'quarry') PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines
+  if (LAYOUT === 'quarry' || LAYOUT === 'hospital')
+    PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines; the stretcher outside County (clues.js)
 }
 export function decorKey(d) {
   if (d.fixed) return d.y + (d.kind === 'pitwall' && Math.abs(d.a) < 0.5 ? 18 : 10); // (rock and machines: over whoever's behind them)
@@ -412,6 +413,7 @@ const ST = {
   heap: ['heap', 0],
   digger: ['digger', 0],
   belt: ['belt', 0],
+  gurney: ['gurney', 0],
 };
 const FALL = 0.5; // seconds to come down
 function street3D(d) {

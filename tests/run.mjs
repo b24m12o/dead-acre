@@ -13,6 +13,7 @@ const ALL = [
   'radiotime',
   'story',
   'moments',
+  'clues',
   'shootdown',
   'wreck',
   'kinds',

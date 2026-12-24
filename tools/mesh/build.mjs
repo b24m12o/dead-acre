@@ -22,6 +22,7 @@ import { VEHICLES } from './vehicles.mjs';
 import { PICKUPS } from './pickups.mjs';
 import { STREET } from './street.mjs';
 import { QUARRY } from './quarry.mjs';
+import { STORY } from './story.mjs';
 import { simplify } from './simplify.mjs';
 
 const arg = (k, d) => {
@@ -44,6 +45,7 @@ const MODELS = Object.fromEntries(
     ...PICKUPS,
     ...STREET,
     ...QUARRY,
+    ...STORY,
     ...(globalThis.__EXTRA || {}),
   })
     .flatMap(([n, M]) => [[n, M], ...Object.entries(M.kits || {}).map(([k, K]) => [n + '+' + k, K])])

@@ -357,6 +357,38 @@ int doorReg(vec3 p, vec3 n){
   return p.z<12.0&&p.z>9.6?36:30; } // the band across it`,
   }
 );
+// an ambulance: the truck's cab, and behind it the box the patient rides in, white with a red band and a blue line round
+// it, its lights along the roof's edges and the star on top. open: its two back doors swung wide on the lit inside, a
+// bench down one side (the one from St. Mary's, still where it stopped at County: src/world/clues.js)
+const ambulance = open =>
+  vehicle(
+    { ...CAB, AX: [46.0, -34.0], WB: -34.0, PAINT: 36 },
+    {
+      glsl: `const vec3 BC=vec3(-14.0,0.0,28.6), BH=vec3(45.0,21.0,18.6);
+float room(vec3 p){ return sbx(p,vec3(-37.0,0.0,29.4),vec3(26.0,19.4,16.4),0.6); }
+float leaf(vec3 p){ vec2 h=vec2(p.x+59.0,abs(p.y)-20.6), D=normalize(vec2(-0.62,0.78)); float u=dot(h,D), v=dot(h,vec2(-D.y,D.x)); return max(max(abs(u-9.8)-9.8,abs(v)-0.7),abs(p.z-28.8)-17.2); }
+float bench(vec3 p){ return min(sbx(p,vec3(-34.0,-14.0,16.0),vec3(20.0,5.0,4.0),0.6),sbx(p,vec3(-15.0,0.0,29.0),vec3(3.4,18.8,15.8),0.5)); }
+float lamps(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z); float d=sbx(q,vec3(27.5,14.0,47.9),vec3(1.8,5.6,1.2),0.5); return min(d,sbx(q,vec3(-55.0,15.5,47.9),vec3(1.8,4.2,1.2),0.5)); }
+float star(vec2 p){ float d=1e3; for(int i=0;i<3;i++){ float a=float(i)*1.0471976; vec2 q=vec2(cos(a)*p.x+sin(a)*p.y,-sin(a)*p.x+cos(a)*p.y); d=min(d,max(abs(q.x)-8.4,abs(q.y)-2.3)); } return d; }
+float extra(vec3 p){ float d=sbx(p,BC,BH,1.6);
+  ${open ? 'd=smax(d,-room(p),0.3); d=min(d,max(bench(p),room(p)-0.2)); d=min(d,leaf(p));' : 'd+=0.25*exp(-p.y*p.y/0.12)*step(p.x,-58.0); d+=0.2*step(p.x,-58.6)*exp(-pow(abs(p.y)-19.6,2.0)/0.1);'}
+  d=min(d,lamps(p)); d=min(d,sbx(p,vec3(-6.0,0.0,48.2),vec3(6.5,6.0,1.7),0.7)); // its cooler on the roof
+  ${rails(-6.0, 52.0, 12.0)}
+  d=min(d,sbx(p,vec3(61.0,0.0,6.2),vec3(1.5,19.0,2.4),0.8)); d=min(d,sbx(p,vec3(-61.0,0.0,7.6),vec3(2.6,17.0,1.0),0.4)); // the bumper, and the step up into it
+  return d; }
+int extraReg(vec3 p, vec3 n){
+  if(lamps(p)<0.25) return p.y>0.0?35:44;
+  if(p.z<10.2) return p.x>59.0?32:p.x<-58.0?38:32;
+  ${open ? 'if(room(p)<0.35){ if(bench(p)<0.4) return n.z>0.6&&p.z<22.0?37:41; return p.z<13.8?37:41; } if(leaf(p)<0.4&&p.x<-59.4) return p.z>31.0&&p.z<41.0&&abs(length(vec2(p.x+59.0,abs(p.y)-20.6))-9.8)<6.0?31:abs(p.z-23.0)<2.0?39:36;' : 'if(n.x<-0.5&&p.z>31.0&&p.z<41.0&&abs(abs(p.y)-10.0)<6.4) return 31;'}
+  if(p.z>49.0||(abs(p.x+6.0)<6.8&&abs(p.y)<6.4&&p.z>47.4)) return 41;
+  if(n.z>0.7&&p.z>46.0){ if(star(p.xy-vec2(-33.0,0.0))<0.0) return 44; if(abs(p.y)>18.2||p.x>28.0||p.x<-56.6) return 39; return 36; }
+  if(abs(p.z-23.0)<2.0) return 39; if(abs(p.z-26.6)<0.7) return 44;
+  if(n.x<-0.5&&p.z<17.0&&abs(p.y)>16.0) return 35;
+  return 36; }`,
+    }
+  );
+TRUCKS.v_amb = ambulance(false);
+TRUCKS.v_ambopen = ambulance(true);
 const model = (GLSL, B, mres = 0.7) => ({
   BONES,
   BOUNDS: B,
@@ -378,6 +410,15 @@ export const VEHICLES = {
   ...Object.fromEntries(Object.entries(BODIES).map(([n, C]) => [n, model(vehicle(C), CARB)])),
   v_truck: model(TRUCKS.v_truck, TRUCKB, 1.05),
   v_tanker: model(TRUCKS.v_tanker, TRUCKB, 1.05),
+  v_amb: model(TRUCKS.v_amb, TRUCKB, 0.95),
+  v_ambopen: model(
+    TRUCKS.v_ambopen,
+    [
+      [-74, -38, -0.5],
+      [63, 38, 52],
+    ],
+    0.95
+  ),
   v_engine: {
     ...model(TRUCKS.v_engine, TRUCKB, 1.05),
     // the cab doors on bones of their own, hinged at their front edges: left (y < 0), right

@@ -775,6 +775,22 @@ export function paintBlocks() {
     0.8,
     0.4
   );
+  region(
+    'stmarys',
+    38,
+    10,
+    a => {
+      // on the roof of its ambulance (world/clues.js)
+      a.font = '700 8.4px Barlow, Arial, sans-serif';
+      a.textAlign = 'center';
+      a.textBaseline = 'middle';
+      a.fillStyle = '#1c3f86';
+      a.fillText("ST. MARY'S", 0, 0.5, 36);
+    },
+    0.3,
+    0.6,
+    0.2
+  );
   for (let k = 0; k < 8; k++)
     region(
       'grave' + k,

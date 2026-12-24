@@ -21,6 +21,8 @@ export const HERO_LINES = {
     clear: ['Sector clear.', "Night's over. Still standing."],
     quiet: ['One less.', 'Quiet. Good.'],
     horde: ["That's a whole lot of them.", 'Too many to count.'],
+    deer: ['Front end is all blood and hair. Whatever he hit, it got up and walked.'],
+    amb: ["An ambulance from St. Mary's. The straps are undone."],
     grab: ['Get off me!', 'Let go!'],
   },
   breacher: {
@@ -34,6 +36,8 @@ export const HERO_LINES = {
     clear: ["Street's clear.", "Shift's over."],
     quiet: ['Go to sleep.', 'Quiet now.'],
     horde: ["That's half the county.", 'Lord, look at them all.'],
+    deer: ["I've worked a hundred deer strikes. The deer never walked away."],
+    amb: ["St. Mary's ambulance. Nobody ever closed the doors."],
     grab: ['Hands off!', 'Get off!'],
     // (at your side, not as you: barks.js)
     join: ['Precinct Nine. What is left of it.', 'I can hold a line. Point me at it.'],
@@ -55,6 +59,8 @@ export const HERO_LINES = {
     clear: ["And that's that.", 'Sunrise. About time.'],
     quiet: ['Night, friend.', 'Not a sound.'],
     horde: ["Well. That's a crowd.", "Should've kept riding."],
+    deer: ['Man hit a deer. And then the deer left. Huh.'],
+    amb: ["St. Mary's, it says. Somebody got out in a hurry."],
     grab: ['Let go of me!', 'Off!'],
     join: ['Heard you could use a fast hand.', 'Mind if I ride along?'],
     youlow: ["You're leaking, partner! Get back!"],
@@ -68,6 +74,8 @@ export const HERO_LINES = {
 // per kind: [seconds before you say that kind of thing again, chance it is said, priority]. Priority 2 is said even
 // right after another line. You never talk over Channel 9 or over one of your people
 export const HERO_RULE = {
+  deer: [0, 1, 2], // what you see of how it started (world/clues.js)
+  amb: [0, 1, 2],
   reload: [24, 0.3, 0],
   empty: [14, 0.75, 1],
   hurt: [10, 0.5, 1],

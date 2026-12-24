@@ -131,6 +131,15 @@ function topOf(dv, o, nv) {
       cy = Math.floor(y / TOPC + TOPY / 2);
     if (cx >= 0 && cx < TOPX && cy >= 0 && cy < TOPY && z > h[cy * TOPX + cx]) h[cy * TOPX + cx] = z;
   }
+  // a big flat roof has no corners in the middle of it: those squares take their neighbours' height
+  for (let n = 0; n < 8; n++) {
+    const g = h.slice();
+    for (let y = 1; y < TOPY - 1; y++)
+      for (let x = 1; x < TOPX - 1; x++) {
+        const i = y * TOPX + x;
+        if (!g[i]) h[i] = Math.max(g[i - 1], g[i + 1], g[i - TOPX], g[i + TOPX]);
+      }
+  }
   return h;
 }
 // how high a car's top stands at u along it, v across (0 if it isn't drawn in 3D)
@@ -4065,25 +4074,29 @@ function poseGun(g, D, o) {
 // ---------- the cars and trucks: one rigid bone, at their true size, each in its own paint ----------
 // which model a car is drawn with
 export const vehOf = c =>
-  c.engine && FIG.models.v_engine
-    ? 'v_engine' // Engine 4 (boss-flow.js), burnt or not: its shape is its own
-    : c.burnt || c.fire > 0.5
-      ? c.truck
-        ? c.tanker
-          ? 'v_tanker'
-          : 'v_truck'
-        : c.tanker
-          ? 'v_fuelvan'
-          : 'v_burnt'
-      : c.tanker
+  c.amb && !c.tanker && FIG.models.v_amb
+    ? c.open
+      ? 'v_ambopen'
+      : 'v_amb' // (burnt or not: its shape is its own)
+    : c.engine && FIG.models.v_engine
+      ? 'v_engine' // Engine 4 (boss-flow.js), burnt or not: its shape is its own
+      : c.burnt || c.fire > 0.5
         ? c.truck
-          ? 'v_tanker'
-          : 'v_fuelvan'
-        : c.police
-          ? 'v_police'
-          : c.truck
-            ? 'v_truck'
-            : { hatchback: 'v_hatch', wagon: 'v_wagon', pickup: 'v_pickup', suv: 'v_suv' }[c.body] || 'v_car';
+          ? c.tanker
+            ? 'v_tanker'
+            : 'v_truck'
+          : c.tanker
+            ? 'v_fuelvan'
+            : 'v_burnt'
+        : c.tanker
+          ? c.truck
+            ? 'v_tanker'
+            : 'v_fuelvan'
+          : c.police
+            ? 'v_police'
+            : c.truck
+              ? 'v_truck'
+              : { hatchback: 'v_hatch', wagon: 'v_wagon', pickup: 'v_pickup', suv: 'v_suv' }[c.body] || 'v_car';
 function poseCar(c, D, o) {
   poolReset();
   c._kits = null;
@@ -5787,7 +5800,7 @@ const NOCAR = [0, 0, 0, 0],
     v_fuelvan: [35.8, 31.5, 13.8, 13.2, 17, 31, 17.6, 3, 13.6, 26.8, 35.5, 14, 14, 13.2, 1.6, 1],
   };
 CARS.v_police = CARS.v_car;
-CARS.v_tanker = CARS.v_truck;
+CARS.v_tanker = CARS.v_amb = CARS.v_ambopen = CARS.v_truck;
 CARS.v_burnt = [...CARS.v_car.slice(0, 15), 2];
 const rows = new Float32Array(ROWS);
 // how near (px) and how many of the rest are drawn in the full mesh (figFlush)
