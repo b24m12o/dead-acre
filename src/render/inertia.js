@@ -33,24 +33,62 @@ const mTm = (A, B) => {
     M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
     M[2] * v[0] + M[5] * v[1] + M[8] * v[2],
   ];
-const RS = [],
-  rotInto = (O, D, q, k) => {
-    O[0] = D[q] / k[0];
-    O[1] = D[q + 1] / k[1];
-    O[2] = D[q + 2] / k[2];
-    O[3] = D[q + 4] / k[0];
-    O[4] = D[q + 5] / k[1];
-    O[5] = D[q + 6] / k[2];
-    O[6] = D[q + 8] / k[0];
-    O[7] = D[q + 9] / k[1];
-    O[8] = D[q + 10] / k[2];
-    return O;
-  },
-  mTmInto = (O, A, B) => {
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 3; j++) O[i * 3 + j] = A[i] * B[j] + A[3 + i] * B[3 + j] + A[6 + i] * B[6 + j];
-    return O;
-  };
+const rotOf = (D, q, k) => [
+    D[q] / k[0],
+    D[q + 1] / k[1],
+    D[q + 2] / k[2],
+    D[q + 4] / k[0],
+    D[q + 5] / k[1],
+    D[q + 6] / k[2],
+    D[q + 8] / k[0],
+    D[q + 9] / k[1],
+    D[q + 10] / k[2],
+  ],
+  at9 = (F, b) => {
+    const i = b * 9;
+    return [F[i], F[i + 1], F[i + 2], F[i + 3], F[i + 4], F[i + 5], F[i + 6], F[i + 7], F[i + 8]];
+  }; // (one of a body's turns, kept nine numbers each in one long array)
+// every body's turns go through here every frame (inert), a crowd of hundreds: long arrays of plain numbers, nothing made
+let RS = new Float64Array(32 * 9);
+// the turns of the rows in D (at o; the hips' at h), their scale taken out
+function turnsInto(O, D, o, h, nb, kx, kz) {
+  for (let b = 0, i = 0; b < nb; b++, i += 9) {
+    const q = b ? o + b * 12 : h;
+    O[i] = D[q] * kx;
+    O[i + 1] = D[q + 1] * kx;
+    O[i + 2] = D[q + 2] * kz;
+    O[i + 3] = D[q + 4] * kx;
+    O[i + 4] = D[q + 5] * kx;
+    O[i + 5] = D[q + 6] * kz;
+    O[i + 6] = D[q + 8] * kx;
+    O[i + 7] = D[q + 9] * kx;
+    O[i + 8] = D[q + 10] * kz;
+  }
+}
+// and each against its parent's
+function localsInto(O, R, par, nb) {
+  for (let i = 0; i < 9; i++) O[i] = R[i];
+  for (let b = 1, i = 9; b < nb; b++, i += 9) {
+    const p = par[b] * 9,
+      a0 = R[p],
+      a1 = R[p + 1],
+      a2 = R[p + 2],
+      a3 = R[p + 3],
+      a4 = R[p + 4],
+      a5 = R[p + 5],
+      a6 = R[p + 6],
+      a7 = R[p + 7],
+      a8 = R[p + 8];
+    for (let j = 0; j < 3; j++) {
+      const x = R[i + j],
+        y = R[i + 3 + j],
+        z = R[i + 6 + j];
+      O[i + j] = a0 * x + a3 * y + a6 * z;
+      O[i + 3 + j] = a1 * x + a4 * y + a7 * z;
+      O[i + 6 + j] = a2 * x + a5 * y + a8 * z;
+    }
+  }
+}
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   nrm = a => {
     const l = Math.hypot(a[0], a[1], a[2]) || 1;
@@ -167,8 +205,8 @@ export function blendPose(A, a, B, b, w, O, o, MM, n = MM.rest.length) {
     Rb = [],
     loc = [];
   for (let i = 0; i < n; i++) {
-    Ra[i] = rotInto([], A, a + i * 12, ka);
-    Rb[i] = rotInto([], B, b + i * 12, kb);
+    Ra[i] = rotOf(A, a + i * 12, ka);
+    Rb[i] = rotOf(B, b + i * 12, kb);
     const la = i ? mTm(Ra[MM.par[i]], Ra[i]) : Ra[0],
       lb = i ? mTm(Rb[MM.par[i]], Rb[i]) : Rb[0],
       v = logR(mTm(la, lb));
@@ -213,8 +251,9 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   // this frame's turns: each bone's against its parent (the hips' against the world)
   // (each bone's turn into scratch, and its turn from its parent's into this body's spare buffer: nothing made anew
   // a frame while it's only being watched for a jump, as nearly all of the time)
+  if (RS.length < nb * 9) RS = new Float64Array(nb * 9);
   const R = RS;
-  for (let b = 0; b < nb; b++) R[b] = rotInto(R[b] || (R[b] = new Float64Array(9)), D, b ? o + b * 12 : h, k);
+  turnsInto(R, D, o, h, nb, 1 / k[0], 1 / k[2]);
   let S = e._in;
   const t = GS.time,
     fresh = !S || t - S.t > 0.1 || t < S.t || S.nb !== nb,
@@ -235,9 +274,8 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
       offJ: null,
       free: null,
     };
-  const loc = S.spare || (S.spare = Array.from({ length: nb }, () => new Float64Array(9)));
-  loc[0].set(R[0]);
-  for (let b = 1; b < nb; b++) mTmInto(loc[b], R[par[b]], R[b]);
+  const loc = S.spare || new Float64Array(nb * 9);
+  localsInto(loc, R, par, nb);
   S.spare = S.last;
   if (fresh) {
     S.last = loc;
@@ -263,10 +301,9 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     if (hero && b < 6) continue;
     if (b && (lost >> b) & 1) continue; // (a part it has lost isn't posed: whatever its row does is no jump of the body's)
     // (the turn between last frame's and this one's, by its trace: cos of its angle)
-    const A = S.last[b],
-      B = loc[b];
+    const A = S.last;
     let tr = 0;
-    for (let i = 0; i < 9; i++) tr += A[i] * B[i];
+    for (let i = b * 9, n = i + 9; i < n; i++) tr += A[i] * loc[i];
     const c = (tr - 1) / 2;
     if ((haul || swap) && armOf(b, own)) continue;
     if (c < (armOf(b, own) ? fling : lim)) {
@@ -280,10 +317,10 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     S.off = [];
     S.own = all ? 99 : own; // (the arms left out of it)
     for (let b = 0; b < nb; b++) {
-      const shown = S.cur ? S.cur[b] : S.last[b];
+      const shown = S.cur ? S.cur[b] : at9(S.last, b);
       S.off[b] =
         (b || !hero) && !(b && (lost >> b) & 1) && !armOf(b, S.own)
-          ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1])))
+          ? logR(mm(shown, mTm(at9(loc, b), [1, 0, 0, 0, 1, 0, 0, 0, 1])))
           : [0, 0, 0];
     }
     const c = S.cJ || S.J;
@@ -311,10 +348,13 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     gb = hero && e._gunL ? 13 : 9, // (the hand the gun's in: his left while he throws)
     g0 = hero ? rowJ(D, o + gb * 12, r[gb]) : null,
     hand = hero
-      ? { R: R[gb], J: [D[o + gb * 12 + 3] + g0[0], D[o + gb * 12 + 7] + g0[1], D[o + gb * 12 + 11] + g0[2]] }
+      ? { R: at9(R, gb), J: [D[o + gb * 12 + 3] + g0[0], D[o + gb * 12 + 7] + g0[1], D[o + gb * 12 + 11] + g0[2]] }
       : null;
   for (let b = 0; b < nb; b++)
-    cur[b] = (b || !hero) && !(armOf(b, S.own) && armOf(b, own)) ? mm(expR(S.off[b].map(x => x * f)), loc[b]) : loc[b];
+    cur[b] =
+      (b || !hero) && !(armOf(b, S.own) && armOf(b, own))
+        ? mm(expR(S.off[b].map(x => x * f)), at9(loc, b))
+        : at9(loc, b);
   if (S.offJ) S.cJ = [j0[0] + S.offJ[0] * f, j0[1] + S.offJ[1] * f, j0[2] + S.offJ[2] * f];
   const c = S.cJ || j0;
   build(D, o, MM, k, cur, [e.x + c[0], e.y + c[1], c[2]], Rw, J, lost);

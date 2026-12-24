@@ -24,7 +24,7 @@ import { FKC } from './motion-cmu.js';
 import { POLE, giantMove } from './boss-moves.js';
 import { flinch } from './flinch.js';
 import { blendPose, inert, twistOn } from './inertia.js';
-import { ragKnock, ragPose } from './ragdoll.js';
+import { ragKnock, ragLie, ragPose } from './ragdoll.js';
 import { FEED, feeding } from '../actors/feeding.js';
 // a 3D figure's heights against a pictured one's (whose shadows the lamps and the torch were tuned on): about 0.3
 const SH3 = 0.3;
@@ -5221,12 +5221,16 @@ function knockPose(e, D, o, MM) {
   if (e.lay) {
     getupRows(e, D, o, MM, FK.clips.death, FK.clips.death.dur, KB, e.lay);
     e._rk = e._rk || { left: true, lay: true }; // (no fall of its own to finish)
-  } else if (!ragKnock(e, D, o, MM, KB, 0)) return;
+  } else if (!ragKnock(e, D, o, MM)) return;
   const el = downEl(e),
     GU = FK.clips.getup,
     ct = downReal(e) - (DOWN_T - GU.dur); // (its get-up timed to finish as the game stands it up)
   const rec = e.sup && supOK(e) && ct > GU_LATE;
-  if (!rec && el < 0.55) return void D.set(KB, o); // (lying as it fell)
+  if (!rec && el < 0.55) {
+    // (lying as it fell)
+    if (!e.lay) ragLie(e, D, o, MM, KB, 0);
+    return void D.set(KB, o);
+  }
   if (rec) {
     getupRows(e, D, o, MM, GU, GU_SKIP + ((ct - GU_LATE) * (GU.dur - GU_SKIP)) / (GU.dur - GU_LATE), KC);
     const wE = lyS2(GU.dur - 0.2, GU.dur, ct); // (at its last, into its own standing pose, already in D)
@@ -6688,6 +6692,25 @@ CARS.v_police = CARS.v_car;
 CARS.v_tanker = CARS.v_amb = CARS.v_ambopen = CARS.v_truck;
 CARS.v_burnt = [...CARS.v_car.slice(0, 15), 2];
 const rows = new Float32Array(ROWS);
+// a group's figures, laid out in the order they're drawn, from n on in rows; gives where they end. Solid ones the nearest
+// to the camera first, so that what they cover isn't worked out only to be painted over; then any with a limb gone (g.cut
+// of them); and any half faded away last of the whole ones, furthest first, so the ones behind show through
+function lay(g, n) {
+  const R = g.rows,
+    from = n,
+    at = (i, b) => DATA[R[i] * TW * 4 + NB * 12 + b];
+  g.cut = 0;
+  if (!g.dead) {
+    for (let i = 0; i < R.length && n < ROWS; i++) rows[n++] = R[i];
+    return n;
+  }
+  for (let i = R.length - 1; i >= 0 && n < ROWS; i--) if (at(i, 2) > 0.99 && !at(i, 24)) rows[n++] = R[i];
+  for (let i = 0; i < R.length && n < ROWS; i++) if (!(at(i, 2) > 0.99) && !at(i, 24)) rows[n++] = R[i];
+  const whole = n - from;
+  for (let i = 0; i < R.length && n < ROWS; i++) if (at(i, 24)) rows[n++] = R[i];
+  g.cut = n - from - whole;
+  return n;
+}
 // how near (px) and how many of the rest are drawn in the full mesh (figFlush)
 export const LOD = { r: 230, n: 20 };
 // what draws together: one mesh (a figure's, its lighter one's, or a thing worn by one kind of figure) and what the shader
@@ -6710,6 +6733,8 @@ function groupOf(name, who) {
       kb: (who && FIG.models[nm.replace(/\+.*/, '')]?.kn) || kn,
       live: /^(hero|hand)/.test(who || nm) || GUNSHAPE.test(nm) ? 1 : 0,
       car: CARS[nm] || null,
+      dead: !!(FIG.models[who || nm.replace(/@.*/, '')] || M).rest14 && !/^hero/.test(who || nm), // one of the dead, or what one wears
+      cut: 0,
       rows: [],
     };
     GROUPS.set(key, g);
@@ -6771,7 +6796,7 @@ export function figFlush() {
       }
   }
   let n = 0;
-  for (const g of runs) for (let i = 0; i < g.rows.length && n < ROWS; i++) rows[n++] = g.rows[i];
+  for (const g of runs) n = lay(g, n);
   const qn = queue.length;
   queue.length = qRow.length = 0;
   // the bone rows written since the last upload go up
@@ -6831,7 +6856,8 @@ export function figFlush() {
     left = n;
   for (const g of runs) {
     const { M, kn, kb } = g,
-      cnt = Math.min(g.rows.length, left);
+      cnt = Math.min(g.rows.length, left),
+      cut = Math.min(g.cut, cnt);
     g.rows.length = 0;
     if (!cnt) continue;
     left -= cnt;
@@ -6857,10 +6883,22 @@ export function figFlush() {
     if (u.uHB) gl.uniform1ui(u.uHB, M.hb);
     gl.bindVertexArray(M.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, RB);
-    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 4, from * 4);
-    gl.drawElementsInstanced(gl.TRIANGLES, M.ni, gl.UNSIGNED_SHORT, 0, cnt);
-    from += cnt;
-    FIG.calls++;
+    const draw = k => {
+      if (!k) return;
+      gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 4, from * 4);
+      gl.drawElementsInstanced(gl.TRIANGLES, M.ni, gl.UNSIGNED_SHORT, 0, k);
+      from += k;
+      FIG.calls++;
+    };
+    // (one of the dead, whole: the side of it turned away from you isn't drawn, it would only be covered. With a limb
+    // gone, you may see in at the stump)
+    if (!m && g.dead) {
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.FRONT); // (the street's y runs down the screen: the front of a face is its back)
+      draw(cnt - cut);
+      gl.disable(gl.CULL_FACE);
+      draw(cut);
+    } else draw(cnt);
   }
   runs.length = 0;
   rbAt = from;

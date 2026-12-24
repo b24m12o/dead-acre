@@ -34,7 +34,12 @@ import { padTick } from './gamepad.js';
 let last = performance.now(),
   perfAcc = 0,
   perfN = 0,
-  slow = 0;
+  perfOwn = 0,
+  slow = 0,
+  rsWait = 20000, // how long the picture stays softened before it's tried sharper again
+  rsUpT = -1e9, // when it last was
+  rsTry = null, // softened a step for a frame rate only a little short: what it was, to see that it helped
+  rsNoT = -1e9; // when that last turned out no help
 export let FPSV = 60;
 // how often a frame is drawn: in play, the cap you set (60 by default: a 120 Hz laptop screen would otherwise have
 // the GPU draw every frame twice as often, for little you can see); the menu behind its panel at 30; a still screen
@@ -64,6 +69,7 @@ function frame(now) {
     } else nextT = now;
   }
   GS.inFrame = true;
+  const t0 = performance.now();
   GS.frameN = (GS.frameN || 0) + 1;
   const raw = (now - last) / 1000;
   last = now;
@@ -124,23 +130,41 @@ function frame(now) {
     perfAcc += raw;
     perfN++;
     if (perfN >= 90) {
-      const avg = perfAcc / perfN;
-      perfAcc = 0;
+      const avg = perfAcc / perfN,
+        own = perfOwn / perfN; // (the game's own part of it, before the card draws)
+      perfAcc = perfOwn = 0;
       perfN = 0; // a hitch (tab switch, GC) is not a slow GPU: frames over 100 ms don't count
-      if (avg > 1 / 42 && GS.rsCap > 0.7) {
+      // well short of smooth, the picture softens a step at a time; a little short of it (45 or 50), and by the card's
+      // doing, not the game's own, a step or two: a shade softer and steady reads better than sharp and uneven
+      const bad = avg > 1 / 42,
+        low = bad ? 0.7 : Math.min(1, GS.RS_MAX);
+      if (rsTry && ++rsTry.n >= 2) {
+        // (no smoother for it: a 50 Hz screen, or something else holding it back. As sharp as before, then, for two minutes)
+        if (!bad && avg > rsTry.avg * 0.96 && GS.rsCap < rsTry.cap) {
+          GS.rsCap = Math.min(GS.RS_MAX, rsTry.cap);
+          rsNoT = now;
+          slow = 0;
+          resize();
+        }
+        rsTry = null;
+      } else if ((bad || (avg > 1 / 54 && own < avg * 0.75 && now - rsNoT > 120000)) && GS.rsCap > low) {
         GS.rsUp = 0;
         if (++slow >= 2) {
-          GS.rsCap = Math.max(0.7, GS.rsCap - 0.25);
+          rsTry = bad ? null : { avg, cap: GS.rsCap, n: 0 };
+          GS.rsCap = Math.max(low, GS.rsCap - 0.25);
           slow = 0;
+          // (gone up again and too much for it after all: longer before the next try, so it doesn't keep changing)
+          rsWait = now - rsUpT < 30000 ? Math.min(160000, rsWait * 2) : 20000;
           GS.rsDropT = now;
           resize();
         }
       } else {
         slow = 0;
-        if (avg < 1 / 56 && GS.rsCap < GS.RS_MAX && now - GS.rsDropT > 20000) {
+        if (avg < 1 / 56 && GS.rsCap < GS.RS_MAX && now - GS.rsDropT > rsWait) {
           if (++GS.rsUp >= 3) {
             GS.rsUp = 0;
             GS.rsCap = Math.min(GS.RS_MAX, GS.rsCap + 0.25);
+            rsUpT = now;
             resize();
           }
         } else GS.rsUp = 0;
@@ -150,6 +174,7 @@ function frame(now) {
   if (!window.__nr) {
     render();
   }
+  if (perfN) perfOwn += (performance.now() - t0) / 1000;
   GS.inFrame = false;
   requestAnimationFrame(frame);
 }
