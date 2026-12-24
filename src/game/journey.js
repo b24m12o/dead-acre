@@ -470,7 +470,7 @@ function fuelRun(T, P, dt) {
         'The door goes up',
         T.fuel >= T.cans.length
           ? hands()
-            ? 'There it is, tank dry · your people pour it in, you hold the door'
+            ? 'There it is, tank dry · your people pour it in while you hold the door, or do it yourself'
             : 'There it is, tank dry · pour the fuel in at its side'
           : `There it is, tank dry · find ${T.cans.length - T.fuel} more can${T.cans.length - T.fuel > 1 ? 's' : ''} of fuel and bring them to it`,
         true
@@ -487,6 +487,8 @@ function fuelRun(T, P, dt) {
     W = near ? P : H,
     [cx, cy] = capOf(T, W || P);
   T.pourer = H;
+  // (who's on their way to do it, for the line at the top: ui/hud.js)
+  T.pourBy = near ? null : GS.buddies.find(b => b.task && b.task.k === 'pour' && !(b.down > 0)) || null;
   T.poured = T.poured || 0;
   if (!near) P.pour = null;
   if (T.row) T.row.held = false;
@@ -926,7 +928,10 @@ function tickTruck(dt) {
   if (T.dry) fuelRun(T, P, dt);
   else if (T.crank > 0) {
     T.crank -= dt;
-    if (T.driver && !T.driver.in) T.crank = Math.max(T.crank, 0.05); // (not before he's in his seat)
+    if (T.driver && !T.driver.in) {
+      T.crank = Math.max(T.crank, 0.05); // (not before he's in his seat)
+      if (!T.driver.getIn) getIn(T, T.driver, -1);
+    }
     if (T.crank <= 0) {
       noise(0.5, 0.06, 220, 70, 'lowpass');
       shake(0.12);
