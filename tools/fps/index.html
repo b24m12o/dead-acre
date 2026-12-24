@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The First Dead: frame rate test</title>
+<meta name="claude:search" content="A one-button frame rate test for the zombie survival game The First Dead. The game plays itself through its fifteen nights, bosses, hordes and truck rides, and the page shows how smoothly each one ran on this computer: frames a second, slowest frames, processor and graphics card time. Also called a benchmark or performance test." />
+<style>
+#fps,#fps *{box-sizing:border-box;margin:0;min-width:0}
+#fps{position:fixed;inset:0;z-index:2147483000;pointer-events:none;color:#efeae1;font:16px/1.5 Barlow,system-ui,sans-serif;color-scheme:dark;letter-spacing:0;text-transform:none}
+#fps [hidden]{display:none!important}
+#fps section{position:absolute;inset:0;background:#15130f;pointer-events:auto;overflow:auto;display:grid}
+#fps h1{font:900 clamp(32px,4.4vw,52px)/1.05 Kanit,Barlow,sans-serif;color:#efeae1;letter-spacing:0;text-transform:none;text-wrap:balance}
+#fps button{font:600 17px/1 Barlow,system-ui,sans-serif;min-height:46px;padding:0 22px;border:0;border-radius:4px;background:#efeae1;color:#15130f;cursor:pointer;letter-spacing:0;text-transform:none}
+#fps button:disabled{background:#3a352d;color:#bdb5a6;cursor:default}
+#fps button:focus-visible{outline:3px solid #e2553d;outline-offset:3px}
+#fps .start{background:#15130f url(assets/title.avif) center/cover}
+#fps .start>div{align-self:end;background:#15130f;padding:36px clamp(20px,5vw,64px) 40px;display:grid;gap:16px;justify-items:start}
+#fps .start p{max-width:62ch;font-size:17px}
+#fps .why{color:#ff9c86;font-weight:600}#fps .why:empty{display:none}
+#fps .cover{place-content:center;text-align:center;gap:6px}
+#fps .cover b{font:900 44px/1.05 Kanit,Barlow,sans-serif}
+#fps .cover span{font-size:20px}#fps .cover small{font-size:15px;color:#bdb5a6;margin-top:14px}
+#fps .strip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:#15130f;padding:6px 8px 6px 16px;pointer-events:auto;white-space:nowrap;font-size:15px;border-radius:4px 4px 0 0}
+#fps .strip button{min-height:32px;padding:0 14px;font-size:15px;background:#3a352d;color:#efeae1}
+#fps .done{align-content:start;padding:clamp(14px,2.4vh,28px) clamp(16px,4vw,56px)}
+#fps .done h1{font-size:clamp(28px,3.4vw,42px)}
+#fps .top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px 40px;align-items:end;margin-bottom:12px}
+#fps .kept{font-weight:600;margin-top:4px}
+#fps .facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
+#fps dt{font-size:13px;color:#bdb5a6;line-height:1.2}#fps dd{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+#fps table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums}
+#fps th{font-size:13px;font-weight:600;color:#bdb5a6;text-align:right;padding:4px 10px;vertical-align:bottom;letter-spacing:0;text-transform:none}
+#fps td{text-align:right;padding:clamp(2px,.42vh,6px) 10px;border-top:1px solid #322d25;white-space:nowrap}
+#fps th:nth-child(-n+3),#fps td:nth-child(-n+3){text-align:left}
+#fps .nm{font-weight:600}#fps .wh{color:#bdb5a6}
+#fps .bar{width:34%;position:relative}
+#fps .bar i{display:inline-block;height:13px;background:#b9ae98;vertical-align:-2px;max-width:calc(100% - 40px)}
+#fps .bar b{margin-left:8px;font-size:15px}
+#fps .slow .bar i{background:#e2553d}#fps .slow .bar b,#fps .bad{color:#ff9c86}
+#fps .foot{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px;color:#bdb5a6}
+#fps .foot button{min-height:38px;font-size:15px}
+@media(max-height:780px){#fps .done{padding-block:10px}#fps .done h1{font-size:26px}#fps .done p{line-height:1.35}#fps td{font-size:13px;line-height:1.25;padding-block:2px}#fps .foot{margin-top:8px}#fps .bar *{font-size:13px}}
+@media(max-width:760px){#fps .top{grid-template-columns:1fr}#fps .wh{display:none}#fps th:nth-child(2){display:none}#fps td,#fps th{padding-inline:5px}}
+</style>
+</head>
+<body>
+<div id="fps">
+<div class="strip" hidden><span></span><button type="button" class="stop">Stop</button></div>
+<section class="cover" hidden><b></b><span></span><small></small></section>
+<section class="start"><div>
+<h1>How smoothly does it run here?</h1>
+<p>The game plays itself through the busiest moment of every night. It takes about @MIN@ minutes and makes no sound. Have the window the size you play in, keep this tab in view, and plug in if it’s a laptop.</p>
+<p class="why"></p>
+<button type="button" class="go" disabled>Loading</button>
+<p>Your saved game isn’t read or changed.</p>
+</div></section>
+<section class="done" hidden>
+<div class="top"><div><h1></h1><p class="say"></p><p class="kept"></p></div><dl class="facts"></dl></div>
+<table><thead><tr><th>Moment</th><th></th><th>Frames a second (60 is full)</th><th>Slowest 1%</th><th>Longest frame, ms</th><th>Dead on screen</th><th>Processor, ms</th><th>Graphics card, ms</th></tr></thead><tbody></tbody></table>
+<div class="foot"><button type="button" class="copy">Copy the numbers</button><span>A frame has 16.7 ms at 60 a second. Measured at full sharpness; in the game the picture softens by itself when it runs slow.</span></div>
+</section>
+</div>
+<script>window.FPS_BUILD=@BUILD@;</script>
+<script src="dist/before.js"></script>
+<script src="dist/game.js"></script>
+</body>
+</html>
