@@ -23,7 +23,7 @@ import { hurtEnemy } from './combat.js';
 // 1 lying); reach: a shove's (px, life size); dmg: to who's under it, and so much more a night; wide: how far to each
 // side of it, and long: how far out from its foot, it comes down on
 export const STONE = {
-  hits: [5, 2],
+  hits: [3, 2],
   per: 24,
   fall: 0.5,
   slack: 0.05,
@@ -33,7 +33,7 @@ export const STONE = {
   wide: 17,
   long: 46,
 };
-const EARTH = [0.42, 0.33, 0.23];
+const EARTH = [0.22, 0.165, 0.11];
 const LIES = 0.94; // (not quite flat: it lies on the earth thrown up)
 const live = () => GS.nightLive && !GS.nightDone && GS.state === 'play';
 const loose = i => !!(GS.shook && GS.shook.has(i) && ttype[i] === 8);

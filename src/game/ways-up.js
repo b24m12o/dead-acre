@@ -33,7 +33,7 @@ export const WAY = {
   far: [170, 640],
   wide: 1050,
 };
-const EARTH = [0.42, 0.33, 0.23]; // (what's thrown up out of a grave: soil, not the street's pale dust)
+const EARTH = [0.22, 0.165, 0.11]; // (what's thrown up out of a grave: soil, not the street's pale dust)
 const RIM = 36; // the row of rock along the pit's north edge (layouts.js quarry); the ramp goes up through x 28 to 32
 
 // which of the two this night is, if either: a plain night of rushes at one of those places

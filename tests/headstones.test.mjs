@@ -45,7 +45,7 @@ export async function run(b) {
   const s = JSON.stringify(o);
   check(o.stones > 20, 'few stones to try: ' + s);
   check(o.firm[0] === 8 && !o.firm[2] && !o.seen0, 'a stone nobody has loosened: ' + s);
-  check(o.seen1 && o.shots >= 3 && o.shots <= 6, 'shot at: ' + s);
+  check(o.seen1 && o.shots >= 2 && o.shots <= 4, 'shot at: ' + s);
   check(o.shut.join() === 'true,0,false,true,false,true', 'the grave shut: ' + s);
   check(o.shove && o.blast, 'a shove, a blast: ' + s);
   check(o.again === 0 && o.way[0] >= 1 && o.way[1] === 6 && o.way[2], 'the next pack: ' + s);
