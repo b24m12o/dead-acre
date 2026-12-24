@@ -71,7 +71,7 @@ export function placeNight() {
   oxyNight();
   hoseReset();
   faceNight();
-  if (LAYOUT === 'quarry' && !bossNight(w))
+  if (LAYOUT === 'quarry' && !bossNight(w) && !(GS.RUN.hm && w > 1))
     GS.later.push({
       t: 3.2,
       fn: () => GS.state === 'play' && showStreak('They come out of the pit', 'Most of them come up the ramp', true),
