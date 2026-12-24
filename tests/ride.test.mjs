@@ -40,6 +40,10 @@ const RIDE = String.raw`(() => {
   GS.P.x = T.x - Math.cos(T.a) * 90; GS.P.y = T.y - Math.sin(T.a) * 90; GS.enemies.length = 0;
   for (let i = 0; i < 480 && !GS.P.ride; i++) fr(); // (the climb up the ladder at its back takes a few seconds)
   if (GS.P.ride !== 'truck') return { err: 'never climbed aboard' };
+  // on the roof's gun: his hands on it, and it comes round with him to the aim, turning, not in a frame
+  for (let i = 0; i < 90; i++) fr();
+  { const K = T.gun, a0 = K.a; mouse.x = VW - mouse.x; mouse.y = VH - mouse.y; let step = 0, a = K.a; for (let i = 0; i < 40; i++) { fr(); step = Math.max(step, Math.abs(angDiff(a, K.a))); a = K.a; }
+    g.gun = { on: GS.P.hmg === K && K.k === 1, off: Math.abs(angDiff(K.a, GS.P.aimA)), step, turned: Math.abs(angDiff(a0, K.a)) > 0.5 }; }
   GS.P.hp = 70; GS.xp = GS.xpNeed * 3; mouse.down = false;
   const o = { minHp: GS.P.hp, maxCl: 0, cards: false, over: false, block: !!T.ride.block, t: 0, g, gap: 0 };
   { const P0 = T.ride.path.pts, P2 = [P0[0]]; for (const q of P0) if (Math.hypot(q[0] - P2[P2.length - 1][0], q[1] - P2[P2.length - 1][1]) >= 100) P2.push(q); let turn = 0; for (let k = 1; k < P2.length - 1; k++) turn += Math.abs(angDiff(Math.atan2(P2[k][1] - P2[k - 1][1], P2[k][0] - P2[k - 1][0]), Math.atan2(P2[k + 1][1] - P2[k][1], P2[k + 1][0] - P2[k][0]))); o.turn = Math.round(turn * 180 / Math.PI); let west = 0, tot = 0; for (let k = 1; k < P2.length; k++) { const dx = P2[k][0] - P2[k - 1][0]; tot += Math.hypot(dx, P2[k][1] - P2[k - 1][1]); west += Math.max(0, -dx); } o.west = Math.round((100 * west) / tot); o.len = Math.round(T.ride.path.len / TILE); o.endX = Math.round(P0[P0.length - 1][0] / TILE); } // the turning, sampled every 100 px: the corners it takes, not the wobble of the smoothing
@@ -49,9 +53,9 @@ const RIDE = String.raw`(() => {
     const B = T.ride.block;
     if (B && B.hp < hits) {
       hits = B.hp;
-      const f = B.fwd - (B.hp ? 7 : 0), nx = T.x + Math.cos(T.a) * 59, ny = T.y + Math.sin(T.a) * 59;
+      const f = B.fwd - (B.hp ? 7 : 0), nx = T.x + Math.cos(T.a) * (59 + RIG_NOSE), ny = T.y + Math.sin(T.a) * (59 + RIG_NOSE);
       for (const c of B.cars) o.gap = Math.max(o.gap, Math.round((c.x + B.dx * f - nx) * B.dx + (c.y + B.dy * f - ny) * B.dy - 21));
-    } // at each ram: from the bumper to the side of each wreck, as drawn
+    } // at each ram: from the ram on its bumper to the side of each wreck, as drawn
     o.minHp = Math.min(o.minHp, GS.P.hp);
     o.maxCl = Math.max(o.maxCl, GS.enemies.filter(e => e.cling && !e.dead).length);
   }
@@ -89,6 +93,10 @@ export async function run(b) {
   check(
     o.g.block && o.block,
     `the roadblock should stand on the road from arrival and be the one rammed: ${JSON.stringify(o.g)}`
+  );
+  check(
+    o.g.gun.on && o.g.gun.off < 0.02 && o.g.gun.turned && o.g.gun.step < 0.2,
+    `on the truck's gun, his hands should be on it and it should turn with him: ${JSON.stringify(o.g.gun)}`
   );
   check(!o.block || o.gap <= 6, `the bumper stops ${o.gap} px short of the roadblock`);
   check(o.stateEnd === 'travel', `the ride ended in state ${o.stateEnd}`);

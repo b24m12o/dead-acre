@@ -31,6 +31,7 @@ import { HANDS } from './hands.mjs';
 import { GRAVES } from './graves.mjs';
 import { TRUCKSTOP } from './truckstop.mjs';
 import { GUARDPOST } from './guardpost.mjs';
+import { TRUCKGUN } from './truckgun.mjs';
 import { OXYGEN } from './oxygen.mjs';
 import { HOSEGEAR } from './hose.mjs';
 import { WARD } from './ward.mjs';
@@ -64,6 +65,7 @@ const MODELS = Object.fromEntries(
     ...GRAVES,
     ...TRUCKSTOP,
     ...GUARDPOST,
+    ...TRUCKGUN,
     ...OXYGEN,
     ...HOSEGEAR,
     ...WARD,
