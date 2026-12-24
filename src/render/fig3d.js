@@ -961,6 +961,12 @@ function lookOf(e, name, id) {
   L.bald = hsh(id, 37) >= 0.7;
   if (!dressed) {
     if (name === 'riot') L.kits = ['shield'];
+    else if (name === 'brute' && e.trait === 'armored')
+      L.kits = ['plates', 'bhelm']; // (rounds stop in it: you can see why)
+    else if (kd === 'blind') {
+      L.kits = ['beanie']; // his head bandaged, eyes and all: from above a white cap no one else has
+      L.hat = 6 + 16 * 6;
+    }
     return (e._lk = L);
   }
   L.pat = v === 0 ? Math.floor(hsh(id, 47) * 5) : v === 1 ? 1 : 10 + v;
@@ -1605,19 +1611,23 @@ function poseZombie(e, D, o) {
           : kd === 'drag'
             ? [0.34, 0.35, 0.34] // near black
             : kd === 'blind'
-              ? [0.72, 0.72, 0.7] // ashen
-              : name === 'grave'
-                ? [0.62, 0.62, 0.57] // grey, bloodless: a long time out in the cold
-                : name === 'pz'
-                  ? [0.7, 0.66, 0.56] // sallow, broken out in lesions
-                  : brute
-                    ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
-                    : hop
-                      ? [0.7, 0.68, 0.48] // sickly, stretched tight
-                      : SKINS[e.sk || 0] || SKINS[0],
+              ? [0.44, 0.45, 0.47] // ashen, under a white bandage (lookOf)
+              : kd === 'moth'
+                ? [0.98, 1.04, 1.16] // milk-white all over: a light touching it is what sets it off
+                : spit
+                  ? [0.62, 0.6, 0.38] // jaundiced with what it carries
+                  : name === 'grave'
+                    ? [0.62, 0.62, 0.57] // grey, bloodless: a long time out in the cold
+                    : name === 'pz'
+                      ? [0.7, 0.66, 0.56] // sallow, broken out in lesions
+                      : brute
+                        ? [0.56, 0.6, 0.5] // grey-green, swollen with muscle
+                        : hop
+                          ? [0.7, 0.68, 0.48] // sickly, stretched tight
+                          : SKINS[e.sk || 0] || SKINS[0],
     shc = (
       spit
-        ? [0.4, 0.42, 0.34]
+        ? [0.6, 0.66, 0.24] // its shirt soaked in its own bile: the colour of what it spits at you
         : name === 'screamer'
           ? [0.36, 0.33, 0.38]
           : brute
@@ -1640,7 +1650,7 @@ function poseZombie(e, D, o) {
     ha = LK.ha,
     slv = LK.pa
       ? LK.slv
-      : e.v === 16 || kd === 'spore' || kd === 'climb'
+      : e.v === 16 || kd === 'spore' || kd === 'climb' || kd === 'moth'
         ? -1
         : brute || hop
           ? 1
@@ -1651,7 +1661,7 @@ function poseZombie(e, D, o) {
               : hsh(id, 36) < 0.75
                 ? 1
                 : 0, // long sleeves, short, none; or no shirt at all
-    bald = brute || hop || kd === 'blind' || kd === 'climb' || LK.bald,
+    bald = brute || hop || spit || kd === 'blind' || kd === 'climb' || kd === 'moth' || LK.bald,
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)

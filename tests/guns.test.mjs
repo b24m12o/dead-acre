@@ -9,7 +9,7 @@ export async function run(b) {
   const { errs, ev } = await openGame(b, { noFrames: true });
   const o = await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; GS.meta.hero = 'breacher'; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play';
-    GS.queue = []; GS.enemies.length = 0; GS.nightLive = false; GS.interT = 999; GS.wave = 9; GS.decor.length = 0; GS.barrels.length = 0; cars.length = 0;
+    GS.queue = []; GS.enemies.length = 0; GS.nightLive = false; GS.interT = 999; GS.wave = 9; GS.decor.length = 0; GS.barrels.length = 0; cars.length = 0; carAt.fill(-1);
     heroGun = () => ({ dmg: 1, rate: 1, pellets: 0, pierce: 0, spread: 1 });
     const px = 20 * TILE, py = 24 * TILE, P = GS.P, out = {};
     for (let y = 18; y <= 28; y++) for (let x = 12; x <= 45; x++) { grid[y * MW + x] = 0; ttype[y * MW + x] = 0; }

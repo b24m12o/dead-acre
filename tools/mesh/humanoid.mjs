@@ -214,6 +214,37 @@ float model(vec3 p){ return sdBox(sh(p),vec3(0.0),vec3(0.3,9.6,16.0),0.6); }
 void attrs(vec3 p){ vec3 s=sh(p); gPart=7; gU=0.5; gReg=16;
   if(abs(s.y)<8.6&&s.z>2.0&&s.z<5.2) gReg=21; else if(abs(s.y)<5.6&&s.z>8.0&&s.z<13.5) gReg=22; }`,
   },
+  // the armoured brute: a riot officer who outgrew his armour. The back plate rides on the hump, burst at its seams, the
+  // white band across it (as on the shields); a hard cap on each shoulder; two straps still holding it on
+  plates: {
+    bone: 2,
+    gear: 'hulk',
+    mres: 0.8,
+    box: [
+      [-17, -23, -22],
+      [15, 23, 9],
+    ],
+    glsl: `
+float skin0(vec3 p){ float a,b,c; return trunk(p,a,b,c); }
+vec3 nq(vec3 p){ return vec3(p.x/TD,abs(p.y)/TW,p.z-ZU); }
+float back(vec3 p){ vec3 q=nq(p); float d=skin0(p)-1.9; d=smax(d,(q.x+0.4+0.06*q.y*q.y)*TD,0.5); d=smax(d,(q.y-4.7+0.12*(q.z-42.0))*TW,0.8); d=smax(d,abs(q.z-41.2)-6.6,0.8);
+  return max(d,-(abs(q.z-37.6-0.05*q.y*q.y)-0.22)); }
+float caps_(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z), c=SHO+vec3(-0.3,0.4,0.2), o=normalize(vec3(-0.1,0.72,0.69)); float g=dot(q-c,o), r=5.9;
+  /* three lames, each lapping the next down the arm */ float t=acos(clamp(dot(normalize(q-c),normalize(vec3(-0.1,0.25,0.96))),-1.0,1.0)), l=fract(t/0.44);
+  float side=dot(q-c,normalize(cross(o,vec3(1.0,0.0,0.0)))); float d=abs(length((q-c)*vec3(1.08,1.0,1.0))-r-0.75*l)-0.45; d=smax(d,abs(q.x-c.x)-4.7+0.05*side*side,0.6); return max(d,max(t-1.32,-(q.y-c.y+2.2))*r); }
+float straps(vec3 p){ vec3 q=nq(p); float d=skin0(p)-0.75; return max(d,max(abs(q.z-35.6)-0.8,-(q.x+1.0))); }
+float over_(vec3 p){ vec3 q=nq(p); float d=skin0(p)-0.75; return max(max(d,abs(q.y-3.4)-0.75),max(41.0-q.z,-q.x-0.4)); }
+float model(vec3 p){ return min(min(back(p),caps_(p)),min(straps(p),over_(p)))*0.8; }
+void attrs(vec3 p){ gPart=2; gU=0.5; vec3 q=nq(p); float b=back(p), c=caps_(p), t=min(straps(p),over_(p)); gReg=16; if(t<min(b,c)) gReg=49; else if(c<b) gReg=15; else if(b<c&&abs(q.x+3.9)<0.85&&q.y<3.9) gReg=21; }`,
+  },
+  // and his helmet, far too small for him now, jammed down on it
+  bhelm: {
+    bone: 3,
+    gear: 'hulk',
+    glsl: `
+float model(vec3 p){ vec3 q=hq(p); float d=sdEll(q,vec3(-0.45,0.0,1.5),vec3(4.0,3.5,3.7)); d=smax(d,-(q.z+0.2+0.5*smoothstep(1.2,-2.6,q.x)*1.4),0.35); return min(d,sdBox(q,vec3(3.2,0.0,2.2),vec3(0.5,2.3,0.8),0.4))*HS; }
+void attrs(vec3 p){ vec3 q=hq(p); gPart=3; gU=0.5; gReg=q.x>2.9&&abs(q.z-2.2)<1.0?22:16; if(abs(q.y)<0.8&&q.z>3.0) gReg=21; }`,
+  },
 };
 const v = a => `vec3(${a.map(f).join(',')})`;
 // the knobs, all 1 (or 0) for the ordinary zombie:
@@ -221,7 +252,7 @@ const v = a => `vec3(${a.map(f).join(',')})`;
 //   length; hs: the head's size; jaw: how far the jaw hangs open; belly: a swollen gut; throat: a swollen throat sac;
 //   bumps: boils and swellings all over; hulk: a hulk's muscle (a hump over the shoulders, a slab of chest, forearms
 //   bigger than the upper arms); neck: the neck's length; gear: 'armor' (plate carrier, helmet) or 'riot'
-//   (and a shield); dress: has its own hats, hoods and hair to wear (see KIT; the game fits the ordinary zombie's to
+//   (and a shield); wears: gear that's only on some of them (a kit, not part of the body); dress: has its own hats, hoods and hair to wear (see KIT; the game fits the ordinary zombie's to
 //   the others); scale: what the game scales it by; grip: hands made to hold a haft (fingers closed round a hole
 //   across the palm, the thumb over them: what a giant carries goes through it; fig3d.js turns and sets the fist on it)
 export function humanoid(P0 = {}) {
@@ -240,6 +271,7 @@ export function humanoid(P0 = {}) {
     hulk: 0,
     neck: 1,
     gear: null,
+    wears: null,
     pack: 0,
     grip: 0,
     tank: 0,
@@ -539,17 +571,26 @@ void attrs(vec3 p){
   // and what it may wear over it, each its own small mesh riding one bone (see KIT)
   const kits = {};
   for (const [k, K] of Object.entries(KIT)) {
-    if (K.gear ? P.gear !== K.gear : Array.isArray(P.dress) ? !P.dress.includes(k) : !P.dress || K.live) continue; // clothes for the ordinary dead; gear for the gear's wearers
+    if (
+      K.gear
+        ? P.gear !== K.gear && P.wears !== K.gear
+        : Array.isArray(P.dress)
+          ? !P.dress.includes(k)
+          : !P.dress || K.live
+    )
+      continue; // clothes for the ordinary dead; gear for the gear's wearers
     const head = K.bone === 3,
       arm = K.bone === 7,
       c = head ? HCv : arm ? [J.farmL[0] + 6, J.farmL[1] - 8, J.farmL[2] - 4] : J.head,
       r = head ? 7.5 * P.hs : arm ? 20 : 9 * Math.max(P.tw, P.td);
     kits[k] = {
       BONES: B,
-      BOUNDS: [
-        [c[0] - r, c[1] - r, c[2] - (head ? 10 * P.hs : arm ? r : 6)],
-        [c[0] + r, c[1] + r, c[2] + (head ? 6 * P.hs : arm ? r : 4)],
-      ],
+      BOUNDS: K.box
+        ? K.box.map(b => b.map((x, i) => x + J.head[i]))
+        : [
+            [c[0] - r, c[1] - r, c[2] - (head ? 10 * P.hs : arm ? r : 6)],
+            [c[0] + r, c[1] + r, c[2] + (head ? 6 * P.hs : arm ? r : 4)],
+          ],
       GLSL: BODY + KIT_LIB + K.glsl,
       REGION,
       SCALE: P.scale,
@@ -665,6 +706,7 @@ export const MODELS = {
     neck: 0.4,
     bumps: 0.35,
     hulk: 1,
+    wears: 'hulk',
     scale: 1.0,
     mres: 1.55,
   }), // the brute: a hulk, its small head sunk between its shoulders
