@@ -961,7 +961,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
           }
         } else {
           // (by you it comes straight in and stops at arm's reach: weaving, and too heavy to stop, it went round and round you)
-          const on = stays(e) && e.los && em && !ot,
+          const on = stays(e) && aware && e.los && em && !ot && !fd && !lure, // (it's you it's coming for, not a body or a window)
             rr = e.r + p.r,
             by = on ? clamp((dist - rr) / (70 * GK), 0, 1) : 1,
             halt = on ? comeOn(e, dist, rr) : 1,
@@ -1198,7 +1198,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
             e.stT = rand(2, 3);
           }
         } else {
-          const on = e.los && em && !ot ? comeOn(e, dist, e.r + p.r) : 1;
+          const on = aware && e.los && em && !ot && !fd && !lure ? comeOn(e, dist, e.r + p.r) : 1;
           tvx = ux * e.sp * on;
           tvy = uy * e.sp * on;
           if (em && e.los && dist < 420 * GK && dist > 100 * GK && e.stT <= 0) {
