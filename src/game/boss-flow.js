@@ -706,7 +706,7 @@ function engineIn(bt) {
   // it is there in the doorway, up on the cab's step, ducking out from under the roof: down onto the street, clear of
   // the door, and it turns on you, dragging the axe. The engine isn't solid till it's out (it joins the street's cars
   // then: a car you stand in shoves you out of it)
-  const CABX = 41, // (the doorway's middle, back from the hinge: tools/mesh/vehicles.mjs ENGINE_DOOR, x 36 to 54)
+  const CABX = 41, // (the doorway's middle, back from the hinge: tools/mesh/vehicles.mjs CAB_DOOR, x 36 to 54)
     cabX = x + c * CABX,
     cabY = y + s * CABX,
     sd = (GS.P.x - cabX) * s - (GS.P.y - cabY) * c >= 0 ? 1 : -1, // (its left side: s, -c; that door's bone 1)

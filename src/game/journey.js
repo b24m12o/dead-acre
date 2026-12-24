@@ -50,7 +50,13 @@ export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
 
 // the ladder up the box truck's back doors (its mesh: tools/mesh/vehicles.mjs): where it is on the truck, how far back
 // you stand from it, the roof's height, and how long the climb takes and the step over the top
-const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.85 };
+const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.85, walk: 0.6, wait: 4 };
+// (walk: along the roof to where the gun is, GUN_U; wait: how long, at most, he waits up there for the last of your people)
+const GUN_U = -30;
+// the cab: its doorways' middle along it, how far out you stand to get in, how far in the seats are, its floor's height;
+// and the filler necks, one on each flank, up from the tanks slung under the box (tools/mesh/vehicles.mjs)
+const CAB = { u: 43, out: 32, in: 6, floor: 9 },
+  FILLER = { u: -12, v: 23.6, z: 17 };
 const smooth = x => x * x * (3 - 2 * x),
   carTop0 = T => carTop(T, -40, 0) || 30; // (the height fig3d.js lifts a climber by, at _climbZ 1)
 const BOARD = 0.5, // seconds at the tailgate before you climb in
@@ -208,7 +214,9 @@ export function callTruck(now = false) {
 }
 // ---- the truck in the garage: shut in, tank dry, until you bring it fuel ----
 const FUEL_N = 3,
-  POUR = 0.85; // cans to find; seconds to pour each one in (the gun down, the can tipped to the filler)
+  POUR = 1.5, // cans to find; seconds each one takes: picked up, tipped to the filler, emptied, put down (fig3d.js: pourAt)
+  FLOW = [0.42, 0.78], // when in that the fuel runs
+  UNLOAD = 0.6; // seconds to set the cans down beside it first, off his back
 export const truckPlan = () => (GARAGE ? 'garage' : 'convoy');
 function garageTruck() {
   const G = GARAGE;
@@ -243,6 +251,7 @@ function garageTruck() {
       aimA: Math.PI / 2,
     });
   } // whoever is holed up in there with it: by the cab door, out of sight until the roller door goes up
+  for (const o of [GS.P, ...GS.buddies]) o.cans = 0; // (who has how many of them on his back: fig3d.js)
   showStreak(
     'A truck, and no fuel',
     `Someone is holed up in the garage with a box truck and a dry tank · get to the garage, and find ${GS.truck.cans.length} cans of fuel`,
@@ -255,8 +264,8 @@ function garageTruck() {
 const driverSpot = T => {
   const c = Math.cos(T.a),
     s = Math.sin(T.a),
-    f = TL / 2 - 28, // by the cab door,
-    l = TW_ / 2 + 17; // on the driver's side (the left, the way the truck faces)
+    f = CAB.u - 3, // by the cab door,
+    l = CAB.out + 5; // on the driver's side (the left, the way the truck faces)
   return [T.x + c * f + s * l, T.y + s * f - c * l];
 };
 function driverSay(T, kind) {
@@ -269,23 +278,7 @@ function driverSay(T, kind) {
 function driverTick(T, P, dt) {
   const D = T.driver;
   if (!D || D.in || !T.garage || !T.garage.open) return;
-  if (D.inT > 0) {
-    // into the cab: a step to the door, and it shuts behind him
-    D.inT -= dt;
-    const c = Math.cos(T.a),
-      s = Math.sin(T.a);
-    D.x -= s * 12 * dt;
-    D.y += c * 12 * dt;
-    D.bodyA = D.aimA = D.moveA = Math.atan2(c, -s);
-    D.strideAmp = 1;
-    D.stride = (D.stride + dt * 2.4) % 1;
-    if (D.inT <= 0) {
-      D.in = true;
-      D.say = null;
-      noise(0.07, 0.1, 380, 120, 'lowpass'); // the cab door
-    }
-    return;
-  }
+  if (D.getIn) return; // (getting into the cab: cabTick)
   D.strideAmp = 0;
   const a = Math.atan2(P.y - D.y, P.x - D.x); // he watches you
   D.bodyA += angDiff(D.bodyA, a) * damp(6, dt);
@@ -334,20 +327,64 @@ function openGarage(G) {
   noise(0.25, 0.05, 400, 120, 'lowpass', 0.95); // and banging home at the top
 }
 // the tank's filler, by the truck's side in the garage (the side you're on): where you pour the cans in
+const flank = (T, o) => (T.row ? T.row.sd : -(o.x - T.x) * Math.sin(T.a) + (o.y - T.y) * Math.cos(T.a) < 0 ? -1 : 1); // (the side the cans were set down on, once they are)
 const capOf = (T, P, inset = 16) => {
   const c = Math.cos(T.a),
     s = Math.sin(T.a),
-    side = P && -(P.x - T.x) * s + (P.y - T.y) * c < 0 ? -1 : 1,
-    u = -12,
-    v = side * (TW_ / 2 + inset);
+    u = FILLER.u,
+    v = (P ? flank(T, P) : 1) * (TW_ / 2 + inset);
   return [T.x + u * c - v * s, T.y + u * s + v * c];
-}; // (inset 16: where you stand to pour; -2: the filler itself, on the truck's flank)
+}; // (inset 16: where you stand to pour)
+// the cans, off his back and set down in a row beside where he stands to pour, full ones to one side of him; each is
+// lifted from there, emptied into the filler and put down on the other
+function setDown(T, W) {
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    sd = flank(T, W),
+    N = T.cans.length,
+    at = (u, v) => [T.x + u * c - v * sd * s, T.y + u * s + v * sd * c],
+    B = W._back;
+  T.row = {
+    sd,
+    t: 0,
+    a: T.a - (sd * Math.PI) / 2,
+    f: [...at(FILLER.u, FILLER.v), FILLER.z],
+    cans: T.cans.map((_, i) => ({
+      full: at(FILLER.u + 11 + (i % 2), 29.5 + 4.6 * i),
+      out: at(FILLER.u - 11 - ((i * 2) % 3), 29.5 + 4.6 * (N - 1 - i)),
+      turn: [0.25, -0.35, 0.12][i % 3],
+      from: i === 0 && W._can ? W._can.c.slice() : B ? B.can(i, N) : [W.x, W.y, 20],
+    })),
+  };
+  for (const o of [GS.P, ...GS.buddies]) o.cans = 0;
+}
+// the cans by the truck, for drawing (draw-props.js): where each is, how high and how it's turned. The one in his
+// hands is drawn with him
+export function fuelRow() {
+  const T = GS.truck,
+    W = T && !T.gone && T.row;
+  if (!W) return [];
+  const e = smooth(clamp(W.t / UNLOAD, 0, 1)),
+    n = T.dry ? T.poured || 0 : W.cans.length;
+  return W.cans
+    .filter((_, i) => !(i === n && W.held))
+    .map(q => {
+      const i = W.cans.indexOf(q),
+        [x, y] = i < n ? q.out : q.full;
+      q.x = lerp(q.from[0], x, i < n ? 1 : e);
+      q.y = lerp(q.from[1], y, i < n ? 1 : e);
+      q.z = i < n ? 0 : q.from[2] * (1 - e); // (its foot, up off the ground)
+      q.yaw = W.a + (i < n ? q.turn : 0);
+      return q;
+    });
+}
 // a can picked up, by you or by one of your people (by)
 export function takeCan(c, by = null) {
   const T = GS.truck;
   if (!T || !T.dry || c.got) return;
   c.got = true;
   T.fuel++;
+  (by || GS.P).cans = ((by || GS.P).cans || 0) + 1; // (on his back, till it's poured)
   sfx.ammo();
   if (T.fuel < T.cans.length) fuelKnot(T, 480, 760, Infinity); // (the clank of it carries: a knot of them comes to see)
   floatText(
@@ -397,35 +434,52 @@ function fuelRun(T, P, dt) {
     [cx, cy] = capOf(T, W || P);
   T.pourer = H;
   T.poured = T.poured || 0;
-  const [fx, fy] = capOf(T, W || P, -2); // the filler on the truck's flank: what he faces and pours into
   if (!near) P.pour = null;
-  if (W) {
-    const a = Math.atan2(fy - W.y, fx - W.x);
-    W.pour = { a, k: T.fill / POUR };
-    W.aimA = W.bodyA = a; // (turned to the filler; update.js holds the gun's fire while the can is up)
-    if (H) H.aim = a;
+  // the one who's off to pour them has them all: one in his hands, the rest on his back
+  const C = !T.row && GS.buddies.find(b => b.task && b.task.k === 'pour');
+  if (C) {
+    for (const o of [P, ...GS.buddies]) o.cans = 0;
+    C.cans = T.cans.length - (C.pour ? 1 : 0);
+  }
+  if (T.row) T.row.held = false;
+  if (!W)
+    T.fill = 0; // (stepped away: the can he was on is put back down)
+  else {
+    if (!T.row) setDown(T, W);
+    const R = T.row,
+      q = R.cans[T.poured];
     W.x += (cx - W.x) * damp(6, dt);
     W.y += (cy - W.y) * damp(6, dt); // (settled in close beside the truck, at its filler)
-    T.fill += dt * (H ? 0.6 : 1);
+    W.aimA = W.bodyA = R.a; // (turned to the filler; update.js holds the gun's fire while the can is up)
+    if (H) H.aim = R.a;
+    W.pour = { a: R.a, k: T.fill / POUR, slot: q.full, out: q.out, f: R.f, set: R.t < UNLOAD ? R.t / UNLOAD : 0 };
+    if (R.t < UNLOAD) {
+      R.t += dt;
+      if (R.t >= UNLOAD) noise(0.12, 0.07, 700, 260, 'bandpass'); // set down on the concrete
+    } else {
+      R.held = true;
+      T.fill += dt * (H ? 0.8 : 1);
+    }
+    const run = W.pour.k > FLOW[0] && W.pour.k < FLOW[1];
     T.glugT = (T.glugT || 0) - dt;
-    if (T.glugT <= 0) {
-      T.glugT = 0.24;
+    if (run && T.glugT <= 0) {
+      T.glugT = 0.16;
       noise(0.09, 0.05, 340, 160, 'lowpass');
       tone(110 + Math.random() * 40, 0.06, 'sine', 0.03, 0.6);
     } // the fuel glugging out of the can
-    if (W._spout && Math.random() < dt * 40)
+    if (run && W._spout && Math.random() < dt * 40)
       part({
         k: 8,
         x: W._spout[0],
         y: W._spout[1],
         z: W._spout[2] * TILT,
         vz: -20,
-        vx: (fx - W._spout[0]) * 2 + rand(-6, 6),
-        vy: (fy - W._spout[1]) * 2 + rand(-6, 6),
-        life: 0.5,
-        max: 0.5,
-        size: 0.35,
-        size0: 0.35,
+        vx: (R.f[0] - W._spout[0]) * 2 + rand(-3, 3),
+        vy: (R.f[1] - W._spout[1]) * 2 + rand(-3, 3),
+        life: 0.16,
+        max: 0.16,
+        size: 0.3,
+        size0: 0.3,
         drag: 2,
         c: [0.78, 0.6, 0.2],
       }); // its stream, running down into the filler
@@ -434,25 +488,7 @@ function fuelRun(T, P, dt) {
   if (T.fill >= POUR) {
     T.fill = 0;
     T.poured++; // (the marker's bar shows it, a part of it a can: ui/markers.js)
-    const a = (W && W.pour ? W.pour.a : 0) + Math.PI / 2 + rand(-0.5, 0.5);
-    part({
-      k: 12,
-      m3d: 'jerry',
-      x: cx,
-      y: cy,
-      z: 10,
-      vz: rand(30, 60),
-      vx: Math.cos(a) * rand(40, 70) * GK,
-      vy: Math.sin(a) * rand(40, 70) * GK,
-      life: 20,
-      max: 20,
-      size: 1,
-      rot: rand(0, TAU),
-      vr: rand(-4, 4),
-      drag: 4,
-      c: [1, 1, 1],
-    }); // the empty, thrown down beside you
-    noise(0.12, 0.08, 900, 300, 'bandpass', 0.3); // and clanking on the road
+    noise(0.1, 0.06, 900, 300, 'bandpass'); // the empty, put down
   }
   if (T.poured >= T.cans.length) {
     T.dry = false;
@@ -464,7 +500,7 @@ function fuelRun(T, P, dt) {
     T.lights = true;
     if (T.driver && !T.driver.in) {
       driverSay(T, 'go');
-      T.driver.inT = 0.9; // he is in the cab before it moves
+      getIn(T, T.driver, -1); // he is in the cab before it moves
     }
     for (let k = 0; k < 3; k++) tone(52, 0.22, 'sawtooth', 0.05, 1.25, 0.25 + k * 0.3, 380); // the starter, turning it over
   }
@@ -497,7 +533,7 @@ export function truckWork() {
       k: 'pour',
       way(o) {
         const [u, v] = uv(o),
-          sd = v < 0 ? -1 : 1;
+          sd = T.row ? T.row.sd : v < 0 ? -1 : 1;
         [this.x, this.y] = capOf(T, o);
         this.face = T.a - (sd * Math.PI) / 2;
         return u > TL / 2 - 6 ? [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)] : [];
@@ -507,20 +543,25 @@ export function truckWork() {
     return { k: 'fuel', key: 'fuel', spots: () => [pour, ...posts] };
   }
   if (!T.parked || d2(P.x, P.y, T.x, T.y) > 250 ** 2) return null;
-  // the side of the cab with the more room
-  const sd = [1, -1].sort((a, b) => cabRoom(at, b) - cabRoom(at, a))[0],
+  // which side of the cab
+  // (the passenger's, unless something's in the way there; and kept to once they've started getting in)
+  const sd = (T.climb && T.climb.sd) || (cabRoom(at, 1) >= Math.min(4, cabRoom(at, -1)) ? 1 : -1),
     way = far => o => {
       const [u, v] = uv(o);
       if (v * sd > TW_ / 2 - 4) return [];
-      const e = u > -10 ? TL / 2 + 18 : -TL / 2 - 26;
+      const e = u > -10 ? TL / 2 + 18 : -TL / 2 - 14;
       return Math.abs(u) > TL / 2 ? [at(e, sd * far)] : [at(e, v), at(e, sd * far)];
     }; // (round its nose or its tail to that side, never through it)
   if (T.climb) {
-    const [x, y] = at(TL / 2 - 28, sd * (TW_ / 2 + 9));
+    T.climb.sd = sd;
     return {
       k: 'board',
       key: 'board',
-      spots: () => GS.buddies.map(() => ({ k: 'board', x, y, way: way(TW_ / 2 + 9) })),
+      spots: () =>
+        GS.buddies.map((_, i) => {
+          const [x, y] = at(CAB.u - 1 - 15 * i, sd * CAB.out); // (at its door, the next behind)
+          return { k: 'board', x, y, way: way(CAB.out) };
+        }),
     };
   }
   const out = (sd * Math.PI) / 2;
@@ -553,8 +594,60 @@ export function boardCab(b) {
   if (!T || i < 0) return;
   GS.buddies.splice(i, 1);
   b.task = b.slot = b.say = null;
-  (T.inCab = T.inCab || []).push(b);
-  noise(0.07, 0.09, 380, 120, 'lowpass'); // the cab door
+  getIn(T, b, (T.climb && T.climb.sd) || 1);
+}
+// getting in, one at a time at each door (sd: -1 the driver's side, 1 the other): the door swings open, a step to the
+// doorway, up onto its floor and in under the roof (draw-props.js draws the cab over them), and it shuts after the last
+function getIn(T, o, sd) {
+  o.getIn = { sd, k: 0, up: false };
+  (T.getting = T.getting || []).push(o);
+}
+function cabTick(T, dt) {
+  T.getting = T.getting || [];
+  const D = T.door || (T.door = [0, 0]),
+    c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c];
+  for (const sd of [-1, 1]) {
+    const i = sd < 0 ? 0 : 1,
+      o = T.getting.find(q => q.getIn.sd === sd),
+      was = D[i];
+    D[i] = clamp(was + (o ? dt * 4.5 : -dt * 5), 0, 1);
+    if (!was && D[i]) noise(0.06, 0.07, 700, 260, 'bandpass'); // its catch
+    if (was && !D[i]) noise(0.07, 0.1, 380, 120, 'lowpass'); // and shut
+    if (!o) continue;
+    const I = o.getIn,
+      [x, y] = at(CAB.u, sd * (I.up ? CAB.in : CAB.out - 2)),
+      dx = x - o.x,
+      dy = y - o.y,
+      l = Math.hypot(dx, dy),
+      face = I.up || l < 6 ? T.a - (sd * Math.PI) / 2 : Math.atan2(dy, dx);
+    o.bodyA += angDiff(o.bodyA, face) * damp(12, dt);
+    o.aim = o.aimA = o.moveA = o.bodyA;
+    if (!I.up && l < 2) {
+      if (D[i] > 0.8) I.up = true;
+      continue;
+    }
+    const st = Math.min(l, (I.up ? 58 : 95) * dt);
+    if (l > 0) {
+      o.x += (dx / l) * st;
+      o.y += (dy / l) * st;
+    }
+    if (!I.up) continue;
+    I.k = clamp(1 - (l - st) / (CAB.out - 2 - CAB.in), 0, 1);
+    o._lift = CAB.floor * smooth(clamp(I.k / 0.55, 0, 1));
+    o.low = 0.6 * smooth(clamp((I.k - 0.3) / 0.4, 0, 1)); // (ducking in under its roof)
+    I.under = I.k > 0.45;
+    if (l - st < 0.5) seated(T, o);
+  }
+}
+function seated(T, o) {
+  T.getting = T.getting.filter(q => q !== o);
+  o.getIn = null;
+  o._lift = o.low = 0;
+  o.say = null;
+  if (o.driver) o.in = true;
+  else (T.inCab = T.inCab || []).push(o);
 }
 // it's coming out of the garage at someone: they step out of its way, to the side with room (it would push them along
 // ahead of it, on its nose)
@@ -659,14 +752,117 @@ export function jumpDown(T) {
   sfx.thump(P.x, P.y);
   if (B) B.chase = false; // (no truck to run after: the street fight, sign, charges, alarms and all)
 }
+// one frame of climbing aboard; true when he's at the gun and it can go
+function climbTick(T, P, dt) {
+  // climbing on: round to the ladder up its back doors, up it a rung at a time (a hand on the rungs, the gun down in
+  // the other), and over the top onto the roof of the box (fig3d.js poses it: P._lad, and lifts him: _climbZ)
+  const C = T.climb,
+    L = LADDER,
+    c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c],
+    [fx, fy] = at(L.u - L.off, L.v), // the foot of it, facing it
+    [lx, ly] = at(L.u - L.off + 3, L.v), // up against it, climbing
+    [tx, ty] = at(L.u + 16, L.v * 0.5); // on the roof, a stride in
+  C.t += dt;
+  const walkT = C.walkT || (C.walkT = Math.max(0.3, (Math.hypot(C.x0 - fx, C.y0 - fy) * 1.25) / 150)),
+    tU = C.t - walkT,
+    w = clamp(tU / L.up, 0, 1),
+    o = clamp((tU - L.up) / L.over, 0, 1),
+    r = clamp((tU - L.up - L.over) / L.walk, 0, 1);
+  P.vx = P.vy = 0;
+  P.aimA = P.bodyA = T.a;
+  P._climbV = null;
+  C.stage = tU < 0 ? 'walk' : w < 1 ? 'ladder' : 'over'; // (draw-props.js: over the truck only once he's on its roof)
+  if (tU < 0) {
+    // (from beside it: back past its corner first, not through it)
+    if (!C.way) {
+      const u0 = (C.x0 - T.x) * c + (C.y0 - T.y) * s,
+        v0 = -(C.x0 - T.x) * s + (C.y0 - T.y) * c;
+      C.way = u0 > L.u - L.off ? [at(L.u - L.off - 2, v0), [fx, fy]] : [[fx, fy]];
+    }
+    const pts = [[C.x0, C.y0], ...C.way];
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    let d = (C.t / walkT) * len,
+      i = 1;
+    for (; i < pts.length - 1; i++) {
+      const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (d <= l) break;
+      d -= l;
+    }
+    const [ax, ay] = pts[i - 1],
+      [bx, by] = pts[i],
+      l = Math.hypot(bx - ax, by - ay) || 1,
+      k = C.t / walkT;
+    P.x = ax + ((bx - ax) * Math.min(d, l)) / l;
+    P.y = ay + ((by - ay) * Math.min(d, l)) / l;
+    P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
+    P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
+  } else if (w < 1) {
+    // a rung at a time, up to his feet on the top one: each a push up off the lower foot, quick then slow
+    const n = L.top / 6,
+      q = w * n,
+      e = Math.floor(q) + smooth(q - Math.floor(q));
+    P.x = lerp(fx, lx, Math.min(1, w * 4));
+    P.y = lerp(fy, ly, Math.min(1, w * 4));
+    P._climbZ = ((e / n) * L.top) / carTop0(T);
+    P._lad = { dz: (e / n) * L.top, u: L.u, v: L.v, T };
+    if (Math.floor(q) !== C.rung) {
+      C.rung = Math.floor(q);
+      noise(0.05, 0.05, 900 + C.rung * 40, 300, 'bandpass'); // a boot on a rung
+    }
+  } else if (o < 1) {
+    // over the top: hands on the roof's edge, a step up off the top rung and onto it
+    const e = smooth(o),
+      dz = lerp(L.top, L.roof, smooth(Math.min(1, o / 0.8))); // (up on the lead leg as it straightens)
+    P._lad = {
+      dz,
+      u: L.u,
+      v: L.v,
+      roof: L.roof,
+      T,
+      over: Math.max(0.001, o),
+      free: o > 0.62,
+      from: P._lad && P._lad.from,
+    };
+    P.x = lerp(lx, tx, e);
+    P.y = lerp(ly, ty, e);
+    P._climbZ = dz / carTop0(T);
+  } else {
+    // up: along the roof to the gun, turning to where you aim
+    const [gx, gy] = at(GUN_U, 0),
+      a = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x);
+    P._lad = null;
+    P.x = lerp(tx, gx, r);
+    P.y = lerp(ty, gy, r);
+    P._climbV = r < 1 ? [(gx - tx) / L.walk, (gy - ty) / L.walk] : null;
+    P._climbZ = L.roof / carTop0(T);
+    C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * damp(8, dt);
+    P.aimA = P.bodyA = C.aim;
+    if (r >= 1) {
+      // and it sets off once everyone's in the cab and its doors are shut (whoever can't get there is hauled in)
+      const all = T.ride || (!GS.buddies.some(b => !(b.down > 0)) && !T.getting.length && !T.door[0] && !T.door[1]);
+      if (all || tU - L.up - L.over - L.walk > L.wait) {
+        P._climbZ = 0;
+        P._climbV = null;
+        P.busy = false;
+        return true;
+      }
+    }
+  }
+  return false;
+}
 function tickTruck(dt) {
   const T = GS.truck,
     P = GS.P;
   T.t += dt;
   driverTick(T, P, dt);
+  cabTick(T, dt);
   if (T.dry) fuelRun(T, P, dt);
   else if (T.crank > 0) {
     T.crank -= dt;
+    if (T.driver && !T.driver.in) T.crank = Math.max(T.crank, 0.05); // (not before he's in his seat)
     if (T.crank <= 0) {
       noise(0.5, 0.06, 220, 70, 'lowpass');
       shake(0.12);
@@ -707,85 +903,7 @@ function tickTruck(dt) {
   }
   keepOff(T, P);
   if (T.parked && T.climb) {
-    // climbing on: round to the ladder up its back doors, up it a rung at a time (a hand on the rungs, the gun down in
-    // the other), and over the top onto the roof of the box (fig3d.js poses it: P._lad, and lifts him: _climbZ)
-    const C = T.climb,
-      L = LADDER,
-      c = Math.cos(T.a),
-      s = Math.sin(T.a),
-      at = (u, v) => [T.x + u * c - v * s, T.y + u * s + v * c],
-      [fx, fy] = at(L.u - L.off, L.v), // the foot of it, facing it
-      [lx, ly] = at(L.u - L.off + 3, L.v), // up against it, climbing
-      [tx, ty] = at(L.u + 16, L.v * 0.5); // on the roof, a stride in
-    C.t += dt;
-    const walkT = C.walkT || (C.walkT = Math.max(0.3, (Math.hypot(C.x0 - fx, C.y0 - fy) * 1.25) / 150)),
-      tU = C.t - walkT,
-      w = clamp(tU / L.up, 0, 1),
-      o = clamp((tU - L.up) / L.over, 0, 1);
-    P.vx = P.vy = 0;
-    P.aimA = P.bodyA = T.a;
-    P._climbV = null;
-    C.stage = tU < 0 ? 'walk' : w < 1 ? 'ladder' : 'over'; // (draw-props.js: over the truck only once he's on its roof)
-    if (tU < 0) {
-      // (from beside it: back past its corner first, not through it)
-      if (!C.way) {
-        const u0 = (C.x0 - T.x) * c + (C.y0 - T.y) * s,
-          v0 = -(C.x0 - T.x) * s + (C.y0 - T.y) * c;
-        C.way = u0 > L.u - L.off ? [at(L.u - L.off - 2, v0), [fx, fy]] : [[fx, fy]];
-      }
-      const pts = [[C.x0, C.y0], ...C.way];
-      let len = 0;
-      for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      let d = (C.t / walkT) * len,
-        i = 1;
-      for (; i < pts.length - 1; i++) {
-        const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-        if (d <= l) break;
-        d -= l;
-      }
-      const [ax, ay] = pts[i - 1],
-        [bx, by] = pts[i],
-        l = Math.hypot(bx - ax, by - ay) || 1,
-        k = C.t / walkT;
-      P.x = ax + ((bx - ax) * Math.min(d, l)) / l;
-      P.y = ay + ((by - ay) * Math.min(d, l)) / l;
-      P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
-      P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
-    } else if (w < 1) {
-      // a rung at a time, up to his feet on the top one: each a push up off the lower foot, quick then slow
-      const n = L.top / 6,
-        q = w * n,
-        e = Math.floor(q) + smooth(q - Math.floor(q));
-      P.x = lerp(fx, lx, Math.min(1, w * 4));
-      P.y = lerp(fy, ly, Math.min(1, w * 4));
-      P._climbZ = ((e / n) * L.top) / carTop0(T);
-      P._lad = { dz: (e / n) * L.top, u: L.u, v: L.v, T };
-      if (Math.floor(q) !== C.rung) {
-        C.rung = Math.floor(q);
-        noise(0.05, 0.05, 900 + C.rung * 40, 300, 'bandpass'); // a boot on a rung
-      }
-    } else {
-      // over the top: hands on the roof's edge, a step up off the top rung and onto it
-      const e = smooth(o),
-        dz = lerp(L.top, L.roof, smooth(Math.min(1, o / 0.8))); // (up on the lead leg as it straightens)
-      P._lad = {
-        dz,
-        u: L.u,
-        v: L.v,
-        roof: L.roof,
-        T,
-        over: Math.max(0.001, o),
-        free: o > 0.62,
-        from: P._lad && P._lad.from,
-      };
-      P.x = lerp(lx, tx, e);
-      P.y = lerp(ly, ty, e);
-      P._climbZ = dz / carTop0(T);
-    }
-    if (o >= 1) {
-      P._climbZ = 0;
-      P._lad = P._climbV = null;
-      P.busy = false;
+    if (climbTick(T, P, dt)) {
       sfx.ammo();
       startRide(T);
     }
@@ -1136,6 +1254,9 @@ function startRide(T) {
     kills0: GS.kills,
   };
   T.parked = false;
+  T.climb = null;
+  for (const o of (T.getting || []).slice()) seated(T, o);
+  T.door = null;
   T.bud = (T.inCab || []).concat(GS.buddies); // your people are in the cab
   T.inCab = null;
   GS.buddies = [];
@@ -1502,10 +1623,11 @@ function tickRide(dt, onLeave) {
     // down off it (the engine died in the chase): it's in the way like any truck; once it's going again it waits for
     // you to climb back on at the back
     keepOff(T, P);
-    if (!T.stall && !(GS.boss && !GS.boss.dead && GS.RUN.chase && GS.RUN.chase.came)) {
-      r.board = atBack(T, P) && P.hp > 0 && !(P.dashT > 0) && !P.held ? (r.board || 0) + dt : 0;
-      if (r.board >= BOARD) {
-        r.board = 0;
+    if (T.climb) {
+      // (up the ladder again, as the first time)
+      P.inv = Math.max(P.inv, 0.2);
+      if (climbTick(T, P, dt)) {
+        T.climb = null;
         P.ride = 'truck';
         P.inv = 1e9;
         P.vx = P.vy = 0;
@@ -1513,12 +1635,19 @@ function tickRide(dt, onLeave) {
         honk(0.6);
         showStreak('On the gun', 'On to the bridge', true);
       }
+    } else if (!T.stall && !(GS.boss && !GS.boss.dead && GS.RUN.chase && GS.RUN.chase.came)) {
+      r.board = atBack(T, P) && P.hp > 0 && !(P.dashT > 0) && !P.held ? (r.board || 0) + dt : 0;
+      if (r.board >= BOARD) {
+        r.board = 0;
+        T.climb = { t: 0, x0: P.x, y0: P.y };
+        P.busy = true;
+      }
     }
     return;
   }
   // you ride in the bed, behind the cab
-  P.x = T.x - Math.cos(T.a) * 30;
-  P.y = T.y - Math.sin(T.a) * 30;
+  P.x = T.x + Math.cos(T.a) * GUN_U;
+  P.y = T.y + Math.sin(T.a) * GUN_U;
   P.vx = Math.cos(T.a) * v;
   P.vy = Math.sin(T.a) * v;
   P.inv = 1e9;
