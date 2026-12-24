@@ -127,11 +127,7 @@ export function planSiege() {
     fn: () =>
       GS.obj &&
       GS.obj.type === 'siege' &&
-      showStreak(
-        'Siege',
-        `${civ.length} survivors are boarded up in a ruin · get inside through the marked door`,
-        true
-      ),
+      showStreak('Siege', `${civ.length} survivors wait in a broken house · go in through the marked door`, true),
   });
   return true;
 }

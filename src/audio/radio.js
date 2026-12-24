@@ -52,8 +52,8 @@ export const RADIO = {
   },
   get last() {
     return atSign()
-      ? 'Last night, nine. Hawk has your painted sign marked on his map. Make it to sunrise and the bird comes for you.'
-      : 'Last night, nine. Make it to sunrise and the bird comes for you.';
+      ? 'Last night, nine. Hawk has your painted sign marked on his map. Make it to sunrise and the helicopter comes for you.'
+      : 'Last night, nine. Make it to sunrise and the helicopter comes for you.';
   },
   ev: {
     storm: 'Storm front rolling in. The rain covers your shots, but every flash shows you to the whole street.',
@@ -114,17 +114,17 @@ export const RADIO = {
   failHawk: {
     relay: 'Relay is down to battery. I will have to come in slow.',
   },
-  jobOk: 'Copy that, nine. Job is yours. Pay on delivery.',
+  jobOk: 'Copy that, nine. The job is yours. You get paid at dawn.',
   // the convoy's own asks, at their dawns: no menu, the radio gives you the night (objectives.js openJobs)
   favour: {
     hale: () =>
       GS.buddies.length >= 3
-        ? 'Nine, our doctor is cut off a few streets from you. Hale. You have a full crew, so just keep her breathing till dawn. We will pick her up.'
-        : 'Nine, our doctor is cut off a few streets from you. Hale. Bring her in tonight and keep her breathing till dawn.',
+        ? 'Nine, our doctor, Hale, is alone a few streets from you. Your team is full, so just keep her alive till dawn. We will pick her up.'
+        : 'Nine, our doctor, Hale, is alone a few streets from you. Go and get her tonight, and keep her alive till dawn.',
     relay: () =>
       GS.RUN.voice === 'Hawk'
-        ? 'Nine, Hawk. The bridge has a relay of its own, and the generator for it is on your block. Hold it till sunrise, or I come in blind.'
-        : 'Nine, the relay generator is on your block. Hold it till sunrise, or the pilot comes in blind.',
+        ? 'Nine, Hawk. The generator for the bridge radio is near you. Keep the dead off it till sunrise, or I cannot find you.'
+        : 'Nine, the generator for our radio is near you. Keep the dead off it till sunrise, or the pilot cannot find you.',
   },
   jobLow: 'Understood. Keep your head down tonight, nine.',
   dawn: [
@@ -244,7 +244,10 @@ export const STORY = {
           ? "Hale is on the trucks with us. No medicine in her bag, nine. Just one patient file from St. Mary's, and she will not say whose."
           : "We found Hale's van. No medicine in it. Just one patient file from St. Mary's, with the name torn off.",
   ],
-  8: ['Reyes', 'The Guard says the bird is real. Seven more nights. I have never wanted to believe anything more.'],
+  8: [
+    'Reyes',
+    'The Guard says the helicopter is real. Seven more nights. I have never wanted to believe anything more.',
+  ],
   9: ['Reyes', 'Fuel is low. If the trucks stop at the quarry, they stop for good.'],
   10: ['Reyes', 'Nine... the quarry... they came up out of the... [static]'],
   11: [
@@ -276,7 +279,7 @@ export const STORY_J = {
   ],
   5: [
     'Reyes',
-    'Nine, that was the last of the relay. There is nothing left to hold in that town. There is a box truck shut in a garage on the west side, tank dry. Find it fuel and get out of there.',
+    'Nine, there is nothing left to hold in that town. There is a truck in a garage on the west side, but it has no fuel. Find fuel for it and get out of there.',
   ],
   6: [
     'Reyes',
@@ -293,7 +296,7 @@ export const STORY_J = {
   8: ['Reyes', STORY[8][1], ['Reyes', 'We are down in the quarry, waiting on fuel. Follow the haul road east.']],
   9: [
     'Reyes',
-    'We roll tonight, nine, on what fuel we have. There is a truck in a garage by the pit, tank dry. Fuel it and make for the Mill River bridge. We will be right behind you.',
+    'We leave tonight, nine. There is a truck in a garage by the pit, but it has no fuel. Find fuel for it and drive to the Mill River bridge. We will be right behind you.',
   ],
   // (night 10 is the ride there, so this is said as you get to the bridge: night-flow.js arrive)
   10: [
@@ -313,7 +316,7 @@ export const STORY_J = {
     ...DANIEL,
     [
       'Reyes',
-      "The groundskeeper's truck is shut in a garage on the hill, tank dry. Fuel it and drive up to the hospital, nine.",
+      'There is a truck in a garage on the hill, but it has no fuel. Find fuel for it and drive up to the hospital, nine.',
     ],
   ],
 };

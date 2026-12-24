@@ -49,6 +49,7 @@ export const leaveAfter = w => {
   return s && s.to === w && s.leave ? s.leave : null;
 };
 export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
+export const nextName = () => nextStop().name.replace(/^The /, 'the '); // (in the middle of a sentence)
 
 // the cab: its doorways' middle along it, how far out you stand to get in, how far in the seats are, its floor's height;
 // and the filler necks, one on each flank, up from the tanks slung under the box (tools/mesh/vehicles.mjs)
@@ -143,7 +144,7 @@ export function markRoadOut() {
   const e = edgeSpot(1),
     sp = e || freeSpot(500, 800);
   GS.roadOut = { x: sp[0], y: sp[1], t: 0, east: !!e };
-  showStreak('Time to leave', `Walk east along the road to ${nextStop().name} · follow the marker`, true);
+  showStreak('Time to leave', `Walk east along the road to ${nextName()} · follow the marker`, true);
 }
 export function roadOutLive() {
   return !!(GS.roadOut && !GS.roadOut.gone);

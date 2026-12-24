@@ -50,8 +50,8 @@ export const CHAL = [
     'Killing',
     'Meat grinder',
     'bestChain',
-    g => `Reach a ${fmt(g)}-kill chain`,
-    'Keep killing without a 2.4 s pause; the chain shows next to your score.',
+    g => `Get ${fmt(g)} kills in a row`,
+    'Don’t stop killing for more than 2.4 s. The number is next to your score.',
     [
       ['chain50', 50, 60],
       ['chain150', 150, 75],
@@ -189,7 +189,7 @@ export const CHAL = [
     ['horde5', 5, 150],
     ['horde20', 20, 250],
   ]),
-  ...fam('Bosses and hordes', 'Riptide', 'hordeBest', g => `Reach a ${g} chain against a horde`, '', [
+  ...fam('Bosses and hordes', 'Riptide', 'hordeBest', g => `Get ${g} kills in a row against a horde`, '', [
     ['hchain100', 100, 100],
   ]),
   ...fam(
@@ -210,7 +210,7 @@ export const CHAL = [
     'Get to the chopper',
     'evacs',
     g => pl(g, 'Make the evac on night 15', 'Make the evac # times'),
-    'Survive all 15 nights, then reach the chopper.',
+    'Survive all 15 nights, then get in the helicopter.',
     [
       ['evac1', 1, 300],
       ['evac5', 5, 200],
@@ -225,7 +225,7 @@ export const CHAL = [
     'Nobody left behind',
     'rideAll',
     () => 'Bring every survivor on the ride out through alive',
-    'Keep the door gun on the dead around each group until the chopper has passed.',
+    'Keep the door gun on the dead around each group until you have flown past.',
     [['rideAll', 1, 125]]
   ),
   ...fam(
@@ -241,7 +241,7 @@ export const CHAL = [
     'No one left',
     'evacAll',
     () => 'Make the evac with at least two of your people, none of them lost on the way',
-    'Everyone who joins you on the road has to be with you, alive, when the chopper lands.',
+    'Everyone who joins you on the road has to be with you, alive, when the helicopter lands.',
     [['evacAll', 1, 250]]
   ),
 ];

@@ -45,7 +45,7 @@ export async function run(b, part) {
   for (const [id, o] of Object.entries(out)) {
     check(o.shown, `${id}: the end screen should be up`);
     check(
-      o.ways === 1 && (id === 'won' ? o.pin === 'Out on the chopper' : /^Down on night \d+$/.test(o.pin || '')),
+      o.ways === 1 && (id === 'won' ? o.pin === 'Out by helicopter' : /^Down on night \d+$/.test(o.pin || '')),
       `${id}: the county map should trace the road travelled and pin where it ended: ${o.ways} traces, ${o.pin}`
     );
     check(

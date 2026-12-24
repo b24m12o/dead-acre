@@ -3615,7 +3615,7 @@ body:has(#chal:not([hidden])) :is(#hud, #ui) {
   justify-items: end;
 }
 #gunPlate {
-  width: 214px;
+  width: 236px; /* (the hunting rifle's name and its last round, or five guns and a noise maker, on one line) */
   padding: 6px 12px 9px;
   gap: 5px;
 }

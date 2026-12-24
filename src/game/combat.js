@@ -390,7 +390,7 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
       e.stunT = Math.max(e.stunT || 0, 0.8);
       e.busyT = Math.max(e.busyT || 0, 1.2);
       sfx.grunt(e.x, e.y, true);
-      showStreak('It is stunned', 'Shoot now');
+      if ((e.stgN = (e.stgN || 0) + 1) < 4) showStreak('It is stunned', 'Shoot now'); // (you know it after that)
     }
   }
   if (
@@ -774,7 +774,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
   if (stat('kills') % 50 === 0) checkChal();
   const STREAKS = { 20: 'Killing spree', 40: 'Rampage', 75: 'Butcher', 120: 'Corpse collector', 200: 'Massacre' };
   if (STREAKS[GS.combo]) {
-    showStreak(STREAKS[GS.combo], `${GS.combo} chain`);
+    showStreak(STREAKS[GS.combo], `${GS.combo} kills in a row`);
     sfx.streak();
     heroSay('streak', 0.5);
   }

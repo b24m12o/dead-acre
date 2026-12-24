@@ -275,11 +275,11 @@ export function makeElite(e) {
 export const TRAIT = {
   runner: {
     name: 'Runner',
-    tip: 'That lean one is an elite runner. It darts in, swipes and falls back into the dark. Hit it on the way in.',
+    tip: 'The thin one is an elite runner. It runs in, hits you and runs away again. Shoot it when it comes at you.',
   },
   armored: {
     name: 'Armored',
-    tip: 'That one has body armour on. Rounds stop in it and it shrugs off a shove. Use blasts or fire.',
+    tip: 'That one wears body armour. Bullets stop in it and you can’t shove it. Use blasts or fire.',
   },
 };
 function setTrait(e, t) {

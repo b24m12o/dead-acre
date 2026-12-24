@@ -190,7 +190,7 @@ export function budPerk(s, dt, pd) {
           vy: rand(-60, 60) * GK,
           t: 0,
         });
-        floatText(s.x, s.y - 40, `${s.nm} found rounds`, '#ffd08a', 14);
+        floatText(s.x, s.y - 40, `${s.nm} found ammo`, '#ffd08a', 14);
         bark(s, 'found');
       } else s.scT = 6;
     }

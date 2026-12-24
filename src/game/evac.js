@@ -250,7 +250,7 @@ export function updateEvac(dt) {
     e.said = 1;
     radio(RADIO.evacGun);
   }
-  if (e.said < 2 && e.t > tDown) {
+  if (e.said < 2 && e.t > e.land - EVAC_DOWN) {
     e.said = 2;
     radio(RADIO.evacDown, 'Hawk'); // (the one landing it)
     banner('It is landing', 'Keep the dead out of the ring', false);

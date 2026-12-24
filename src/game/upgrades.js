@@ -300,8 +300,7 @@ export const UP = [
   {
     id: 'dugin',
     hero: 'ranger',
-    short: () =>
-      LV.dugin ? 'Steady aim hits 10% harder again' : 'Steady aim comes twice as fast and hits 10% harder',
+    short: () => (LV.dugin ? 'Steady aim hits 10% harder again' : 'Steady aim comes twice as fast and hits 10% harder'),
     cat: 'Soldier',
     name: 'Dug In',
     desc: () =>

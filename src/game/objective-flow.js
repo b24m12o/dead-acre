@@ -39,7 +39,9 @@ export function objText() {
       return `The helicopter lands in ${Math.ceil(GS.evac.land - GS.evac.t)} s · keep the ring clear`;
     const crew = GS.RUN.aboard.length + GS.buddies.length,
       dn = GS.buddies.find(b => b.down > 0),
-      ab = crew ? ` · ${GS.RUN.aboard.length} of ${crew} aboard` + (dn ? ` · ${dn.nm || 'one'} is down` : '') : '';
+      ab = crew
+        ? ` · ${GS.RUN.aboard.length} of ${crew} of your people are in` + (dn ? ` · ${dn.nm || 'one'} is down` : '')
+        : '';
     return (
       (GS.evac.waiting
         ? `Waiting for ${GS.evac.waiting}`

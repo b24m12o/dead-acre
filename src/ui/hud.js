@@ -199,7 +199,7 @@ function gunPanel() {
       if (hc.gunAmmo !== 'ride') {
         hc.gunAmmo = 'ride';
         $('gunAmmo').className = 'ga';
-        $('gunAmmo').innerHTML = '<b>belt</b> · hold to fire';
+        $('gunAmmo').innerHTML = '<b>∞</b>';
       }
       return;
     } // on the truck's gun: your own gun and your ability wait until you're down off it
@@ -246,7 +246,7 @@ function gunPanel() {
     ga.className =
       'ga' + (rl ? ' rl' : !mag && !res ? ' out' : mag <= Math.ceil(magSize(GS.P.gun) * 0.2) ? ' low' : '');
     ga.innerHTML =
-      `<b>${mag}</b> / ${res === null ? '∞' : res === 0 && mag > 0 ? '<s class="lastmag">0 · last mag</s>' : res}` +
+      `<b>${mag}</b> / ${res === null ? '∞' : res === 0 && mag > 0 ? '<s class="lastmag">last mag</s>' : res}` +
       (pl ? `<i class="plus">+${pl}</i>` : '');
   }
   const fl = q => {
@@ -410,7 +410,7 @@ export function updateHud() {
       if (hc.cN !== c) {
         hc.cN = c;
         const mult = 1 + Math.min(4, Math.floor(c / 10) * 0.5);
-        el.innerHTML = `<b>${c}</b><span>chain</span><em class="${mult > 1 ? 'up' : ''}">×${mult.toFixed(1)}</em><i></i>`;
+        el.innerHTML = `<b>${c}</b><span>in a row</span><em class="${mult > 1 ? 'up' : ''}">score ×${mult.toFixed(1)}</em><i></i>`;
         el.classList.remove('bump');
         void el.offsetWidth;
         el.classList.add('bump');

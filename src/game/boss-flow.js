@@ -93,8 +93,8 @@ const BOSS_RADIO = {
       'When it breathes in, get behind something. Do not let it scream at you in the open.',
     ],
     p1: 'It is bleeding infection into the street. Do not stand in it.',
-    p2: 'The whole town heard that. Hang on, nine. The bird is spinning up.',
-    kill: 'Patient Zero is down! The bird is in the air. Get to the landing zone.',
+    p2: 'The whole town heard that. Hold on, nine. The helicopter is starting up.',
+    kill: 'Patient Zero is down! The helicopter is in the air. Get to the landing zone.',
   },
 };
 export function bossType() {
@@ -1658,7 +1658,7 @@ export function bossDown(e, alone) {
         undefined,
         undefined,
         undefined,
-        `Its crate · ammo and ${picks} ${picks > 1 ? 'picks' : 'pick'} of gear`
+        `The boss’s crate · ammo and ${picks} free gear ${picks > 1 ? 'cards' : 'card'}`
       );
       if (cr) cr.bossPicks = picks;
     },
@@ -1689,7 +1689,7 @@ export function bossDown(e, alone) {
           startEvac();
         }
       },
-    }); // the last one down: the bird comes now, not after the stragglers
+    }); // the last one down: the helicopter comes now, not after the stragglers
 }
 export function bossName() {
   const t = GS.boss && GS.boss.btype ? GS.boss.btype : bossType();

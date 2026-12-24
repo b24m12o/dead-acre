@@ -232,7 +232,14 @@ export function markerList() {
       x: GS.evac.x,
       y: GS.evac.y,
       col: n >= HOT.n ? '#ff7a5a' : n ? '#ffd27a' : '#8ef0a0',
-      label: hold > 0 ? 'GETTING IN' : n ? `HELICOPTER · ${n} DEAD IN THE RING` : 'HELICOPTER LANDS HERE',
+      label:
+        hold > 0
+          ? 'GETTING IN'
+          : GS.evac.t >= GS.evac.land
+            ? 'GET IN'
+            : n
+              ? `HELICOPTER · ${n} DEAD IN THE RING`
+              : 'HELICOPTER LANDS HERE',
       f: hold,
     }); // coming in, how many of the dead are in the landing zone: the pilot won't set down with HOT.n
   }
