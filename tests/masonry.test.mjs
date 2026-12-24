@@ -8,12 +8,12 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'masonry: the ruins stand as walls and the rest have their roofs, on every map';
 export async function run(b) {
-  const { errs, pg, ev } = await openGame(b, { noFrames: true });
+  const { errs, pg, ev } = await openGame(b, { noFrames: true, draw: true });
   for (let i = 0; i < 80 && !(await ev('GROUND.on')); i++) await pg.waitForTimeout(250);
   const o = JSON.parse(
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god(); const out = { places: [] };
-    const wait = () => { const t = performance.now(); while (performance.now() - t < 650); };
+    const wait = () => { GS.luOpenT = 0; };
     for (let q = 0; q < STOPS.length; q++) {
       if (q) { GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); wait(); }
       const p = { id: STOPS[q].id, walls: 0, pics: 0, low: 0, odd: 0, frames: doorFrames().length, up: 0, bare: 0, roofs: 0, noroof: 0, dim: 0, words: 0, sheets: [WALLS.h, ROOFS.h || 0] }; out.places.push(p);

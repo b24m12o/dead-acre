@@ -27,7 +27,7 @@ export async function run(b) {
     for (let t = 0; t < 20000 && !spot; t++) {
       const x = 500 + Math.random() * (WW - 1000), y = 500 + Math.random() * (WH - 1000);
       let ok = true;
-      for (let dx = -160; dx <= 400 && ok; dx += 40) for (let dy = -160; dy <= 160 && ok; dy += 40) if (grid[Math.floor((y + dy) / TILE) * MW + Math.floor((x + dx) / TILE)]) ok = false;
+      for (let dx = -40; dx <= 140 && ok; dx += 10) for (let dy = -30; dy <= 30 && ok; dy += 10) if (blockPt(x + dx, y + dy)) ok = false; // (nothing to bump into on the walk)
       // and a clear look at where the test stands its zombies (a fence or a wreck is not in the grid, and hides one from the crosshair)
       for (const [ang, far] of [[0.1, 300], [0.5, 300], [0, 200]]) if (ok && (!los(x, y, x + Math.cos(ang) * far, y + Math.sin(ang) * far) || !los(x + 160, y, x + 160 + Math.cos(ang) * far, y + Math.sin(ang) * far))) ok = false;
       if (ok) spot = [x, y];
@@ -70,7 +70,9 @@ export async function run(b) {
     tap('RIGHT'); const second = document.activeElement;
     out.focus2 = [...document.querySelectorAll('#cards .card')].indexOf(second);
     out.luKeys = $('luKeys').textContent;
-    { const t = performance.now(); while (performance.now() - t < 700); } // the cards arm a moment after they open
+    // A pressed too soon, the cards still being dealt: nothing taken, and you stay on your card
+    GS.luOpenT = performance.now() + 1e6; tap('A'); out.early = GS.state === 'levelup' && JSON.stringify(LV) === lv0 && document.activeElement === second;
+    GS.luOpenT = 0; // (they arm a moment after they open)
     tap('A'); out.took = JSON.stringify(LV) !== lv0 || GS.state !== 'levelup';
     return out;
   })()`);
@@ -80,6 +82,7 @@ export async function run(b) {
     `(() => { padTick(1 / 60); const a = GS.pad.on, h = $('hint').textContent; window.__g.axes[0] = 1; padTick(1 / 60); return { off: !a, hint: h, backOn: GS.pad.on }; })()`
   );
   await pg.close();
+  check(o.spot, 'no open ground');
   check(!o.offAtFirst, 'a pad nobody has touched should not take over');
   check(
     o.moved > 60 && o.on && o.cls,
@@ -104,6 +107,7 @@ export async function run(b) {
     o.cardsState === 'levelup' && /card/.test(o.focus1 || '') && o.focus2 >= 1,
     `the D-pad should walk the cards: ${o.focus1}, card ${o.focus2}`
   );
+  check(o.early, 'A pressed while the cards are still being dealt should take nothing and leave you on your card');
   check(/A picks/.test(o.luKeys) && o.took, `A should take the card in focus: "${o.luKeys}", took ${o.took}`);
   check(
     k.off && !/Left stick/.test(k.hint) && k.backOn,

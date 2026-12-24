@@ -12,7 +12,7 @@ export async function run(b) {
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god();
     const q = STOPS.findIndex(s => s.id === 'motel'); GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep();
-    const t = performance.now(); while (performance.now() - t < 650);
+    GS.luOpenT = 0;
     const out = {}, B = GS.pool, P = GS.P, at = (x, y) => () => { P.x = x; P.y = y; P.vx = P.vy = 0; }, deck = at(1090, 1010);
     const go = (s, f = deck) => { for (let i = 0; i < s * 60; i++) { if (GS.state === 'levelup') { GS.luOpenT = 0; choose(0); } GS.state = 'play'; GS.nightLive = true; GS.nightDone = false; GS.queue = []; f(); update(1 / 60); tickWorld(1 / 60); } };
     const mk = (x, y, k = 'skitter') => { const e = makeEnemy(k, x, y); e.emerge = 1; e.aw = 0; return e; };

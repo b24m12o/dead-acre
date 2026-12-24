@@ -17,7 +17,7 @@ export async function run(b) {
     const o = JSON.parse(
       await ev(`(() => {
       initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god();
-      const q = STOPS.findIndex(s => s.id === '${stop}'); GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); const t = performance.now(); while (performance.now() - t < 650);
+      const q = STOPS.findIndex(s => s.id === '${stop}'); GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); GS.luOpenT = 0;
       GS.wave = ${night} - 1; startWave();
       const fr = () => { GS.P.hp = S.maxHp; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } if (GS.state === 'cine') cineSkip(); update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); };
       for (let i = 0; i < 60 * 30 && !(GS.boss && !GS.boss.dead && GS.state === 'play' && GS.boss.emerge >= 1); i++) fr();

@@ -28,12 +28,12 @@ const ease = (a, b, x) => {
 // his hips (u from the ladder, v across the truck, z) and how far he's bent forward
 const HIPS = [
   [0, -12.5, 11, 25, 0.05],
-  [0.36, -12, 11, 24.6, 0.12],
-  [0.68, -11.5, 11, 34, 0.14],
-  [0.98, -11.5, 11, 40.5, 0.2],
-  [1.28, -11.5, 11, 46.5, 0.42],
-  [1.58, -11.5, 11, 52.5, 0.78],
-  [1.86, -10.5, 11, 58.5, 1.08],
+  [0.36, -12.5, 11, 24.6, 0.12],
+  [0.68, -13, 11, 34, 0.16],
+  [0.98, -13.2, 11, 40.5, 0.24],
+  [1.28, -13.2, 11, 46.5, 0.45],
+  [1.58, -12.8, 11, 52.5, 0.8],
+  [1.86, -11.2, 11, 58.5, 1.08],
   [2.28, -4.8, 10.6, 65.3, 1.15],
   [2.52, 2.2, 9.6, 71.5, 0.8],
   [2.76, 9, 8.4, 77, 0.35],
@@ -67,8 +67,8 @@ function along(t, j) {
 }
 // each foot (its ankle) and hand (its fingers): when it leaves where it is, when it's down, and where: on a rung (the
 // ball of the foot on it, the ankle back and above), the roof's edge, or the roof
-const rung = (z, s) => [-4.7, V + s * 3, z + 2.4],
-  grip = (z, s) => [-0.5, V + s * 3.6, z + 0.4],
+const rung = (z, s) => [-4.7, V + s * 2.7, z + 2.4],
+  grip = (z, s) => [0, V + s * 2.9, z],
   ANK = LADDER.roof + 2.4;
 const FEET = [
   [
@@ -86,7 +86,7 @@ const FEET = [
     [2.28, 2.76, [19, V - 6, ANK]],
   ],
 ];
-const PALM = LADDER.roof + 1;
+const PALM = LADDER.roof;
 const HANDS = [
   // (his left, then his right)
   [
@@ -104,7 +104,7 @@ function limb(E, t, foot) {
   let k = 0;
   while (k < E.length - 1 && E[k + 1][0] <= t) k++;
   const [a, b, to] = E[k];
-  if (!k || t >= b) return { at: to, go: 0 };
+  if (!k || t >= b) return { at: to, go: 0, to };
   const from = E[k - 1][2],
     x = (t - a) / (b - a),
     up = Math.sin(Math.PI * x),
@@ -119,6 +119,7 @@ function limb(E, t, foot) {
       from[2] + (to[2] - from[2]) * z + up * (onto ? 3 : foot ? 1 : 0.6),
     ],
     go: x,
+    to,
   };
 }
 // the climb at t seconds up it. All of it to the truck; k: how much of him goes by it (in off the street and out into his
@@ -142,6 +143,9 @@ export function climbAt(sec) {
     toe: F.map(f => 0.4 * Math.sin(Math.PI * f.go)),
     // (the left foot's last step is already his walk's; the right one's leaves the roof into it)
     footK: [ease(0.02, 0.2, t) * (1 - ease(2.74, 3, t)), ease(0.02, 0.2, t) * (1 - ease(2.5, 2.8, t))],
+    // (which of them are flat on the roof, or going there; and how far each is on its way)
+    flat: H.map(h => h.to[2] >= PALM && (!h.go || h.go > 0.4)),
+    handGo: H.map(h => h.go),
     hands: H.map(h => [U + h.at[0], h.at[1], h.at[2]]),
     // (let go of the roof as he comes up off it)
     handK: [ease(0, 0.2, t) * (1 - ease(2.26, 2.6, t)), ease(0.05, 0.3, t) * (1 - ease(2.34, 2.68, t))],

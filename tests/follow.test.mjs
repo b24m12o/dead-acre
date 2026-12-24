@@ -13,7 +13,7 @@ export async function run(b) {
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; __god();
     const q = STOPS.findIndex(s => s.id === 'quarry');
-    GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); { const t = performance.now(); while (performance.now() - t < 650); }
+    GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); { GS.luOpenT = 0; }
     const fr = () => { const P = GS.P; P.hp = S.maxHp; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); };
     for (let i = 0; i < 30; i++) fr();
     const B = GS.blockade; if (!B || !B.cars) return JSON.stringify({ err: 'no roadblock' });

@@ -29,7 +29,7 @@ import { npcSay } from '../audio/barks.js';
 import { smoke } from '../world/fire.js';
 import { openWay, ramWay, roadMouth } from '../world/edge.js';
 import { DRIVER } from '../audio/hero-lines.js';
-import { mouse } from '../core/input.js';
+import { mouse, moveInput } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
@@ -37,7 +37,7 @@ import { blockPt, flow, los, query, reachPt, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
-import { carTop } from '../render/fig3d.js';
+import { carTop, pourU } from '../render/fig3d.js';
 import { GUN_U, LADDER, PICK, climbAt, gunSpot } from '../render/ladder.js';
 
 export const journeyOn = () => !!(GS.RUN && GS.RUN.journey && !GS.RUN.hm && !GS.RUN.practice);
@@ -211,9 +211,9 @@ export function callTruck(now = false) {
 }
 // ---- the truck in the garage: shut in, tank dry, until you bring it fuel ----
 const FUEL_N = 3,
-  POUR = 1.5, // cans to find; seconds each one takes: picked up, tipped to the filler, emptied, put down (fig3d.js: pourAt)
-  FLOW = [0.42, 0.78], // when in that the fuel runs
-  UNLOAD = 0.6; // seconds to set the cans down beside it first, off his back
+  POUR = 1.7, // cans to find; seconds each one takes: picked up, tipped to the filler, emptied, put down (fig3d.js: pourAt)
+  FLOW = [0.43, 0.75], // when in that the fuel runs
+  UNLOAD = 0.45; // seconds to set each can down beside it first, off his back
 export const truckPlan = () => (GARAGE ? 'garage' : 'convoy');
 function garageTruck() {
   const G = GARAGE;
@@ -332,37 +332,50 @@ const capOf = (T, P, inset = 16) => {
     v = (P ? flank(T, P) : 1) * (TW_ / 2 + inset);
   return [T.x + u * c - v * s, T.y + u * s + v * c];
 }; // (inset 16: where you stand to pour)
-// the cans, off his back and set down in a row beside where he stands to pour, full ones to one side of him; each is
-// lifted from there, emptied into the filler and put down on the other
+// the cans, off his back and set down one by one in a row along the truck, either side of where he stands to pour, each
+// clear of the next (a can is 5 by 10, and stands 14 high). Each is lifted from there, emptied into the filler and put
+// back; he steps along to each (stand: where, along the truck, from the filler)
 const CAN_GAP = 13;
 function setDown(T, W) {
   const c = Math.cos(T.a),
     s = Math.sin(T.a),
     sd = flank(T, W),
     N = T.cans.length,
-    // (each from the back it's on, if they're standing by)
+    // (each from the back it's on, if they're standing by, and on it till its turn)
     had = [W, GS.P, ...GS.buddies]
       .filter((o, i, L) => L.indexOf(o) === i && o.cans > 0 && o._back && d2(o.x, o.y, W.x, W.y) < 130 ** 2)
-      .flatMap(o => Array.from({ length: o.cans }, (_, i) => o._back.can(i, o.cans))),
+      .flatMap(o => Array.from({ length: o.cans }, (_, i) => ({ o, i, n: o.cans }))),
     at = (u, v) => [T.x + u * c - v * sd * s, T.y + u * s + v * sd * c],
-    // (each on its own bit of floor, with a hand's breadth of it between them, seen from above as well: they stand 14
-    // high. Two abreast out from the truck, and the next two beyond them)
-    spot = (side, i) => at(FILLER.u + side * (17 + CAN_GAP * (i >> 1)), 31.5 + 15 * (i % 2)),
-    B = W._back;
+    along = T.cans.map((_, i) => (i % 2 ? -1 : 1) * (17 + CAN_GAP * (i >> 1))).sort((a, b) => b - a);
   T.row = {
     sd,
     t: 0,
     a: T.a - (sd * Math.PI) / 2,
     f: [...at(FILLER.u, FILLER.v), FILLER.z],
-    cans: T.cans.map((_, i) => ({
-      full: spot(1, i),
-      out: spot(-1, N - 1 - i),
-      turn: [0.12, -0.14, 0.05][i % 3],
-      from: had[i] || (B ? B.can(i, N) : [W.x, W.y, 20]),
+    cans: along.map((u, i) => ({
+      at: at(FILLER.u + u, 31.5),
+      stand: u - Math.sign(u) * 9,
+      turn: [0.1, -0.12, 0.05][i % 3],
+      off: had[i] || { o: W, i, n: N },
     })),
   };
   for (const o of [GS.P, ...GS.buddies]) o.cans = 0;
   T.pass = null;
+}
+// where can i is as they're set down, the last first: on the back it's on; round to in front of him; and down
+function canDown(W, i) {
+  const q = W.cans[i],
+    e = clamp(W.t / UNLOAD - (W.cans.length - 1 - i), 0, 1),
+    { o, i: j, n } = q.off,
+    back = o._back ? o._back.can(j, n) : [o.x, o.y, 20];
+  if (e <= 0) return { e, c: back, yaw: o.bodyA || 0 };
+  const f = q.from || (q.from = [...back, o.bodyA || 0]),
+    m = [q.at[0] + (W.wx - q.at[0]) * 0.35, q.at[1] + (W.wy - q.at[1]) * 0.35, 11],
+    a = smooth(Math.min(1, e / 0.5)),
+    b = smooth(clamp((e - 0.45) / 0.5, 0, 1)),
+    c = [0, 1, 2].map(k => lerp(lerp(f[k], m[k], a), k < 2 ? q.at[k] : 0, b));
+  c[2] += Math.sin(Math.PI * a) * 4;
+  return { e, c, yaw: f[3] + angDiff(f[3], W.a + q.turn) * a };
 }
 // the cans by the truck, for drawing (draw-props.js): where each is, how high and how it's turned. The one in his
 // hands is drawn with him
@@ -371,16 +384,11 @@ export function fuelRow() {
     W = T && !T.gone && T.row,
     out = T && !T.gone && T.pass ? T.pass.filter(q => q.x !== undefined) : [];
   if (!W) return out;
-  const e = smooth(clamp(W.t / UNLOAD, 0, 1)),
-    n = T.dry ? T.poured || 0 : W.cans.length;
   W.cans.forEach((q, i) => {
-    if (i === n && W.held) return;
-    const done = i < n,
-      [x, y] = done ? q.out : q.full;
-    q.x = lerp(q.from[0], x, done ? 1 : e);
-    q.y = lerp(q.from[1], y, done ? 1 : e);
-    q.z = done ? 0 : q.from[2] * (1 - e); // (its foot, up off the ground)
-    q.yaw = W.a + (done ? q.turn : 0);
+    if (T.dry && i === (T.poured || 0) && W.held) return;
+    const D = canDown(W, i);
+    [q.x, q.y, q.z] = D.c;
+    q.yaw = D.yaw;
     out.push(q);
   });
   return out;
@@ -482,7 +490,24 @@ function fuelRun(T, P, dt) {
   // pouring: at the filler and standing there, the gun lowered, a can lifted and tipped into it, one can after
   // another (each one's empty thrown down); step away and what's poured stays poured. One of your people does it if
   // you leave them to it (actors/posts.js), a little slower, with your gun free to hold the door
-  const near = d2(P.x, P.y, ...capOf(T, P)) < (40 * GK) ** 2 && P.hp > 0 && !(P.dashT > 0) && !P.held,
+  // (he steps along to the cans himself, so while he's at it that's no walking away: you leave it by walking off, out
+  // from the truck or on from the filler, for a fifth of a second. A key still held as you get there doesn't)
+  const [ix, iy] = moveInput(),
+    il = Math.hypot(ix, iy) || 1,
+    face = T.a - (flank(T, P) * Math.PI) / 2,
+    [px, py] = capOf(T, P),
+    pl = Math.hypot(P.x - px, P.y - py),
+    off =
+      pl > 3 &&
+      (-(ix * Math.cos(face) + iy * Math.sin(face)) / il > 0.4 || (ix * (P.x - px) + iy * (P.y - py)) / il / pl > 0.4);
+  T.offT = off ? (T.offT || 0) + dt : 0;
+  const zone = (40 * GK) ** 2,
+    near =
+      (pl * pl < zone || (P.pour && T.row && T.row.to && d2(P.x, P.y, ...T.row.to) < zone)) &&
+      T.offT < 0.2 &&
+      P.hp > 0 &&
+      !(P.dashT > 0) &&
+      !P.held,
     H = near ? null : pourer(),
     W = near ? P : H,
     [cx, cy] = capOf(T, W || P);
@@ -490,7 +515,7 @@ function fuelRun(T, P, dt) {
   // (who's on their way to do it, for the line at the top: ui/hud.js)
   T.pourBy = near ? null : GS.buddies.find(b => b.task && b.task.k === 'pour' && !(b.down > 0)) || null;
   T.poured = T.poured || 0;
-  if (!near) P.pour = null;
+  if (!near && P.pour) P.pour = P._climbV = null;
   if (T.row) T.row.held = false;
   if (!W)
     T.fill = 0; // (stepped away: the can he was on is put back down)
@@ -498,16 +523,44 @@ function fuelRun(T, P, dt) {
     if (!T.row) setDown(T, W);
     const R = T.row,
       q = R.cans[T.poured];
-    W.x += (cx - W.x) * damp(6, dt);
-    W.y += (cy - W.y) * damp(6, dt); // (settled in close beside the truck, at its filler)
-    W.aimA = W.bodyA = R.a; // (turned to the filler; update.js holds the gun's fire while the can is up)
-    if (H) H.aim = R.a;
-    W.pour = { a: R.a, k: T.fill / POUR, slot: q.full, out: q.out, f: R.f, set: R.t < UNLOAD ? R.t / UNLOAD : 0 };
-    if (R.t < UNLOAD) {
+    // settled in close beside the truck at its filler, and along it to each can as he sets it down, picks it up and puts
+    // it back, turned a little to it (update.js holds the gun's fire while he's at it)
+    const down = R.t < UNLOAD * R.cans.length,
+      n = R.cans.length - 1 - Math.floor(R.t / UNLOAD),
+      k = down ? 0 : T.fill / POUR,
+      K = { k },
+      was = down ? (R.cans[n + 1] || { stand: 0 }).stand : (R.cans[T.poured - 1] || R.cans[0]).stand,
+      go = down ? smooth(clamp((R.t % UNLOAD) / UNLOAD / 0.6, 0, 1)) : pourU(K, 'go'),
+      by = down
+        ? lerp(was, R.cans[n].stand, go)
+        : k < 0.5
+          ? lerp(was, q.stand, go) * (1 - pourU(K, 'back'))
+          : q.stand * pourU(K, 'go2'),
+      tx = cx + Math.cos(T.a) * by,
+      ty = cy + Math.sin(T.a) * by,
+      Q = down ? R.cans[n] : q,
+      low = down ? go : k < 0.5 ? go * (1 - pourU(K, 'back')) : pourU(K, 'go2'),
+      ox = W.x,
+      oy = W.y,
+      g = damp(R.near ? 16 : 6, dt);
+    R.to = [tx, ty];
+    W.x += (tx - W.x) * g;
+    W.y += (ty - W.y) * g;
+    if (d2(W.x, W.y, tx, ty) < 9) R.near = true;
+    R.wx = W.x;
+    R.wy = W.y;
+    if (!H && dt > 0) W._climbV = [(W.x - ox) / dt, (W.y - oy) / dt]; // (and his feet go with it)
+    W.aimA = W.bodyA = R.a + clamp(angDiff(R.a, Math.atan2(Q.at[1] - W.y, Q.at[0] - W.x)), -0.7, 0.7) * low;
+    if (H) H.aim = W.aimA;
+    if (down) {
+      const D = canDown(R, n);
+      W.pour = { a: R.a, k: 0, turn: Q.turn, slot: Q.at, f: R.f, set: { e: D.e, c: D.c } };
+      const e0 = R.t % UNLOAD;
       R.t += dt;
-      if (R.t >= UNLOAD) noise(0.12, 0.07, 700, 260, 'bandpass'); // set down on the concrete
+      if (e0 < UNLOAD * 0.9 && e0 + dt >= UNLOAD * 0.9) noise(0.12, 0.06, 700, 260, 'bandpass'); // set down on the concrete
     } else {
-      R.held = true;
+      W.pour = { a: R.a, k, turn: q.turn, slot: q.at, f: R.f };
+      R.held = k > 0.13 && k < 0.98;
       T.fill += dt * (H ? 0.8 : 1);
     }
     const run = W.pour.k > FLOW[0] && W.pour.k < FLOW[1];
@@ -544,7 +597,7 @@ function fuelRun(T, P, dt) {
     T.dry = false;
     T.fill = 0;
     T.pourer = null;
-    if (W) W.pour = null;
+    if (W) W.pour = W._climbV = null;
     floatText(cx, cy - 40, 'Fuelled', '#8ef0b8', 16);
     T.crank = 1.5;
     T.lights = true;

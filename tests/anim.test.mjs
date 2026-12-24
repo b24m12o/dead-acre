@@ -220,11 +220,11 @@ export async function run(b) {
     const zs = new Set(); out.zombie = legsOf(z, FIG.models[modelOf(z)] || FIG.models.zombie, 110, () => { P.x = spot[0] - 320; P.y = spot[1]; zs.add([z.idle ? z.idle.k : '-', z.feed ? z.feed.st : '-', z._fkS || '-', z.aw > 0 ? 'A' : 'u', z.lure ? 'L' : '', z.crawl ? 'C' : '', z.pin ? 'P' : '', Number.isFinite(DATA[z._r3 * TWn * 4 + 16 * 12 + 3]) ? '' : 'NaN'].join('')); }); out.zombie.dbg = [...zs];
     // the same one knocked onto its back: once it's down, its legs lie still
     z.dT = DOWN_T; z.down = z.dT; z.sup = true; z.fallA = (z.a || 0) + Math.PI; z.lyG = 0; z.vx = z.vy = 0;
-    let lieJump = 0, prev = null; const MZ = FIG.models[modelOf(z)] || FIG.models.zombie;
-    for (let f = 0; f < 52; f++) { frame([P, z]); if (f < 36) continue; // (down, before it starts to get up at 0.87 s)
+    let lieJump = 0, fallJump = 0, prev = null; const MZ = FIG.models[modelOf(z)] || FIG.models.zombie;
+    for (let f = 0; f < 52; f++) { frame([P, z]); if (f < 3) continue; // (from frame 36 it's down, before it starts to get up at 0.87 s)
       const kn = [J(z, 15, MZ.rest), J(z, 16, MZ.rest), J(z, 19, MZ.rest), J(z, 20, MZ.rest)].map(q => [q[0] - z.x, q[1] - z.y, q[2]]);
-      if (prev) for (let i = 0; i < 4; i++) lieJump = Math.max(lieJump, Math.hypot(kn[i][0] - prev[i][0], kn[i][1] - prev[i][1], kn[i][2] - prev[i][2])); prev = kn; }
-    out.lying = { legMove: +lieJump.toFixed(2), down: z.down > 0 };
+      if (prev) for (let i = 0; i < 4; i++) { const q = Math.hypot(kn[i][0] - prev[i][0], kn[i][1] - prev[i][1], kn[i][2] - prev[i][2]); if (f > 36) lieJump = Math.max(lieJump, q); else fallJump = Math.max(fallJump, q); } prev = kn; }
+    out.lying = { legMove: +lieJump.toFixed(2), fallMove: +fallJump.toFixed(2), down: z.down > 0 };
     z.dead = true; GS.enemies = GS.enemies.filter(x => x !== z);
     // a few of them knocked down (one onto its face), up again and off, one shot dead as it gets up: whole bodies all
     // the way, from the first frame each is drawn, and no joint anywhere else on its body from one frame to the next
@@ -291,8 +291,10 @@ export async function run(b) {
     o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.5,
     `one of the dead coming at you should walk, not glide: went ${o.zombie.went} legs, feet ${o.zombie.stride} back and forth, its legs at ${o.zombie.on} of its pace (states seen: ${o.zombie.dbg.join(' ')})`
   );
+  // (20 px is a metre: a knee put right all at once went 7 px in a frame)
+  check(o.lying.fallMove < 6, `and no knee snaps across as it falls: ${o.lying.fallMove} px in a frame`);
   check(
-    o.lying.down && o.lying.legMove < 5, // (still settling at first, 1.6 as a rule, 4 now and then)
+    o.lying.down && o.lying.legMove < 3,
     `one of the dead knocked down should lie still: its legs move ${o.lying.legMove} a frame`
   );
   check(!o.up.blank, 'one of the dead has a blank in its pose as it is first drawn, goes down or gets up');
