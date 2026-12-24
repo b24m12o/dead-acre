@@ -1819,13 +1819,8 @@ function poseZombie(e, D, o) {
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)
-<<<<<<< HEAD
-  D.set([e.x, e.y + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
-  const ice = e.cold > 0 ? 0.88 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
-=======
   D.set([e.x, eyeY(e) + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
-  const ice = e.cold > 0 ? 0.62 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
->>>>>>> origin/main
+  const ice = e.cold > 0 ? 0.88 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
     rime = (c, k, w) => (ice ? c * k + (w - c * k) * ice : c * k);
   D.set([rime(sk[0], 0.86, 1.1), rime(sk[1], 0.86, 1.22), rime(sk[2], 0.86, 1.32), bald ? 0 : 1], q + 4);
   D.set([rime(shc[0], tc[0], 1), rime(shc[1], tc[1], 1.12), rime(shc[2], tc[2], 1.24), slv], q + 8);
