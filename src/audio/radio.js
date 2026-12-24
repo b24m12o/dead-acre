@@ -62,10 +62,10 @@ export const RADIO = {
     blood: 'Moon is red tonight. They get restless when it is like this.',
   },
   obj: {
-    hale: 'Hale is pinned near you, nine. She is all we have. Please.',
+    hale: 'Hale is near you, nine, and she is alone. Get to her. Please.',
     relay: 'That generator is the only thing keeping this channel alive. Stay by it.',
-    gen: 'There is a generator on your block. Keep it running and the lights stay on.',
-    rescue: 'We have a civilian calling from near you. Bring them in.',
+    gen: 'There is a generator near you. The dead will break it. Stay by it, and the lights stay on.',
+    rescue: 'Somebody near you is calling for help. Go to them, and keep them alive till dawn.',
   },
   // what the first three places have of their own (game/moments.js)
   place: {
@@ -106,6 +106,8 @@ export const RADIO = {
     siege: 'We lost everyone in that house. Nothing more you could have done.',
   },
   placeHawk: {
+    guard:
+      'Nine, the Guard held that bridge for a week. Their heavy gun is still there, in the sandbags by the road. And there are mines on both banks, so read the signs.',
     span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
   }, // (his, on the nights he has the channel)
   okHawk: {
@@ -163,7 +165,7 @@ export const RADIO = {
     'County has us. The bird will come straight in at the hospital, no circling. Good work, nine. Road out is marked.',
   inPharmDone: 'You got it? Tell me you got it. Okay. Road east, nine, and thank you.',
   loud: 'Nine, that gunfire carries for blocks. Everything out there knows where you are now.',
-  alarm: 'Car alarm on your street. That racket pulls them in from blocks away. Use it.',
+  alarm: 'Car alarm on your street. The noise pulls the dead to it. Use that.',
 };
 GS.radioQ = [];
 GS.radioT = -1;
@@ -708,22 +710,22 @@ export function radioTick(dt) {
 export function init() {
   TIPS = {
     // the convoy talks you through each thing the first time it happens, once per profile; basics are skipped for players who already reached night 4
-    ammo: ['Ammo boxes are marked by round. Shells will not feed a rifle. Read the label.', 1],
+    ammo: ['Each gun needs its own ammo. The label on the box says which gun it is for.', 1],
     // (no weapon-case tip: the case says what's in it as it lands, and there's no choosing to explain now)
     supply: ['Supply crate down. Ammo and gear inside, no gun. Grab it while it is quiet.', 1],
     elite: [
-      'The big one with the yellow cast is an elite. Hits harder, takes more, drops more. Keep your distance.',
+      'The bigger one with the yellow eyes is an elite. It hits harder and takes more to kill. Keep your distance.',
       1,
     ],
-    dry: ['That gun is dry. Rounds come off the dead. Tap Q to get back to it once you have some.', 1],
-    hurt: ['You are bleeding, nine. The red kits off the dead patch you up. Back off and find one.', 1],
-    dawn: ['Sun is up. Use the quiet: open the drop, reload, patch up. Press Enter when you are ready.', 0],
+    dry: ['That gun is empty. The dead drop more ammo. Tap Q to go back to it once you have some.', 1],
+    hurt: ['You are hurt, nine. The dead drop green med kits. Back off and find one.', 1],
+    dawn: ['Sun is up. Open the supply crate and get ready for tonight. Press Enter when you want to start.', 0],
     wheel: ['Three guns now. Hold Q for the gun wheel, tap Q for the last one you used.', 0],
-    barrel: ['Barrels go up big. Let them bunch up around one, then shoot it.', 1],
+    barrel: ['Those barrels blow up. Wait until the dead are close to one, then shoot it.', 1],
     el_runner: [TRAIT.runner.tip, 0],
     el_armored: [TRAIT.armored.tip, 0],
     ability: [
-      'Nine, you have a trick of your own. Press E, then wait for it to come back. The bar under your roll shows when.',
+      'Nine, you have a special skill. Press E to use it. The bar under your roll shows when it is ready again.',
       0,
     ],
     boss: ['Every one of those big ones has a weak spot and an opening after it swings. Watch, then punish.', 0],

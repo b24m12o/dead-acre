@@ -149,7 +149,7 @@ export function drawUI() {
       ui.font = `600 ${11 * TS()}px "JetBrains Mono", monospace`;
       ui.strokeStyle = 'rgba(20,24,29,0.85)';
       ui.lineWidth = 3;
-      const lb = c.alt ? 'WEAPON CASE' : c.gun ? GUNS[c.gun].name.toUpperCase() : 'SUPPLY';
+      const lb = c.alt ? 'WEAPON CASE' : c.gun ? GUNS[c.gun].name.toUpperCase() : c.trapKit ? 'TRAPS' : 'SUPPLIES';
       const ly = by + (c.landed ? -30 : 34) * GK * ZOOM;
       const ovr = ['banner', 'streak'].some(id => {
         const r = hudDomRects()[id];
@@ -169,7 +169,8 @@ export function drawUI() {
       grp: 'crate',
       col: c.gun ? '#ffd08a' : '#39d0c8',
       dist: Math.round(Math.hypot(c.x - GS.P.x, c.y - GS.P.y) / 10),
-      lab: false,
+      lab: true,
+      name: c.gun ? 'WEAPONS' : c.trapKit ? 'TRAPS' : 'SUPPLIES', // (it was a bare square: what it is, and how far)
     });
   }
   drawMarkersUI(toS);

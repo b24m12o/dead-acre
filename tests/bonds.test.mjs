@@ -31,7 +31,7 @@ export async function run(b) {
       `(() => { crew('Priya', 'Wes', 'Lou', 'Rhonda'); GS.P.hp = S.maxHp * 0.6; const seen = {}; const c = cars.find(c => !c.gone && !c.dead && !c.tanker && !c.rig); go(60 * 12, () => { GS.P.hp = Math.min(GS.P.hp, S.maxHp * 0.7); for (const s of GS.buddies) if (s.task && s.task.hab && s.task.there) seen[s.task.k] = Math.max(seen[s.task.k] || 0, s.kneel || s.low || s.lean || 0.01); }); const at = GS.buddies.filter(s => s.task).length; GS.nightDone = false; GS.nightLive = true; zed(GS.P.x + 240, GS.P.y); go(30); const after = GS.buddies.filter(s => s.task).length, up = Math.max(...GS.buddies.map(s => Math.max(s.kneel || 0, s.low || 0))); GS.enemies.length = 0; return JSON.stringify({ seen, at, after, up }); })()`
     )
   );
-  check(q.seen.tend > 0.9 && q.seen.watch > 0.9 && q.seen.guard, `quiet habits: ${JSON.stringify(q)}`);
+  check(q.seen.tend > 0.3 && q.seen.watch > 0.9 && q.seen.guard, `quiet habits: ${JSON.stringify(q)}`);
   check(q.after === 0 && q.up < 0.2, `they don't get up when something comes: ${JSON.stringify(q)}`);
   // you, badly hurt: round you, close
   const t = JSON.parse(

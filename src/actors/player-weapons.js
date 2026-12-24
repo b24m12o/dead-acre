@@ -13,6 +13,8 @@ import { ZOOM } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
 import { parkAims, parkShot } from '../game/truckpark.js';
+import { guardAims, guardShot } from '../game/guardpost.js';
+import { genShot } from '../game/objective-update.js';
 import { momentAims } from '../game/moments.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
 import { WHT, windows } from '../render/blocks.js';
@@ -203,6 +205,7 @@ export function aimPoint(p, gx, gy) {
   };
   for (const d of GS.decor) if (DECOR[d.kind] && DECOR[d.kind].shoot && !d.down) look(d.x, d.y - 6, 13, 24);
   parkAims(look); // the truck stop's chains
+  guardAims(look); // the Guard's mines
   momentAims(look); // the diner's chained door, the school bell
   for (const w of windows || []) if (!w.broke) look(w.x, w.y - 0.6 * TILE, 15, 50); // a lit window: seen over the foot of its wall, so a round fired at it from the side went into the bricks beside it
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
@@ -688,10 +691,10 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
-  if (parkShot(b)) {
+  if (parkShot(b) || guardShot(b)) {
     b.life = 0;
     return;
-  } // a chain at the truck stop
+  } // a chain at the truck stop, a mine at Mill River
   if (decorShot(b)) {
     b.life = 0;
     return;
@@ -812,6 +815,10 @@ export function updatePBullet(b, dt) {
     } else b.life = 0;
     return true;
   });
+  if (b.life > 0 && !b.small && genShot(b, dt)) {
+    b.life = 0;
+    return;
+  } // the job's generator
   // (the wall it met on the way this frame, not only where it ended up: a fast round goes further in one than a
   // wall's corner is deep; and a line between two blocks that meet corner to corner meets them)
   if (b.life > 0) {

@@ -69,7 +69,7 @@ export function startFlare(x, y, noise = false, bell = false, opt = null) {
     f.pullT = 0.5;
     if (n.horde >= 12 && GS.horde && !GS.horde.clockSaid) {
       GS.horde.clockSaid = true;
-      showStreak('It hears the clock', `${n.horde} of the horde turn toward it · ten seconds`, true);
+      showStreak('The noise maker works', `${n.horde} zombies of the horde go to it for 10 seconds`, true);
     }
     return f;
   }

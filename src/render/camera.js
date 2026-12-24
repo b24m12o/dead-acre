@@ -38,6 +38,10 @@ export function updateCamera(dt) {
       tly += Math.sin(GS.truck.a) * 100;
     }
   } // on the truck the eye runs ahead, to what's coming
+  if (GS.state === 'play' && GS.guard && GS.guard.on) {
+    tlx = Math.cos(GS.guard.a) * 170;
+    tly = Math.sin(GS.guard.a) * 92;
+  } // at the Guard's heavy gun it looks well down the barrel: that's what the gun is for
   if (cam.peek && GS.state === 'play') {
     cam.peek.t -= dt;
     if (cam.peek.t <= 0) cam.peek = null;

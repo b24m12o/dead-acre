@@ -2,11 +2,13 @@
 // Your hands and what's in them. A roll goes down into itself and comes up out of it, not upright one frame and upside
 // down the next, with both hands on the gun all the way. Changing guns, the one in your hands goes to its place on you
 // and the other is drawn from its own: no gun appears, vanishes or jumps, the hand is on it, and it's up in time to
-// shoot. The ones you're not using are on you: long ones across your back, the pistol in its holster.
+// shoot. The ones you're not using are on you: long ones across your back, the pistol in its holster. Hit, you're
+// knocked away from whoever did it, whichever side they're on, and catch yourself; and a throw's wind-up takes the arm
+// back by a way an elbow goes. Someone who needs both hands for a job puts their gun on their back first.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name =
-  'handling: a roll without a snap, both hands on the gun; guns put away and drawn, never swapped by magic';
+  'handling: a roll without a snap, both hands on the gun; guns put away and drawn, never swapped by magic; a blow knocks him away from it';
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
   for (let i = 0; i < 120 && !(await ev('fig3dOn() && !!FIG.models && !!FIG.models.hero')); i++)
@@ -51,6 +53,24 @@ export async function run(b) {
     home('rifle'); equip('pistol'); for (let i = 0; i < 5; i++) frame(); equip('shotgun'); for (let i = 0; i < 4; i++) frame(); equip('rifle'); for (let i = 0; i < 30; i++) frame();
     out.hurry = drawn.map(d => d.gm).sort().join();
     P.owned = ['pistol', 'rifle']; for (let i = 0; i < 3; i++) frame(); out.left = drawn.map(d => d.gm).sort().join();
+    // struck, from each side: how far his head goes away from it (over his feet), the worst change of pace, and where he ends up
+    out.blow = {};
+    for (const [k, a] of [['the front', 0], ['behind', Math.PI], ['his right', Math.PI / 2], ['his left', -Math.PI / 2]]) {
+      home('rifle'); const hd = () => at(5, r[5]).map((v, i) => v - [P.x, P.y, 0][i]), h0 = hd(), q = P.aimA + a; let far = 0, acc = 0, l1 = h0, l2 = h0;
+      P.inv = 0; hurtPlayer(10, P.x + 30 * Math.cos(q), P.y + 30 * Math.sin(q), 'the dead'); GS.hitstop = 0;
+      for (let i = 0; i < 45; i++) { frame(); const h = hd(); far = Math.max(far, -(h[0] - h0[0]) * Math.cos(q) - (h[1] - h0[1]) * Math.sin(q)); if (i > 1) acc = Math.max(acc, dist(h, l1.map((v, j) => 2 * v - l2[j]))); l2 = l1; l1 = h; }
+      out.blow[k] = { far: +far.toFixed(1), acc: +acc.toFixed(2), end: +dist(l1, h0).toFixed(1) };
+    }
+    // the throw's wind-up: how far the elbow goes in a frame
+    home('rifle'); lob(P.aimA, 200, 460, { fuse: 0, flare: true }); out.elbow = 0; let e1 = at(8, r[8]);
+    for (let i = 0; i < 8; i++) { frame(); const e = at(8, r[8]); out.elbow = Math.max(out.elbow, dist(e, e1)); e1 = e; }
+    out.elbow = +out.elbow.toFixed(1);
+    // one of your people down on a knee to someone and up again: their gun goes on their back and comes off it
+    { home('rifle'); const s = Object.assign(makeSurvivor(P.x + 60, P.y), { a: 0, cd: 0, aim: 0, aimA: 0, bodyA: 0, look: 1, tint: NPC_TINTS[0] }); budSetup(s, { nm: 'Priya', tr: 'medic' }); s.npc = true;
+      let last = null, gone = 0, jump = 0; const E = GS.enemies;
+      for (let i = 0; i < 110; i++) { GS.time += 1 / 60; s.kneel = Math.max(0, Math.min(1, i < 60 ? (i - 10) / 14 : (76 - i) / 14)); GS.queue = []; tickWorld(1 / 60); fig3dFrame(); drawRanger(s);
+        const d = queue.filter(e => e.holder && !e.gm.startsWith('mag_')).map(e => [...e.holder._grip])[0]; queue.length = qRow.length = 0; if (!d) gone++; else if (last && i > 2) jump = Math.max(jump, dist(d, last)); last = d; }
+      out.aid = { gone, jump: +jump.toFixed(1) }; }
     return out;
   })()`);
   await pg.close();
@@ -69,7 +89,20 @@ export async function run(b) {
   }
   check(o.hurry === 'pistol,rifle,shotgun', `changed in a hurry, he should still have each gun once: ${o.hurry}`);
   check(o.left === 'pistol,rifle', `a gun he no longer has should be gone from his back: ${o.left}`);
+  for (const [k, v] of Object.entries(o.blow)) {
+    check(v.far > 3, `hit from ${k}, he should be knocked away from it: his head only went ${v.far}`);
+    check(v.acc < 2.5 && v.end < 1, `hit from ${k}, he should go with it and catch himself: ${JSON.stringify(v)}`);
+  }
+  check(o.elbow < 8, `winding up a throw, his elbow shouldn't flick round: ${o.elbow} in a frame`);
+  check(
+    !o.aid.gone && o.aid.jump < 6,
+    `helping someone, their gun should be put away and drawn, not vanish: ${JSON.stringify(o.aid)}`
+  );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   const m = k => Math.max(...Object.values(o.roll).map(v => v[k]));
-  return `a roll tips ≤ ${m('tip')} a frame, left hand within ${m('off')}; guns move ≤ ${Math.max(...Object.values(o.swap).map(v => v.jump))} a frame`;
+  return `a roll tips ≤ ${m('tip')} a frame, left hand within ${m('off')}; guns move ≤ ${Math.max(...Object.values(o.swap).map(v => v.jump))} a frame; a blow knocks his head ${Object.values(
+    o.blow
+  )
+    .map(v => v.far)
+    .join('/')} away; the elbow ≤ ${o.elbow} a frame winding up`;
 }

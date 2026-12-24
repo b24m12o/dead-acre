@@ -13,6 +13,7 @@ import { tickMoments } from '../game/moments.js';
 import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
 import { tickPark } from '../game/truckpark.js';
+import { gunAim, gunFire, gunStep, onGun, tickGuard } from '../game/guardpost.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
 import { GS } from './gs.js';
@@ -255,8 +256,7 @@ export function update(dt) {
           : off <= Math.PI / 2
             ? 1 - (0.25 * (off - Math.PI / 4)) / (Math.PI / 4)
             : 0.75 - (0.15 * (off - Math.PI / 2)) / (Math.PI / 2)),
-      tvx = mx * S.speed * dz3,
-      tvy = my * S.speed * dz3,
+      [tvx, tvy] = onGun(p) ? gunStep(p) : [mx * S.speed * dz3, my * S.speed * dz3], // (at the Guard's gun: round with it)
       dvx = tvx - p.vx,
       dvy = tvy - p.vy,
       dl = Math.hypot(dvx, dvy),
@@ -323,7 +323,8 @@ export function update(dt) {
     target = p.aimA;
     firing = false;
   } // the wheel is up: the mouse picks a gun, it doesn't aim or shoot
-  p.aimA += angDiff(p.aimA, target) * damp(20, dt);
+  if (onGun(p)) p.aimA = gunAim(WHEEL.open ? NaN : cwx, cwy, dt);
+  else p.aimA += angDiff(p.aimA, target) * damp(20, dt);
   p.bodyA += angDiff(p.bodyA, p.aimA) * damp(9, dt);
   if (p.swap > 0) p.swap -= dt;
   p.rk = lerp(p.rk || 0, p.reload > 0 ? 1 : p.rackT > 0 ? 0.4 : 0, damp(12, dt));
@@ -363,7 +364,8 @@ export function update(dt) {
     }
   }
   if (!firing) p.trigFresh = true; // a fresh pull of the trigger can cut a shell-by-shell reload short; holding it down can't
-  if (
+  if (onGun(p)) gunFire(p, firing, cwx, cwy, dt);
+  else if (
     firing &&
     !p.ride &&
     p.fireCd <= 0 &&
@@ -384,6 +386,7 @@ export function update(dt) {
   tickSpan(dt);
   tickPool(dt); // the motel's pool
   tickPark(dt); // the gas station's truck stop
+  tickGuard(dt); // the Guard's post at Mill River
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);
@@ -1052,7 +1055,7 @@ export function update(dt) {
       p.daze = Math.max(p.daze || 0, 0.45);
       if (!GS.RUN.choked) {
         GS.RUN.choked = true;
-        floatText(p.x, p.y - 46, 'Choking · get out of the powder', '#e8e4d8', 15);
+        floatText(p.x, p.y - 46, 'You can’t breathe · get out of the powder', '#e8e4d8', 15);
       }
       if (thr('cough', 900)) {
         const b = spat(p.x, p.y);
@@ -1093,7 +1096,9 @@ export function update(dt) {
         GS.RUN.lvTold = 1;
         showStreak(
           'Level up',
-          lvWait() ? 'Your cards wait for dawn · Tab to pick now' : 'Tab to pick now · or it waits for a lull',
+          lvWait()
+            ? 'You choose your gear at dawn · or press Tab now'
+            : 'Tab to choose now · or wait for a quiet moment',
           false,
           () => lvCan()
         ); // not after it's spent

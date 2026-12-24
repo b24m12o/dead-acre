@@ -11,6 +11,7 @@ import { N8, collide, flow, los, query, blockPt } from '../world/nav.js';
 import { budKey, playR, playS, thr, tone } from '../audio/audio.js';
 import { muzzleOf } from './player-weapons.js';
 import { sfx } from '../audio/sfx.js';
+import { guardKeep } from '../game/guardpost.js';
 import { LV, S, ammoFill, ammoTypes, cam, gd } from '../game/state.js';
 import { renderMods } from '../game/upgrades.js';
 import { showStreak } from '../ui/callouts.js';
@@ -543,7 +544,7 @@ export function buddyHurt(s, p, dt) {
       sfx.grunt && sfx.grunt(s.x, s.y);
       if (Math.abs(s.x - cam.x - viewW / 2) > viewW / 2 || Math.abs(s.y - cam.y - viewH / 2) > viewH / 2)
         sfx.radio(GS.P.x, GS.P.y);
-      showStreak('Man down', `${s.nm || 'Backup'} · stand next to them to get them up`);
+      showStreak(`${s.nm || 'Your teammate'} is down`, 'Stand next to them to help them up', true);
       s.callT = 2.2; // the grunt first, then the shouting
     }
     return false;
@@ -612,7 +613,7 @@ export function buddyHurt(s, p, dt) {
       );
     showStreak(
       s.nm ? `${s.nm} is dead` : "They didn't make it",
-      s.nm ? fallenSub(far) : 'You lost one of your backup',
+      s.nm ? fallenSub(far) : 'You lost one of your team',
       true
     );
     if (s.nm) (GS.RUN.lost = GS.RUN.lost || []).push(s.nm);
@@ -818,7 +819,7 @@ export function freeSpot(minD, maxD, away = false) {
   maxD *= GK;
   const open = (tx, ty) => {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (isWall(tx + i, ty + j)) return false;
-      return flow[ty * MW + tx] < 65535;
+      return flow[ty * MW + tx] < 65535 && !guardKeep((tx + 0.5) * TILE, (ty + 0.5) * TILE);
     },
     seen = (x, y) =>
       Math.abs(x - cam.x - viewW / 2) < viewW / 2 + 90 * GK && Math.abs(y - cam.y - viewH / 2) < viewH / 2 + 90 * GK,

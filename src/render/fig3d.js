@@ -88,7 +88,8 @@ export function meshArrived(packed) {
       };
       if (name.startsWith('v_') && !name.includes('@'))
         M[name].top = topOf(dv, base + m.vo, m.nv, new Uint16Array(buf, base + m.io, m.ni));
-      if (head.models['mag_' + name] || m.gun || GUNSHAPE.test(name)) M[name].bb = spanOf(dv, base + m.vo, m.nv);
+      if (head.models['mag_' + name] || m.gun || name === 'st_hmg' || GUNSHAPE.test(name))
+        M[name].bb = spanOf(dv, base + m.vo, m.nv);
     }
     // each build against the ordinary zombie's: how wide its shoulders and hips, how long its arms and legs, how tall,
     // how big its head; the poses scale their reaches and steps by them
@@ -979,7 +980,7 @@ const AXZ = [0, 0, 1],
   AXX = [1, 0, 0];
 const Rz = a => rotA(AXZ, a),
   Ryb = a => rotA(AXY, a), // about the body's own right: + bends it forward
-  Rxb = a => rotA(AXX, a); // about its own front: + leans it to its right
+  Rxb = a => rotA(AXX, a); // about its own front: + leans it to its left
 const lyS = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -3464,7 +3465,9 @@ function heroArms(p, D, o, C) {
         top = from(4, 5, 18),
         out = from(25, 0, 6), // at full stretch
         thr = from(14, -6, -11);
-      if (s < THROW.cock) HR = lerp3(grip, bk, lyS(0, THROW.cock, s));
+      // (drawn back wide of his ribs: straight there, the hand went by the shoulder itself, the arm folded up and the
+      // elbow flicked round)
+      if (s < THROW.cock) HR = bez(grip, from(-2, 15, -10), bk, lyS(0, THROW.cock, s));
       else {
         // (quickest as it lets go, and slowing from there, so what's thrown is away ahead of the hand; the reach runs on
         // into the swing down across him without a stop, and that into the way back)
@@ -3494,15 +3497,6 @@ function heroArms(p, D, o, C) {
     if (HR && s < THROW.down) onR = th;
     if (p.throwLite && s < 0.2) onL = th;
   } else if (rl > 0.3 && RU >= 0 && RU < 0.94) onL = { ...onL, k: 'open' };
-  if (C.lh) {
-    HL = C.lh;
-    onL = { k: 'work', b: add(ar, mul(af, 0.4)), a: add(af, [0, 0, -0.4]), wa: 0.6 };
-  }
-  if (C.give) {
-    // (his free hand held out to them, and theirs in it)
-    HL = lerp3(HL, C.give.at, lyS(0, 1, C.give.hand));
-    if (C.give.hand > 0.25) onL = { k: C.give.hand > 0.85 ? 'bar' : 'open', b: [0, 0, 1], a: af, wa: 1 };
-  }
   const Hth = HR || HL;
   p.__thZ = Hth[2];
   p.__th = [Hth[0], Hth[1]]; // the hand that throws, or the free one (what's thrown is in it: draw-player.js thrownAt)
@@ -3576,6 +3570,11 @@ function heroArms(p, D, o, C) {
       }
     }
   }
+  if (C.give) {
+    // (his free hand held out to them, and theirs in it)
+    HL = lerp3(HL, C.give.at, lyS(0, 1, C.give.hand));
+    if (C.give.hand > 0.25) onL = { k: C.give.hand > 0.85 ? 'bar' : 'open', b: [0, 0, 1], a: af, wa: 1 };
+  }
   // on the truck's ladder: each hand to its rung, or flat on the roof (ladder.js)
   if (C.lad) {
     HL = lerp3(HL, C.lad.hands[0], C.lad.handK[0]);
@@ -3615,11 +3614,44 @@ function heroArms(p, D, o, C) {
     HL = lerp3(HL, p._pH[1], pw);
     if (pw > 0.4) [onR, onL] = p._pO;
   }
-  if (HR) GH = HR;
-  if (C.rh) {
-    GH = C.rh;
-    onR = { k: 'work', b: add(mul(ar, -1), mul(af, 0.4)), a: add(af, [0, 0, -0.4]), wa: 0.6 };
+  if (p.hmg) {
+    // at the Guard's heavy gun (game/guardpost.js): a hand round each of its two grips, shaken by it; laying a belt in,
+    // the left goes to the can and up over the feed, then hauls the handle back on the right
+    const K = p.hmg,
+      w = lyS(0, 1, K.k),
+      GR = Rz(K.a),
+      on = (x, y, z) =>
+        add(v3(K.x - Math.cos(K.a) * K.kick * 1.6, K.y - Math.sin(K.a) * K.kick * 1.6, 23), mv(GR, v3(x, y, z))),
+      u = K.load > 0 ? 1 - K.load / 2.3 : -1,
+      R0 = on(-15, 2.3, 2.4),
+      L0 = on(-15, -2.3, 2.4),
+      way = (from, pts) => {
+        let at = from;
+        for (const [a, b, q] of pts) at = lerp3(at, q, lyS(a, b, u));
+        return at;
+      };
+    let r1 = R0,
+      l1 = L0;
+    if (u >= 0) {
+      l1 = way(L0, [[0.02, 0.14, on(-4, -1, 6.6)], [0.18, 0.26, on(-6, -1, 10)], [0.3, 0.42, on(1.5, 5, 3.4)], [0.5, 0.6, on(1.5, 2, 4.4)], [0.64, 0.7, on(-4, -1, 7)], [0.86, 0.97, L0]]); // prettier-ignore
+      r1 = way(R0, [
+        [0.68, 0.76, on(-3.6, 3, 3)],
+        [0.78, 0.84, on(-9.5, 3.4, 3)],
+        [0.88, 0.98, R0],
+      ]);
+    }
+    GH = lerp3(GH, r1, w);
+    HL = lerp3(HL, l1, w);
+    if (w > 0.3) {
+      const f = mv(GR, [1, 0, 0]);
+      onR = { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
+      onL =
+        u > 0.02 && u < 0.92
+          ? { k: 'work', b: mv(GR, [0, 1, 0.2]), a: mv(GR, [1, 0, -0.5]), wa: 0.5 }
+          : { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
+    }
   }
+  if (HR) GH = HR;
   // and so where each wrist goes
   const [uR, fR, uL, fL] = C.arms,
     hs = p._hands || (p._hands = [{}, {}]),
@@ -3638,7 +3670,7 @@ function heroArms(p, D, o, C) {
       w: ofGun(sub(tL, G)),
       m: ofGun(sub(p._mz, G)),
       mag: p._magAt && (p._magAt[0] || p._magAt[1] || p._magAt[2]) ? ofGun(p._magAt) : null,
-      on: !p._gunL && !(swE > 0) && !(TH && p.throwLite) && !C.lh && !C.give && !(sl > 0) && !C.lad && !(pw > 0),
+      on: !p._gunL && !(swE > 0) && !(TH && p.throwLite) && !C.give && !(sl > 0) && !C.lad && !(pw > 0),
     }),
     far = C.hands ? WRIST : 1;
   LV.t = t;
@@ -3665,8 +3697,8 @@ function heroArms(p, D, o, C) {
     own(
       lerp3(
         add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
-        add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder)
-        gw
+        add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder, once the hand's back past it: out where the hand was, it flipped over)
+        gw * (TH ? lyS(0.06, THROW.cock, TH.s) : 1)
       ),
       [-0.2, 0.6, -0.8],
       1
@@ -4020,12 +4052,14 @@ function poseHeroFK(p, D, o) {
     lad = p._lad ? ladIn(p._lad) : null, // (up the truck's ladder)
     LK = lad ? lad.k : 0,
     // his own gun put away, or on its way there or back. Between one can of fuel and the next it stays there
+    // (nor while both hands are at something: someone hurt, a car gone through, or standing by the dead)
+    job = p.npc ? lyS(0.08, 0.5, Math.max(p.kneel || 0, (p.lean || 0) * 1.4, p.bow || 0)) : 0,
     slg = (p._slg = (() => {
       const S = p._slg || 0,
-        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck');
-      if (climb || p.pour) p._slT = t;
+        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck' || (p.hmg && p.hmg.on));
+      if (climb || p.pour || (job > 0.2 && !p.tgt)) p._slT = t;
       const quick = p.tgt || t - (p.lastShotT ?? -9) < 0.3, // (wanted now)
-        want = climb || p.pour || (S > 0 && !quick && t - (p._slT ?? -9) < 0.7 && t >= p._slT);
+        want = climb || p.pour || (job > 0.2 && !p.tgt) || (S > 0 && !quick && t - (p._slT ?? -9) < 0.7 && t >= p._slT);
       return clamp(S + ((want ? 1 : -1) * dt) / (quick ? 0.25 : 0.42), 0, 1);
     })()),
     // (his chest side-on behind the gun: square again with it away, and from one gun's way to the next's not at a jump)
@@ -4170,12 +4204,6 @@ function poseHeroFK(p, D, o) {
     for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * knW;
     if (work > 0.01) for (let b = 1; b <= 5; b++) fkMix(FKQ, FK2, b, 0.6 * work);
   }
-  // a hit: the trunk and head jolted back, as the recording flinches
-  const hurtK = p.hurt > 0 ? Math.sin(Math.PI * clamp(1 - p.hurt / 0.18, 0, 1)) * 0.85 : 0;
-  if (hurtK > 0) {
-    fkSnap(FK2, FKR2, C.hit, 0.14, false);
-    for (let b = 1; b <= 5; b++) fkMix(FKQ, FK2, b, hurtK);
-  }
   // the dodge roll: the recording's roll, through in half a second, the way it was thrown; then back on its feet and
   // round to the aim. The same roll whichever way: thrown back the way he faces, he turns with it and rolls forward
   // too (a backward somersault started by sitting back, so the throw's burst of speed went by before the roll began:
@@ -4303,7 +4331,7 @@ function poseHeroFK(p, D, o) {
         0.1 * (p.bow || 0)) *
       (1 - allK) *
       (1 - LK),
-    roll = 0.13 * acc[1] * (1 - allK) * (1 - LK),
+    roll = -0.13 * acc[1] * (1 - allK) * (1 - LK), // (into the turn, not out of it)
     // his weight coming over each foot as he runs: the shoulders turn against the hips and dip to the foot that's down
     beat = 2 * Math.PI * ph,
     swT = 0.075 * wMove * Math.cos(beat) * (1 - allK) * (H.style === 'pistol' ? 0.6 : 1),
@@ -4326,6 +4354,32 @@ function poseHeroFK(p, D, o) {
         S.x += S.v * h;
       }
       return S.x * (1 - allK);
+    })(),
+    // struck: the trunk knocked over away from whoever hit him (from behind, forward; from a side, over to the other),
+    // his weight shoved off his feet after it and his knees giving, and all of it caught again in a third of a second
+    bl = (() => {
+      const S = p._struck || (p._struck = { x: 0, v: 0, a: 0, T: p.blowT ?? -9 });
+      if (p.blowT !== undefined && p.blowT !== S.T) {
+        S.T = p.blowT;
+        if (t - p.blowT < 0.1) {
+          // (struck again from another side while still bent: round to it over a few frames, not in one)
+          S.to = p.blowA + Math.PI;
+          if (Math.abs(S.x) < 0.1) S.a = S.to;
+          S.v += 27 * (p.blowK || 1);
+        }
+      }
+      if (S.to !== undefined) S.a += angDiff(S.a, S.to) * Math.min(1, dt * 25);
+      for (let left = dt; left > 1e-4; ) {
+        const h = Math.min(left, 1 / 120),
+          w = 13,
+          z = 0.55;
+        left -= h;
+        S.v += (-w * w * S.x - 2 * z * w * S.v) * h;
+        S.x += S.v * h;
+      }
+      const x = Math.min(1.5, S.x) * (1 - allK) * (1 - LK),
+        a = S.a - yawR;
+      return { x, f: Math.cos(a) * x, r: Math.sin(a) * x, dx: Math.cos(S.a) * x, dy: Math.sin(S.a) * x };
     })();
   let sink = 0; // how far his hips are let down (the feet stay on the street: the knees bend)
   for (let b = 0; b < 22; b++) {
@@ -4334,8 +4388,8 @@ function poseHeroFK(p, D, o) {
       Rb = mm(
         mm(
           mm(
-            Rz(yawR + tw * twistOf(b) + rc * 0.35 * rf + swT * (b === 0 ? -0.7 : lf)),
-            mm(Ryb(lean * lf - rc * rf), Rxb((roll + swR) * lf))
+            Rz(yawR + tw * twistOf(b) + rc * 0.35 * rf + bl.r * 0.3 * rf + swT * (b === 0 ? -0.7 : lf)),
+            mm(Ryb(lean * lf - rc * rf + bl.f * 0.6 * lf), Rxb((roll + swR - bl.r * 0.55) * lf))
           ),
           q9([FKQ[b * 4], FKQ[b * 4 + 1], FKQ[b * 4 + 2], FKQ[b * 4 + 3]])
         ),
@@ -4349,7 +4403,7 @@ function poseHeroFK(p, D, o) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
       const brake = Math.max(0, -acc[0]) * (1 - allK);
-      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD) * Hl;
+      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.09 * Math.max(0, bl.x)) * Hl;
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
       if (p.gone) p._lay = { yaw: yawR, x: J[0][0], y: J[0][1] }; // (as they lie: they may get up from it, actors/turned.js)
       if (thF && still) {
@@ -4357,6 +4411,8 @@ function poseHeroFK(p, D, o) {
         J[0][0] += Math.cos(p.throwA) * thF * 0.11 * Hl;
         J[0][1] += Math.sin(p.throwA) * thF * 0.11 * Hl;
       }
+      J[0][0] += bl.dx * 0.17 * Hl;
+      J[0][1] += bl.dy * 0.17 * Hl;
       if (LK > 0) {
         J[0] = lerp3(J[0], lad.hip, LK);
         sink *= 1 - LK;
@@ -4499,20 +4555,31 @@ function poseHeroFK(p, D, o) {
     kick,
     rl,
     sw,
-    lh: helpHand(p, 0, t, aim, Hl),
     give: aid && aid.hand > 0 ? aid : null,
-    rh: helpHand(p, 1, t, aim, Hl),
     lad,
     up: !p.npc && !p.ride && p._climbZ > 0 ? liftOf(p) : 0,
     // (his arms' own swing, as recorded: his fingertips, left and right)
     loose:
       slg > 0
-        ? [13, 9].map(b => {
+        ? [13, 9].map((b, i) => {
+            if (job > 0.4) {
+              // (at work on what's in front of him)
+              const c = Math.cos(aim),
+                s = Math.sin(aim),
+                o = i ? -1 : 1;
+              return { k: 'work', b: [0.4 * c - o * s, 0.4 * s + o * c, 0], a: [c, s, -0.4], wa: 0.6 };
+            }
             const a0 = nrm(sub(MODEL_END[b], r[b]));
             return { k: 'loose', a: mv(R[b], a0), b: mv(R[b], sub([1, 0, 0], mul(a0, a0[0]))), wa: 0 };
           })
         : null,
-    free: slg > 0 ? [13, 9].map(b => add(J[b], mv(R[b], sc3(sub(MODEL_END[b], r[b]), k)))) : null,
+    free:
+      slg > 0
+        ? [13, 9].map((b, i) => {
+            const at = add(J[b], mv(R[b], sc3(sub(MODEL_END[b], r[b]), k)));
+            return job > 0 ? lerp3(at, helpHand(p, i, t, aim, Hl), job) : at;
+          })
+        : null,
     shv,
     t,
     id,
@@ -4727,21 +4794,19 @@ function helping(p, dt) {
   }
   return A;
 }
-// down beside someone hurt: both hands low in front of them, at work
+// both hands at work in front of them: low, down beside someone hurt; higher, through a car's window, into a bin or
+// seeing to someone on their feet; or together, the head down, by someone who's gone
 function helpHand(p, side, t, aim, Hl) {
-  if (p.bow > 0.4) {
-    // standing by someone who's gone: the hands together in front, the gun put up
-    const c = Math.cos(aim),
-      s = Math.sin(aim),
-      o = (side ? 1 : -1) * Hl * 0.05;
+  const c = Math.cos(aim),
+    s = Math.sin(aim),
+    sd = side ? 1 : -1;
+  if ((p.bow || 0) > Math.max(p.kneel || 0, p.lean || 0)) {
+    const o = sd * Hl * 0.05;
     return [p.x + c * Hl * 0.26 - s * o, p.y + s * Hl * 0.26 + c * o, Hl * 0.98];
   }
-  if (!(p.kneel > 0.4) && !(p.lean > 0.3)) return null;
-  const up = p.lean > 0.3 ? 0.72 : 0; // (through a car's window, into a bin: higher)
-  const f = Hl * (0.78 + 0.07 * Math.sin(t * 5.2 + side * 2.4)),
-    o = (side ? 1 : -1) * Hl * (0.15 + 0.04 * Math.sin(t * 3.7 + side)),
-    c = Math.cos(aim),
-    s = Math.sin(aim);
+  const up = (p.lean || 0) > (p.kneel || 0) ? 0.72 : 0,
+    f = Hl * (0.78 + 0.07 * Math.sin(t * 5.2 + side * 2.4)),
+    o = sd * Hl * (0.15 + 0.04 * Math.sin(t * 3.7 + side));
   return [p.x + c * f - s * o, p.y + s * f + c * o, Hl * (0.24 + up + 0.05 * Math.sin(t * 6.1 + side * 1.9))];
 }
 // what you and they wear: skin, shirt, trousers, the scarf's colour (or the hair's, bareheaded), how far down the sleeves
@@ -6498,7 +6563,6 @@ export function drawHero3D(p) {
   if (p._f3 === frame && p._pT !== p.throwT) p._f3 = -1; // thrown since it was posed this frame: posed afresh
   p._pT = p.throwT;
   if (!drawFig3D(p)) return false;
-  if (p.kneel > 0.4 || p.lean > 0.3 || p.bow > 0.4) return true; // (and working on someone hurt, going through a car, standing by the dead)
   // the fuel he's carrying: a can in his hands (heroArms), the others strapped to his pack
   const can = (i, R, at, s, ctr) => {
     const E = p._canE || (p._canE = []);

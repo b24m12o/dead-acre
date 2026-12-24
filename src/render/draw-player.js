@@ -38,8 +38,9 @@ export function lampK(L) {
 }
 
 // what the body does for a moment after a blow or a throw: the game only notes when, and which way
-export function blow(p, sx, sy, cap = 22) {
+export function blow(p, sx, sy, cap = 22, k = 1) {
   p.blowT = GS.time;
+  p.blowK = k; // how hard
   p.blowA = Math.atan2(sy - p.y, sx - p.x);
   p.stains = p.stains || [];
   if (p.stains.length < cap) p.stains.push({ u: rand(-9, 9), v: rand(-11, 11), r: rand(0, TAU), s: rand(0.9, 1.6) });

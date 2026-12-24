@@ -3,7 +3,7 @@ import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { TS } from '../core/settings.js';
 import { GS } from '../core/gs.js';
-import { gunPic, picWidth } from './gunpics.js';
+import { gunPic, modelPic, picWidth } from './gunpics.js';
 import { lvBank, lvRest, lvWait } from '../game/upgrades.js';
 import { $ } from '../core/errors.js';
 import { clamp } from '../core/util.js';
@@ -19,6 +19,7 @@ import { GARAGE } from '../world/map.js';
 import { TRAITS } from '../actors/backups.js';
 import { EV_NAME, storyWait } from '../audio/radio.js';
 import { objText } from '../game/objective-flow.js';
+import { genHot } from '../game/objective-update.js';
 import { CARDS, ENTER, kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
 const hc = {};
@@ -154,6 +155,23 @@ function hudFade() {
   const rt = important ? 1 : 0.62;
   HUDF.radarA += (rt - HUDF.radarA) * Math.min(1, dt * 3);
 }
+// the gun itself over its name, as it is (gunpics.js)
+function panelPic(id, of) {
+  if (hc.gunPic === id) return;
+  const pic = of(id),
+    cv = $('gunPic');
+  cv.hidden = !pic;
+  hc.gunPic = pic ? id : null;
+  if (!pic) return;
+  const c = cv.getContext('2d'),
+    w = picWidth(pic, 424),
+    k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
+  c.clearRect(0, 0, 440, 110);
+  c.shadowColor = 'rgba(0,0,0,0.8)';
+  c.shadowBlur = 8;
+  c.shadowOffsetY = 4;
+  c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
+}
 function gunPanel() {
   // Compact never expands on its own: pickups and swaps show inside the compact panel
   const full = GS.meta.hud && GS.meta.hud.size === 'full',
@@ -202,6 +220,19 @@ function gunPanel() {
       }
       return;
     } // on the truck's gun: your own gun and your ability wait until you're down off it
+    const K = GS.guard && GS.guard.on ? GS.guard : null;
+    if (K) {
+      panelPic('st_hmg', modelPic);
+      setT('gunName', K.load > 0 ? 'Loading…' : 'Heavy gun');
+      $('gunName').classList.toggle('rl', K.load > 0);
+      const k = 'hmg' + K.rounds + '|' + K.carry;
+      if (hc.gunAmmo !== k) {
+        hc.gunAmmo = k;
+        $('gunAmmo').className = 'ga' + (!K.rounds && !K.carry ? ' out' : K.rounds <= 12 ? ' low' : '');
+        $('gunAmmo').innerHTML = `<b>${K.rounds}</b> / ${K.carry} ${K.carry === 1 ? 'belt' : 'belts'}`;
+      }
+      return;
+    } // at the Guard's gun: what's in it, and the belts you have with you
   }
   const G = GUNS[GS.P.gun],
     mag = GS.P.mag[GS.P.gun],
@@ -221,23 +252,7 @@ function gunPanel() {
   );
   $('gunName').classList.toggle('rl', rl);
   $('gunCur').classList.toggle('sw', now < (HUDF.swapT || 0));
-  if (hc.gunPic !== GS.P.gun) {
-    // the gun itself over its name, as it is (gunpics.js)
-    const pic = gunPic(GS.P.gun),
-      cv = $('gunPic');
-    cv.hidden = !pic;
-    if (pic) {
-      hc.gunPic = GS.P.gun;
-      const c = cv.getContext('2d'),
-        w = picWidth(pic, 424),
-        k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
-      c.clearRect(0, 0, 440, 110);
-      c.shadowColor = 'rgba(0,0,0,0.8)';
-      c.shadowBlur = 8;
-      c.shadowOffsetY = 4;
-      c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
-    }
-  }
+  panelPic(GS.P.gun, gunPic);
   const ak = rl + '|' + mag + '|' + res + '|' + pl;
   if (hc.gunAmmo !== ak) {
     hc.gunAmmo = ak;
@@ -288,6 +303,10 @@ export function updateHud() {
   setT('hpTxt', `${Math.ceil(Math.max(0, GS.P.hp))} / ${Math.round(S.maxHp)}`);
   setT('waveTxt', GS.RUN.hm ? `Horde ${Math.max(1, GS.wave)}` : `Night ${Math.max(1, GS.wave)} / ${FINAL_NIGHT}`);
   setT('objTxt', objText());
+  if (hc.objHot !== genHot()) {
+    hc.objHot = genHot();
+    $('objTxt').classList.toggle('hot', hc.objHot);
+  } // the job's generator, with something at it
   const left = GS.queue.length + GS.enemies.length,
     sg = GS.RUN.sg,
     quiet = sg && sg.lull > 0 && GS.enemies.filter(e => !e.dead && !e.dormant).length <= 3;
@@ -334,7 +353,7 @@ export function updateHud() {
           ? 'The ride out'
           : 'Get to the chopper'
         : GS.RUN.jobPend && GS.nightDone
-          ? 'Convoy calling…'
+          ? 'The convoy is calling…'
           : GS.P && GS.P.ride === 'truck'
             ? 'On the gun · hold click to fire'
             : GS.RUN.moveOut && GS.nightDone
@@ -357,25 +376,25 @@ export function updateHud() {
                     : GS.truck && GS.truck.garage && !GS.truck.gone
                       ? 'The truck is starting'
                       : !GS.truck && GARAGE && !GARAGE.open
-                        ? 'There is a truck in a garage here · listen'
+                        ? 'There is a truck in a garage here'
                         : 'A truck is on its way'
               : GS.nightDone && !left && GS.interT > 0
                 ? GS.crates.some(c => c.dawn && !c.open) && GS.interT <= 4.05 && (GS.RUN.dawnX || 0) < 14
-                  ? `Drop unopened · ${ENTER()} starts night ${GS.wave + 1}`
+                  ? `Open the supply crate · ${ENTER()} starts night ${GS.wave + 1}`
                   : storyWait() && GS.interT <= 4.05
-                    ? `Channel 9 is on the air · ${ENTER()} starts night ${GS.wave + 1}`
+                    ? `Listen to the radio · ${ENTER()} starts night ${GS.wave + 1}`
                     : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive
                   ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to call it now`
                   : quiet
-                    ? 'Quiet'
+                    ? 'Quiet for now'
                     : GS.RUN.tut
                       ? 'Training'
                       : left
-                        ? `${left} still walking`
+                        ? `${left} ${left === 1 ? 'zombie' : 'zombies'} left`
                         : GS.obj && !GS.obj.done
-                          ? 'Finish the job'
-                          : 'Hold on'
+                          ? 'Finish the job before dawn'
+                          : 'Almost dawn'
   );
   {
     const w = GS.ev && !GS.nightDone && !GS.evac ? GS.ev : null;

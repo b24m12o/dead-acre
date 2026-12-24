@@ -18,7 +18,7 @@ for (const v of ['Hawk','Reyes']) { GS.RUN.voice=v; T(RADIO.favour.relay(),v); }
 for (const k of [true,false]) { GS.RUN.relayOk=k; GS.RUN.favours=1; const [who,t]=storyEnd(); T(t,who); } GS.RUN.relayOk=undefined; GS.RUN.favours=0;
 for (const [l,[who,t]] of Object.entries(ARRIVE)) T(t, who);
 for (const c of Object.values(RCH)) both(c.line);
-for (const d of ['east','south-east','south','south-west','west','north-west','north','north-east']) both('Nine, big group breaking through on your ' + d + ' side. Find a choke point.');
+for (const d of ['east','south-east','south','south-west','west','north-west','north','north-east']) both('Nine, big group breaking through on your ' + d + ' side. Get ready.');
 ['Hawk here. Relay is strong, I am coming straight in on your signal.','Hawk here. No relay, I am flying blind. Give me time, nine.'].forEach(t=>T(t,'Hawk'));
 ['We heard. Nothing you could do, nine. Keep moving.','Lost one of yours? Copy. Keep the rest close.','They did not make it. Eyes up, nine.','Hale made it to the trucks. I could kiss you, nine.','Copy, nine. You know the drill. Hold till dawn.','That is the drill, nine. The rest of them heard the shooting. Hold till dawn.'].forEach(both);
 for (const f of [0,1,3]) for (const c of [[],['a']]) { GS.RUN.favours=f; GS.RUN.aboard=c; const [who,t]=storyEnd(); T(t,who); }

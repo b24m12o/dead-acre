@@ -138,10 +138,10 @@ function arrive(H) {
     H.alert = H.moving = true;
     showStreak(
       'Every one of them',
-      `${H.n} of the dead heard the rotors · from the ${dirName(H.a)} and the ${dirName(H.a2)} · hold the landing zone`,
+      `${H.n} zombies heard the helicopter · from the ${dirName(H.a)} and the ${dirName(H.a2)} · stay near the landing zone`,
       true
     );
-    radio('Nine, big group breaking through on your ' + dirName(H.a) + ' side. Find a choke point.');
+    radio('Nine, big group breaking through on your ' + dirName(H.a) + ' side. Get ready.');
     sfx.rumble(GS.P.x + Math.cos(H.a) * 500, GS.P.y + Math.sin(H.a) * 500);
     shake(0.18);
     MUS.sting = true;
@@ -153,11 +153,11 @@ function arrive(H) {
   showStreak(
     H.bridge ? 'Both ends of the bridge' : H.small ? 'A small horde' : 'Horde',
     H.bridge
-      ? `${H.n} of them on Route 9, from the west and the east · the bridge is the only way over the river`
-      : `${H.n} of them, coming in from the ${dirName(H.a)}${H.ents.length > 1 ? ` and the ${dirName(H.a2)}` : ''} · watch the radar and pick your ground`,
+      ? `${H.n} zombies are coming over the bridge, from the west and from the east`
+      : `${H.n} zombies are coming from the ${dirName(H.a)}${H.ents.length > 1 ? ` and the ${dirName(H.a2)}` : ''} · get ready, they have not seen you yet`,
     true
   );
-  radio('Nine, big group breaking through on your ' + dirName(H.a) + ' side. Find a choke point.'); // a line Reyes has voiced
+  radio('Nine, big group breaking through on your ' + dirName(H.a) + ' side. Get ready.'); // a line Reyes has voiced
   sfx.rumble(GS.P.x + Math.cos(H.a) * 500, GS.P.y + Math.sin(H.a) * 500);
   shake(0.1);
   MUS.floor = 0.6;
@@ -173,7 +173,7 @@ function alertAll(H) {
       e.aw = Math.max(e.aw || 0, 6);
       sprint(e);
     }
-  showStreak('It has you', 'The whole horde is coming · keep moving, pick a choke point', true);
+  showStreak('They saw you', 'The whole horde is coming for you · keep moving', true);
   MUS.sting = true;
   MUS.floor = 0.9;
   MUS.floorT = GS.time + 30;
@@ -220,7 +220,7 @@ function sprint(e) {
   e.sp *= rand(0.95, 1.08) * (GS.RUN.hm ? 1 + 0.015 * GS.wave : 1);
 }
 const CHAIN_GAP = 2.5; // seconds between kills before the chain breaks
-const CHAIN_CALL = { 25: 'Twenty-five', 50: 'Fifty', 100: 'A hundred', 150: 'A hundred and fifty', 200: 'Two hundred' };
+const CHAIN_CALL = [25, 50, 100, 150, 200]; // how many in a row are worth a word
 export function hordeKilled(e, src) {
   const H = GS.horde;
   if (!H || !e.horde) return;
@@ -232,8 +232,8 @@ export function hordeKilled(e, src) {
   H.chain = GS.time - (H.lastK ?? -9) < CHAIN_GAP ? (H.chain || 0) + 1 : 1;
   H.lastK = GS.time;
   H.best = Math.max(H.best || 0, H.chain);
-  if (CHAIN_CALL[H.chain]) {
-    showStreak(`${H.chain} chain`, `${CHAIN_CALL[H.chain]} without a breath · keep it going`);
+  if (CHAIN_CALL.includes(H.chain)) {
+    showStreak(`${H.chain} kills in a row`, 'Keep killing for more score');
     sfx.streak && sfx.streak();
   }
   GS.score += Math.min(50, H.chain) * 2; // the chain pays: every kill in it is worth more
@@ -249,7 +249,7 @@ export function hordeKilled(e, src) {
         H.wire ? `${H.wire} on the wire` : '',
         H.boom ? `${H.boom} in blasts` : '',
         H.blast >= 5 ? `biggest blast ${H.blast}` : '',
-        `best chain ${H.best}`,
+        `${H.best} in a row`,
         `+${pay} scrap`,
       ].filter(Boolean);
     GS.runSeeds += pay;
@@ -260,9 +260,9 @@ export function hordeKilled(e, src) {
     shake(0.25);
     if (H.finale) {
       GS.runSeeds += pay; // the last stand pays double
-      GS.later.push({ t: 0.9, fn: () => showStreak('Not one of them left', bits.join(' · '), true) });
+      GS.later.push({ t: 0.9, fn: () => showStreak('All of them are dead', bits.join(' · '), true) });
     } else {
-      GS.later.push({ t: 0.9, fn: () => showStreak('Horde down', bits.join(' · '), true) });
+      GS.later.push({ t: 0.9, fn: () => showStreak('The horde is dead', bits.join(' · '), true) });
       GS.later.push({
         t: 1.2,
         fn: () => radio('Supply crate down. Ammo and gear inside, no gun. Grab it while it is quiet.'),
