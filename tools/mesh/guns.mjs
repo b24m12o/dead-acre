@@ -458,6 +458,27 @@ const mag = (name, B, reg) => ({
   ONE: true,
   MRES: name === 'pistol' ? 0.2 : 0.28,
 });
+// a round on its own, between the fingers as a gun's loaded one at a time (fig3d.js): its middle at the origin, nose
+// along +x; a red hull on a brass head, or brass with a lead nose (a touch over life size, as the pistol is)
+const round = (half, r, model, reg) => ({
+  BONES,
+  BOUNDS: [
+    [-half - 0.4, -r - 0.4, -r - 0.4],
+    [half + 0.4, r + 0.4, r + 0.4],
+  ],
+  GLSL:
+    LIB +
+    `
+float tube(vec3 p, float a, float b, float r){ vec2 d=vec2(length(p.yz)-r, max(a-p.x,p.x-b)); return min(max(d.x,d.y),0.0)+length(max(d,0.0)); }
+float model(vec3 p){ return ${model}; }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=${reg}; }
+`,
+  REGION,
+  SCALE: 1,
+  RIGID: true,
+  ONE: true,
+  MRES: 0.12,
+});
 // the Fire Chief's axe, in its owner's hands (fig3d.js): a long hickory handle from the hand at its foot (the origin),
 // along +x to the head: the red-painted steel, the blade's edge up (+z) ground bright, the pick down
 const AXE = {
@@ -962,6 +983,19 @@ export const GUNS = {
     ),
     SCALE: 1.2,
   }, // (a fifth over life size: in two hands at the chin it was lost between them)
+  shell_shotgun: round(1.05, 0.42, 'min(tube(p,-0.95,1.05,0.36),tube(p,-1.05,-0.45,0.42))', 'p.x<-0.45?20:39'),
+  shell_lever: round(
+    1,
+    0.3,
+    'min(tube(p,-1.0,0.3,0.28),sdCap(p,vec3(0.2,0.0,0.0),vec3(0.8,0.0,0.0),0.24,0.14))',
+    'p.x<0.3?20:38'
+  ),
+  shell_launcher: round(
+    1.5,
+    0.85,
+    'min(tube(p,-1.5,0.1,0.72),smin(tube(p,-0.1,0.5,0.78),length(p-vec3(0.7,0.0,0.0))-0.74,0.1))',
+    'p.x<0.0?20:54'
+  ),
   mag_rifle: mag(
     'rifle',
     [

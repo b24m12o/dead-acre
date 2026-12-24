@@ -15,6 +15,7 @@ const SHAPE = {
   over: { f: all([1.0, 1.2, 0.5]), t: [0.35, 0.2, 0.2], at: [2.7, 1.6] }, // over the other hand
   flat: { f: all([-0.1, 0.08, 0.05]), t: [-0.1, 0, 0], at: [2.0, 0.5] },
   open: { f: all([0.25, 0.4, 0.25]), t: [0, 0.1, 0.1], at: [2.9, 1.4] }, // on its way to something
+  easy: { f: all([0.5, 0.65, 0.4]), t: [0.2, 0.2, 0.15], at: [2.9, 1.4] }, // the same, at its ease: to the pouch and back
   work: {
     f: [
       [0.45, 0.6, 0.35],

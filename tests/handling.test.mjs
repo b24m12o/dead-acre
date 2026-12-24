@@ -29,6 +29,10 @@ export async function run(b) {
     const up = () => { const q = P._r3 * TWn * 4 + 3 * 12, D = DATA, v = [D[q + 2], D[q + 6], D[q + 10]], n = Math.hypot(...v); return v.map(x => x / n); };
     P.owned = ['pistol', 'rifle', 'shotgun']; for (const g of P.owned) P.mag[g] = magSize(g); for (const k in P.ammo) P.ammo[k] = 90;
     const home = g => { keys.clear(); P.x = spot[0]; P.y = spot[1]; P.vx = P.vy = 0; equip(g, true); for (let i = 0; i < 40; i++) frame(); };
+    // each gun held: how far his left elbow is open (straight: 180), and how far that hand is short of the gun
+    out.held = {}; { const own0 = P.owned; for (const g of ['pistol', 'smg', 'rifle', 'shotgun', 'auto', 'hunter', 'lever', 'lmg', 'launcher']) { P.owned = ['pistol', g]; P.mag[g] = magSize(g); home(g);
+      const s = at(11, r[11]), e = at(12, r[12]), w = wrist(12), a = s.map((v, i) => v - e[i]), c = w.map((v, i) => v - e[i]), l = P._lhv.w, G = P._grip, R = P._gunR, to = [0, 1, 2].map(i => G[i] + R[i * 3] * l[0] + R[i * 3 + 1] * l[1] + R[i * 3 + 2] * l[2]);
+      out.held[g] = { bend: Math.round(Math.acos((a[0] * c[0] + a[1] * c[1] + a[2] * c[2]) / Math.hypot(...a) / Math.hypot(...c)) * 57.3), short: +dist(w, to).toFixed(1) }; } P.owned = own0; }
     // the roll, to a side and ahead
     out.roll = {};
     for (const k of ['w', 'd']) {
@@ -75,6 +79,12 @@ export async function run(b) {
   })()`);
   await pg.close();
   check(!o.err, o.err);
+  // (it was dead straight on the longest three, and short of them)
+  for (const [g, v] of Object.entries(o.held))
+    check(
+      v.bend > 60 && v.bend < 140 && v.short < 1,
+      `holding the ${g}, his left arm should be bent and on it: elbow at ${v.bend} degrees, the hand ${v.short} off`
+    );
   for (const [k, v] of Object.entries(o.roll)) {
     const way = k === 'w' ? 'to a side' : 'ahead';
     check(v.over < -0.8, `a roll ${way} should take him right over: his chest only got to ${v.over}`);
