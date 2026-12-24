@@ -64,8 +64,9 @@ export function handOn(S, H, side, fd, yaw, dt, s) {
     a = nrm(off([H.a[0] + fd[0] * w, H.a[1] + fd[1] * w, H.a[2] + fd[2] * w], b)),
     own = v => [v[0] * c + v[1] * n, -v[0] * n + v[1] * c, v[2]],
     out = v => [v[0] * c - v[1] * n, v[0] * n + v[1] * c, v[2]];
-  if (!S.v || dt <= 0 || dt >= 0.1) {
-    if (!S.v || dt > 0) {
+  if (!S.a || dt <= 0 || dt >= 0.1) {
+    // (new, or left to itself till now: handAlong)
+    if (!S.a || dt > 0) {
       S.a = own(a);
       S.b = own(b);
       S.v = sh.v.slice();
