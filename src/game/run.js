@@ -18,6 +18,7 @@ import { stationReset } from './station.js';
 import { momentsReset } from './moments.js';
 import { spanReset } from './drawbridge.js';
 import { poolReset } from './pool.js';
+import { parkReset } from './truckpark.js';
 import { resetTraps } from './traps.js';
 import { resetSpecials } from '../actors/specials.js';
 let mapCache = { fresh: false, d: '' };
@@ -125,6 +126,7 @@ export function newRun(forMenu = false) {
   buildDoors(); // a door in each doorway of every house still standing (doors.js)
   spanReset(); // Mill River's drawbridge (drawbridge.js)
   poolReset(); // the Starlite's pool, and its sign (pool.js)
+  parkReset(); // Route 9's truck stop: its trailers and its loads of logs (truckpark.js)
   momentsReset(); // the diner, the school bell, the canopy's lights (moments.js)
   resetSpecials();
   resetAmbience();

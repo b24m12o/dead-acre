@@ -12,6 +12,7 @@ import { kn } from './binds.js';
 import { tickMoments } from '../game/moments.js';
 import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
+import { tickPark } from '../game/truckpark.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
 import { GS } from './gs.js';
@@ -381,6 +382,7 @@ export function update(dt) {
   tickMoments(dt);
   tickSpan(dt);
   tickPool(dt); // the motel's pool
+  tickPark(dt); // the gas station's truck stop
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);

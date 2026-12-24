@@ -5,6 +5,7 @@
 // texture, and runs of figures are drawn together, many in one call, into the same colour, glow and normal buffers as
 // the pictures, so the street's lights light them like everything else; and into the moon's, the lamps' and your
 // flashlight's shadows. Settings: 3D models (opt.b3d) switches them; off, or until the meshes arrive, the pictures draw.
+import { frost } from '../game/truckpark.js';
 import { unpackMesh } from './meshpack.js';
 import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
@@ -1741,10 +1742,20 @@ function poseZombie(e, D, o) {
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)
   D.set([e.x, e.y + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
-  D.set([sk[0] * 0.86, sk[1] * 0.86, sk[2] * 0.86, bald ? 0 : 1], q + 4);
-  D.set([shc[0] * tc[0], shc[1] * tc[1], shc[2] * tc[2], slv], q + 8);
-  D.set([pa[0], pa[1], pa[2], LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1], q + 12);
-  D.set([ha[0], ha[1], ha[2], hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
+  const ice = e.cold > 0 ? 0.62 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
+    rime = (c, k, w) => (ice ? c * k + (w - c * k) * ice : c * k);
+  D.set([rime(sk[0], 0.86, 0.62), rime(sk[1], 0.86, 0.74), rime(sk[2], 0.86, 0.86), bald ? 0 : 1], q + 4);
+  D.set([rime(shc[0], tc[0], 0.5), rime(shc[1], tc[1], 0.58), rime(shc[2], tc[2], 0.66), slv], q + 8);
+  D.set(
+    [
+      rime(pa[0], 1, 0.42),
+      rime(pa[1], 1, 0.49),
+      rime(pa[2], 1, 0.56),
+      LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1,
+    ],
+    q + 12
+  );
+  D.set([rime(ha[0], 1, 0.6), rime(ha[1], 1, 0.68), rime(ha[2], 1, 0.74), hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
   D.set(
     [gT, gT, gT, brute || hop || riot || name === 'armored' ? 0 : LK.pa ? LK.pat : Math.floor(hsh(id, 47) * 5)],
     q + 20

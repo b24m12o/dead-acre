@@ -52,6 +52,7 @@ import { scorchWalls, wallHit } from '../world/wear.js';
 import { WINDX, blastWorld } from '../world/physics.js';
 import { shockStreet } from '../world/shock.js';
 import { poolBox } from './pool.js';
+import { parkBlast } from './truckpark.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -1337,6 +1338,7 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
   if (dmg > 0)
     for (const c of cars)
       if (!c.dead && d2(x, y, c.x, c.y) < (Rg + 50) ** 2) damageCar(c, dmg * 1.5 * fall(c.x, c.y, 0.2) + 40);
+  if (dmg > 0) parkBlast(x, y, Rg);
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 18 * GK) ** 2) {
       const cc = c;

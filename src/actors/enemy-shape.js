@@ -179,6 +179,7 @@ export const blankEnemy = () => ({
   sup: undefined,
   grip: undefined,
   burn: undefined,
+  cold: 0,
   splay: undefined,
   rcx: undefined,
   gT: undefined,

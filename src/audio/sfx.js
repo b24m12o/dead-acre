@@ -240,6 +240,69 @@ export const sfx = {
     tone(1480, 0.4, 'sine', 0.025, 1, 0, 0, b);
     noise(0.04, 0.06, 6000, 3000, 'highpass', 0, b);
   }, // steel sign on asphalt
+  // the truck stop (game/truckpark.js): a chain shot off, its links running out over steel
+  chainOff(x, y) {
+    if (!thr('chainOff', 120)) return;
+    const b = spat(x, y);
+    noise(0.05, 0.3, 5200, 2600, 'highpass', 0, b);
+    tone(1840, 0.16, 'triangle', 0.06, 0.9, 0, 0, b);
+    for (let i = 0; i < 11; i++) {
+      const d = 0.06 + i * 0.034 + rand(0, 0.02);
+      noise(0.03, 0.12 * (1 - i / 14), rand(2600, 4600), 1800, 'bandpass', d, b);
+      tone(rand(1500, 2900), 0.05, 'triangle', 0.018, 0.97, d, 0, b);
+    }
+  },
+  // a refrigerated trailer's motor, heard a second or so at a time while you're by it: a small diesel, idling
+  motor(x, y) {
+    if (!thr('reefer', 900)) return;
+    const b = spat(x, y);
+    tone(46, 1.25, 'sawtooth', 0.05, 1, 0, 170, b);
+    tone(69.5, 1.25, 'triangle', 0.034, 1, 0, 260, b);
+    noise(1.25, 0.03, 420, 380, 'bandpass', 0, b);
+  },
+  // and running dry: it hunts, coughs, and the body of it shudders to a stop
+  motorDies(x, y) {
+    if (!thr('motorDies', 250)) return;
+    const b = spat(x, y);
+    tone(48, 1.1, 'sawtooth', 0.09, 0.8, 0, 220, b);
+    for (const [d, f] of [
+      [1.05, 42],
+      [1.4, 37],
+      [1.86, 31],
+    ]) {
+      tone(f, 0.2, 'sawtooth', 0.11, 0.6, d, 260, b);
+      noise(0.12, 0.14, 700, 160, 'lowpass', d, b);
+    }
+    noise(0.7, 0.05, 2600, 700, 'highpass', 2.05, b); // the air going out of it
+  },
+  // a fist on the inside of a steel box
+  boxBang(x, y) {
+    if (!thr('boxBang', 90)) return;
+    const b = spat(x, y),
+      n = randi(1, 3);
+    for (let i = 0; i < n; i++) {
+      const d = i * rand(0.2, 0.32);
+      noise(0.13, 0.4, 330, 90, 'lowpass', d, b);
+      tone(rand(88, 104), 0.28, 'triangle', 0.09, 0.86, d, 420, b);
+    }
+  },
+  // a load of logs going: the wood shifting, then the long low roll of it over asphalt
+  logs(x, y) {
+    if (!thr('logs', 900)) return;
+    const b = spat(x, y);
+    noise(0.5, 0.2, 900, 300, 'bandpass', 0.02, b);
+    noise(3.6, 0.42, 190, 70, 'lowpass', 0.25, b);
+    noise(2.6, 0.1, 620, 240, 'bandpass', 0.4, b);
+    tone(38, 2.8, 'sine', 0.14, 0.8, 0.3, 0, b);
+  },
+  // one of them landing, or knocking against another (k: how hard)
+  logDown(x, y, k = 1) {
+    if (!thr('logDown', 45)) return;
+    const b = spat(x, y);
+    tone(rand(66, 84), 0.26, 'sine', 0.2 * k, 0.6, 0, 0, b);
+    noise(0.09, 0.26 * k, rand(520, 760), 220, 'bandpass', 0, b);
+    tone(rand(290, 390), 0.07, 'triangle', 0.05 * k, 0.8, 0.004, 0, b);
+  },
   tyre(x, y) {
     const b = spat(x, y);
     noise(0.5, 0.08, 320, 120, 'lowpass', 0, b);

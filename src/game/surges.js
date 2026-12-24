@@ -1,5 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { momentsSurge } from './moments.js';
+import { parkSurge } from './truckpark.js';
 import { placeNight } from './setpieces.js';
 import { ownWay } from './ways-up.js';
 import { GK } from '../core/scale.js';
@@ -124,6 +125,7 @@ function surgeGo(SG) {
   GS.spawnT = 0.4;
   const last = SG.i >= SG.cuts.length;
   momentsSurge(SG.i, last);
+  parkSurge(last);
   MUS.sting = true;
   MUS.floor = last && SG.piece === 'horde' ? 0.85 : last ? 0.65 : 0.5;
   MUS.floorT = GS.time + (last ? 16 : 10);

@@ -18,7 +18,7 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { BELL_AT, LAYOUTS, PIT, POOL, SPAN, paintLayout } from './layouts.js';
+import { BELL_AT, LAYOUTS, PARK, PIT, POOL, SPAN, paintLayout, truckPark } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -170,6 +170,7 @@ export function generateMap() {
   BELL_AT.on = false;
   SPAN.on = false;
   POOL.on = false;
+  PARK.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
   if (LAYOUT === 'main' && D !== 'town') LAYOUT = ''; // (Main Street is the town's: anywhere else it's that district's own map)
   HELIPAD = null;
@@ -245,31 +246,31 @@ export function generateMap() {
       ph: rand(0, 50),
       lantern,
     });
-  if (LAYOUTS[LAYOUT])
-    LAYOUTS[LAYOUT]({
-      D,
-      set,
-      clear: (x, y) => {
-        grid[y * MW + x] = 0;
-        ttype[y * MW + x] = 0;
-      },
-      free,
-      clearOK,
-      bigRuin,
-      lampAt,
-      c0,
-      CAR_COLS,
-      houses,
-      cars,
-      trees,
-      fires,
-      crystals,
-      roads: (rx, ry) => {
-        RX = rx;
-        RY = ry;
-      },
-      helipad: p => (HELIPAD = p),
-    });
+  const kit = {
+    D,
+    set,
+    clear: (x, y) => {
+      grid[y * MW + x] = 0;
+      ttype[y * MW + x] = 0;
+    },
+    free,
+    clearOK,
+    bigRuin,
+    lampAt,
+    c0,
+    CAR_COLS,
+    houses,
+    cars,
+    trees,
+    fires,
+    crystals,
+    roads: (rx, ry) => {
+      RX = rx;
+      RY = ry;
+    },
+    helipad: p => (HELIPAD = p),
+  };
+  if (LAYOUTS[LAYOUT]) LAYOUTS[LAYOUT](kit);
   // a campaign stop with a layout of its own: the rest of the map (and how it's painted) is the district's
   else if (D === 'town') {
     // street grid: 3-tile asphalt + 1-tile sidewalks
@@ -446,12 +447,15 @@ export function generateMap() {
         lampAt(bx, by, bx, by - s * 54);
       }
   } else if (D === 'highway') {
-    // Route 9: a wide highway across the middle, a gas station to the north, farm ruins to the south
+    // Route 9: a wide highway across the middle, a gas station to the north, its truck stop to the south
     for (let x = 2; x < MW - 2; x++) for (let d = -4; d <= 4; d++) ROAD[(30 + d) * MW + x] = Math.abs(d) <= 3 ? 1 : 2;
     for (let y = 15; y <= 25; y++) for (let x = 10; x <= 36; x++) if (!ROAD[y * MW + x]) ROAD[y * MW + x] = 3;
     const st = { x: 27, y: 16, w: 8, h: 6, style: 'store' };
     houses.push(st);
     for (let y = st.y; y < st.y + st.h; y++) for (let x = st.x; x < st.x + st.w; x++) ROAD[y * MW + x] = 0; // (a shop's floor, not the forecourt's asphalt)
+    truckPark(kit, (x0, y0, x1, y1) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) RES[y * MW + x] = 1;
+    }); // south of the road: the truck stop
     bigRuin();
     for (let k = 0; k < st.w; k++) {
       set(st.x + k, st.y, 5);
@@ -536,40 +540,6 @@ export function generateMap() {
       let ok = Math.abs(x - c0) > 6;
       for (let k = 0; k < 3; k++) if (!free(x + k, y)) ok = false;
       if (ok) for (let k = 0; k < 3; k++) set(x + k, y, 5);
-    }
-    for (let i = 0, tries = 0; i < 4 && tries < 300; tries++) {
-      const w = randi(4, 6),
-        h = randi(4, 5),
-        x = randi(4, MW - 5 - w),
-        y = randi(38, MH - 5 - h);
-      let ok = true;
-      for (let j = -1; j <= h && ok; j++)
-        for (let k = -1; k <= w; k++)
-          if (ROAD[(y + j) * MW + x + k] || grid[(y + j) * MW + x + k]) {
-            ok = false;
-            break;
-          }
-      if (!ok || houses.some(o => x < o.x + o.w + 2 && x + w + 2 > o.x && y < o.y + o.h + 2 && y + h + 2 > o.y))
-        continue;
-      houses.push({ x, y, w, h });
-      const door = randi(0, 3);
-      for (let k = 0; k < w; k++)
-        for (const [yy, sd] of [
-          [y, 0],
-          [y + h - 1, 2],
-        ]) {
-          const gap = sd === door && k === Math.floor(w / 2);
-          if (!gap && Math.random() < 0.75) set(x + k, yy, 5);
-        }
-      for (let j = 1; j < h - 1; j++)
-        for (const [xx, sd] of [
-          [x, 3],
-          [x + w - 1, 1],
-        ]) {
-          const gap = sd === door && j === Math.floor(h / 2);
-          if (!gap && Math.random() < 0.75) set(xx, y + j, 5);
-        }
-      i++;
     }
     for (let i = 0; i < 12; i++) {
       const x = randi(4, MW - 5),
