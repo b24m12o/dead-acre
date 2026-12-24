@@ -1592,9 +1592,9 @@ function tickRide(dt, onLeave) {
       // truck just went (it stopped you on foot short of the gap)
       const [fx, fy] = along(r.path, r.s + TL / 2);
       query(fx, fy, 70 * GK, z => {
-        if (!z.dead && z.dying === undefined && z.type !== 'queen')
+        if (!z.dead && z.dying === undefined && z.type !== 'queen' && !z.cling)
           hurtEnemy(z, 400, false, Math.cos(T.a), Math.sin(T.a), 3, 'truck');
-      }); // whatever stood between the bumper and the wrecks
+      }); // whatever stood between the bumper and the wrecks (not one hanging off the side)
       if (!B.hp) {
         floatText(B.cars[0].x, B.cars[0].y - 40, 'Through', '#ffd08a', 18);
         honk(0.8);

@@ -25,6 +25,7 @@ const ALL = [
   'bosses',
   'places',
   'ride',
+  'cab',
   'evac',
   'trigger',
   'blast',
