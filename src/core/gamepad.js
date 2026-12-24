@@ -90,6 +90,10 @@ function pressable() {
     const cx = clamp(r.left + r.width / 2, 1, innerWidth - 2),
       cy = clamp(r.top + r.height / 2, 1, innerHeight - 2),
       top = document.elementFromPoint(cx, cy);
+    if (GS.state === 'levelup' && el.matches('#cards .card')) {
+      out.push([el, r]);
+      continue;
+    } // (being dealt in from below, a card's middle can still be over the buttons under them: it's there to be picked all the same, or A in that moment put you on Later)
     const off = r.bottom < 0 || r.top > innerHeight; // scrolled out of a long panel: still reachable, focus brings it in
     if (!off && !(top && (el.contains(top) || top.contains(el)))) continue; // under another screen (its own parent on top is a card not yet armed, or a label)
     if (off && !scrollsWith(el)) continue;

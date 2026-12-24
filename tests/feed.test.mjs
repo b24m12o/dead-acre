@@ -15,14 +15,15 @@ export async function run(b) {
     hold();
     out.victims = victims.length;
     out.clear = victims.every(v => !blockPt(v.x, v.y));
-    const P = GS.P;
-    // (a body, and a spot a few metres off that it can be seen from: not with the car it lies by in between)
+    // a body, and open ground a few metres from it with the body in plain view (feeding.js: it goes to what it sees)
+    const P = GS.P, clear = (x, y, v) => !blockPt(x, y) && los(x, y, v.x, v.y);
     let v = null, at = null;
-    for (const b of victims) for (const [dx, dy] of [[-60, 50], [60, 50], [-60, -50], [60, -50], [0, 75], [75, 0]]) if (!v && canKneel(b) && !blockPt(b.x + dx, b.y + dy) && los(b.x + dx, b.y + dy, b.x, b.y)) { v = b; at = [b.x + dx, b.y + dy]; }
+    for (const q of victims) for (let a = 0; a < 6.28 && !at; a += 0.4) { const x = q.x + Math.cos(a) * 78, y = q.y + Math.sin(a) * 78; if (canKneel(q) && clear(x, y, q)) { v = q; at = [x, y]; } }
     if (!v) return out;
-    // you far off, out of its way; it a few metres from the body
-    P.x = v.x + 900; P.y = v.y;
-    for (let i = 0; i < 30 && blockPt(P.x, P.y); i++) P.y += 40;
+    IDLE.rate = 0; // (nor does it stop to sway, or beat on a window: that's idle.test)
+    // you far off, out of its way, on the map
+    P.x = v.x + (v.x < WW / 2 ? 900 : -900); P.y = v.y;
+    for (let i = 0; i < 60 && blockPt(P.x, P.y); i++) P.y = v.y + (i % 2 ? -1 : 1) * 20 * (i + 1);
     const e = makeEnemy('skitter', ...at); e.emerge = 1; e.aw = 0; if (e.run) { e.run = false; e.sp /= 2.5; } // (an ordinary walker: a runner doesn't stop to feed)
     const step = n => { for (let i = 0; i < n; i++) { hold(); P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); GS.enemies = GS.enemies.filter(o => o === e); } };
     let t = 0;
@@ -41,7 +42,7 @@ export async function run(b) {
       if (!blockPt(x, y) && los(e.x, e.y, x, y)) { seen = [x, y]; break; }
     }
     out.inSight = !!seen;
-    if (seen) { P.x = seen[0]; P.y = seen[1]; step(60 * 2); out.blind = !!(e.feed && e.feed.st === 'eat') && !(e.aw > 0); P.x += 600; for (let i = 0; i < 30 && blockPt(P.x, P.y); i++) P.y += 40; }
+    if (seen) { P.x = seen[0]; P.y = seen[1]; step(60 * 2); out.blind = !!(e.feed && e.feed.st === 'eat') && !(e.aw > 0); P.x = v.x + (v.x < WW / 2 ? 700 : -700); for (let i = 0; i < 60 && blockPt(P.x, P.y); i++) P.y = v.y + (i % 2 ? -1 : 1) * 20 * (i + 1); }
     // a shot: up off its knees, and coming
     e.aw = 0;
     makeNoise(P.x, P.y, 4000, false);
