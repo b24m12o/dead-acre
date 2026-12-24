@@ -19,6 +19,7 @@ import { makeEnemy } from '../actors/enemies.js';
 import { bossNight, lastNight } from './waves.js';
 import { momentsNight } from './moments.js';
 import { parkNight } from './truckpark.js';
+import { guardNight } from './guardpost.js';
 
 const inView = (x, y, m = 60) => x > cam.x - m && x < cam.x + viewW + m && y > cam.y - m && y < cam.y + viewH + m;
 // where a boss comes from at a place that has a door for it (tiles)
@@ -62,6 +63,7 @@ export function placeNight() {
   const w = GS.wave;
   momentsNight();
   parkNight();
+  guardNight();
   if (LAYOUT === 'quarry' && !bossNight(w))
     GS.later.push({
       t: 3.2,

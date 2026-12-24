@@ -107,6 +107,8 @@ export const RADIO = {
   },
   placeHawk: {
     span: 'Nine, that bridge can open. Stand at the box on the little house, and the middle goes up. Everything on it falls in the river.',
+    guard:
+      'Nine, the Guard left a heavy gun by the road, behind the sandbags. Stand at it to use it, and bring it ammo belts. There are mines on both banks, so read the signs.',
   }, // (his, on the nights he has the channel)
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',

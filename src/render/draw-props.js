@@ -2,6 +2,7 @@
 import { spanProps } from '../game/drawbridge.js';
 import { poolProps } from '../game/pool.js';
 import { parkProps } from '../game/truckpark.js';
+import { guardProps } from '../game/guardpost.js';
 import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
@@ -590,6 +591,7 @@ export function drawCasters() {
   spanProps(push); // Mill River's gates, and the bridge itself as it goes up
   poolProps(push); // the Starlite's sign, over the pool or in it
   parkProps(push, vis); // the truck stop's trailers and logs
+  guardProps(push, vis); // the Guard's gun and mines at Mill River
   DQ.sort((a, b) => a.y - b.y);
   const stones = graves3D();
   if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)

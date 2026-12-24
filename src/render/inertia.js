@@ -284,13 +284,13 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   const dt = t - S.t;
   S.t = t;
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
-  const quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
+  const quick = hero && !(e.reload > 0) && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
     haul = !hero && (e.crawl || e.half) && e.dying === undefined && !(e.cfall > 0), // (dragging itself on, its hands are quick too, and hold where they're put: its arms are fig3d.js's haulArms' to smooth)
     swap = hero && e._sw && !quick, // (changing guns: his hands go where they go, one with each gun)
     load = hero && !quick && e.reload > 0, // (nor is the hand at a reload: out to the pouch and back, the bolt snatched back and let go)
     own = quick ? (e.throwLite ? 10 : 6) : haul || swap ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
-    fling = Math.cos(Math.min(3, Math.max(1.1, 66 * dt)));
+    fling = Math.cos(Math.min(3, Math.max(quick && dt > 0 ? 2.5 : 1.1, 66 * dt))); // (the wind-up turns his forearm over in a few frames)
   const ask = e._ease || 0;
   e._ease = 0;
   let jump =

@@ -55,6 +55,7 @@ import { poolBox } from './pool.js';
 import { garageRap } from './journey.js';
 import { spanRap } from './drawbridge.js';
 import { parkBlast } from './truckpark.js';
+import { guardBlast, guardKeep } from './guardpost.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -1124,7 +1125,7 @@ export function hurtPlayer(dmg, sx, sy, why, bump = false) {
     GS.hitDirs.push({ a: Math.atan2(sy - GS.P.y, sx - GS.P.x), life: 0.8 });
     if (GS.hitDirs.length > 6) GS.hitDirs.shift();
   }
-  if (sx !== undefined) blow(GS.P, sx, sy);
+  if (sx !== undefined) blow(GS.P, sx, sy, 22, clamp(0.75 + dmg / 45, 0.8, 1.5));
   else {
     GS.P.stains = GS.P.stains || [];
     if (GS.P.stains.length < 22)
@@ -1348,7 +1349,10 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
   if (dmg > 0)
     for (const c of cars)
       if (!c.dead && d2(x, y, c.x, c.y) < (Rg + 50) ** 2) damageCar(c, dmg * 1.5 * fall(c.x, c.y, 0.2) + 40);
-  if (dmg > 0) parkBlast(x, y, Rg);
+  if (dmg > 0) {
+    parkBlast(x, y, Rg);
+    guardBlast(x, y, Rg);
+  }
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 18 * GK) ** 2) {
       const cc = c;
@@ -1432,7 +1436,7 @@ export function dropCrate(gun, alt, kits, note, alt2, title) {
       x = clamp(GS.P.x + Math.cos(a) * d, 4 * TILE, WW - 4 * TILE),
       y = clamp(GS.P.y + Math.sin(a) * d, 4 * TILE, WH - 4 * TILE);
     if (blockPt(x, y) || blockPt(x + 20, y) || blockPt(x - 20, y) || blockPt(x, y + 20) || blockPt(x, y - 20)) continue;
-    if (!reachPt(x, y) && k < 36) continue; // never in a yard you can't get into
+    if ((!reachPt(x, y) || guardKeep(x, y)) && k < 36) continue; // never among the Guard's mines, nor in a yard you can't get into
     if (
       houses.some(
         o =>

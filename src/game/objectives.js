@@ -1,5 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { parkSpot } from './truckpark.js';
+import { guardSpot } from './guardpost.js';
 import { levelUpOpened } from '../core/input.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -147,7 +148,7 @@ function makeObj(type) {
     return;
   }
   if (type === 'gen') {
-    const [x, y] = parkSpot('gen') || freeSpot(170, 320);
+    const [x, y] = parkSpot('gen') || guardSpot('gen') || freeSpot(170, 320);
     GS.obj = { type, x, y, hp: 500 + GS.wave * 70, max: 500 + GS.wave * 70 };
   } else if (type === 'rescue') {
     const [x, y] = parkSpot('rescue') || freeSpot(550, 900);
