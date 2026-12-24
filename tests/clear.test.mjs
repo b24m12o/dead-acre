@@ -46,6 +46,8 @@ export async function run(b) {
       GS.texts.length = 0; for (let k = 0; k < 40 && q.life > 0; k++) updatePBullet(q, 1 / 60); out.logs = { hit: q.life <= 0, same: L.hp === hp0 }; }
     // a tip steps aside for news, and comes back after it
     hideCallouts(); $('ticker').classList.remove('show'); await sleep(450); GS.state = 'play'; ticker('A tip that can wait its turn.'); ticker('News', 'now'); out.news = $('ticker').textContent; for (let k = 0; k < 40 && !/tip/.test($('ticker').textContent); k++) await sleep(150); out.tip = $('ticker').textContent;
+    // a machine that can hardly keep up: a line still goes by the clock (it stayed for ages)
+    hideCallouts(); $('ticker').classList.remove('show'); await sleep(450); GS.state = 'play'; ticker('Slow', 'first'); ticker('Then', 'second'); for (let k = 0; k < 4; k++) { const t = Date.now(); while (Date.now() - t < 850); await sleep(30); } out.slow = $('ticker').textContent;
     // a house to hold: a broken board is marked, from inside
     { GS.RUN.jobN = []; GS.wave = 5; GS.RUN.nextSig = { w: 6, s: 'siege' }; startWave(); const O = GS.obj; if (O && O.type === 'siege') { GS.queue = ['skitter']; GS.spawnT = 99; O.sealed = true; O.bars[1].broken = true; O.bars[1].hp = 0; out.board = markerList().filter(m => /BOARD/.test(m.label)).length; } GS.obj = null; }
     place('bridge', 11); { const B = GS.span; out.box = fire(B.x, B.y - 6, 70); out.boxIdle = B.st; }

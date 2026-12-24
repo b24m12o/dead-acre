@@ -20,6 +20,7 @@ import { spanReset } from './drawbridge.js';
 import { poolReset } from './pool.js';
 import { parkReset } from './truckpark.js';
 import { guardReset } from './guardpost.js';
+import { oxyReset } from './oxygen.js';
 import { resetTraps } from './traps.js';
 import { resetSpecials } from '../actors/specials.js';
 let mapCache = { fresh: false, d: '' };
@@ -129,6 +130,7 @@ export function newRun(forMenu = false) {
   poolReset(); // the Starlite's pool, and its sign (pool.js)
   parkReset(); // Route 9's truck stop: its trailers and its loads of logs (truckpark.js)
   guardReset(); // the Guard's gun, belts and mines at Mill River (guardpost.js)
+  oxyReset(); // St. Mary's oxygen bottles (oxygen.js)
   momentsReset(); // the diner, the school bell, the canopy's lights (moments.js)
   resetSpecials();
   resetAmbience();

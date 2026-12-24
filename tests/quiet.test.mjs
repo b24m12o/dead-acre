@@ -27,6 +27,9 @@ export async function run(b) {
       for (let dx = -80; dx <= 360 && ok; dx += 20) for (let dy = -60; dy <= 200 && ok; dy += 20) if (blockPt(x + dx, y + dy)) ok = false;
       for (const [dx, dy] of LOOK) if (ok && !los(x, y, x + dx, y + dy)) ok = false; // and nothing thin in the way of a look
       if (ok && !los(x + 260 * GK, y, x + 60 * GK, y + 170 * GK)) ok = false;
+      // (nor a post or a fence, which a look goes past)
+      for (let ty = Math.floor((y - 80) / TILE); ty <= (y + 200) / TILE && ok; ty++) for (let tx = Math.floor((x - 80) / TILE); tx <= (x + 360) / TILE && ok; tx++) if (isWall(tx, ty)) ok = false;
+      if (ok && GS.decor.some(d => Math.hypot(d.x - x - 60 * GK, d.y - y - 170 * GK) < 45)) ok = false; // (nor a bench where the noise will be)
       if (ok) spot = [x, y];
     }
     if (!spot) return { err: 'no open ground' };
@@ -96,10 +99,10 @@ export async function run(b) {
     fr(60 * 4);
     out.lostIt = !(L.hot > 0);
     // run past it and it has you
-    const hp0 = P.hp;
+    const hp0 = P.hp; let hurt = false;
     L.x = P.x + 120 * GK; L.y = P.y; L.hot = 0;
-    for (let i = 0; i < 150; i++) { P.vx = i < 40 ? 200 : 0; P.vy = 0; fr(1); }
-    out.heardFeet = P.hp < hp0 || Math.hypot(L.x - P.x, L.y - P.y) < 60 * GK;
+    for (let i = 0; i < 150; i++) { P.vx = i < 40 ? 200 : 0; P.vy = 0; fr(1); if (P.hp < hp0) hurt = true; } // (it can hurt you and you be well again by the end)
+    out.heardFeet = hurt || Math.hypot(L.x - P.x, L.y - P.y) < 60 * GK;
     clear(); home();
     // 6. a clock pulls it like the rest, back turned, and then one shove does it
     const L2 = makeSpecial('blind', P.x + 200 * GK, P.y); L2.emerge = 1;
