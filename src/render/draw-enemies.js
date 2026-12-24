@@ -4,6 +4,7 @@ import { TAU, angDiff, orNum, clamp, lerp, rand } from '../core/util.js';
 import { RIM, figTilt, lineQ, quad, scaled, setH, setRim } from './sprites.js';
 import { figK } from '../core/scale.js';
 import { R } from './atlas.js';
+import { SWIPE } from '../actors/enemy-shape.js';
 import { drawLegs, ik2 } from '../actors/legs.js';
 import { dust, part } from './effects.js';
 import { shieldUp } from '../game/combat.js';
@@ -479,7 +480,7 @@ function drawEnemy0(e) {
         ]);
       } // kneeling: the hands start where they were planted on the ground in front, and come up into the reach as it rises
       if (e.lunge > 0 && !scream && !spit) {
-        const lk = Math.sin(clamp(1 - e.lunge / 0.42, 0, 1) * Math.PI);
+        const lk = Math.sin(clamp(1 - e.lunge / SWIPE, 0, 1) * Math.PI);
         hands = hands.map(h => [h[0] + (brute ? 22 : 15) * lk, h[1] * (1 - 0.45 * lk)]);
       }
       // elite traits read by shape before colour: the runner is stripped lean and long-armed, the screamer gaunt with a

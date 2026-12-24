@@ -25,6 +25,7 @@ import { POLE, giantMove } from './boss-moves.js';
 import { flinch } from './flinch.js';
 import { blendPose, inert, twistOn } from './inertia.js';
 import { ragKnock, ragLie, ragPose } from './ragdoll.js';
+import { BLOW, SWIPE } from '../actors/enemy-shape.js';
 import { FEED, feeding } from '../actors/feeding.js';
 // a 3D figure's heights against a pictured one's (whose shadows the lamps and the torch were tuned on): about 0.3
 const SH3 = 0.3;
@@ -1357,8 +1358,8 @@ function poseZombie(e, D, o) {
     // the spitter hunched to spit; the screamer drawing breath and screaming, head back and arms out; the riot cop
     // shoving with its shield; the climber on all fours
     live = !dead && !ground,
-    rear = eased(e, 'rear', live && hulking && e.st === 'rear' ? Math.min(1, (0.7 - (e.stT || 0)) / 0.3) : 0),
-    chg = eased(e, 'chg', live && hulking && e.st === 'charge' ? 1 : 0),
+    rear = eased(e, 'rear', live && hulking && e.st === 'rear' ? 1 : 0, 0, 0.26),
+    chg = eased(e, 'chg', live && hulking && e.st === 'charge' ? 1 : 0, 0, 0.26),
     stun = eased(e, 'stun', live && hulking && e.st === 'stun' ? 1 : 0),
     swl = live && hop && e.st === 'swell' ? clamp(e.swell || 0, 0, 1) : 0,
     spt = eased(e, 'spt', live && spit && e.charging > 0 ? 1 : 0),
@@ -1386,7 +1387,14 @@ function poseZombie(e, D, o) {
       U,
     bob = (Math.abs(Math.cos(ph)) * 1.2 + (limp ? Math.max(0, Math.sin(ph)) * 1.6 : 0)) * mvv,
     crouch = e.st === 'crouch' && !dead ? 1 : 0,
-    lk = e.lunge > 0 && !ground ? Math.sin(clamp(1 - e.lunge / 0.42, 0, 1) * Math.PI) : 0;
+    // a brute's blow: one great arm up and back (wu), then over and down through you (st), the trunk after it; the
+    // other arm next time (swS)
+    clubs = hulking && e.type === 'beetle',
+    su = clubs && live && e.lunge > 0 ? clamp(1 - e.lunge / BLOW, 0, 1) : 0,
+    wu = lyS(0, 0.36, su) * (1 - lyS(0.38, 0.62, su)),
+    st = lyS(0.38, 0.62, su) * (1 - lyS(0.68, 1, su)),
+    sws = e.swS || 1,
+    lk = e.lunge > 0 && !ground ? (clubs ? st : Math.sin(clamp(1 - e.lunge / SWIPE, 0, 1) * Math.PI)) : 0;
   if (!ground) {
     yaw += Math.sin(t * 40) * (e.wob || 0) * 0.08 + (1 - mvv) * Math.sin(t * 1.2 + id) * 0.06;
     Rp = Rz(yaw);
@@ -1419,7 +1427,8 @@ function poseZombie(e, D, o) {
       (0.12 +
         hu * 0.35 +
         crouch * 0.35 +
-        lk * 0.25 +
+        lk * (clubs ? 0.42 : 0.25) -
+        wu * 0.3 +
         hf * 0.55 +
         mvv * (run ? 0.42 : 0.06) +
         (run ? 0 : G.lean + G.lurch * lurchOf(e, ph) * mvv) -
@@ -1439,7 +1448,14 @@ function poseZombie(e, D, o) {
       Rpp,
       mm(
         Ryb(lean * 0.3 + chestBend * 0.5 + gl * 0.4),
-        Rz(gt * 0.35 - sway * 0.8 + Math.sin(ph) * (0.08 + G.twist + (brute ? 0.2 : 0)) * mvv + chestSide * 0.5 + tw0)
+        Rz(
+          gt * 0.35 -
+            sway * 0.8 +
+            Math.sin(ph) * (0.08 + G.twist + (brute ? 0.2 : 0)) * mvv +
+            chestSide * 0.5 +
+            tw0 +
+            sws * (wu * 0.5 - st * 0.55)
+        )
       )
     ),
     Rc = mm(
@@ -1484,7 +1500,8 @@ function poseZombie(e, D, o) {
     if (!ground && !e.headless) e.__ht = t;
   }
   // the legs
-  const stepL = (strideLen(e) * (chg ? 1.15 : 1) * mvv) / (4 * 0.9 * k[0]) / (run || chg ? 1 : e.cad || 1), // a quarter stride each way: the planted foot keeps pace with the street
+  const stepG = (strideLen(e) * (1 + 0.15 * chg)) / (run ? 1 : lerp(e.cad || 1, 1, chg)), // (its stride, longer in a charge)
+    stepL = (stepG * mvv) / (4 * 0.9 * k[0]), // a quarter stride each way: the planted foot keeps pace with the street
     drag = run ? 1 : 0.55;
   const W = (lx, ly, lz) => [e.x + fwd[0] * lx + rt[0] * ly, e.y + fwd[1] * lx + rt[1] * ly, lz];
   // on its feet and walking the street, its feet are planted where they land (stepFeet): no sliding, no spinning on a
@@ -1494,9 +1511,9 @@ function poseZombie(e, D, o) {
   const SF =
     !feet && em >= 1 && !crouch && !climb && !clg && !(e.wbT > 0 && mvv < 0.1)
       ? stepFeet(e, dtz, yaw, 4.3 * kp * (hulking || fat ? 1.25 : 1) * (run ? 1 : G.stance), 0, r[8][2] * k[1], {
-          L: (strideLen(e) * (chg ? 1.15 : 1)) / (run || chg ? 1 : e.cad || 1),
+          L: stepG,
           ph: e.stride || 0,
-          runK: run || chg ? 1 : 0,
+          runK: run ? 1 : chg,
           lift: run ? 1.1 : limp ? 0.5 : 0.75 * G.lift,
           sz: k[1] / (FIGK * 1.0),
           short: [limp ? 0.3 : run ? 1 : drag + 0.2, 1],
@@ -1656,6 +1673,17 @@ function poseZombie(e, D, o) {
       const hw = W(h2[0] * 0.5 * ka, h2[1] * 0.68 * kw, Jp[2] - 6 * k[1]),
         f = 1 - Math.max(chg, rear);
       hand = [0, 1, 2].map(i => lerp(hand[i], hw[i], f));
+      if (su > 0 && sd === sws) {
+        const top = W(-3 * ka, sd * 17 * kw, sh[2] + 17 * ka),
+          over = W(30 * ka, sd * 7 * kw, sh[2] + 12 * ka),
+          low = W(19 * ka, -sd * 5 * kw, sh[2] - 17 * ka),
+          v = clamp((su - 0.36) / 0.28, 0, 1),
+          d = v * v * (2 - v); // (faster as it comes down)
+        hand =
+          su < 0.36
+            ? lerp3(hand, top, lyS(0, 0.36, su))
+            : lerp3(lerp3(lerp3(top, over, d), lerp3(over, low, d), d), hand, lyS(0.68, 1, su));
+      }
     }
     if (em < 1) hand = W(8 * k[0], sd * 8 * k[0], Math.max(2, Jp[2] + 24 * k[1] * (0.6 + 0.4 * Math.sin(t * 6 + sd)))); // clawing up out of the ground
     if (hands) {
@@ -1802,13 +1830,19 @@ function poseZombie(e, D, o) {
 }
 // a move's weight (0..1) eased in and out over a moment, by the game's clock, not switched in a frame: the brute's
 // rear and charge, the spitter's hunch, the riot cop's bash (dead, or another call the same frame, it holds)
-function eased(e, key, v, rate = 12) {
+function eased(e, key, v, rate = 12, over = 0) {
   const S = e._sw || (e._sw = {}),
     t = GS.time,
     w = S[key];
   if (!w || t - w.t > 0.25 || t < w.t) {
-    S[key] = { v, t };
+    S[key] = { v, u: v, t };
     return v;
+  }
+  if (over) {
+    // (a whole pose swapped for another, arms thrown up to arms swept back: slow off and slow in, over so many seconds)
+    w.u += clamp(v - w.u, (w.t - t) / over, (t - w.t) / over);
+    w.t = t;
+    return (w.v = w.u * w.u * (3 - 2 * w.u));
   }
   w.v += (v - w.v) * Math.min(1, (t - w.t) * rate);
   if (Math.abs(w.v - v) < 0.005) w.v = v; // (there, exactly: some read it as on or off)
@@ -2815,7 +2849,7 @@ function stepFeet(p, dt, hy, sp, top, Hl, o = null) {
   const A = (v * st) / (2 * f), // a foot lands this far ahead of its hip
     // the recorded walk and run (motion.js), blended by the speed in leg lengths a second: the swing's path, the heel
     // and the toes, the hips; their lift kept to the length of our step
-    wJ = o ? (runK > 0.5 ? 1 : 0) : clamp((v / Hl - 1.1) / 1.9, 0, 1),
+    wJ = o ? runK : clamp((v / Hl - 1.1) / 1.9, 0, 1),
     MW = wJ < 1 ? [MOTION.walk, 1 - wJ] : null,
     MJ = wJ > 0 ? [MOTION.jog, wJ] : null,
     moAt = (ph, j) =>
@@ -5486,8 +5520,8 @@ function fkLegs(e, D, o, MM) {
     if (swW > 0.01) mixIn(FKC.drunk, t * 0.85 + (e.id || 0), swW * 0.6 * (1 - wMove), true); // (most of it: its arms still hang, not out for balance)
     if (glW > 0.01) mixIn(C.push, t * 1.2 + (e.id || 0), glW * (1 - wMove), true);
     if (e.lunge > 0) {
-      const u = clamp(1 - e.lunge / 0.42, 0, 1);
-      mixIn(C.scratch, 0.4 + u * 0.85, clamp(Math.min(u / 0.12, (1 - u) / 0.25), 0, 1), false);
+      const u = clamp(1 - e.lunge / SWIPE, 0, 1);
+      mixIn(C.scratch, 0.4 + u * 0.85, lyS(0, 0.3, u) * (1 - lyS(0.65, 1, u)), false);
     }
     // as recorded from the hips up, the hips where its own pose has them (swaying about there as recorded)
     const Ry = Rz(yaw),
