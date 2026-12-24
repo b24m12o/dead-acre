@@ -165,6 +165,16 @@ const hipsAt = (D, q, r) => {
   const p = rowJ(D, q, r[0]);
   return [D[q + 3] + p[0], D[q + 7] + p[1], D[q + 11] + p[2]];
 };
+// a bone's row (at q of D): its turn M scaled as the bone is, and placed so its rest joint v lands at j
+function row(D, q, M, j, v, k) {
+  const j0 = mv(M, [k[0] * v[0], k[1] * v[1], k[2] * v[2]]);
+  for (let i = 0; i < 3; i++) {
+    D[q + i * 4] = M[i * 3] * k[0];
+    D[q + i * 4 + 1] = M[i * 3 + 1] * k[1];
+    D[q + i * 4 + 2] = M[i * 3 + 2] * k[2];
+    D[q + i * 4 + 3] = j[i] - j0[i];
+  }
+}
 // the skeleton put back together from the hips out: each joint's turn against its parent (loc), the hips' joint at J0,
 // the bones' scale k; written over the rows in D (at o), but for the bones it has lost. Rw, J: each bone's turn and
 // joint, out
@@ -181,15 +191,7 @@ function build(D, o, MM, k, loc, J0, Rw, J, lost = 0) {
       J[b] = [J[p][0] + d[0], J[p][1] + d[1], J[p][2] + d[2]];
     }
     if ((lost >> b) & 1) continue;
-    // the row: the turn scaled as the bone is, and placed so rest[b] lands on its joint
-    const M = Rw[b],
-      j0 = mv(M, [k[0] * r[b][0], k[1] * r[b][1], k[2] * r[b][2]]);
-    for (let i = 0; i < 3; i++) {
-      D[q + i * 4] = M[i * 3] * k[0];
-      D[q + i * 4 + 1] = M[i * 3 + 1] * k[1];
-      D[q + i * 4 + 2] = M[i * 3 + 2] * k[2];
-      D[q + i * 4 + 3] = J[b][i] - j0[i];
-    }
+    row(D, q, Rw[b], J[b], r[b], k);
   }
 }
 // the pose in A (at a) taken the part w of the way to the one in B (at b), into O (at o): joint by joint, each turned
@@ -225,6 +227,45 @@ export function blendPose(A, a, B, b, w, O, o, MM, n = MM.rest.length) {
     [],
     []
   );
+}
+
+// a boss's legs going from one way of posing them (how: which) to another, as he comes up out of the ground, steps down
+// off something or leaps: from how they were shown last, each joint's turn from its parent's, over a quarter of a second
+const LEG0 = 14;
+export function easeLegs(e, D, o, MM, how) {
+  const r = MM.rest,
+    par = MM.par,
+    nb = r.length,
+    kx = Math.hypot(D[o], D[o + 4], D[o + 8]),
+    k = [kx, kx, Math.hypot(D[o + 2], D[o + 6], D[o + 10])],
+    turn = b => rotOf(D, o + b * 12, k),
+    t = GS.time,
+    loc = [];
+  for (let b = LEG0; b < nb; b++) loc[b] = mTm(turn(par[b]), turn(b));
+  let S = e._lgs;
+  if (!S || t - S.t > 0.1 || t < S.t) S = e._lgs = { how, t, t0: -9, from: null, loc };
+  if (S.how !== how) {
+    S.how = how;
+    S.from = S.loc;
+    S.t0 = S.t;
+  }
+  S.t = t;
+  const u = (t - S.t0) / 0.25;
+  if (S.from && u < 1) {
+    const w = u * u * (3 - 2 * u),
+      Rw = { 0: turn(0) },
+      J = { 0: hipsAt(D, o, r) };
+    for (let b = LEG0; b < nb; b++) {
+      const p = par[b],
+        v = logR(mTm(S.from[b], loc[b])),
+        d = mv(Rw[p], [(r[b][0] - r[p][0]) * k[0], (r[b][1] - r[p][1]) * k[1], (r[b][2] - r[p][2]) * k[2]]);
+      loc[b] = mm(S.from[b], expR([v[0] * w, v[1] * w, v[2] * w]));
+      Rw[b] = mm(Rw[p], loc[b]);
+      J[b] = [J[p][0] + d[0], J[p][1] + d[1], J[p][2] + d[2]];
+      row(D, o + b * 12, Rw[b], J[b], r[b], k);
+    }
+  } else S.from = null;
+  S.loc = loc;
 }
 
 // a bone lying along d (d0, unturned), its turn last frame was, and its turn now is, near enough but for how it's twisted

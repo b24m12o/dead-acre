@@ -491,8 +491,10 @@ export function updateEnemy(e, dt, p) {
     e.x = clamp(e.x, 2.5 * TILE, WW - 2.5 * TILE);
     e.y = clamp(e.y, 2.5 * TILE, WH - 2.5 * TILE);
   } else {
-    if (e.big && !e.fly && e.st !== 'jump' && !e.unw) hitWall = collide(e, 30, GIANT_STOP); // a giant shoulders through fences and hedges, but not through a building
-    if (e.big && !e.fly && !e.unw && gblk) giantWedge(e, dt);
+    const out = e.cine && e.cine.door && e.cine.t > 0; // (coming out of a crypt's door, narrower than he is: its sides
+    // used to shove him left and right every frame, then throw him clear of it all at once)
+    if (e.big && !e.fly && e.st !== 'jump' && !e.unw && !out) hitWall = collide(e, 30, GIANT_STOP); // a giant shoulders through fences and hedges, but not through a building
+    if (e.big && !e.fly && !e.unw && !out && gblk) giantWedge(e, dt);
     e.x = clamp(e.x, 3 * TILE + e.r * (e.big ? 0.6 : 0), WW - 3 * TILE - e.r * (e.big ? 0.6 : 0));
     e.y = clamp(e.y, 3 * TILE + e.r * (e.big ? 0.6 : 0), WH - 3 * TILE - e.r * (e.big ? 0.6 : 0));
   }

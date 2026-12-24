@@ -23,7 +23,7 @@ import { FK, MOTION } from './motion.js';
 import { FKC } from './motion-cmu.js';
 import { POLE, giantMove } from './boss-moves.js';
 import { flinch } from './flinch.js';
-import { blendPose, inert, twistOn } from './inertia.js';
+import { blendPose, easeLegs, inert, twistOn } from './inertia.js';
 import { ragKnock, ragLie, ragPose } from './ragdoll.js';
 import { BLOW, SWIPE } from '../actors/enemy-shape.js';
 import { FEED, feeding } from '../actors/feeding.js';
@@ -5296,7 +5296,7 @@ function poseZombie22(e, D, o) {
   if (e._gfk) giantFK(e, D, o, MM);
   // on its feet and going about, its legs walk as the recording does (its hips and all above them as its own pose has
   // them: the lurch, the hunch, the reach)
-  if (
+  const legs =
     e.dying === undefined &&
     !(e.down > 0) &&
     !e.crawl &&
@@ -5307,9 +5307,8 @@ function poseZombie22(e, D, o) {
     e.type !== 'hopper' &&
     !(e.z > 2) &&
     !e.cling &&
-    !(m14 & LEGS14)
-  )
-    fkLegs(e, D, o, MM);
+    !(m14 & LEGS14);
+  if (legs) fkLegs(e, D, o, MM);
   // killed: it falls as a body does (ragdoll.js), from the pose it died in
   else if (e.dying !== undefined && !e.giant) ragPose(e, D, o, MM);
   // knocked down: likewise, and up again
@@ -5318,6 +5317,7 @@ function poseZombie22(e, D, o) {
   // on its knees at a body, feeding; or getting up off them (actors/feeding.js)
   if ((e.feed || e._fkS) && e.dying === undefined && !(e.down > 0) && !(m14 & LEGS14)) kneelPose(e, D, o, MM);
   else e._fkS = undefined;
+  if (e._gfk) easeLegs(e, D, o, MM, legs);
   // on its feet: each hit knocks it back as the recorded hits do (flinch.js)
   if (e.dying === undefined && !(e.down > 0) && !e.crawl && !e.half && !(e.emerge < 1) && !(e.z > 2) && !e.cling)
     flinch(e, D, o, MM);
