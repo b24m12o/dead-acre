@@ -1534,6 +1534,7 @@ body.pad .card:focus {
 /* off, it keeps its height (no width, unseen): the score plate never changes height, so the map under it never moves */
 #chain {
   display: grid;
+  white-space: nowrap;
   grid-template-columns: auto auto;
   grid-template-rows: auto auto 3px;
   column-gap: 6px;
