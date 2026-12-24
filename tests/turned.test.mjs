@@ -59,5 +59,15 @@ export async function run(b) {
   );
   check(f.wave === 1 && f.off && f.n === 1 && f.lv === 1 && f.near, `the first to join: ${JSON.stringify(f)}`);
   check(!errs.length, errs.slice(0, 2).join(' | '));
+  // drawn all the way through: standing, down, lying, helped up and at arms again, and one who turned getting up
+  const d3 = await openGame(b, { noFrames: true, draw: true });
+  for (let i = 0; i < 80 && !(await d3.ev('fig3dOn() && !!FIG.models')); i++) await d3.pg.waitForTimeout(250);
+  const g = JSON.parse(
+    await d3.ev(
+      `(() => { initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; GS.state = 'play'; const o = { n: 0 }; const go = n => { for (let i = 0; i < n; i++) { GS.state = 'play'; GS.P.hp = S.maxHp; update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); if (i % 4 === 3) { render(); o.n++; } } }; GS.wave = 6; GS.queue = ['skitter']; GS.spawnT = 1e9; GS.enemies.length = 0; GS.nightLive = true; const L = ['Priya', 'Wes'].map((nm, i) => { const [x, y] = spotNear(GS.P, 40, 60), s = Object.assign(makeSurvivor(x, y), { a: 0, cd: 0, aim: 0 }); budSetup(s, { nm, tr: PEOPLE8[nm].tr }); return s; }); GS.buddies = L; go(16); const [p, w] = L; p.hp = -50; go(32); o.down = p.down > 0; p.x = GS.P.x + 20; p.y = GS.P.y; go(90); o.up = !(p.down > 0) && GS.buddies.includes(p); go(16); w.hp = -50; go(16); w.x = GS.P.x + 150; w.down = 0.01; w.rev = -9; go(48); w.turnT = 0.01; go(120); o.rose = GS.enemies.some(e => e.was); return JSON.stringify(o); })()`
+    )
+  );
+  check(g.up && g.rose && g.n > 30, `drawn, down and up: ${JSON.stringify(g)}`);
+  check(!d3.errs.length, d3.errs.slice(0, 2).join(' | '));
   return `up after ${a.up} s; at dusk after ${d.dusk} s; at the hospital: ${l.seen}`;
 }
