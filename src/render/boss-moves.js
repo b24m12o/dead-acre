@@ -193,7 +193,7 @@ export function giantMove(e, t, key, fkT) {
   if (act === 'restock')
     return {
       ...go,
-      id: 'restock',
+      id: 'restock' + (Math.floor(t / 1.4) % 2), // (each one he takes eases into the next)
       c: C.push,
       t: 0.6 + (t % 1.4),
       still: null,

@@ -1890,16 +1890,18 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
   const mx = e.x - C.x,
     my = e.y - C.y,
     along = mx * fw[0] + my * fw[1];
-  if (Math.hypot(mx, my) < 40) C.d += Math.max(0, along);
+  // (kept as cycles, not as ground: by the ground and its build, a crawler a hair bigger or smaller than the frame before
+  // had its hands thrown on to another part of it)
+  if (Math.hypot(mx, my) < 40) C.d += Math.max(0, along) / cyc;
   C.x = e.x;
   C.y = e.y;
   // stopped with a hand in the air: it finishes its reach (the cycle on by time, to where both are down)
-  const u0 = (((C.d / cyc) % 1) + 1) % 1,
+  const u0 = ((C.d % 1) + 1) % 1,
     reaching = u0 >= 0.1 && u0 < 0.5 ? 1 : u0 >= 0.6 ? 0 : -1;
-  if (Math.abs(along) < dt * 3 && reaching >= 0) C.d += Math.min(dt * cyc * 1.6, cyc * 0.02);
-  if (e.claw > 0 && Math.abs(along) < dt * 3) C.d += Math.min(dt, 0.05) * cyc * e.claw * 0.55; // pinned, clawing at the street where it lies (actors/idle.js)
+  if (Math.abs(along) < dt * 3 && reaching >= 0) C.d += Math.min(dt * 1.6, 0.02);
+  if (e.claw > 0 && Math.abs(along) < dt * 3) C.d += Math.min(dt, 0.05) * e.claw * 0.55; // pinned, clawing at the street where it lies (actors/idle.js)
   C.t = t;
-  const u = (((C.d / cyc) % 1) + 1) % 1;
+  const u = ((C.d % 1) + 1) % 1;
   // the hips: hauled on a little ahead, then lagging, about where the game has them
   const surge = Math.sin(u * Math.PI * 4) * 0.09 * cyc,
     J = [Jp[0] + fw[0] * surge, Jp[1] + fw[1] * surge, Jp[2] + Math.max(0, Math.sin(u * Math.PI * 4 - 0.6)) * 0.8 * kh],
@@ -1921,11 +1923,11 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
           const w = H.hop.u * H.hop.u * (3 - 2 * H.hop.u);
           if (H.hop.u >= 1) C.h[i] = { on: true, p: want };
           else
-            return [
+            return (H.p = [
               lerp(H.hop.from[0], want[0], w),
               lerp(H.hop.from[1], want[1], w),
               gz + Math.sin(H.hop.u * Math.PI) * 4 * kh,
-            ];
+            ]); // (where it is: lifted for its next reach before it's down, it goes from there)
           return C.h[i].p;
         }
         const p = H.p,
@@ -3959,6 +3961,18 @@ function fkMix(Q, Q2, b, w) {
   const l = 1 / (Math.sqrt(Q[o4] * Q[o4] + Q[o4 + 1] * Q[o4 + 1] + Q[o4 + 2] * Q[o4 + 2] + Q[o4 + 3] * Q[o4 + 3]) || 1);
   for (let j = 0; j < 4; j++) Q[o4 + j] *= l;
 }
+// (the same, by whichever way round the two have it: the far way too, at an even pace, as mixing them can't)
+function fkTurn(Q, Q2, b, w) {
+  const o4 = b * 4;
+  let d = 0;
+  for (let j = 0; j < 4; j++) d += Q[o4 + j] * Q2[o4 + j];
+  const th = Math.acos(clamp(d, -1, 1)),
+    s = Math.sin(th);
+  if (d > 0.9 || s < 1e-3) return fkMix(Q, Q2, b, w);
+  const a = Math.sin((1 - w) * th) / s,
+    c = Math.sin(w * th) / s;
+  for (let j = 0; j < 4; j++) Q[o4 + j] = Q[o4 + j] * a + Q2[o4 + j] * c;
+}
 // each bone's turn from our rest to the recording's T-pose (the shortest one: both stand facing forward)
 function fkAlign(MM) {
   if (MM.fkA) return MM.fkA;
@@ -4171,8 +4185,12 @@ function poseHeroFK(p, D, o) {
       lieK *
       clamp(angDiff(p._legA, lad ? lad.a : want) * Math.min(1, dt * (lad || sL > 0.25 ? 10 : 5)), -9 * dt, 9 * dt);
   }
+  // (how far his trunk's round from his legs. Aiming behind him, from over the one shoulder to over the other, it goes
+  // round by way of his front: it was across in a frame, and his hips a third of the way with it)
   const yaw = p._legA,
-    tw = clamp(angDiff(yaw, aim + blade), -1.75, 1.75);
+    twT = clamp(angDiff(yaw, aim + blade), -1.75, 1.75),
+    tw = (p._tw = (p._tw ?? twT) + clamp(twT - (p._tw ?? twT), -30 * dt, 30 * dt)),
+    twH = (p._twH = (p._twH ?? tw) + clamp(tw - (p._twH ?? tw), -9 * dt, 9 * dt)); // (his hips, no quicker than his feet pivot)
   // each recording's weight, how much of its swing (a recording slower or faster than he goes brought to his pace,
   // half by a longer or shorter step and half by a quicker or slower one), and so the ground a stride covers
   let cyc = 0,
@@ -4183,7 +4201,10 @@ function poseHeroFK(p, D, o) {
   for (const [c, w] of [...WALKS.map((c, d) => [c, dw[d] * (1 - wJ)]), [X.run, (1 - bk) * wJ], [X.bpedal, bk * wJ]]) {
     if (w < 1e-3) continue;
     const own = c === C.walk || c === C.jog,
-      a = own ? shortK : clamp(Math.sqrt(sL / c.v), 0.75, 1.5);
+      // (creeping, short steps, not long ones in slow motion: a foot hung in the air for a third of a second as he
+      // settled in beside something)
+      pace = clamp(Math.sqrt(sL / c.v), 0.3, 1.5),
+      a = own ? Math.min(1, pace) * shortK : pace;
     cyc += w * ((c.v * c.dur) / (c.ns || 1)) * a;
     aB += w * a;
     stK += w * (c === C.walk ? MOTION.walk.st : c === C.jog ? MOTION.jog.st : c.st);
@@ -4311,9 +4332,12 @@ function poseHeroFK(p, D, o) {
     for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, kK);
     for (const b of [1, 2]) fkMix(FKQ, FK2, b, kK * 0.7); // (the trunk back a touch over the support leg, as recorded)
   }
+  // (round from the roll's way to his legs' by the side he set out on: turned past half way he'd be brought round the
+  // other side, most of a turn in a frame)
+  const rollY = (p._rollY = rollK > 0 ? (p._rollY ?? 0) + angDiff(p._rollY ?? 0, angDiff(p._rollA, yaw)) : undefined);
   const yawR =
     rollK > 0
-      ? p._rollA + angDiff(p._rollA, yaw) * (1 - rollK)
+      ? p._rollA + rollY * (1 - rollK)
       : kK > 0
         ? yaw + angDiff(yaw, aim + KICK.yaw) * kK
         : yaw + (lad ? angDiff(yaw, lad.a + lad.yaw) * LK : 0);
@@ -4422,7 +4446,13 @@ function poseHeroFK(p, D, o) {
       Rb = mm(
         mm(
           mm(
-            Rz(yawR + tw * twistOf(b) + rc * 0.35 * rf + bl.r * 0.3 * rf + swT * (b === 0 ? -0.7 : lf)),
+            Rz(
+              yawR +
+                (b === 0 || b > 13 ? twH : tw) * twistOf(b) +
+                rc * 0.35 * rf +
+                bl.r * 0.3 * rf +
+                swT * (b === 0 ? -0.7 : lf)
+            ),
             mm(Ryb(lean * lf - rc * rf + bl.f * 0.6 * lf), Rxb((roll + swR - bl.r * 0.55) * lf))
           ),
           q9([FKQ[b * 4], FKQ[b * 4 + 1], FKQ[b * 4 + 2], FKQ[b * 4 + 3]])
@@ -5317,7 +5347,11 @@ function poseZombie22(e, D, o) {
   // on its knees at a body, feeding; or getting up off them (actors/feeding.js)
   if ((e.feed || e._fkS) && e.dying === undefined && !(e.down > 0) && !(m14 & LEGS14)) kneelPose(e, D, o, MM);
   else e._fkS = undefined;
-  if (e._gfk) easeLegs(e, D, o, MM, legs);
+  // (a giant setting off at a run from a stand: his first stride is a stride too, not there at once)
+  if (e._gfk) {
+    const run = e.st === 'rush' || e.st === 'charge' || e.st === 'sprint';
+    easeLegs(e, D, o, MM, legs && run ? 'run' : legs);
+  }
   // on its feet: each hit knocks it back as the recorded hits do (flinch.js)
   if (e.dying === undefined && !(e.down > 0) && !e.crawl && !e.half && !(e.emerge < 1) && !(e.z > 2) && !e.cling)
     flinch(e, D, o, MM);
@@ -5981,7 +6015,18 @@ function giantFK(e, D, o, MM) {
   const w0 = S.from ? clamp((t - S.t0) / S.fade, 0, 1) : 1,
     w = w0 * w0 * (3 - 2 * w0);
   if (w < 1) {
-    for (let b = 0; b < 14; b++) fkMix(GQ, S.from.q, b, 1 - w);
+    // (each turned the shorter way as it begins, and the same way round to the end: an arm half a turn away from where
+    // it's going was thrown over to the other side as the shorter way changed)
+    const was = S.from.to,
+      to = (S.from.to = new Float32Array(56));
+    for (let b = 0; b < 14; b++) {
+      const F0 = was || S.from.q;
+      let d = 0;
+      for (let j = 0; j < 4; j++) d += GQ[b * 4 + j] * F0[b * 4 + j];
+      for (let j = 0; j < 4; j++) to[b * 4 + j] = d < 0 ? -GQ[b * 4 + j] : GQ[b * 4 + j];
+    }
+    GQ.set(to);
+    for (let b = 0; b < 14; b++) fkTurn(GQ, S.from.q, b, 1 - w);
     for (let j = 0; j < 3; j++) GRt[j] += (S.from.rt[j] - GRt[j]) * (1 - w);
   }
   S.q.set(GQ);

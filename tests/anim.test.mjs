@@ -201,13 +201,14 @@ export async function run(b) {
     }
     keys.clear();
     // one of your people following you, and one of the dead walking at you: their feet go back and forth under them
-    const legsOf = (e, MMe, n, move) => { const re = MMe.rest; let lo = 1e9, hi = -1e9, dist = 0, x0 = e.x, y0 = e.y; const H = re[14][2] * MMe.scale * FIGK * (e.sc || 1);
+    const legsOf = (e, MMe, n, move) => { const re = MMe.rest, paces = []; let lo = 1e9, hi = -1e9, dist = 0, x0 = e.x, y0 = e.y; const H = re[14][2] * MMe.scale * FIGK * (e.sc || 1);
       for (let f = 0; f < n; f++) { move(f); frame([P, e]); if (f < 30) { x0 = e.x; y0 = e.y; continue; }
         const a = Math.atan2(e.y - y0, e.x - x0), ft = J(e, 16, re), d = (ft[0] - e.x) * Math.cos(a) + (ft[1] - e.y) * Math.sin(a);
-        lo = Math.min(lo, d); hi = Math.max(hi, d); }
+        lo = Math.min(lo, d); hi = Math.max(hi, d); paces.push(e.npc ? e._wm ?? 0 : Math.hypot(e._mvx || 0, e._mvy || 0)); }
       dist = Math.hypot(e.x - x0, e.y - y0);
-      // and whether its legs know it's going: walking (its walk's weight), at the pace it goes
-      const on = e.npc ? e._wm ?? 0 : Math.hypot(e._mvx || 0, e._mvy || 0) / Math.max(1, dist / ((n - 30) / 60));
+      // and whether its legs know it's going: walking (its walk's weight), at the pace it goes (for the most of the way:
+      // one of them may be stumbling as it ends)
+      const mid = paces.sort((a, b) => a - b)[paces.length >> 1], on = e.npc ? mid : mid / Math.max(1, dist / ((n - 30) / 60));
       return { went: +(dist / H).toFixed(1), stride: +((hi - lo) / H).toFixed(2), on: +on.toFixed(2) }; };
     P.x = spot[0] - 300; P.y = spot[1]; P.vx = P.vy = 0;
     const s = Object.assign(makeSurvivor(P.x - 40, P.y + 30), { a: 0, cd: 0, aim: 0, look: 1, tint: NPC_TINTS[0] });
@@ -233,6 +234,7 @@ export async function run(b) {
       const pack = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.05, e = makeEnemy('skitter', P.x + 120 * Math.cos(a), P.y + 100 * Math.sin(a)); e.emerge = 1; e.aw = 9; e.dmg = 0; e.hp = e.maxHp = 1e6; e.kind = e.trait = null; e.run = false; return e; });
       const prev = new Map(); let worst = 0, at = '', blank = false;
       for (let f = 0; f < 230; f++) { cam.x = P.x - viewW / 2; cam.y = P.y - viewH / 2;
+        if (f >= 17 && f < 20) { pack[2].st = 'crouch'; pack[2].stT = 1; } else if (f === 20) pack[2].st = 'move'; // (one just going down to spring)
         if (f === 20) pack.forEach((e, i) => { e.dT = e.down = DOWN_T * (1 + i * 0.05); e.fallA = (e.a || 0) + (i === 1 ? 0 : Math.PI); e.sup = i !== 1; e.lyG = 0; });
         if (f === 20 + 85) { pack[5].hp = 1; hurtEnemy(pack[5], 50, false, 1, 0, 1, 'bolt', pack[5].x, pack[5].y - 10); }
         frame([P, ...pack.filter(e => !e.gibbed)]);
