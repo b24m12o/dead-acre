@@ -2,4 +2,4 @@
 // The box truck's sides, for the dead that hang off them on the ride (journey.js puts them there, fig3d.js poses
 // them): how high one is up its side, where the top edge of the box is (its roof, where you stand), how far out from
 // the middle its side is, and the length of the box along the truck (back to the cab)
-export const CLING = { z: 15, top: 54.5, w: 21.8, u0: -56, u1: 27, reach: 26 }; // reach: how near you one must hang on to claw at you (game/journey.js)
+export const CLING = { z: 15, top: 54.5, w: 21.8, u0: -56, u1: 27, reach: 26, door: 33, doorZ: 7, doorTop: 30 }; // reach: how near you one must hang on to claw at you (game/journey.js); door, doorZ, doorTop: where one hangs to wrench at the cab door, at its back edge, how high up, and where its hands are (game/cab.js)

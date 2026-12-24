@@ -1334,7 +1334,7 @@ function poseZombie(e, D, o) {
       e.y,
       (r[0][2] * (climb ? 0.58 : 1) - (crouch * 5 + lk * 2.5 + chg * 3) + bob * 0.6 + rear * 2) * k[1] +
         (e.z || 0) +
-        (clg ? CLING.z + Math.sin(t * 3.4 + id) * 2.2 : 0) - // (up its side, hauling itself up and slipping back)
+        (clg ? (e.cling.cab ? CLING.doorZ : CLING.z) + Math.sin(t * 3.4 + id) * 2.2 : 0) - // (up its side, hauling itself up and slipping back)
         (1 - em) * (1 - em) * 52,
     ];
   }
@@ -1549,14 +1549,19 @@ function poseZombie(e, D, o) {
   if (clg) {
     const c = Math.cos(clg.a),
       s = Math.sin(clg.a),
-      u = clamp((e.x - clg.x) * c + (e.y - clg.y) * s, CLING.u0, CLING.u1),
+      cab = e.cling.cab, // (at the cab door, its hands on the edge of it)
+      u = clamp((e.x - clg.x) * c + (e.y - clg.y) * s, CLING.u0, cab ? CLING.door : CLING.u1),
       w = Math.sign(-(e.x - clg.x) * s + (e.y - clg.y) * c) || 1,
       ex = clg.x + c * u - s * w * CLING.w,
       ey = clg.y + s * u + c * w * CLING.w;
     CL = [1, -1].map(sd => {
       const g = 0.5 + 0.5 * Math.sin(t * 5.2 + (sd > 0 ? 0 : Math.PI) + id), // (over the edge, and back)
         a = sd * 5.5 * kp;
-      return [ex + rt[0] * a + s * w * g * 5, ey + rt[1] * a - c * w * g * 5, CLING.top + 1.5 + g * 1.5];
+      return [
+        ex + rt[0] * a + s * w * g * 5,
+        ey + rt[1] * a - c * w * g * 5,
+        (cab ? CLING.doorTop : CLING.top) + 1.5 + g * 1.5,
+      ];
     });
   }
   for (const sd of [1, -1]) {

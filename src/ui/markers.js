@@ -24,6 +24,7 @@ import { rigTarget } from '../game/traps.js';
 import { siegePrompt } from '../game/siege.js';
 import { kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
+import { cabDoors } from '../game/cab.js';
 import { ROAD_OUT, riding, roadOutLive, truckCans, wayOut } from '../game/journey.js';
 import { carBlastR } from '../world/fire.js';
 export function drawObjectiveGlow() {
@@ -577,8 +578,19 @@ export function drawMarkersUI(toS) {
       ui.fillRect(bx - 29, by + 26 * GK * ZOOM + 1, (58 * GS.obj.hp) / GS.obj.max, 4);
     }
   }
+  // a cab door one of the dead has hold of: how much longer it holds (game/cab.js)
+  for (const d of cabDoors()) {
+    const [x, y] = toS(d.x, d.y);
+    jobBar(x, y + (d.up ? -34 : 40) * TS(), d.left, {
+      label: 'CAB DOOR',
+      col: Math.sin(GS.time * 14) > 0 ? '#ff5a4a' : '#ffb07a',
+      text: '#ffb07a',
+      w: 78,
+    });
+  }
   const talk = GS.P && GS.P.say ? [GS.P, ...GS.buddies] : GS.buddies.slice(),
     drv = GS.truck && GS.truck.driver;
+  if (riding() && GS.truck.bud) talk.push(...GS.truck.bud.filter(b => b.say)); // your people, in the cab
   if (drv && drv.say && !drv.in) talk.push(drv); // the driver in the garage talks too
   // what they just said, over their head for a moment (and what you did, over yours). Two people side by side talking
   // at once: the one who spoke first keeps its place, the later line sits above it rather than printed over it
@@ -609,7 +621,7 @@ export function drawMarkersUI(toS) {
     ui.globalAlpha = 1;
   }
   for (const s of talk) {
-    if (s === GS.P || s.driver) continue;
+    if (s === GS.P || s.driver || !GS.buddies.includes(s)) continue;
     if (!(s.hp < s.max) && !(s.down > 0)) continue;
     const [bx, by] = toS(s.x, s.y);
     if (bx < 0 || by < 0 || bx > VW || by > VH) continue; // your people: a bar only once they are hurt

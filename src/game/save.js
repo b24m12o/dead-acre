@@ -69,6 +69,7 @@ export function runData() {
       vo: b.vo,
       dk: b.dk,
       owe: b.owe,
+      wound: b.wound,
     })),
   };
   return d;
@@ -127,6 +128,7 @@ export function restoreRun(d) {
     b.max = Math.max(b.max, s.max || 0);
     b.hp = Math.min(b.max, s.hp > 0 ? s.hp : b.max * 0.5); // one carried aboard down comes round on the road, not fresh
     if (typeof s.vo === 'string' && !personOf(b)) b.vo = s.vo; // the same voice they had
+    b.wound = !!s.wound; // hurt in the cab on the way (cab.js)
     b.owe = !!s.owe; // you got them up once, and they haven't forgotten (backups.js payBack)
     if (s.dk > 1) b.dk = s.dk; // the marksman's own rifle, if they went back for it (threads.js)
     GS.buddies.push(b);

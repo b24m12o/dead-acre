@@ -16,6 +16,7 @@ import { breakTile } from '../world/physics.js';
 import { GUN_HEAT } from './evac-ride.js';
 import { ZOOM, addLight, viewH, viewW } from '../render/sprites.js';
 import { CLING } from './truck-dims.js';
+import { atCab, cabHold, cabSpeedK, cabStart, tickCab } from './cab.js';
 import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -1256,7 +1257,7 @@ function startRide(T) {
   T.parked = false;
   T.climb = null;
   for (const o of (T.getting || []).slice()) seated(T, o);
-  T.door = null;
+  cabStart(T); // (its doors shut, and nothing at them yet: cab.js)
   T.bud = (T.inCab || []).concat(GS.buddies); // your people are in the cab
   T.inCab = null;
   GS.buddies = [];
@@ -1482,7 +1483,7 @@ function tickRide(dt, onLeave) {
       RIDE_V *
       clamp(1.15 - turn * 0.85, 0.42, 1) *
       (r.s > r.path.len - 200 ? 0.6 : 1) *
-      (GS.RUN.chase ? chaseSpeedK(T) : 1) * // (chased: slower as it's hurt, stopped if it's wrecked)
+      (GS.RUN.chase ? chaseSpeedK(T) : cabSpeedK(T)) * // (chased: slower as it's hurt, stopped if it's wrecked)
       (P.ride ? 1 : 0); // (and it waits for you to get back on)
   r.v = r.v ?? 0;
   r.v += (vw - r.v) * damp(vw < r.v ? 3 : 0.9, dt);
@@ -1569,7 +1570,7 @@ function tickRide(dt, onLeave) {
     const fx = T.x + Math.cos(T.a) * (TL / 2 - 6),
       fy = T.y + Math.sin(T.a) * (TL / 2 - 6);
     query(fx, fy, 46 * GK, z => {
-      if (z.dead || z.dying !== undefined || z.type === 'queen' || (z.ramT || 0) > GS.time) return;
+      if (z.dead || z.dying !== undefined || z.type === 'queen' || z.cling || (z.ramT || 0) > GS.time) return;
       if (d2(z.x, z.y, fx, fy) > (46 * GK) ** 2) return;
       z.ramT = GS.time + 0.5;
       hurtEnemy(z, 160 + 10 * GS.wave, false, Math.cos(T.a), Math.sin(T.a), 3.2, 'truck');
@@ -1703,6 +1704,7 @@ function tickRide(dt, onLeave) {
   }
   // they can climb at it, not into it: the ones that reach it grab on and claw at you until you shoot them off,
   // or the truck picks up speed and shakes them loose
+  tickCab(T, dt);
   let cl = 0;
   for (const z of GS.enemies) if (z.cling && !z.dead) cl++;
   query(T.x, T.y, TL / 2 + 40, z => {
@@ -1737,6 +1739,8 @@ function tickRide(dt, onLeave) {
       continue;
     }
     g.t += dt;
+    atCab(T, z, dt); // (along to the cab, and at its door)
+    if (!z.cling) continue; // (kicked off it)
     const c = Math.cos(T.a),
       sn = Math.sin(T.a),
       u = g.u - back;
@@ -1745,7 +1749,7 @@ function tickRide(dt, onLeave) {
     z.y = T.y + u * sn + g.w * c + wob * sn;
     z.vx = P.vx;
     z.vy = P.vy;
-    z.a = Math.atan2(P.y - z.y, P.x - z.x);
+    z.a = g.cab ? T.a - (Math.sign(g.w) * Math.PI) / 2 : Math.atan2(P.y - z.y, P.x - z.x);
     if ((g.hitT -= dt) <= 0 && Math.hypot(z.x - P.x, z.y - P.y) < CLING.reach + z.r) {
       // (only one with a hold near where you stand can reach you: the rest hang on along the side, there to be shot)
       g.hitT = rand(0.9, 1.3);
@@ -1760,7 +1764,7 @@ function tickRide(dt, onLeave) {
         floatText(P.x, P.y - 40, 'Hold on', '#ff8a5a', 14);
       } // it can bleed you, but a ride never ends you: you get there on whatever you have left
     }
-    if (v > 70 && g.t > 2.2 && Math.random() < dt * 0.9) {
+    if (v > 70 && g.t > 2.2 && !cabHold(z) && Math.random() < dt * 0.9) {
       z.cling = null;
       hurtEnemy(z, 30, false, -Math.sin(T.a) * Math.sign(g.w || 1), Math.cos(T.a) * Math.sign(g.w || 1), 2.5, 'truck');
     } // shaken loose at speed

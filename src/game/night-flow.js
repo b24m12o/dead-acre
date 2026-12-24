@@ -216,6 +216,7 @@ export function nightCleared() {
         b.hp = b.max * 0.5;
         floatText(b.x, b.y - 40, 'Back on their feet', '#8ef0b8', 14);
       }
+      b.wound = false; // (hurt on the last ride: over it)
       b.max = Math.max(b.max, budMax(b));
     } // at dawn the downed are patched up, and your people toughen with every night
     mournDawn(); // and one of yours lost in the night: someone says so
