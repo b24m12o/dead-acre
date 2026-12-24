@@ -52,8 +52,8 @@ export const RADIO = {
   },
   get last() {
     return atSign()
-      ? 'Last night, nine. Hawk has your painted sign marked on his map. Make it to sunrise and the bird comes for you.'
-      : 'Last night, nine. Make it to sunrise and the bird comes for you.';
+      ? 'Last night, nine. Hawk has your painted sign marked on his map. Make it to sunrise and the helicopter comes for you.'
+      : 'Last night, nine. Make it to sunrise and the helicopter comes for you.';
   },
   ev: {
     storm: 'Storm front rolling in. The rain covers your shots, but every flash shows you to the whole street.',
@@ -75,8 +75,8 @@ export const RADIO = {
     oxy: 'That clinic kept its oxygen in steel bottles, nine. The green ones. Shoot one and it takes off like a rocket. Mind which way it points.',
     canopy:
       'The lights are back on at the gas station, nine. The dead walk to the light and stand by the pumps. Get far away, then shoot a pump. The power box by the shop turns the lights off.',
-    cold: 'Those white trailers were for the dead, nine. Somebody loaded them the first week, before we knew they get up. Open one while it runs cold and they come out stiff. When the motors run dry, they come out warm.',
-    pool: 'Our trucks drew their water from that pool, nine. That old sign over it is still live. Shoot out the box and it comes down in the water. Do not be in there with them.',
+    cold: 'Those white trailers are full of the dead, nine. Shoot the chain off now, and they come out frozen and slow. Wait, and the cooling stops. Then they come out fast.',
+    pool: 'That old sign over the pool still has power, nine. Get the dead into the water, then shoot the box under the sign. It falls in and kills them all. Do not stand in the water.',
   },
   // which of the lines above (night) still fit: 'Doc' is Hale, so not while she's missing, on your team or dead; and
   // Hawk, on his own while the convoy is off the air (nights 11 and 12), doesn't speak for it
@@ -107,9 +107,9 @@ export const RADIO = {
     siege: 'We lost everyone in that house. Nothing more you could have done.',
   },
   placeHawk: {
+    span: 'Nine, that bridge can open. Stand at the box on the little house, and the middle goes up. Everything on it falls in the river.',
     guard:
-      'Nine, the Guard held that bridge for a week. Their heavy gun is still there, in the sandbags by the road. And there are mines on both banks, so read the signs.',
-    span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
+      'Nine, the Guard left a heavy gun by the road, behind the sandbags. Stand at it to use it, and bring it ammo belts. There are mines on both banks, so read the signs.',
   }, // (his, on the nights he has the channel)
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',
@@ -117,17 +117,17 @@ export const RADIO = {
   failHawk: {
     relay: 'Relay is down to battery. I will have to come in slow.',
   },
-  jobOk: 'Copy that, nine. Job is yours. Pay on delivery.',
+  jobOk: 'Copy that, nine. The job is yours. You get paid at dawn.',
   // the convoy's own asks, at their dawns: no menu, the radio gives you the night (objectives.js openJobs)
   favour: {
     hale: () =>
       GS.buddies.length >= 3
-        ? 'Nine, our doctor is cut off a few streets from you. Hale. You have a full crew, so just keep her breathing till dawn. We will pick her up.'
-        : 'Nine, our doctor is cut off a few streets from you. Hale. Bring her in tonight and keep her breathing till dawn.',
+        ? 'Nine, our doctor, Hale, is alone a few streets from you. Your team is full, so just keep her alive till dawn. We will pick her up.'
+        : 'Nine, our doctor, Hale, is alone a few streets from you. Go and get her tonight, and keep her alive till dawn.',
     relay: () =>
       GS.RUN.voice === 'Hawk'
-        ? 'Nine, Hawk. The bridge has a relay of its own, and the generator for it is on your block. Hold it till sunrise, or I come in blind.'
-        : 'Nine, the relay generator is on your block. Hold it till sunrise, or the pilot comes in blind.',
+        ? 'Nine, Hawk. The generator for the bridge radio is near you. Keep the dead off it till sunrise, or I cannot find you.'
+        : 'Nine, the generator for our radio is near you. Keep the dead off it till sunrise, or the pilot cannot find you.',
   },
   jobLow: 'Understood. Keep your head down tonight, nine.',
   dawn: [
@@ -138,11 +138,11 @@ export const RADIO = {
     "The school buses got out of St. Mary's that first morning, nine. Every one of them. Hold on to that.",
     'Half the county was told to make for St. Mary’s. The other half was told to stay home. Nobody knows who got it right.',
   ],
-  evac: 'Bird is inbound. Pop smoke, hold the landing zone and do not stop shooting.',
-  evacGun: 'Nine, the door gunner is hot. Stay close to the smoke and he will cover you.',
+  evac: 'The helicopter is on its way, nine. Stay by the landing zone and keep shooting.',
+  evacGun: 'Nine, the gunner can see you. Stay close to the smoke and he will help you.',
   evacDown: 'Coming in to land. Keep that landing zone clear!',
-  evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
-  evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
+  evacHot: 'Too many of them down there, I cannot land. I will come round again. Clear it for me!',
+  evacHot2: 'Still too many. One more time round, then I land on top of them.',
   inPharm:
     'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom, behind an electric shutter, and the power in there is out. The pharmacist had the keys to everything. Look for the white coat.',
   inFuse: 'That is a blown breaker. It needs a new fuse. Stores keep the spares in the manager office.',
@@ -247,7 +247,10 @@ export const STORY = {
           ? "Hale is on the trucks with us. No medicine in her bag, nine. Just one patient file from St. Mary's, and she will not say whose."
           : "We found Hale's van. No medicine in it. Just one patient file from St. Mary's, with the name torn off.",
   ],
-  8: ['Reyes', 'The Guard says the bird is real. Seven more nights. I have never wanted to believe anything more.'],
+  8: [
+    'Reyes',
+    'The Guard says the helicopter is real. Seven more nights. I have never wanted to believe anything more.',
+  ],
   9: ['Reyes', 'Fuel is low. If the trucks stop at the quarry, they stop for good.'],
   10: ['Reyes', 'Nine... the quarry... they came up out of the... [static]'],
   11: [
@@ -279,7 +282,7 @@ export const STORY_J = {
   ],
   5: [
     'Reyes',
-    'Nine, that was the last of the relay. There is nothing left to hold in that town. There is a box truck shut in a garage on the west side, tank dry. Find it fuel and get out of there.',
+    'Nine, there is nothing left to hold in that town. There is a truck in a garage on the west side, but it has no fuel. Find fuel for it and get out of there.',
   ],
   6: [
     'Reyes',
@@ -296,7 +299,7 @@ export const STORY_J = {
   8: ['Reyes', STORY[8][1], ['Reyes', 'We are down in the quarry, waiting on fuel. Follow the haul road east.']],
   9: [
     'Reyes',
-    'We roll tonight, nine, on what fuel we have. There is a truck in a garage by the pit, tank dry. Fuel it and make for the Mill River bridge. We will be right behind you.',
+    'We leave tonight, nine. There is a truck in a garage by the pit, but it has no fuel. Find fuel for it and drive to the Mill River bridge. We will be right behind you.',
   ],
   // (night 10 is the ride there, so this is said as you get to the bridge: night-flow.js arrive)
   10: [
@@ -316,7 +319,7 @@ export const STORY_J = {
     ...DANIEL,
     [
       'Reyes',
-      "The groundskeeper's truck is shut in a garage on the hill, tank dry. Fuel it and drive up to the hospital, nine.",
+      'There is a truck in a garage on the hill, but it has no fuel. Find fuel for it and drive up to the hospital, nine.',
     ],
   ],
 };

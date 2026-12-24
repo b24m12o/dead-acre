@@ -70,8 +70,15 @@ const FIGHT_BIG = new Set([
   'Defend the generator',
   'Rescue the survivor',
   'Hold the house',
+  'A board is broken',
+  'One got in',
+  'The last attack',
   'Bring in Dr. Hale',
-  'Keep the relay powered',
+  'Defend the radio generator',
+  // (the ride to the bridge: chase.js)
+  'The truck is nearly broken',
+  'It blocks the road',
+  'All of them are coming',
 ]);
 // (and one of your own, by name: turned.js, backups.js)
 const YOURS = / (is down|is dead|has turned|is at rest|is here)$/;
@@ -120,6 +127,10 @@ export function ticker(t, sub) {
   if (low) return;
   if (line.low) return lineShow(e);
   if (lineQ.some(q => q.t === t && q.sub === sub)) return;
+  if (sub && line.keep) {
+    if (line.up < line.min) lineQ.push(line); // (what's happening now comes before a tip, and the tip comes back after it)
+    return lineShow(e);
+  }
   if (sub && line.t === t) return lineShow(e); // (the newest word on the same thing, such as what your shot just did to it)
   lineQ.push(e);
   if (lineQ.length > 4) {
@@ -163,15 +174,23 @@ function lineTick() {
   line.up += 0.2;
   const night = !!GS.nightLive && !GS.nightDone;
   lineQ = lineQ.filter(q => q.keep || (GS.time - q.at < LINE_WAIT && q.live === night));
-  if (lineQ.length && line.up >= line.min) lineShow(lineQ.shift());
-  else if (line.up >= line.max) {
+  if (lineQ.length && line.up >= line.min) {
+    const i = lineQ.findIndex(q => !q.keep);
+    lineShow(lineQ.splice(Math.max(0, i), 1)[0]);
+  } else if (line.up >= line.max) {
     $('ticker').classList.remove('show');
     clearInterval(lineT);
     line = null;
   }
 }
 export function showStreak(t, sub, urgent = STREAK_URGENT[t], valid = null) {
-  if (inFight() && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
+  // the wait for the helicopter is a fight like any other; and on the truck's gun or the helicopter's, the middle of the
+  // screen is for what to shoot, not for how well you're doing
+  if (GS.evac || (GS.P && GS.P.ride)) {
+    if (LINE_LOW.test(t)) return ticker(t, sub);
+    if (FIGHT_QUIET.has(t) && t !== 'Here they come') return;
+  }
+  if ((inFight() || (GS.evac && !GS.P.ride)) && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
     if (!FIGHT_QUIET.has(t)) ticker(t, sub);
     return;
   }

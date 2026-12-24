@@ -276,7 +276,7 @@ export function tickGuard(dt) {
       floatText(
         b.x,
         b.y - 26,
-        K.carry > 1 ? `${K.carry} belts for the heavy gun` : 'A belt for the heavy gun',
+        K.carry > 1 ? `${K.carry} ammo belts · take them to the heavy gun` : 'Ammo belt · take it to the heavy gun',
         '#ffcf7a',
         15
       );
@@ -301,7 +301,7 @@ function tickMines(K, P, dt) {
     }
     if (!P.ride && !(P.dashT > 0) && Math.hypot(P.x - m.x, P.y - m.y) < MINES.r) {
       light(m, MINES.fuse[1]);
-      floatText(m.x, m.y - 30, 'Click', '#ff7a5a', 17);
+      floatText(m.x, m.y - 30, 'Mine! Get away!', '#ff7a5a', 17);
       continue;
     }
     if (on)
@@ -387,17 +387,21 @@ export function guardMarks() {
     need = K.rounds <= 0 && !K.carry;
   if (K.on) {
     if (K.load > 0) out.push({ ...at, label: 'LOADING', f: clamp(1 - K.load / HMG.load, 0.01, 1) });
-    else if (need) out.push({ ...at, col: '#ff9a4a', label: 'EMPTY · FETCH A BELT' });
+    else if (need) out.push({ ...at, col: '#ff9a4a', label: 'EMPTY · GET AN AMMO BELT' });
   } else if (d < 330 || (K.carry && !K.rounds) || (!need && !(GS.RUN.told && GS.RUN.told.gun50)))
     // (from anywhere, till you've been on it once)
     out.push({
       ...at,
-      label: need ? 'HEAVY GUN · NEEDS A BELT' : K.rounds ? 'HEAVY GUN · STAND AT IT' : 'HEAVY GUN · LOAD THE BELT',
+      label: need
+        ? 'HEAVY GUN · NEEDS AN AMMO BELT'
+        : K.rounds
+          ? 'HEAVY GUN · STAND AT IT'
+          : 'HEAVY GUN · STAND AT IT TO LOAD',
     });
   // the belts: one close by, or with the gun out of rounds the nearest, wherever it is
   const far = b => Math.hypot(P.x - b.x, P.y - b.y),
     b = K.belts.filter(q => q.on).sort((p, q) => far(p) - far(q))[0];
-  if (b && (need || far(b) < 260)) out.push({ x: b.x, y: b.y - 6, low: true, col: '#ffcf7a', label: 'GUN BELT' });
+  if (b && (need || far(b) < 260)) out.push({ x: b.x, y: b.y - 6, low: true, col: '#ffcf7a', label: 'AMMO BELT' });
   for (const F of POST.fields) {
     const dx = Math.max(F[0] - P.x, 0, P.x - F[2]),
       dy = Math.max(F[1] - P.y, 0, P.y - F[3]);

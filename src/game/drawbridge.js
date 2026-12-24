@@ -15,8 +15,9 @@ import { cam } from './state.js';
 import { R } from '../render/atlas.js';
 import { drawPick3D, drawStreet3D } from '../render/fig3d.js';
 import { TILT } from '../core/scale.js';
-import { dust, ring, shake } from '../render/effects.js';
+import { dust, floatText, ring, shake } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
+import { thr } from '../audio/audio.js';
 import { radio, RADIO } from '../audio/radio.js';
 import { showStreak } from '../ui/callouts.js';
 import { radarTile } from '../ui/radar.js';
@@ -150,7 +151,21 @@ export function raiseSpan() {
     school: true,
   });
   sfx.spanHorn(SPAN.house[0], SPAN.house[1]);
-  showStreak('The bridge is opening', 'Clear the middle · whatever is on it goes in the river', true);
+  showStreak('The bridge goes up', 'Get off the middle · everything on it falls in the river', true);
+  return true;
+}
+// a round into the box (combat.js impact): it's steel, and it isn't worked that way
+export function spanRap(x, y) {
+  const B = GS.span;
+  if (!B || Math.hypot(x - B.x, y - B.y) > 26) return false;
+  if (live() && B.st === 'down' && thr('spanRap', 2500))
+    floatText(
+      B.x,
+      B.y - 44,
+      B.rest > 0 ? `Ready in ${Math.ceil(B.rest)} s` : 'Stand beside it to use it',
+      '#9fe0a8',
+      14
+    );
   return true;
 }
 export function tickSpan(dt) {
@@ -196,7 +211,7 @@ export function tickSpan(dt) {
       B.t = 0;
       shake(0.12);
       sfx.spanClunk(SPAN.cx, 30.5 * TILE);
-      if (B.wet) showStreak('The river has them', `${B.wet} went in · nothing crosses while it stands open`, false);
+      if (B.wet) showStreak(`${B.wet} fell in the river`, 'Nothing can cross while the bridge is up', false);
     }
   } else if (B.st === 'open') {
     if (B.t > BRIDGE.open || !live()) {
@@ -236,12 +251,14 @@ export function spanMark() {
       y: SPAN.y0 * TILE - 6,
       x: SPAN.cx,
       col: '#ff9a4a',
-      label: left > 0 ? `OPEN · ${Math.ceil(left)}` : 'COMING DOWN',
+      label: left > 0 ? `BRIDGE UP · ${Math.ceil(left)} S` : 'BRIDGE COMES DOWN',
     };
   }
-  if (B.rest > 0) return d < 200 ? { ...m, col: '#c8c2b4', label: `PUMPING UP · ${Math.ceil(B.rest)}` } : null;
-  if (B.near) return { ...m, label: B.work > 0.02 ? 'Raising the bridge' : 'STAND STILL', f: Math.max(0.01, B.work) };
-  return d < 330 || (GS.horde && GS.horde.spawned && !GS.horde.done) ? { ...m, label: 'RAISE THE BRIDGE' } : null;
+  if (B.rest > 0) return d < 200 ? { ...m, col: '#c8c2b4', label: `READY IN ${Math.ceil(B.rest)} S` } : null;
+  if (B.near) return { ...m, label: B.work > 0.02 ? 'RAISING THE BRIDGE' : 'STAND STILL', f: Math.max(0.01, B.work) };
+  return d < 330 || (GS.horde && GS.horde.spawned && !GS.horde.done)
+    ? { ...m, label: 'STAND HERE · RAISE THE BRIDGE' }
+    : null;
 }
 // how far down the gates are, 0..1
 const gateK = B => {

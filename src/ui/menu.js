@@ -48,7 +48,7 @@ export function renderDistricts() {
   $('survTitle').textContent = hm ? 'Pick your ground' : 'The road out';
   $('survLede').innerHTML = hm
     ? 'Horde mode: wave after wave of hordes, each bigger than the last, with a trap kit and a weapon case between them. No evac: hold as long as you can.'
-    : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The chopper lands on the last night.`;
+    : `From <b>${STOPS[0].name}</b> to <b>${STOPS[STOPS.length - 1].name}</b>, on foot or in the back of a convoy truck. The helicopter lands on the last night.`;
   $('startBtn').querySelector('b').textContent = hm ? 'Bring them on' : 'Hold the line';
   $('startSub').textContent = hm ? 'Horde 1' : `Night 1 of ${FINAL_NIGHT}, ${STOPS[0].name}`;
   // the campaign's map of the road out, with your furthest night pinned on it

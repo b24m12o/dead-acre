@@ -179,8 +179,8 @@ const JOBS = {
     risk: 'Bring her with you',
   },
   relay: {
-    name: 'Keep the relay powered',
-    desc: 'The radio relay runs on one generator. Keep the dead off it, or the pilot cannot find you.',
+    name: 'Defend the radio generator',
+    desc: 'The radio runs on one generator. Keep the dead off it, or the pilot cannot find you.',
     risk: 'Stay in one place',
   },
   low: { name: 'Stay hidden', desc: 'No job tonight. 20% fewer zombies come.', risk: 'Easier night' },
@@ -268,7 +268,7 @@ export function openJobs() {
   $('rerollBtn').hidden = true;
   updateHint();
   $('luEye').textContent = `Channel 9 · night ${GS.wave + 1}`;
-  $('luTitle').textContent = 'The convoy has work';
+  $('luTitle').textContent = 'Pick a job for tonight';
   hideCallouts();
   GS.state = 'levelup';
   levelUpOpened();

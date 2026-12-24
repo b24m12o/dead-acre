@@ -1,4 +1,5 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { SWIPE } from '../actors/enemy-shape.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { clamp, d2, rand, randi } from '../core/util.js';
@@ -81,7 +82,7 @@ export function makeNoise(x, y, r, soft, you = true) {
         e.heardT = GS.time;
         e.aw = Math.max(e.aw || 0, 8);
       } // a horde moves as one: when the ones that heard you turn off the clock, the rest of it follows them
-  if (you && woke >= 6 && r >= 900 * GK && !GS.loudSaid && GS.state === 'play' && GS.wave > 0) {
+  if (you && woke >= 6 && r >= 900 * GK && !GS.loudSaid && !GS.evac && GS.state === 'play' && GS.wave > 0) {
     GS.loudSaid = true;
     radio(RADIO.loud);
   }
@@ -199,7 +200,7 @@ export function poundCar(e, c, dt) {
   c.jvx = (c.jvx || 0) + Math.cos(a) * rand(10, 22);
   c.jvy = (c.jvy || 0) + Math.sin(a) * rand(10, 22);
   c.jva = (c.jva || 0) + rand(-0.02, 0.02);
-  e.lunge = 0.42;
+  e.lunge = SWIPE;
   if (c.hp > c.max * 0.35) c.hp -= 0.6;
   if (thr('pound', 120)) {
     const dd = Math.hypot(c.x - GS.P.x, c.y - GS.P.y),

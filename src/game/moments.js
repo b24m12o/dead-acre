@@ -23,6 +23,7 @@ import { PANE, behindGlass } from '../render/fig3d.js';
 import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { showStreak } from '../ui/callouts.js';
+import { SWIPE } from '../actors/enemy-shape.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { doorDown } from './doors.js';
 import { startFlare } from './gadgets.js';
@@ -287,7 +288,7 @@ function tickDiner(D, dt) {
       sfx.glassBang(w.x, w.y);
       w.bang = GS.time;
       const f = w.crowd[0]; // (the one at the glass)
-      if (f && !(f.lunge > 0)) f.lunge = 0.42;
+      if (f && !(f.lunge > 0)) f.lunge = SWIPE;
     }
     if (Math.random() < 0.3) sfx.groan(D.x, D.y);
   }

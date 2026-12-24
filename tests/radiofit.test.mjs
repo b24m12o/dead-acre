@@ -54,7 +54,7 @@ export async function run(b) {
     `the convoy goes quiet and the pilot takes over: ${all(o.bridge)}, voice ${o.voice}`
   );
   for (const [k, v] of Object.entries(o.hale)) {
-    check(/full crew/.test(v.ask) === /full/.test(k), `${k}: asked for: ${v.ask}`);
+    check(/team is full/.test(v.ask) === /full/.test(k), `${k}: asked for: ${v.ask}`);
     check(/trying her/.test(v.six) === k.startsWith('7'), `${k}: looked for only before her night: ${v.six}`);
     check(!/No word/.test(v.seven), `${k}: ${v.seven}`);
   }

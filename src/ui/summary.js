@@ -68,7 +68,7 @@ export function summaryText(D) {
   const L = [
     `The First Dead · ${D.won ? 'made it out' : `eaten on night ${D.night} of ${D.of}`}${D.at ? ` at ${D.at}` : ''}`,
     `${D.hero}${D.ability ? ` · ${D.ability}` : ''}`,
-    `Nights ${D.won ? D.of : D.night} · kills ${D.kills} · score ${D.score} · best chain ×${D.chain} · time ${D.time}`,
+    `Nights ${D.won ? D.of : D.night} · kills ${D.kills} · score ${D.score} · most kills in a row ${D.chain} · time ${D.time}`,
     `Damage dealt ${D.dealt} · taken ${D.taken} · jobs done ${D.jobs} · scrap ${D.scrap} earned`,
   ];
   if (D.road.length > 1) L.push('The road: ' + D.road.join(' → '));

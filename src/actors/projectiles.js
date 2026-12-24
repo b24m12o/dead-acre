@@ -233,7 +233,7 @@ export function signKnocked(e) {
   interruptBoss(e);
   e.st = 'move';
   e.stunT = Math.max(e.stunT || 0, 0.9);
-  showStreak('Sign knocked loose', 'Shoot it apart before it gets it back');
+  showStreak('It dropped the sign', 'Shoot the sign to break it before it picks it up');
 }
 export function hitSign(e, dmg, x, y) {
   const sa = e.signAt;
@@ -252,7 +252,7 @@ export function hitSign(e, dmg, x, y) {
     const d = decal(R.rk_sign, sa.x, sa.y, 0.6, [0.45, 0.42, 0.4, 1], [0, 0, 0], 900);
     if (d) d.rot = sa.a;
     sfx.roar(e.x, e.y);
-    showStreak('Sign destroyed', 'It charges blind now · stand in front of a car');
+    showStreak('The sign is broken', 'It has no shield now · stand in front of a car and it runs into it');
   }
 }
 export function tailHit(e, b, tx, ty) {
@@ -278,7 +278,7 @@ export function tailHit(e, b, tx, ty) {
       sfx.roar(e.x, e.y);
       sfx.wet(tx, ty);
       bleed(tx, ty, 26, b.vx, b.vy, 12, BILE, 260);
-      showStreak('Tail crippled', 'No acid hose for a while · keep on its back');
+      showStreak('Its tail is hurt', 'It can’t spray acid for a while · stay behind it');
     }
   }
 }

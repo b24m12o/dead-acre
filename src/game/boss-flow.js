@@ -68,7 +68,7 @@ const BOSS_RADIO = {
   roadkill: {
     pre: 'Truckers on nine call it Roadkill. It goes for anything that makes noise. Car alarms drive it crazy.',
     p1: 'It tore a road sign out of the ground. Watch the throw.',
-    p2: 'Every wreck it hits sets the next one off. Make the alarms work for you.',
+    p2: 'Car alarms pull it away from you. Shoot a car, and let it run into the wrecks.',
     kill: 'Route 9 just went quiet. First time in weeks.',
     dawn: 'Dawn on Route 9. Nothing out there chasing alarms anymore.',
   },
@@ -93,8 +93,8 @@ const BOSS_RADIO = {
       'When it breathes in, get behind something. Do not let it scream at you in the open.',
     ],
     p1: 'It is bleeding infection into the street. Do not stand in it.',
-    p2: 'The whole town heard that. Hang on, nine. The bird is spinning up.',
-    kill: 'Patient Zero is down! The bird is in the air. Get to the landing zone.',
+    p2: 'The whole town heard that. Hold on, nine. The helicopter is starting up.',
+    kill: 'Patient Zero is down! The helicopter is in the air. Get to the landing zone.',
   },
 };
 export function bossType() {
@@ -1464,7 +1464,7 @@ export function arenaPhase(e, ph, skip) {
       T.burnK = CHIEF.engineBurn;
       flashLight(T.x, T.y, 320, [1.6, 0.7, 0.3], 0.35);
       sfx.flareLight(T.x, T.y);
-      floatText(T.x, T.y - 50, 'Engine 4 is burning', '#ffb070', 15);
+      floatText(T.x, T.y - 50, 'His fire truck is burning', '#ffb070', 15);
     } // his engine catches: it burns for half a minute, the blaze spreads off it, and then it goes up
     const n = ph === 1 ? 3 : 5;
     for (let k = 0, i = 0; k < n && i < 40; i++) {
@@ -1542,7 +1542,7 @@ function danielRests(e) {
           if (!z.dead) n++;
           z.rout = rand(4.5, 6.5);
         }
-      if (n) showStreak('They let you go', 'Whatever held them together was his');
+      if (n) showStreak('They stop', 'Without him the dead leave you alone');
     };
   GS.later.push({
     t: 2.5,
@@ -1646,7 +1646,7 @@ export function bossDown(e, alone) {
       z.lure = null;
       n++;
     }
-  if (n && !rests) GS.later.push({ t: 2.3, fn: () => showStreak('They scatter', 'The horde breaks without it') });
+  if (n && !rests) GS.later.push({ t: 2.3, fn: () => showStreak('They run away', 'The rest have no leader now') });
   if (GS.horde && !GS.horde.done && !GS.horde.finale && !GS.enemies.some(z => z.type === 'queen' && !z.dead && z !== e))
     endHorde(); // the horde it raised dies with it: what is left of it scatters, and whatever had not risen yet never does
   GS.later.push({
@@ -1658,7 +1658,7 @@ export function bossDown(e, alone) {
         undefined,
         undefined,
         undefined,
-        `Its crate · ammo and ${picks} ${picks > 1 ? 'picks' : 'pick'} of gear`
+        `The boss’s crate · ammo and ${picks} free gear ${picks > 1 ? 'cards' : 'card'}`
       );
       if (cr) cr.bossPicks = picks;
     },
@@ -1689,7 +1689,7 @@ export function bossDown(e, alone) {
           startEvac();
         }
       },
-    }); // the last one down: the bird comes now, not after the stragglers
+    }); // the last one down: the helicopter comes now, not after the stragglers
 }
 export function bossName() {
   const t = GS.boss && GS.boss.btype ? GS.boss.btype : bossType();

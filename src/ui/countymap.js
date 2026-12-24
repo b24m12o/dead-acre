@@ -336,7 +336,7 @@ export function drawCounty(box, { best = 0, evacs = 0, saved = 0, run = null } =
       : best > 0
         ? `Your best: night ${best + 1}`
         : '';
-  const note = !run ? 'You start here · night 1' : run.won ? 'Out on the chopper' : `Down on night ${run.night}`;
+  const note = !run ? 'You start here · night 1' : run.won ? 'Out by helicopter' : `Down on night ${run.night}`;
   const tw = 8 + note.length * 5.4;
   const [px, py] = S[pinAt],
     lean = run && nameUp[pinAt] ? [-8, 11] : [-3, -14];

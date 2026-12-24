@@ -59,7 +59,7 @@ export function startEvac() {
     }
   }
   GS.FOGBT = 0;
-  banner('Evac inbound', 'Hold the landing zone until the bird is down', false);
+  banner('The helicopter is coming', 'Stay near the landing zone and keep the dead out of the ring', false);
   sfx.roar();
   startHeli();
   radio(RADIO.evac);
@@ -181,7 +181,7 @@ export function updateEvac(dt) {
       e.land += HOT.lap + (e.t - tDown); // (the descent starts over, a lap on)
       e.said = 1; // (and it says it's coming in again when it does)
       radio(n === 1 ? RADIO.evacHot : RADIO.evacHot2, 'Hawk');
-      banner('Wave off', `The landing zone is hot · clear the ring for the next pass`, false);
+      banner('It can’t land', 'Too many dead in the ring · kill them before it tries again', false);
       sfx.roar();
     }
   } else e.crowd = e.t > tDown - 6 && e.t < e.land ? lzCrowd(e) : 0; // (counted from a little before it comes in, for the ring's label)
@@ -250,10 +250,10 @@ export function updateEvac(dt) {
     e.said = 1;
     radio(RADIO.evacGun);
   }
-  if (e.said < 2 && e.t > tDown) {
+  if (e.said < 2 && e.t > e.land - EVAC_DOWN) {
     e.said = 2;
     radio(RADIO.evacDown, 'Hawk'); // (the one landing it)
-    banner('Coming in to land', 'Keep the landing zone clear', false);
+    banner('It is landing', 'Keep the dead out of the ring', false);
   }
   e.spawnT -= GS.horde && GS.horde.finale && !GS.horde.done ? dt * 0.25 : dt; // the horde is the pressure now; only a few stragglers besides
   if (e.spawnT <= 0 && GS.enemies.length < 70) {
@@ -316,7 +316,7 @@ export function updateEvac(dt) {
   if (e.t >= e.land) {
     if (!e.down) {
       e.down = true;
-      banner('Wheels down', 'Chopper down · get in', false);
+      banner('It has landed', 'Get in the helicopter', false);
       shake(0.15);
     }
     const pd = d2(GS.P.x, GS.P.y, e.x, e.y);

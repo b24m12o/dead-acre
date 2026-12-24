@@ -172,7 +172,7 @@ export function renderRunReport(id) {
     ['Dodge rolls', Math.round(m.rolls).toLocaleString()],
     ['Reloads', Math.round(m.reloads).toLocaleString()],
     ['Jobs done', `${m.objectives} of ${m.objectives + m.objectivesFailed}`],
-    ['Best chain', `×${Math.max(0, Math.round(m.peakCombo))}`],
+    ['Most kills in a row', `${Math.max(0, Math.round(m.peakCombo))}`],
   ];
   el.innerHTML = cells.map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
 }
