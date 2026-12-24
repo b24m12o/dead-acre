@@ -10,7 +10,7 @@
 //    another gun, and it's out of your hands.
 // Where the hydrant is, is the layout's (world/layouts.js HOSE).
 import { GS } from '../core/gs.js';
-import { TAU, clamp, d2, lerp, rand } from '../core/util.js';
+import { TAU, clamp, d2, lerp, rand, randi } from '../core/util.js';
 import { TILT } from '../core/scale.js';
 import { HOSE } from '../world/layouts.js';
 import { cars, fires } from '../world/map.js';
@@ -18,7 +18,7 @@ import { query, solidPt } from '../world/nav.js';
 import { lineQ, quad, setH } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { drawStreet3D, figFlush } from '../render/fig3d.js';
-import { floatText, part, shake, sparks } from '../render/effects.js';
+import { decal, floatText, part, shake, sparks } from '../render/effects.js';
 import { showStreak } from '../ui/callouts.js';
 import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
@@ -205,6 +205,8 @@ export function hoseFire(p, firing, cwx, cwy, dt) {
       vz: (4 - JETW.h) / T + (JETW.g * T) / 2 + rand(-2, 2),
       t: back,
       k,
+      lum: rand(0.35, 1), // (how bright this length of it is, and where its threads lie: across it, along it)
+      thr: [0, 1, 2].map(() => [rand(-1, 1), rand(-0.5, 0.5)]),
     });
   }
   shake(0.012 * k);
@@ -225,7 +227,7 @@ function mist(x, y, z, n, k) {
       drag: 2.5,
       rot: rand(0, TAU),
       vr: rand(-1, 1),
-      c: [0.5, 0.55, 0.6],
+      c: [0.4, 0.49, 0.62],
       wind: 0.6,
     });
 }
@@ -321,8 +323,18 @@ function wet(w) {
 }
 function land(w) {
   wet(w);
-  if (Math.random() < 0.5) drops(w, 1);
-  if (Math.random() < 0.22) mist(w.x, w.y, w.z, 1, 0.8);
+  drops(w, 1);
+  if (Math.random() < 0.3) mist(w.x, w.y, w.z, 1, 1);
+  if (Math.random() < 0.06)
+    decal(
+      R['splat' + randi(0, 3)],
+      w.x + rand(-16, 16),
+      w.y + rand(-12, 12),
+      rand(0.35, 0.6),
+      [0.22, 0.24, 0.28, 0.5],
+      [0, 0, 0],
+      25
+    ); // (the ground's wet where it lands)
   for (const c of cars)
     if (c.fire && !c.dead && d2(c.x, c.y, w.x, w.y) < 46 * 46) {
       steam(c.x + rand(-20, 20), c.y - 10, 1);
@@ -372,8 +384,8 @@ function fly(H, dt) {
             return;
           soak(H, e, w);
           w.hit = e;
-          if (Math.random() < 0.6) drops(w, 1);
-          if (Math.random() < 0.25) mist(e.x, e.y, w.z, 1, 0.9);
+          drops(w, 2);
+          if (Math.random() < 0.4) mist(w.x, w.y, w.z, 1, 1.1);
           // (most of it stops there; some goes on to the next behind)
           if (Math.random() < (e.big || e.type === 'queen' ? 1 : 0.55)) w.gone = true;
         });
@@ -557,44 +569,22 @@ function drawJet(H) {
       wd = 4 + 9 * far,
       a = Math.atan2(to[1] - y, to[0] - x),
       L = Math.hypot(to[0] - x, to[1] - y);
-    // (its spray round it, wider the further it's gone; the jet itself; and the light on it)
-    quad(
-      R.glow,
-      (x + to[0]) / 2,
-      (y + to[1]) / 2,
-      a,
-      (L * 1.5 + wd) / 64,
-      (wd * 4.2) / 64,
-      0.5,
-      0.56,
-      0.62,
-      (0.2 + 0.2 * far) * w.k,
-      0.015,
-      0.02,
-      0.025,
-      0
-    );
-    // (end to end, not lapped: where two lay over each other it showed)
+    // water, not a ribbon: soft lengths of it lapped over each other, no two as bright, breaking up into threads and
+    // spray the further it's gone
     const mx = (x + to[0]) / 2,
       my = (y + to[1]) / 2,
-      px = R.pixel;
-    quad(px, mx, my, a, L / px.w, wd / px.h, 0.46, 0.54, 0.6, (0.62 - 0.3 * far) * w.k, 0.03, 0.036, 0.042, 0);
-    quad(
-      px,
-      mx,
-      my - 0.8,
-      a,
-      L / px.w,
-      (wd * 0.4) / px.h,
-      0.86,
-      0.93,
-      1,
-      (0.75 - 0.45 * far) * w.k,
-      0.07,
-      0.08,
-      0.09,
-      0
-    );
+      c = Math.cos(a),
+      s = Math.sin(a),
+      G = R.dust, // (a glow's only light: the water has to be seen by yours)
+      soft = (dx, dy, l, wide, r, g, b, al, e) =>
+        quad(G, mx + dx, my + dy, a, l / G.w, wide / G.h, r, g, b, al * w.k, e, e * 1.2, e * 1.4, 0);
+    soft(0, 0, L * 1.8 + wd * 2, wd * 4.6, 0.4, 0.48, 0.6, 0.18 + 0.2 * far, 0);
+    soft(0, 0, L * 2.3 + wd, wd * 1.9, 0.4, 0.53, 0.68, (0.85 - 0.5 * far) * (0.7 + 0.3 * w.lum), 0.03);
+    soft(0, -0.6, L * 1.7 + wd * 0.5, wd * 0.85, 0.66, 0.8, 1.02, (0.9 - 0.6 * far) * w.lum, 0.035);
+    for (const [o, u] of w.thr) {
+      const d = o * wd * (0.35 + 1.1 * far);
+      soft(-s * d + c * u * L, c * d + s * u * L, L * 1.5, 1.5 + far, 0.62, 0.76, 0.96, 0.3 + 0.5 * far, 0.03);
+    }
   }
 }
 // with the street's things, back to front (draw-props.js)
