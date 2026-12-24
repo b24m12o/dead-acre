@@ -95,11 +95,22 @@ const UNDRAWN = `new MutationObserver((_, o) => {
   const rd = G.readPixels; G.readPixels = function (...a) {
     if (/eval at/.test((new Error().stack.split('\\n')[2]))) throw new Error('this test reads pixels: open the game with draw: true');
     return rd.apply(this, a); }; }`;
+// The buildings' walls and roofs are painted without the fine grain in their brick and plaster (render/masonry.js: noise
+// upon noise, a sine for every step of it). Painting them was nearly all of the time a map took on GitHub's machines, 14
+// seconds for each, and is under 2 without it. All else is as it is; a test of the walls has them in full (walls: true)
+const SMOOTH = `{ const P = WebGL2RenderingContext.prototype, src = P.shaderSource, even = f => new RegExp('float ' + f + '\\\\(vec2 p\\\\)\\\\{.*');
+  P.shaderSource = function (sh, s) {
+    if (s.includes('vec3 brickCol(')) {
+      const to = ['vn', 'fb'].reduce((t, f) => t.replace(even(f), 'float ' + f + '(vec2 p){ return 0.5; }'), s);
+      if (to.split('return 0.5;').length !== 3) throw new Error('the walls no longer have the noise this takes out of them (tests/lib/harness.mjs)');
+      s = to;
+    }
+    return src.call(this, sh, s); }; }`;
 // opens the game at its menu; ev(code) runs code inside the game's own scope.
 // noFrames: the game's own frames don't run, the test steps it by hand. Under the runner such a game isn't drawn
 // either, unless the test asks for it (draw: true) because it looks at the picture. draw: false with its frames
 // running: they come as they would on a player's machine, not as slowly as software can draw them
-export async function openGame(b, { noFrames = false, draw = !noFrames } = {}) {
+export async function openGame(b, { noFrames = false, draw = !noFrames, walls = false } = {}) {
   const pg = await b.newPage({ viewport: { width: 1132, height: 692 } }),
     errs = [],
     seeded = b.seed !== undefined;
@@ -109,6 +120,7 @@ export async function openGame(b, { noFrames = false, draw = !noFrames } = {}) {
   if (seeded) await pg.addInitScript(SEEDED);
   if (seeded && noFrames) await pg.addInitScript(CLOCK);
   if (seeded && !draw && !(noFrames && b.draw)) await pg.addInitScript(UNDRAWN);
+  if (seeded && !walls && !b.draw) await pg.addInitScript(SMOOTH);
   await pg.goto('file://' + (await testPage()));
   await pg.waitForSelector('#menu:not([hidden])', { timeout: 600000 });
   // each step draws its chance afresh from the seed and its own code: how long the page took to load, or how often it

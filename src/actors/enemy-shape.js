@@ -1,4 +1,9 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+// how long a brute's blow takes, one arm up, over and back to its side, in seconds (enemy-ai.js starts it, fig3d.js draws it)
+export const BLOW = 0.62;
+// and one of the ordinary dead's swipe
+export const SWIPE = 0.55;
+
 // One shape for all the dead. Each of them used to gather its fields as things happened to it (heard you, fed, fell,
 // burned...), in its own order, so a horde of 300 came to have over a hundred different layouts. The engine can only
 // read a field fast from a handful; past that every e.x read through the generic route comes out as a fresh box on the
@@ -155,6 +160,10 @@ export const blankEnemy = () => ({
   climbT: undefined,
   cueT: undefined,
   lunge: 0,
+  swipeT: 0,
+  landT: -9,
+  swS: 1,
+  struck: false,
   flT: undefined,
   scrInT: undefined,
   _fd: 0,

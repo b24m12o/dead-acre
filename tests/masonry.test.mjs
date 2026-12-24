@@ -8,13 +8,18 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'masonry: the ruins stand as walls and the rest have their roofs, on every map';
 export async function run(b) {
-  const { errs, pg, ev } = await openGame(b, { noFrames: true, draw: true });
+  const { errs, pg, ev } = await openGame(b, { noFrames: true, draw: true, walls: true });
   for (let i = 0; i < 80 && !(await ev('GROUND.on')); i++) await pg.waitForTimeout(250);
   const o = JSON.parse(
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god(); const out = { places: [] };
     const wait = () => { GS.luOpenT = 0; };
+    // (it's the last place's pictures that are read back: at the others every call to paint them is still made, for
+    // nothing: no corners to draw)
+    const nil = { drawArrays: 2, drawElements: 1, drawArraysInstanced: 2, drawElementsInstanced: 1 };
+    for (const f in nil) { const was = gl[f].bind(gl); gl[f] = (...a) => { a[nil[f]] = 0; was(...a); }; }
     for (let q = 0; q < STOPS.length; q++) {
+      if (q === STOPS.length - 1) for (const f in nil) delete gl[f];
       if (q) { GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); wait(); }
       const p = { id: STOPS[q].id, walls: 0, pics: 0, low: 0, odd: 0, frames: doorFrames().length, up: 0, bare: 0, roofs: 0, noroof: 0, dim: 0, words: 0, sheets: [WALLS.h, ROOFS.h || 0] }; out.places.push(p);
       for (const h of houses) { if (!h.roof) continue; p.roofs++; const f = MAS.roof.get(h); if (!f || !(f.w >= h.w * TILE - 42 && f.h >= h.h * TILE - 42)) p.noroof++; if (signsOf(h).length) p.words++; for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) { const i = y * MW + x; if (ttype[i] !== 5) continue; p.up++; if (!MAS.at.get(i)) p.bare++; } }
