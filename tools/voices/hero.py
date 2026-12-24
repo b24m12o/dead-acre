@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Records what you say (src/audio/hero-lines.js), each of the three in their own voice, with Kokoro TTS, and puts
 # the clips in the voice bundle next to Channel 9's and your backups': assets/vox.<hash>.bin, listed in
 # assets/pack.json with speaker codes Pranger, Pbreacher, Pgrenadier, and Pdriver for the driver in the garage. Each voice is a blend of two of the model's

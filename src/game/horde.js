@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The horde: on a horde night one huge pack of the dead comes in off the edge of the map as a single moving mass and
 // drifts through the streets toward wherever you are, at a walk. You can see it coming on the radar and pick where to
 // meet it. The moment it has you (it sees you up close, or you fire into it), the whole mass turns and runs you down,

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ruined houses, built: walls of a wall's thickness, brick outside and plaster within, standing to whatever height
 // they were left at, with their windows, sills and lintels, a chimney here and there, and what came down lying along the
 // foot of them, brick by brick. All of it is boxes, set out once when a place is laid out (buildMasonry), seen from
@@ -533,7 +533,7 @@ export function buildMasonry() {
   } catch (e) {
     MAS.at.clear();
     MAS.roof.clear();
-    console.warn('Dead Acre: the buildings stand as painted this time', e);
+    console.warn('The First Dead: the buildings stand as painted this time', e);
   }
   if (texS) gl.deleteTexture(texS);
   texS = null;

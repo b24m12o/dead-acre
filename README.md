@@ -1,4 +1,4 @@
-# Dead Acre
+# The First Dead
 
 A night-by-night top-down survival shooter. Hold out for fifteen nights, keep your people alive,
 listen to Channel 9, and make the evac. The campaign takes you down the road: eight stops from Main Street
@@ -22,7 +22,7 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 ## Play
 
-- **On your computer:** run the build (below), then open `build/dead-acre.html` in a browser. It is the whole
+- **On your computer:** run the build (below), then open `build/the-first-dead.html` in a browser. It is the whole
   game in one file, with every asset inside it.
 - **GitHub Pages** (optional): turn on Pages for the `main` branch, root folder, and open the site. It plays
   `dist/game.js`, which loads its art, voices and sounds from `assets/`.
@@ -65,7 +65,7 @@ npm install
 npm run build
 ```
 
-This writes `dist/game.js`, `dist/style.css`, `index.html`, and `build/dead-acre.html`
+This writes `dist/game.js`, `dist/style.css`, `index.html`, and `build/the-first-dead.html`
 (everything in one file, assets embedded).
 
 The heavy asset files have their content's hash in their names, so the game loads each one from the

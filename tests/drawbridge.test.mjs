@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Mill River's bridge opens: standing still at the box on the tender's house raises it. What's near the middle goes in the
 // river, the rest slide back to their own bank; you, caught on it, too. While it stands open nothing gets across, the dead
 // on the far bank come to the water's edge, and more of them still come to it; then it comes down, the road is whole

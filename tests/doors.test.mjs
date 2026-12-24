@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Doors: every house still standing has one in each doorway. It opens for you and shuts behind you; the dead are
 // held at it until they break it down; it can't shut on one of them standing in it; and once broken it stays broken.
 import { openGame, check } from './lib/harness.mjs';

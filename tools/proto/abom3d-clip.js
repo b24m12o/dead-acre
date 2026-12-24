@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* eslint-disable no-undef */ // runs inside the test build, where the game's own names are in scope
 // PROTOTYPE, not part of the game: the Abomination climbing out of a hole in the street, as a hand-timed clip on the
 // rig in abom3d-page.js. Its blades come up first and stab into the asphalt beyond the rim; its head breaks the

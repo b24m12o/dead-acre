@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The kinds that ask their own thing: the moth drifts at you blind in the dark, rears and charges once your light is
 // on it, and gives up when the light leaves it; the elite runner darts in, swipes, falls back out of your light and
 // comes again, never faster than you; every walker elite brings a trait; and the middle surge of a night is a

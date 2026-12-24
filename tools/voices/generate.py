@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 import sys, os, subprocess, json, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 sys.path.insert(0, os.path.dirname(__file__)); from clips_all import CLIPS

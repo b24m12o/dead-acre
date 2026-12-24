@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { $ } from '../core/errors.js';
 import { gl, progFinish, program } from './gl.js';
 import { AS, regionScale } from './atlas.js';
@@ -271,7 +271,7 @@ export async function bakePrep() {
   }
   if (Object.values(BAKE.groups).some(Boolean) && PACK.bake.key !== bakeKey()) {
     D.stale = true;
-    console.warn('Dead Acre: the shipped character pictures are older than the shapes (rebuild them)');
+    console.warn('The First Dead: the shipped character pictures are older than the shapes (rebuild them)');
   }
   const pic = async src => {
     const im = new Image();
@@ -290,7 +290,7 @@ export async function bakePrep() {
     [A, Hm] = await Promise.all([pic(PACK.bake.a), pic(PACK.bake.h)]);
   } catch (err) {
     D.why = 'this browser could not open the character pictures';
-    console.warn('Dead Acre:', err);
+    console.warn('The First Dead:', err);
     return;
   }
   for (const n of names) {
@@ -380,7 +380,10 @@ async function bakeLive(names, D, T0, nap) {
     if (gl.getProgramParameter(x.p, gl.LINK_STATUS)) BAKE.progs[x.g] = progFinish(x.p);
     else {
       BAKE.bad[x.g] = true;
-      console.warn('Dead Acre: 3D shader ' + x.g + ' failed', gl.getShaderInfoLog(x.fs) || gl.getProgramInfoLog(x.p));
+      console.warn(
+        'The First Dead: 3D shader ' + x.g + ' failed',
+        gl.getShaderInfoLog(x.fs) || gl.getProgramInfoLog(x.p)
+      );
     }
   }
   let i = 0;

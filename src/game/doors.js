@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Doors. Every house whose walls still stand has a door in each doorway. It opens for you and your people as you
 // come up to it and swings shut behind you; the dead can't open one and have to break it down, which takes one of
 // them a few seconds and a crowd no time at all. A door can't shut on something standing in it: get through and

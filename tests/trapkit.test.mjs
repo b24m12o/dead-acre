@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The trap kit before a horde is never slipped into your pack: it parachutes in where you can see it with a word on the
 // radio, the dawn waits on it, and opening it puts the traps in your belt with a panel of what came and the keys, the
 // belt lit until you set the first one.

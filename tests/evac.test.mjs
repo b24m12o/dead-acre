@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ride out, with two of your people aboard: they fire from the cabin's other door, the chopper flies straight out
 // over the survivors in the open (it never stops for them), and the run ends won with all of it on the end screen.
 import { openGame, check } from './lib/harness.mjs';

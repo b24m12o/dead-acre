@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Siege: a night signature. Survivors are holed up in one of the ruined houses, every gap in its walls boarded over,
 // and tonight the dead come for them. Your place is in there with them: one boarded gap is the door, and you (only you)
 // can climb in through it. Once you're inside they bar it behind you, and you hold the house from within till dawn:

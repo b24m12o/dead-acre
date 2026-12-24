@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The cars and trucks as 3D meshes for tools/mesh/build.mjs: each on one bone, in the street's own units (20 to the
 // metre: x forward, z up, the tyres on z = 0), at their true size (a saloon 3.9 m long and 1.35 m high, a box truck
 // 2.7 m to the top of its box). Drawn as a modern car is: a lower body lofted along its length (a bonnet falling to

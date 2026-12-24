@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The figures drawn as 3D meshes. Each model (tools/mesh/build.mjs makes them from their shapes, into
 // assets/mesh.*.bin) is a skinned mesh: every corner rides one or two bones of its skeleton. Each frame every figure
 // on screen gets its skeleton posed from what it is doing (pose functions, below), written as one row of a float
@@ -103,7 +103,7 @@ export function meshArrived(packed) {
       };
     FIG.models = M;
   } catch (err) {
-    console.warn('Dead Acre: the 3D figures could not be read, so the pictures stand in', err);
+    console.warn('The First Dead: the 3D figures could not be read, so the pictures stand in', err);
   }
 }
 // a car's top, from its own corners: the highest in each 4-unit cell of its plan (a bullet's hole sits on it)
@@ -595,7 +595,7 @@ function warm() {
 function fail(err) {
   bad = true;
   pend = null;
-  console.warn('Dead Acre: the 3D figures could not be built here, so the pictures stand in', err);
+  console.warn('The First Dead: the 3D figures could not be built here, so the pictures stand in', err);
 }
 function ready() {
   if (P) return true;

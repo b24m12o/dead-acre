@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The band and the world's own sound. Every song is made of riffs that exist, 64 steps long, with drum patterns
 // and leads the band knows. Each kind of ground has its own fight song at its own pace; a night with a signature
 // plays it its own way (fog held back, a blackout on a heartbeat, a blood moon faster and a step up, a siege as a

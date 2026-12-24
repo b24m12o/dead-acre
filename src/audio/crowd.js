@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The crowd: a hundred of the dead should sound like a hundred. The more of them are up and near you, the more of
 // the recorded groans run at once, slowed down and low-passed into a moan that comes from where they are. Ten or
 // fewer: silence (each one still groans on its own, sfx.js). Eighty or more: the full roar. Effects volume and mute

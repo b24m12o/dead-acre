@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: the street with a metre grid laid over it (fine lines every metre, heavy every
 // five), to check how big everything is drawn against life. It picks the spots with the most street furniture, puts a
 // person (the hero) and a few of the dead among it, and films each close up.

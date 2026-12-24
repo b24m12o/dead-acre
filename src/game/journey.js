@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The campaign: fifteen nights on the road from Dead Acre to the County Hospital, a night or a few at each stop
 // (route.js). When it's time to move on, the dawn doesn't run out. Either the road out is marked at the edge of
 // the map and you walk it, coming in on the same road at the next place; or you leave by truck: there is one shut

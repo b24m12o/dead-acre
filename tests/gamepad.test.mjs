@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A gamepad plays the game: the left stick moves, the right stick aims (and the crosshair leans onto a zombie near
 // its line), the trigger fires, the face buttons roll, shove, reload; Start pauses and resumes; the level-up cards
 // are walked with the D-pad and taken with A; the hints name the pad's buttons while it is in use, and a real key

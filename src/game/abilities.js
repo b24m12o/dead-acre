@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { roofStop } from '../world/roofs.js';
 import { GK } from '../core/scale.js';
 import { heroSay } from '../audio/barks.js';

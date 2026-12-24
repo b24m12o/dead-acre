@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Tracks. Walk through blood and you leave bloody prints for a dozen steps; so does one of the dead walking through
 // it; one dragging itself along leaves a smear behind it; out of standing water, a few wet prints that dry quickly.
 import { openGame, check } from './lib/harness.mjs';

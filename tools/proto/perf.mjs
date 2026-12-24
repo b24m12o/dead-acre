@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // PROTOTYPE, not part of the game: builds the 3D measuring page into build/perf/ (index.html, dist/, assets/,
 // perf.js). It is the test build of the game (the one that keeps the 3D shapes and lets outside code reach inside)
 // with the prototypes on top: abom3d-page.js, abom3d-clip.js, crowd3d-page.js and perf-page.js, run once the game is
@@ -15,13 +15,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(ROOT, 'build/perf');
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'dist'), { recursive: true });
-const NOTICE = '/*! Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. A measuring page, not the game. */';
+const NOTICE =
+  '/*! The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. A measuring page, not the game. */';
 const css = strip(rd('css/style.css')),
   markup = strip(rd('src/markup.html')),
   head = strip(rd('src/head.html')).trim();
 const ci = process.argv.indexOf('--cdn'),
   SHA = ci > 0 ? process.argv[ci + 1] : null,
-  CDN = SHA ? `https://cdn.jsdelivr.net/gh/b24m12o/dead-acre@${SHA}/` : null,
+  CDN = SHA ? `https://cdn.jsdelivr.net/gh/b24m12o/the-first-dead@${SHA}/` : null,
   AT = SHA ? JSON.parse(rd('assets/at.json')) : {};
 const game = await bundle({ entry: 'tests/lib/entry.js' });
 const boot =
@@ -53,7 +54,7 @@ var t=setInterval(function(){if(!ready())return;clearInterval(t);try{P.forEach(f
 );
 writeFileSync(
   join(OUT, 'index.html'),
-  `<!doctype html>\n<html lang="en">\n<head>\n${head}\n<title>Dead Acre · 3D measuring page</title>\n</head>\n<body>\n<script src="dist/game.js"></script>\n<script src="perf.js"></script>\n</body>\n</html>\n`
+  `<!doctype html>\n<html lang="en">\n<head>\n${head}\n<title>The First Dead · 3D measuring page</title>\n</head>\n<body>\n<script src="dist/game.js"></script>\n<script src="perf.js"></script>\n</body>\n</html>\n`
 );
 if (!CDN) cpSync(join(ROOT, 'build/web/game/assets'), join(OUT, 'assets'), { recursive: true });
 console.log('build/perf: index.html, dist/game.js', (Buffer.byteLength(boot) / 1e6).toFixed(1), 'MB, perf.js, assets');

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead feeding. A few of the town's own lie dead in each place, where they were caught: by a car's door, on the
 // pavement. One of the dead that hasn't noticed you, coming by one of them (or one of your people who bled out), goes
 // down on its knees over the body and feeds, its head down: so it sees you only close (FEED.sight of how far it

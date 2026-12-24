@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The screens keep one layout: the game's name stands still from the loading screen through the way in to the title;
 // every other screen's name is in one place, its list under it, all of it inside the window, at any shape of window;
 // nothing on any of them says "undefined". The gun wheel says so in words when you've none of a trap (it said

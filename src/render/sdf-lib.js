@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The shape library: signed-distance shapes and noise, in GLSL. Shared by the bake (bake.js, which photographs the
 // 3D shapes into the shipped pictures) and the live 3D bosses (boss3d.js, which draw them every frame).
 export const SDF_LIB = `

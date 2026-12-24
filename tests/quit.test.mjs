@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Quitting a run from the pause. The pause freezes the whole mix; quitting must not leave it frozen in place (a frozen
 // mix would wait for your next click and play a second of the run, and the title would sit silent asking to be tuned
 // in). So: the run's band and its held notes are stopped for good, the sound wakes, everything is quiet while the short

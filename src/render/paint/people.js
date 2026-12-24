@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: realistic people from straight above: the infected, their heads, hands and clothes
 import { circ, ell, grad, region, rgrad, rr, shape } from '../atlas.js';
 import { TAU, lerp, pick, rand, randi } from '../../core/util.js';

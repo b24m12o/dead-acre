@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: films the street's zombies from the test build, frame by frame through the game's
 // own renderer, into an MP4: a night under way, the camera on the nearest of them as they come for you (you stand
 // unhurt and fire in bursts at the nearest), at a zoom of your choice. --2d films the pictures instead, to compare.

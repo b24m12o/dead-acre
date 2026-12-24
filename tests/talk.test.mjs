@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A fight speaks for itself: in the middle of the screen only real danger; other news a short line at the bottom
 // edge; the commentary not at all; the radio quiet once the night is under way (but for the story and the bosses);
 // surges that can't be counted ahead; and the chain big beside the score. At dawn the game talks as it always did.

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each gun has its moment: buckshot beats the assault rifle when they're on you and does nothing across a street; the
 // rifle goes through bodies only braced (stand still), and the sign on screen says so exactly when it is; the SMG hits as
 // hard as the rifle does on the move; both shotguns' pellets go through the first body.

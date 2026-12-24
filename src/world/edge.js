@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The edge of a place. It's fenced off, chain-link on steel posts (iron railings round Hollow Hill), with bare trees
 // standing in the dark past it; a river just runs on under it. Wherever a road crosses the edge there's a checkpoint
 // somebody left: lengths of concrete barrier across it, not quite in line, and in the gap between them two road-closed

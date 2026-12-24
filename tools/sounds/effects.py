@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 import subprocess, os, glob, json, numpy as np
 C = '/tmp/claude-0/cc0/CC0-Public-Domain-Sounds/'
 OUT = '/tmp/claude-0/fx/out'; os.makedirs(OUT, exist_ok=True)

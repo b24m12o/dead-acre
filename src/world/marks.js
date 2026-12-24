@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The town as the people who left it left it. What they sprayed on the street on their way out, a few words to whoever
 // came after, different in every place; and at St. Mary's, what the children dropped on the school's front walk when
 // the buses came for them (the buses got out: the radio says so). Painted into the ground when a place is built.

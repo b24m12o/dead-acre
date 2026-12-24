@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Boards: planks nailed across a gap. The siege night's house has its windows and doors boarded (siege.js), and a
 // house's own door (doors.js) holds the dead the same way. The dead that reach a board stop at it and pound on it
 // until it gives, and you nail a battered one back by standing still beside it. A board is not a wall: the dead keep

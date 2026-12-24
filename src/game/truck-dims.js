@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The box truck's sides, for the dead that hang off them on the ride (journey.js puts them there, fig3d.js poses
 // them): how high one is up its side, where the top edge of the box is (its roof, where you stand), how far out from
 // the middle its side is, and the length of the box along the truck (back to the cab)

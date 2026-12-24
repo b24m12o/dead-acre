@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The cars and trucks as SDF code: map, the shape; albB/alb, its colours; uPart picks which. tools/bake renders them
 // into the pictures (shapes/vehicles.js); tools/mesh builds the 3D cars from them (tools/mesh/vehicles.mjs). dist
 // leaves the code out (tools/lib/source.mjs).

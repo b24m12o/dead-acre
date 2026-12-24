@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The street's furniture as 3D meshes for tools/mesh/build.mjs, so it stands in the street as the people, the dead and
 // the cars do: lit by the same lamps from the side they're on, throwing its own shadow, and knocked over for real.
 // Most are the shapes the flat pictures are baked from (src/render/shapes/props.js, read from there so the two never

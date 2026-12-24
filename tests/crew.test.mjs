@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What your people do while there's a job on (actors/posts.js): one pours the fuel while the others hold the garage
 // door, a can near is fetched, they guard the cab and get in as you climb up, the medic goes to whoever is down, the
 // rest make a ring round you as you help someone up. A full team is never offered one more; every can and the garage

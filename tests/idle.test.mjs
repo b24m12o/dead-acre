@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead doing their own thing. One pinned under a car stays where it's pinned, takes your ankle if you walk right by
 // and is still pinned when you've rolled free; the last of the night, it drags itself out and comes. One away from you
 // stands swaying, or goes and beats on a window; anything that has it notice you ends it.

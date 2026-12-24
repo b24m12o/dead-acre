@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A BVH motion-capture file read: its joints (name, parent, offset, channels) and its frames; posed, each joint's place
 // and turn in the world at a frame (3×3 rows, the file's own axes: y up)
 import { readFileSync } from 'node:fs';

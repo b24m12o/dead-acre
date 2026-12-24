@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What was in their pockets: now and then one of the night's dead drops a small leather pouch, and whatever is in it
 // is yours for the rest of the run. Each is small; a run's worth adds up. It comes to you like a box of rounds, so it
 // never pulls you out of a fight, and a night gives up at most a couple (the cards wait for dawn: upgrades.js lvWait).

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead, doing nothing much. Away from you and not yet onto you, now and then one of them stops ambling your way
 // and stands swaying where it is, its head going this way and that; or goes to a shop's window and beats on the glass
 // at something it can see, or thinks it can; or shuffles round and round in a slow loop, as if it had forgotten what it

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The town as its people left it (marks.js). Each place on the road has its own messages sprayed on open street or
 // pavement, never on a wall or into a building, and in Main Street clear of the HELP at the crossroads; St. Mary's has
 // what was dropped on the school's front walk. The dead there are more often the staff who stayed; everywhere they

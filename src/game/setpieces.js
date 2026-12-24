@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What each place on the road does that no other does. The maps alone made every stop play the same; these are the
 // moments that belong to one place:
 //  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js)

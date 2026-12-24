@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Who Patient Zero is: said at the last dawn but one, whole, by Hale or (if she's lost) by Reyes from her file; the
 // countdown to the last night waits for it; then his entrance, his card and his death know him. Not in boss practice.
 import { openGame, check } from './lib/harness.mjs';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run for the bridge when the truck is wrecked: you jump down on the side away from Roadkill and fight it on
 // foot (it stops running after a truck and fights you as on any street); with it dead the engine coughs back, the
 // truck waits, and you climb back on at the back and ride on. And on the road a screaming car pulls it off the truck.

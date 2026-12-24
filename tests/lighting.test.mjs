@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Lamp light and its shadows. A lamp's light stops at a wall: the ground just behind the wall is dark (for the
 // picture and for how the dead see you), the ground in front of it is not, and once the wall is gone the light
 // gets through. Whoever stands under a lit lamp throws a shadow, which is taken out of the lamps' light only;

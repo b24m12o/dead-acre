@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // PROTOTYPE, for comparison only: films today's in-game Abomination entrance the same way as abom3d.mjs (same size,
 // same crop, camera held on it), so the two can be watched side by side.
 //   node tools/proto/abom2d.mjs [out.mp4] [--fps 24] [--secs 6.4]

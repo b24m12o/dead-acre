@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: a captioned reel of the 3D zombies, one thing at a time, close up on open ground,
 // filmed through the test build's own renderer (deaths in slow motion). --2d films the same reel with the pictures.
 // --types films each kind of the dead instead, coming on and shot down.

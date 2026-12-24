@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The first three places on the road each have one thing that belongs to them, and that you can turn on the dead:
 //  - Main Street, the diner: somebody chained its door with a crowd inside. They press at the lit windows. Noise near it
 //    works them up, the glass cracking as it goes, till they come out; on the last night here they come with its last

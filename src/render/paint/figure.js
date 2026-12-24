@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Drawing helpers shared by the painted people: body outlines, cloth, grime, faces, hair, scalps, wounds
 import { TAU, pick, rand, randi } from '../../core/util.js';
 import { ell, grad, rgrad } from '../atlas.js';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Icons for the gun wheel and the trap belt: each gun and trap as a side-on silhouette with its machined detail
 // cut in (slide serrations, ports, flutes, pump grooves, the lever's loop), lit from above with a soft sheen, the way
 // a game's weapon wheel shows its guns. Drawn with paths into a 100 × 40 box, muzzle to the right, and cached.

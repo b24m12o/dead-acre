@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The things to pick up and the supply drops as 3D meshes for tools/mesh/build.mjs: the same shapes and paint the
 // flat pictures are baked from (src/render/shapes/pickups.js, read from there so the two never drift), each on one
 // bone, in those shapes' own units (fig3d.js scales them to the street), z up, lying on z = 0. Painted corner by
