@@ -24,6 +24,7 @@ import { HOT, SEARCH } from '../game/evac.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { rigTarget } from '../game/traps.js';
 import { siegePrompt } from '../game/siege.js';
+import { genHot } from '../game/objective-update.js';
 import { kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
 import { cabDoors } from '../game/cab.js';
@@ -269,7 +270,15 @@ export function markerList() {
   if (GS.RUN.lz && !GS.evac && !GS.RUN.hm && GS.wave >= FINAL_NIGHT - 1)
     m.push({ x: GS.RUN.lz[0], y: GS.RUN.lz[1], col: '#8ef0a0', label: 'LANDING ZONE' }); // named at the last dawn
   if (GS.horde && !GS.horde.done)
-    for (const c of cars) if (c.tanker && !c.dead) m.push({ x: c.x, y: c.y, col: '#ff9a4a', label: 'FUEL TANKER' }); // tonight it's a weapon
+    for (const c of cars)
+      if (c.tanker && !c.dead)
+        m.push({
+          x: c.x,
+          y: c.y,
+          col: '#ff9a4a',
+          label: 'FUEL TANKER',
+          on: 'FUEL TANKER · SHOOT IT WHEN THEY ARE CLOSE',
+        }); // tonight it's a weapon
   if (GS.horde && !GS.horde.done && GS.horde.startT <= 0 && !GS.horde.alert && GS.horde.spawned)
     for (const g of hordeMasses()) m.push({ x: g.sx, y: g.sy, col: '#ff5a48', label: 'HORDE' }); // where each mass is while it roams
   const sm = spanMark();
@@ -278,13 +287,27 @@ export function markerList() {
   if (pm) m.push(pm); // the Starlite's pool
   m.push(...parkMarks()); // the truck stop
   if (GS.obj && !GS.obj.done) {
-    if (GS.obj.type === 'gen') m.push({ x: GS.obj.x, y: GS.obj.y, col: '#ffe08a', label: 'GENERATOR' });
+    if (GS.obj.type === 'gen') {
+      const hot = genHot();
+      m.push({
+        x: GS.obj.x,
+        y: GS.obj.y,
+        col: hot && Math.sin(GS.time * 12) > 0 ? '#ff5a4a' : hot ? '#ffb07a' : '#ffe08a',
+        label: 'GENERATOR',
+        pct: Math.ceil((GS.obj.hp / GS.obj.max) * 100), // (off screen, how much is left of it)
+      });
+    }
     if (GS.obj.type === 'siege' && !GS.obj.sealed) {
       const d = GS.obj.bars.find(b => b.door);
       if (d) m.push({ x: d.x + d.nx * 30, y: d.y + d.ny * 30, col: '#ffd08a', label: 'GET INSIDE' });
     } // the way in, until you're in
     if (GS.obj.type === 'rescue' && !GS.obj.joined)
-      m.push({ x: GS.obj.s.x, y: GS.obj.s.y, col: '#bff4ff', label: 'SURVIVOR' });
+      m.push({
+        x: GS.obj.s.x,
+        y: GS.obj.s.y,
+        col: GS.obj.s.hp < GS.obj.s.max * 0.5 ? '#ff7a5a' : '#bff4ff', // (badly hurt)
+        label: (GS.obj.s.bud ? GS.obj.s.bud.nm : 'SURVIVOR').toUpperCase(), // whoever it is, by name
+      });
   }
   return m;
 }
@@ -559,14 +582,15 @@ export function drawMarkersUI(toS) {
     ui.strokeStyle = 'rgba(20,24,29,0.85)';
     if (bx > 0 && by > 0 && bx < VW && by < VH) {
       // (over the head, not on it: a figure stands about 23 units tall, the label sat at 14 and hid the face)
-      const [lx2, ly2] = safeLabel(mk.label, bx, by - (mk.low ? 30 : 80) * GK * ZOOM); // (a thing lying on the ground: just over it)
+      const lab = mk.on || mk.label, // (in view, some say what to do with them)
+        [lx2, ly2] = safeLabel(lab, bx, by - (mk.low ? 30 : 80) * GK * ZOOM); // (a thing lying on the ground: just over it)
       if (mk.f > 0) {
         jobBar(lx2, ly2, mk.f, { label: mk.label, col: mk.col, seg: mk.seg, w: 84 });
         continue;
       } // being done: how far along
-      ui.strokeText(mk.label, lx2, ly2);
+      ui.strokeText(lab, lx2, ly2);
       ui.fillStyle = mk.col;
-      ui.fillText(mk.label, lx2, ly2);
+      ui.fillText(lab, lx2, ly2);
       continue;
     }
     pushInd({
@@ -576,7 +600,7 @@ export function drawMarkersUI(toS) {
       col: mk.col,
       dist: Math.round(Math.hypot(mk.x - GS.P.x, mk.y - GS.P.y) / 10),
       lab: true,
-      name: mk.label,
+      name: mk.pct === undefined ? mk.label : `${mk.label} ${mk.pct}%`,
     });
   }
   if (GS.obj && GS.obj.type === 'gen' && GS.obj.hp > 0 && !GS.obj.done) {

@@ -543,7 +543,7 @@ export function buddyHurt(s, p, dt) {
       sfx.grunt && sfx.grunt(s.x, s.y);
       if (Math.abs(s.x - cam.x - viewW / 2) > viewW / 2 || Math.abs(s.y - cam.y - viewH / 2) > viewH / 2)
         sfx.radio(GS.P.x, GS.P.y);
-      showStreak('Man down', `${s.nm || 'Backup'} · stand next to them to get them up`);
+      showStreak(`${s.nm || 'Your teammate'} is down`, 'Stand next to them to help them up', true);
       s.callT = 2.2; // the grunt first, then the shouting
     }
     return false;
@@ -612,7 +612,7 @@ export function buddyHurt(s, p, dt) {
       );
     showStreak(
       s.nm ? `${s.nm} is dead` : "They didn't make it",
-      s.nm ? fallenSub(far) : 'You lost one of your backup',
+      s.nm ? fallenSub(far) : 'You lost one of your team',
       true
     );
     if (s.nm) (GS.RUN.lost = GS.RUN.lost || []).push(s.nm);

@@ -30,12 +30,15 @@ const TUT = [
   },
   {
     k: 'roll',
-    kbm: () => keysIn(`Runners · roll with {roll}${padOn() ? '' : ' or right-click'}, through them, not into a wall`),
+    kbm: () =>
+      keysIn(
+        `Runners are coming · press {roll}${padOn() ? '' : ' or right-click'} to roll through them, not into a wall`
+      ),
   },
-  { k: 'case', kbm: 'A weapon case is coming down · walk onto it and take a gun' },
+  { k: 'case', kbm: 'A weapon case is landing · walk onto it to take the gun' },
   {
     k: 'ability',
-    kbm: () => keysIn(`Here they come, all together · press {ability} · ${AB().name}`),
+    kbm: () => keysIn(`Now many at once · press {ability} to use your special skill · ${AB().name}`),
   },
 ];
 const LOW = () => keysIn('Running low · press {reload} to reload');
@@ -146,7 +149,7 @@ export function tutEnd(skipped) {
     });
   $('hint').classList.remove('show', 'tut');
   updateHint();
-  showStreak(skipped ? 'Training skipped' : 'Training done', 'Night 1 starts now · hold till dawn');
+  showStreak(skipped ? 'Training skipped' : 'Training done', 'Night 1 starts now · stay alive till dawn');
   radio(
     skipped
       ? 'Copy, nine. You know the drill. Hold till dawn.'

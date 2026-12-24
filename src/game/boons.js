@@ -4,7 +4,7 @@
 // you go and get it, through whatever is between, or you let it go.
 //  · a nurse: Adrenaline, a pair of auto-injectors. Faster on your feet, reloads twice as quick, nothing holds you.
 //  · a cop: their go-bag (every gun topped up), or a box of duty rounds (every shot goes through and hits harder).
-//  · a firefighter: Turnout gear. Fire and blasts can't touch you; everything else hurts less.
+//  · a firefighter: a Fire coat. Fire and blasts can't touch you; everything else hurts less.
 //  · an armored one in riot gear: a drum-fed auto shotgun, one drum, then it's gone.
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -19,14 +19,19 @@ import { releaseGrab } from './combat.js';
 export const BOONS = {
   adren: {
     name: 'Adrenaline',
-    sub: 'Faster on your feet · reloads twice as quick · nothing holds you',
+    sub: 'For 15 s you run and reload faster, and nothing can grab you',
     t: 15,
     col: '#ff9a5a',
   },
-  duty: { name: 'Duty rounds', sub: 'Every shot goes through them and hits harder', t: 20, col: '#9ab8ff' },
-  bag: { name: 'Go-bag', sub: 'Every gun topped up', t: 0, col: '#ffd08a' },
-  gear: { name: 'Turnout gear', sub: 'Fire and blasts can’t touch you · the rest hurts less', t: 25, col: '#ffd25a' },
-  drum: { name: 'Drum shotgun', sub: 'One drum, then it’s gone', t: 0, col: '#ff7a6a' },
+  duty: { name: 'Police ammo', sub: 'For 20 s every shot goes through them and hits harder', t: 20, col: '#9ab8ff' },
+  bag: { name: 'Ammo bag', sub: 'All your guns have full ammo', t: 0, col: '#ffd08a' },
+  gear: {
+    name: 'Fire coat',
+    sub: 'For 25 s fire and blasts can’t hurt you · other hits hurt less',
+    t: 25,
+    col: '#ffd25a',
+  },
+  drum: { name: 'Drum shotgun', sub: 'Use up its one drum, then it’s gone', t: 0, col: '#ff7a6a' },
 };
 export const BOON = {
   chance: 0.06, // a dead one in the right uniform

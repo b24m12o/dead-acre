@@ -722,6 +722,15 @@ body:has(#hud:not([hidden])) #saveWarn {
 .wave-obj:empty {
   display: none;
 }
+.wave-obj.hot {
+  color: #ff7a5a;
+  animation: objHot 0.5s steps(2, jump-none) infinite;
+}
+@keyframes objHot {
+  to {
+    color: #ffd08a;
+  }
+}
 
 .gunrow {
   display: flex;
@@ -834,17 +843,17 @@ body[data-st='pause'] #hint {
   display: table;
   margin-left: auto;
   margin-right: auto;
-  background: rgba(20, 24, 29, 0.72);
+  background: rgba(20, 24, 29, 0.8);
   padding: 4px 10px;
   border-radius: 4px;
   font-family: var(--font-mono);
   font-style: normal;
   font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.22em;
+  font-size: 14px;
+  letter-spacing: 0.03em;
   color: var(--ember);
   margin-top: 6px;
-  text-transform: uppercase;
+  text-transform: none;
   text-shadow: none;
 }
 #banner.show {
@@ -1015,12 +1024,12 @@ body[data-st='pause'] #hint {
   font-family: var(--font-mono);
   font-style: normal;
   font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.14em;
+  font-size: 14px; /* (what to do about it: read at a glance, so plain letters, not spaced capitals) */
+  letter-spacing: 0.01em;
   color: var(--cream);
-  text-transform: uppercase;
-  background: rgba(20, 24, 29, 0.72);
-  padding: 4px 10px;
+  text-transform: none;
+  background: rgba(20, 24, 29, 0.8);
+  padding: 5px 12px;
   border-radius: 4px;
   text-shadow: none;
   max-width: min(640px, 92vw);
@@ -1491,17 +1500,16 @@ body.pad .card:focus {
   left: 50%;
   bottom: 70px;
   transform: translate(-50%, 6px);
-  max-width: min(720px, 80vw);
+  max-width: min(calc(760px * var(--ts, 1)), 80vw);
   pointer-events: none;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(14px * var(--ts, 1)); /* (it tells you what to do: it was 11 px, grey and all in capitals) */
   font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  color: rgba(242, 234, 216, 0.82);
-  background: rgba(20, 24, 29, 0.6);
-  padding: 4px 10px;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  color: #f2ead8;
+  background: rgba(20, 24, 29, 0.8);
+  padding: 6px 14px;
   border-radius: 3px;
   opacity: 0;
   transition:

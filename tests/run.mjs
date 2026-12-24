@@ -28,6 +28,7 @@ const ALL = [
   'radiofit',
   'story',
   'moments',
+  'clear',
   'clues',
   'drawbridge',
   'pool',

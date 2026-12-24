@@ -151,8 +151,8 @@ function surgeGo(SG) {
         Math.round((((a % TAU) + TAU) % TAU) / (TAU / 8)) % 8
       ];
     SG.horde = { a, x: GS.P.x + Math.cos(a) * 640 * GK, y: GS.P.y + Math.sin(a) * 640 * GK, t: GS.time + 8 };
-    showStreak('Horde', `They are coming up out of the ground to the ${dir}`, true);
-    radio('Nine, big group breaking through on your ' + dir + ' side. Find a choke point.');
+    showStreak('Horde', `They are coming out of the ground to the ${dir}`, true);
+    radio('Nine, big group breaking through on your ' + dir + ' side. Get ready.');
     sfx.rumble(GS.P.x + Math.cos(a) * 400, GS.P.y + Math.sin(a) * 400);
     shake(0.12);
     return;
@@ -170,7 +170,7 @@ function surgeGo(SG) {
       .sort(() => Math.random() - 0.5)[0];
     if (c) {
       startAlarm(c);
-      showStreak('Car alarm', 'Something set one off · it pulls them in, use it');
+      showStreak('Car alarm', 'The noise pulls the dead to it · shoot them there');
       return;
     }
   }
@@ -222,13 +222,13 @@ export function startWave() {
     banner(
       GS.RUN.hm ? `Horde ${GS.wave}` : `Night ${GS.wave}`,
       GS.RUN.hm
-        ? `${GS.horde ? GS.horde.n : ''} of them${GS.wave === 1 ? ' · lay your traps before they come' : ''}`
+        ? `${GS.horde ? GS.horde.n : ''} of them${GS.wave === 1 ? ' · set your traps before they come' : ''}`
         : GS.wave === 1 && true && !GS.RUN.endless
-          ? `Survive till dawn · ${FINAL_NIGHT} nights to the evac`
+          ? `Survive till dawn · a helicopter comes in ${FINAL_NIGHT} nights`
           : (GS.obj
               ? evTxt + objName()
-              : evTxt +
-                (GS.RUN.low ? `Lying low · ${GS.queue.length} dead walking` : `${GS.queue.length} dead walking`)) + why,
+              : evTxt + (GS.RUN.low ? `You stay hidden · ${GS.queue.length} zombies` : `${GS.queue.length} zombies`)) +
+            why,
       GS.ev === 'blood',
       why ? 3.6 : 2.2
     );
@@ -242,8 +242,8 @@ export function startWave() {
       const full = (o === 'hale' || o === 'rescue') && GS.buddies.length >= 3,
         tx = full
           ? o === 'hale'
-            ? 'Reach Dr. Hale and keep her alive till dawn. Your team is full: she rides with the convoy'
-            : 'Reach them and keep them alive till dawn. Your team is full: they head for the convoy'
+            ? 'Go to Dr. Hale and keep her alive till dawn. Your team is full, so she goes with the convoy'
+            : 'Go to them and keep them alive till dawn. Your team is full, so they go to the convoy'
           : OBJ_TIP[o];
       GS.later.push({ t: 0.5, fn: () => showStreak(nm, tx) });
     }

@@ -207,7 +207,7 @@ export function tickDoors(dt) {
         GS.meta.tips = GS.meta.tips || {};
         GS.meta.tips.doors = 1;
         saveMeta();
-        showStreak('Doors', 'They shut behind you · the dead have to break them down', true);
+        showStreak('Doors', 'They close behind you · the dead have to break them to get in', true);
       }
     } // the first time one holds for you: what doors do
 }

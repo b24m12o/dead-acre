@@ -13,11 +13,11 @@ import { siegeText } from './siege.js';
 import { rideKills } from './evac-ride.js';
 import { TRAITS, getUp, rollBud } from '../actors/backups.js';
 export const OBJ_TIP = {
-  hale: 'Reach Dr. Hale, then keep her alive till dawn. She joins as your medic',
-  relay: 'Keep the dead off the relay generator till dawn',
-  gen: 'Keep the dead off it till dawn. If it blows, the lamps go dark',
-  siege: 'Keep the dead off the boards till dawn. Stand still by a broken one to nail it back',
-  rescue: 'Reach them, then keep them alive till dawn. They join your backup',
+  hale: 'Go to Dr. Hale, then keep her alive till dawn. She joins your team as a medic',
+  relay: 'Stay near the generator till dawn and kill what comes for it',
+  gen: 'Stay near it till dawn and kill what comes for it. If it breaks, the street lamps go out',
+  siege: 'Keep the dead out of the house till dawn. Stand still by broken boards to fix them',
+  rescue: 'Go to them, then keep them alive till dawn. They join your team',
 };
 export const OBJ_NAME = {
   gen: 'Defend the generator',
@@ -47,13 +47,13 @@ export function objText() {
           : 'Chopper down · get in') + ab
     );
   }
-  if (!GS.obj) return GS.RUN.low && GS.nightLive && !GS.nightDone ? 'Lying low' : '';
+  if (!GS.obj) return GS.RUN.low && GS.nightLive && !GS.nightDone ? 'Staying hidden · fewer zombies tonight' : '';
   const pre = ''; // the weather has its own tag beside the night number now
   if (GS.obj.done) return pre + (GS.obj.failed ? 'Job failed' : 'Job done');
   if (GS.obj.type === 'siege') return siegeText(GS.obj);
   if (GS.obj.type === 'gen')
     return pre + `${GS.obj.title || 'Defend the generator'} · ${Math.ceil((GS.obj.hp / GS.obj.max) * 100)}%`;
-  const dawnIn = GS.obj.hold && GS.obj.grace > 0 ? ` · dawn in ${Math.ceil(GS.obj.grace)} s` : '';
+  const dawnIn = GS.obj.hold && GS.obj.grace > 0 ? ` · ${Math.ceil(GS.obj.grace)} s left` : '';
   if (GS.obj.type === 'rescue')
     return (
       pre +
@@ -83,7 +83,7 @@ export function finishObjective(ok, why) {
       GS.rerolls += 2;
       extra += ' · +2 rerolls';
     } else if (GS.obj.rw === 'crate') {
-      extra += ' · supply drop inbound';
+      extra += ' · a supply drop is coming';
       GS.later.push({
         t: 2.2,
         fn: () => {
@@ -96,7 +96,7 @@ export function finishObjective(ok, why) {
     } // the job's pay on top
     if (GS.obj.fav) {
       GS.RUN.favours = (GS.RUN.favours || 0) + 1;
-      extra += ` · ${GS.RUN.voice || 'Reyes'} owes you`;
+      // (nothing to say on screen: the convoy comes through better at the end for it, radio.js storyEnd)
       if (GS.obj.job === 'hale') GS.RUN.haleOk = true;
     }
     GS.runSeeds += sc;
@@ -127,12 +127,14 @@ export function finishObjective(ok, why) {
         GS.obj.joined = true;
         renderMods();
         dropStreak(/joins you$/); // the job's own line says it, with the name
-        extra += ` · ${b.nm}, ${TRAITS[b.tr].name.toLowerCase()}, joins your backup`;
+        extra += ` · ${b.nm}, ${TRAITS[b.tr].name.toLowerCase()}, joins your team`;
       } else {
         GS.runSeeds += 15;
         sc += 15;
         extra +=
-          GS.obj.job === 'hale' ? ' · team full: she rides with the convoy' : ' · team full: they head for the convoy';
+          GS.obj.job === 'hale'
+            ? ' · your team is full, so she goes with the convoy'
+            : ' · your team is full, so they go to the convoy';
         for (const b of GS.buddies) b.hp = b.max;
       } // and patch up your people on the way
     }
@@ -161,7 +163,7 @@ export function finishObjective(ok, why) {
         renderMods();
         dropStreak(/joins you$/);
         extra += ` · ${b.nm}, ${TRAITS[b.tr].name.toLowerCase()}, stays to fight`;
-      } else extra += ' · they head for the convoy';
+      } else extra += ' · they go to the convoy';
       GS.obj.civ = []; // the rest go off to the convoy
     } // the ones you kept alive: scrap and thanks, and one who stays to fight
     radio(

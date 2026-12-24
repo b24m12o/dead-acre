@@ -119,7 +119,7 @@ function dawnDrops() {
           const c = dropCrate();
           if (c) {
             c.dawn = true;
-            showStreak('Supply drop', 'Nothing left to fit · ammo and gear instead');
+            showStreak('Supply drop', 'You have every weapon part · ammo and gear instead');
           }
         }
       },
@@ -135,7 +135,7 @@ function dawnDrops() {
           const c = dropCrate();
           if (c) {
             c.dawn = true;
-            if (bossNight(nx)) showStreak('Supply drop', 'Stock up · something big comes tonight');
+            if (bossNight(nx)) showStreak('Supply drop', 'Ammo and free gear · something big comes tonight');
           }
         }
       },
@@ -186,18 +186,18 @@ export function nightCleared() {
     } // by dawn the night's blood has dried dark
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'rescue')
-      finishObjective(GS.obj.state === 'follow' && GS.obj.s.hp > 0, 'You never reached them');
-    else if (GS.obj.type === 'siege') finishObjective(GS.obj.inside > 0, 'They got inside. Nobody left');
+      finishObjective(GS.obj.state === 'follow' && GS.obj.s.hp > 0, 'You did not get to them in time');
+    else if (GS.obj.type === 'siege') finishObjective(GS.obj.inside > 0, 'The dead got in. Nobody is left');
     else finishObjective(GS.obj.hp > 0);
   }
   if (GS.RUN.low && GS.wave > 0) {
     GS.P.hp = S.maxHp;
     GS.rerolls++;
-    GS.later.push({ t: 2.6, fn: () => showStreak('Laid low', 'Patched up · +1 reroll') });
+    GS.later.push({ t: 2.6, fn: () => showStreak('You stayed hidden', 'Full health · +1 reroll') });
   }
   if (!GS.nightHit && GS.wave > 0) {
     bump('flawless');
-    showStreak('Flawless night', 'Not a scratch');
+    showStreak('Perfect night', 'Nothing hit you');
   }
   if (GS.RUN.hm) statMax('hmBest', GS.wave);
   else statMax('maxNight', GS.wave);
@@ -234,7 +234,7 @@ export function nightCleared() {
     banner(
       GS.RUN.hm ? 'Wave cleared' : 'Dawn',
       GS.RUN.hm
-        ? `Horde ${GS.wave} is down · set the traps for the next`
+        ? `Horde ${GS.wave} is dead · set your traps for the next one`
         : leaveAfter(GS.wave)
           ? chaseStop()
             ? `Night ${GS.wave} survived · no night here: the truck runs for ${nextStop().name} tonight` // (and the night is the ride: chase.js)
@@ -261,7 +261,7 @@ function dropKit(kit, t) {
         null,
         null,
         null,
-        'Mines, gas drums, a noise maker · open it, then set them before dark',
+        'Mines, gas drums and a noise maker · open the crate, then set them up before dark',
         null,
         'Trap kit'
       );
@@ -288,7 +288,7 @@ function planDawn() {
         t: 3.2,
         fn: () =>
           GS.nightDone &&
-          showStreak(`Night ${GS.wave + 1}`, smallHorde(GS.wave + 1) ? 'A small horde is moving' : SIG[s]),
+          showStreak(`Night ${GS.wave + 1}`, smallHorde(GS.wave + 1) ? 'A small horde is coming' : SIG[s]),
       }); // the rest of what tomorrow holds is its own surprise
     if (!GS.RUN.hm && GS.wave + 1 === FINAL_NIGHT) {
       GS.RUN.lz = HELIPAD ? HELIPAD.slice() : freeSpot(260, 520);
@@ -302,7 +302,7 @@ function planDawn() {
           GS.nightDone &&
           showStreak(
             'The chopper comes tomorrow',
-            'So will every one of them · the landing zone is marked · set your traps round it',
+            'All the dead will come too · the landing zone is marked · set your traps around it',
             true
           ),
       });
@@ -316,7 +316,7 @@ function planDawn() {
         t: 3.2,
         fn: () =>
           GS.nightDone &&
-          showStreak(`Night ${GS.wave + 1}`, 'A boss tonight, and the dead it raises with it · set the traps', true),
+          showStreak(`Night ${GS.wave + 1}`, 'A boss comes tonight, with a horde · set your traps', true),
       });
     } // a boss and a horde on the same night: the kit, and a long dawn to lay it
     if (s === 'horde') {
@@ -492,8 +492,7 @@ export function resumeDawn() {
     GS.later.push({
       t: 3.2,
       fn: () =>
-        GS.nightDone &&
-        showStreak(`Night ${GS.wave + 1}`, 'A boss tonight, and the dead it raises with it · set the traps', true),
+        GS.nightDone && showStreak(`Night ${GS.wave + 1}`, 'A boss comes tonight, with a horde · set your traps', true),
     });
   } // the long dawn before the boss and its horde (the kit came with the save)
   if (!GS.RUN.hm && GS.wave + 1 === FINAL_NIGHT) {
@@ -506,7 +505,7 @@ export function resumeDawn() {
         GS.nightDone &&
         showStreak(
           'The chopper comes tomorrow',
-          'So will every one of them · the landing zone is marked · set your traps round it',
+          'All the dead will come too · the landing zone is marked · set your traps around it',
           true
         ),
     });

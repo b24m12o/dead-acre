@@ -13,6 +13,7 @@ import { ZOOM } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
 import { parkAims, parkShot } from '../game/truckpark.js';
+import { genShot } from '../game/objective-update.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
 import { WHT } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
@@ -808,6 +809,10 @@ export function updatePBullet(b, dt) {
     } else b.life = 0;
     return true;
   });
+  if (b.life > 0 && !b.small && genShot(b, dt)) {
+    b.life = 0;
+    return;
+  } // the job's generator
   // (the wall it met on the way this frame, not only where it ended up: a fast round goes further in one than a
   // wall's corner is deep; and a line between two blocks that meet corner to corner meets them)
   if (b.life > 0) {

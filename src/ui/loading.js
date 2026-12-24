@@ -9,16 +9,16 @@ import { gearProgress } from '../core/assets.js';
 import { keysIn } from '../core/binds.js';
 
 const TIPS = [
-  'Gunfire carries. Every shot tells the dead where you are.',
-  'A car alarm draws them too. Set one off and let it do the shouting.',
-  'Crows going up give you away. The dead come to see what scared them.',
-  'Riot shields stop rounds from the front. Get round it, blow it up, or flash it.',
-  'Every fifth night something bigger comes for the relay.',
-  'The convoy airdrops heavier guns as the nights go on.',
+  'The dead hear your gun. Every shot tells them where you are.',
+  'A car alarm pulls the dead to it. Shoot a car to start one.',
+  'When crows fly up, the dead come to look. Do not scare them.',
+  'Riot shields stop your shots. Get behind them, or use a blast.',
+  'Some nights something much bigger comes. Watch how it moves, then shoot.',
+  'The convoy drops better guns as the nights go on.',
   'Hold {wheel} for the gun wheel. Tap {wheel} for your last gun.',
-  'Hit a runner hard in full stride and it can go down on its face.',
-  'Roll through a gap with {roll} or right-click. Never into a corner.',
-  'Barrels go up when you shoot them. Wait for a crowd.',
+  'Hit a running zombie hard and it can fall over.',
+  'Roll through a gap with {roll} or right-click. Never roll into a corner.',
+  'Barrels blow up when you shoot them. Wait until the dead are close to one.',
 ];
 const WAIT_MAX = 20000; // ms at the menu before Start stops waiting
 const BTNS = ['startBtn', 'againBtn'];

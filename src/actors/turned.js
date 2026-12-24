@@ -55,14 +55,14 @@ export function markFallen(s, far) {
 }
 // what the callout says of it: the first time, what there is to do about it
 export const fallenSub = far =>
-  far ? 'Out there in the dark now' : 'Shoot them before they get up, or fight them after';
+  far ? 'They will get up out there as a zombie' : 'They will get up as a zombie · shoot the body first';
 
 // put down, one way or the other
 function atRest(nm, x, y) {
   GS.RUN.turned = out().filter(q => q.nm !== nm);
   (GS.RUN.rest = GS.RUN.rest || []).push(nm);
   GS.restAt = { x, y, w: GS.wave };
-  showStreak(`${nm} is at rest`, personOf({ nm })?.was || 'Put down by you');
+  showStreak(`${nm} is at rest`, personOf({ nm })?.was || 'They will not get up again');
   const s = GS.buddies.find(b => !(b.down > 0));
   if (s && !GS.nightDone && GS.RUN.mournW !== GS.wave) {
     GS.RUN.mournW = GS.wave;
