@@ -73,6 +73,7 @@ const ALL = [
   'cornered',
   'grave',
   'solid',
+  'mend',
   'pz',
   'hang',
   'boss3d',
