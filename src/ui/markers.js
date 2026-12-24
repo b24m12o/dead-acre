@@ -1,5 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { spanMark } from '../game/drawbridge.js';
+import { poolMark } from '../game/pool.js';
 import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
 import { placeLights } from '../world/places.js';
@@ -263,6 +264,8 @@ export function markerList() {
     for (const g of hordeMasses()) m.push({ x: g.sx, y: g.sy, col: '#ff5a48', label: 'HORDE' }); // where each mass is while it roams
   const sm = spanMark();
   if (sm) m.push(sm); // Mill River's drawbridge
+  const pm = poolMark();
+  if (pm) m.push(pm); // the Starlite's pool
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'gen') m.push({ x: GS.obj.x, y: GS.obj.y, col: '#ffe08a', label: 'GENERATOR' });
     if (GS.obj.type === 'siege' && !GS.obj.sealed) {

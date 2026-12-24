@@ -4,6 +4,7 @@ import { TAU, d2, keepIf, rand, randi } from '../core/util.js';
 import { opt } from '../core/settings.js';
 import { R } from './atlas.js';
 import { MH, MW, ROAD, TILE } from '../world/map.js';
+import { inPool } from '../world/layouts.js';
 import { BILE, BLOOD } from './draw-enemies.js';
 import { GK } from '../core/scale.js';
 export function part(o) {
@@ -138,6 +139,7 @@ export function chips(x, y, n, col, kind = 3, sp = 240) {
   }
 }
 export function decal(reg, x, y, scale, tint, emit, life = 30) {
+  if (inPool(x, y)) return {}; // (nothing lies on the motel's pool: blood goes into the water, pool.js)
   if (
     scale < 0.26 &&
     reg &&

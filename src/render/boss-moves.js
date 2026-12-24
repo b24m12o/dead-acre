@@ -129,7 +129,7 @@ export function giantMove(e, t, key, fkT) {
       haft: grave ? [24, -44, -1, 13, 0] : pz ? [24, -46, 11, 4, 0] : null,
     };
   // ---- a two-handed blow down: raised over what time there is, down in the last of it (R), and left where it landed
-  if (st === 'chop' || st === 'gslam' || act === 'knell') {
+  if (st === 'chop' || st === 'gslam' || act === 'knell' || act === 'line') {
     X.c0 = t - (X.d0 - stT);
     X.cR = X.d0;
     X.cn = X.n;

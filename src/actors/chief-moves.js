@@ -10,6 +10,9 @@
 //   catches and burns, slowly; shot (or burnt) through, it goes up, and if he's beside it then it throws him down and
 //   takes a piece of him with it. His road flares are kept in it: he carries four, and when they're gone he walks back
 //   to it for more (a moment at its locker with his back to you); once it's gone, so are the flares.
+// - The fire lines. Kept at arm's length he does what a fire crew does to hold a blaze: he burns a line down either side
+//   of it. The axe comes down, two lines of fire run along the street from it, one each side of where you're heading and
+//   on past you; he braces, and then he comes down between them. Out before they close, through one with a roll, or stand and slip by him with no room to spare. Hurt, he does it again from where he pulls up.
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, d2, rand } from '../core/util.js';
@@ -18,9 +21,10 @@ import { GARAGE } from '../world/map.js';
 import { blockPt, firstSolid, flowBig } from '../world/nav.js';
 import { breakTile } from '../world/physics.js';
 import { firePool } from '../world/fire.js';
+import { freeAround } from '../game/boss-flow.js';
 import { dust, flashLight, floatText, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
-import { bossAct } from './bosses.js';
+import { bossAct, bossWarn } from './bosses.js';
 import { showStreak } from '../ui/callouts.js';
 
 export const CHIEF = {
@@ -45,11 +49,33 @@ export const CHIEF = {
   flareEvery: [4.5, 3.8, 3.2],
   restock: 1.8,
   restockTry: 14,
-  restockFar: 1200, // (further from his engine than this, he doesn't go back: the axe and the rush will do)
+  restockFar: 1800, // (further from his engine than this, he doesn't go back: the axe and the rush will do)
   giveFor: 12,
   blastR: 280,
   blastHurt: 0.08,
   blastStun: 2.2,
+  // the fire lines: how far off you have to be (px, life size) and for how long (s) before he burns them, how often by
+  // phase, how long the axe is up; the furthest he'll do it from; how far either side of you they run and how far on past
+  // you; how fast the fire runs along them (px, life size, a second), how far apart its patches are, how big, how long
+  // they burn; how long he's braced before he comes, and how far on past you he'd go; near: by you, it's the axe; how
+  // many more, by phase
+  far: 380, // (and he comes on faster from further off than this: still slower than you)
+  farSp: 1.5,
+  lineFar: 340,
+  lineWait: 1,
+  lineEvery: [5, 4.5, 4],
+  lineUp: 0.55,
+  lineMax: 900,
+  lineSide: 165,
+  linePast: 260,
+  linePace: 1100,
+  lineGap: 54,
+  lineR: 42,
+  lineLife: [4.5, 5.5],
+  lineBrace: 0.7,
+  lineOver: 90,
+  lineNear: 180,
+  lineAgain: [0, 1, 1],
 };
 // a wall he can take down: a building's or a fence, not the map's edge, the garage the truck is kept in, or a crypt
 function breakable(i) {
@@ -286,6 +312,128 @@ export function chiefTick(e, dt, ph) {
     if (mine.some(m => d2(m.x, m.y, x, y) < (CHIEF.blazeR * GK * 1.1) ** 2)) continue;
     chiefFire(x, y, rand(...CHIEF.blazeLife));
     return;
+  }
+}
+// kept off (bossChief): is this the moment for the fire lines?
+export function chiefLine(e, dist, dt, ph) {
+  e.lnT = (e.lnT ?? 2.5) - dt;
+  e.lnF = dist > CHIEF.lineFar * GK ? (e.lnF || 0) + dt : 0;
+  if (e.lnT > 0 || e.lnF < CHIEF.lineWait || !e.los) return false;
+  if (!burnLines(e, dist)) {
+    e.lnT = 0.3; // (something in his way, or too far: he looks again in a moment)
+    return false;
+  }
+  e.lnT = CHIEF.lineEvery[ph];
+  e.lnF = 0;
+  e.lnN = CHIEF.lineAgain[ph];
+  sfx.breath(e.x, e.y, true);
+  if (GS.RUN && !GS.RUN.lineTold) {
+    GS.RUN.lineTold = true;
+    showStreak('He’s burning you in', 'A line of fire each side · he comes down between them', true);
+  }
+  return true;
+}
+// how far it's open street for him, going a, up to max
+function openWay(e, a, max) {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  let d = 0;
+  while (d < max && freeAround(e.x + c * (d + 12), e.y + s * (d + 12), e.r * 0.8)) d += 12;
+  return d;
+}
+function burnLines(e, dist) {
+  const P = GS.P;
+  if (dist > CHIEF.lineMax * GK || openWay(e, Math.atan2(P.y - e.y, P.x - e.x), dist) < dist - 30 * GK) return false;
+  // round where you'll be by the time the fire's there
+  const t = CHIEF.lineUp + dist / (CHIEF.linePace * GK),
+    v = Math.hypot(P.vx, P.vy),
+    k = v > 260 * GK ? (260 * GK) / v : 1,
+    px = P.x + P.vx * k * t * 0.8,
+    py = P.y + P.vy * k * t * 0.8,
+    a = Math.atan2(py - e.y, px - e.x),
+    c = Math.cos(a),
+    s = Math.sin(a),
+    len = Math.hypot(px - e.x, py - e.y) + CHIEF.linePast * GK,
+    off = CHIEF.lineSide * GK,
+    // (from his feet out to the side, then straight on)
+    at = (d, sd) => {
+      const o = off * sd * Math.min(1, d / (off * 1.4));
+      return [e.x + c * d - s * o, e.y + s * d + c * o];
+    };
+  for (const sd of [-1, 1])
+    bossWarn({
+      lane: true,
+      x: e.x - s * off * sd + c * off,
+      y: e.y + c * off * sd + s * off,
+      a,
+      len: (len - off) / GK,
+      w: CHIEF.lineR * 1.6,
+      dur: CHIEF.lineUp,
+      k: 'rock',
+    });
+  sfx.axeRing(e.x, e.y);
+  bossAct(
+    e,
+    'line',
+    CHIEF.lineUp,
+    () => {
+      const x0 = e.x + c * 45 * GK,
+        y0 = e.y + s * 45 * GK;
+      sparks(x0, y0, [1, 0.7, 0.3], 18, 300);
+      sfx.crunch(x0, y0);
+      sfx.flareLight(x0, y0);
+      shake(0.25);
+      for (let d = 80 * GK; d <= len; d += CHIEF.lineGap * GK)
+        for (const sd of [-1, 1]) {
+          const [x, y] = at(d, sd);
+          GS.later.push({
+            t: d / (CHIEF.linePace * GK),
+            fn: () => {
+              if (GS.state !== 'play' || blockPt(x, y)) return;
+              firePool(x, y, CHIEF.lineR, rand(...CHIEF.lineLife)); // (not the blaze's: it doesn't creep, and burns out)
+              GS.firePools[GS.firePools.length - 1].line = true;
+              if (sd > 0) flashLight(x, y, 150, [1.4, 0.7, 0.3], 0.15);
+            },
+          });
+        }
+      // and down between them he comes (queen.js, the brace and the rush), at you as you are now
+      const d = Math.hypot(P.x - e.x, P.y - e.y);
+      e.ra = Math.atan2(P.y - e.y, P.x - e.x);
+      e.line = openWay(e, e.ra, d + CHIEF.lineOver * GK);
+      e.st = 'brace';
+      e.stT = CHIEF.lineBrace;
+      e.busyT = e.stT + e.line / (600 * GK) + 0.6;
+      bossWarn({
+        lane: true,
+        x: e.x,
+        y: e.y,
+        a: e.ra,
+        len: e.line / GK,
+        w: (e.r * 1.8) / GK,
+        dur: e.stT,
+        k: 'slam',
+      });
+      sfx.breath(e.x, e.y, true);
+    },
+    { face: a, busy: 0.5 }
+  );
+  return true;
+}
+// coming down between them, he pulls up when he's level with you (queen.js)
+export const chiefLevel = e =>
+  (GS.P.x - e.x) * e.lx + (GS.P.y - e.y) * e.ly < 40 * GK && Math.hypot(GS.P.x - e.x, GS.P.y - e.y) < 260 * GK;
+// there (queen.js): by you, he swings; hurt, and you're out of the axe's reach, two more lines from there
+export function chiefLineEnd(e) {
+  const dist = Math.hypot(GS.P.x - e.x, GS.P.y - e.y);
+  e.recT = e.turnT = 0;
+  e.swingCd = 0;
+  e.busyT = 0;
+  // straight at you from there: the axe if it reaches (bossChief), else the rush
+  if (dist < 330 * GK) e.mortT = 0;
+  e.rushT = dist < 330 * GK ? Math.max(e.rushT, 1.4) : 0;
+  if (e.lnN > 0 && GS.state === 'play' && dist > CHIEF.lineNear * GK) {
+    e.lnN--;
+    burnLines(e, dist);
   }
 }
 // a patch of his fire: it counts toward the blaze

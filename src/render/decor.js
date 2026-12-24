@@ -10,7 +10,7 @@ import { MAS, drawRoof } from './masonry.js';
 import { stoneShake } from '../game/ways-up.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
-import { PIT, onSpanT } from '../world/layouts.js';
+import { PIT, inPool, onSpanT } from '../world/layouts.js';
 import { spanOpen, tenderGlow } from '../game/drawbridge.js';
 import { query } from '../world/nav.js';
 import { noise, playS } from '../audio/audio.js';
@@ -231,6 +231,7 @@ export function genDecor() {
     if (grid[i] || (!ROAD[i] && Math.random() < 0.7)) continue;
     const x = (tx + 0.5) * TILE + rand(-14, 14),
       y = (ty + 0.5) * TILE + rand(-14, 14);
+    if (inPool(x, y, 30)) continue;
     if (GS.puddles.some(q => Math.hypot(q.x - x, q.y - y) < 60)) continue;
     GS.puddles.push({
       x,
@@ -248,7 +249,14 @@ export function genDecor() {
       const tx = randi(3, MW - 4),
         ty = randi(3, MH - 4),
         i = ty * MW + tx;
-      if (grid[i] || onSpanT(tx, ty, 1) || !pred(tx, ty, i) || Math.hypot(tx - c0, ty - c0) < 4) continue;
+      if (
+        grid[i] ||
+        onSpanT(tx, ty, 1) ||
+        inPool((tx + 0.5) * TILE, (ty + 0.5) * TILE, 40) ||
+        !pred(tx, ty, i) ||
+        Math.hypot(tx - c0, ty - c0) < 4
+      )
+        continue;
       if (houses.some(o => o.open && tx >= o.x - 1 && tx <= o.x + o.w && ty >= o.y - 1 && ty <= o.y + o.h)) continue; // the big ruin kept clear, inside and round its windows
       if (GARAGE && tx >= GARAGE.x && tx < GARAGE.x + GARAGE.w && ty >= GARAGE.y && ty <= GARAGE.y + GARAGE.h + 4)
         continue; // the garage and its apron: the truck's way out
@@ -385,12 +393,13 @@ export function genDecor() {
     put('tire', 2, lot);
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
-  if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge')
-    PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines; the stretcher outside County (clues.js); the bridge's railings and its tender's house
+  if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge' || LAYOUT === 'motel')
+    PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines; the stretcher outside County (clues.js); the bridge's railings and its tender's house; what's round the motel's pool
 }
 export function decorKey(d) {
   if (d.kind === 'tender') return d.y + 38;
   if (d.kind === 'rail') return d.y;
+  if (d.kind === 'lounger') return d.y - 30; // (low: under whoever's beside it)
   if (d.fixed) return d.y + (d.kind === 'pitwall' && Math.abs(d.a) < 0.5 ? 18 : 10); // (rock and machines: over whoever's behind them)
   const D = DECOR[d.kind];
   if (D && D.n * D.step <= 12 && !d.down) return d.y - 34; // knee-high: a bench or a cone sits under anyone standing at it, so it never covers a gun
@@ -427,6 +436,8 @@ const ST = {
   gurney: ['gurney', 0],
   tender: ['tender', 0],
   rail: ['rail', 0],
+  ladder: ['ladder', 0],
+  lounger: ['lounger', 0],
 };
 const FALL = 0.5; // seconds to come down
 function street3D(d) {

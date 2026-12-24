@@ -1,6 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { delveStart } from './grave-pits.js';
-import { CHIEF, chiefChopWall, chiefTick } from './chief-moves.js';
+import { CHIEF, chiefChopWall, chiefLine, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
@@ -342,6 +342,7 @@ export function interruptBoss(e) {
     GS.warns = GS.warns.filter(w => !(w.k === 'dust' && (w.owner === e || w.owner === undefined)));
   }
   e.rushHit = false;
+  e.line = 0;
   e.chop2 = false;
   e.gs2 = false;
   e.gfan = false;
@@ -1267,9 +1268,11 @@ export function bossGrave(dist, dt, e, lead, ph) {
 export function bossChief(dist, dt, e, lead, ph) {
   chiefTick(e, dt, ph);
   if (e.br) return; // (on his way through a wall to you: chief-moves.js)
+  if (chiefLine(e, dist, dt, ph)) return; // kept off: he burns a line down each side of you and comes between them
   if ((e.rushT -= dt) <= 0 && e.los && dist > 170 * GK && dist < 520 * GK) {
     e.rushT = [4.2, 3.2, 2.4][ph];
     e.st = 'brace';
+    e.line = 0;
     e.stT = [0.65, 0.55, 0.5][ph];
     e.busyT = e.stT + 0.55 + 0.5;
     e.ra = Math.atan2(GS.P.y - e.y, GS.P.x - e.x); // it picks its line as it braces, and the line shows on the ground: its most

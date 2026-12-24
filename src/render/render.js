@@ -1223,27 +1223,6 @@ export function render() {
       sc = lerp(r.r0, r.r1, k) / 58;
     quad(R.ring, r.x, r.y, 0, sc, sc, 0, 0, 0, (r.life / r.max) * r.w, r.c[0], r.c[1], r.c[2], 0);
   }
-  for (const a of GS.arcs) {
-    const n = 7,
-      f = a.life / 0.14;
-    let px = a.x0,
-      py = a.y0;
-    const dx = a.x1 - a.x0,
-      dy = a.y1 - a.y0,
-      L = Math.hypot(dx, dy) || 1,
-      nx = -dy / L,
-      ny = dx / L;
-    for (let i = 1; i <= n; i++) {
-      const t = i / n,
-        j = i === n ? 0 : Math.sin(a.seed + i * 12.9 + GS.time * 60) * 11,
-        x = a.x0 + dx * t + nx * j,
-        y = a.y0 + dy * t + ny * j;
-      lineQ(px, py, x, y, 3, 0, 0, 0, f, 1.4, 2.6, 3.4, 0, R.pixel);
-      lineQ(px, py, x, y, 10, 0, 0, 0, f * 0.5, 0.3, 0.7, 1, 0, R.glow);
-      px = x;
-      py = y;
-    }
-  }
   for (const c of crystals) {
     if (!c.alive || Math.sin(GS.time * 5 + c.x) < 0.3) continue;
     quad(R.glow, c.x + 14, c.y - 18, 0, 0.25, 0.25, 0, 0, 0, 1, 0.3, 0.7, 0.9, 0);

@@ -15,6 +15,7 @@ const ALL = [
   'moments',
   'clues',
   'drawbridge',
+  'pool',
   'shootdown',
   'wreck',
   'kinds',

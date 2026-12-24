@@ -1,5 +1,5 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { chiefBreach, chiefRestock, shutOut } from './chief-moves.js';
+import { CHIEF, chiefBreach, chiefLevel, chiefLineEnd, chiefRestock, shutOut } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { cam } from '../game/state.js';
@@ -360,7 +360,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
       e.lx = Math.cos(a);
       e.ly = Math.sin(a);
       e.st = 'rush';
-      e.stT = 0.55;
+      e.stT = e.line ? e.line / (600 * GK) + 0.12 : 0.55; // (down his fire lines, all the way to you: chief-moves.js)
       sfx.roar(e.x, e.y);
     }
     return;
@@ -384,11 +384,15 @@ export function updateQueen(e, dt, ux, uy, dist) {
       (e.x > WW - 3 * TILE - e.r && e.lx > 0) ||
       (e.y < 3 * TILE + e.r && e.ly < 0) ||
       (e.y > WH - 3 * TILE - e.r && e.ly > 0);
-    if (e.stT <= 0 || edge) {
+    if (e.stT <= 0 || edge || (e.line && chiefLevel(e))) {
       e.st = 'move';
       e.rushHit = false;
       e.recT = 0.7;
       e.turnT = 0.9;
+      if (e.line) {
+        e.line = 0;
+        chiefLineEnd(e); // down the fire line to you (chief-moves.js)
+      }
       e.vx *= 0.3;
       e.vy *= 0.3;
     }
@@ -504,7 +508,13 @@ export function updateQueen(e, dt, ux, uy, dist) {
   const k = br || round ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
     slow =
       (e.recT > 0 ? 0.25 : 1) *
-      (bt === 'abom' && dist > ABOM.far * GK ? ABOM.farSp : bt === 'grave' && dist > GRAVE.far * GK ? GRAVE.farSp : 1); // (kept off, it scuttles, he strides)
+      (bt === 'abom' && dist > ABOM.far * GK
+        ? ABOM.farSp
+        : bt === 'grave' && dist > GRAVE.far * GK
+          ? GRAVE.farSp
+          : bt === 'chief' && dist > CHIEF.far * GK
+            ? CHIEF.farSp
+            : 1); // (kept off, it scuttles, he strides)
   // (it keeps to the way, however near you are across the wall, and where you can't see it, it doesn't dawdle)
   const side = br || round ? 0 : 0.3,
     hurry =
