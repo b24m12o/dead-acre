@@ -1,10 +1,11 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { TAU, clamp, d2 } from '../core/util.js';
 import { opt } from '../core/settings.js';
 import { ui } from '../render/gl.js';
 import { viewH, viewW } from '../render/sprites.js';
-import { MH, MW, ROAD, WW, cars, crystals, grid, ttype } from '../world/map.js';
+import { MH, MW, ROAD, TILE, WW, cars, crystals, grid, ttype } from '../world/map.js';
+import { inPool } from '../world/layouts.js';
 import { cam } from '../game/state.js';
 import { HUDF, radarBox } from './hud.js';
 import { markerList } from './markers.js';
@@ -23,6 +24,10 @@ function paintTile(r, x, y) {
     t = ttype[i];
   r.fillStyle = 'rgba(70,70,58,0.6)';
   r.fillRect(x, y, 1, 1);
+  if (inPool((x + 0.5) * TILE, (y + 0.5) * TILE)) {
+    r.fillStyle = 'rgba(58,120,138,0.95)';
+    return r.fillRect(x, y, 1, 1);
+  } // the motel's pool
   if (rd) {
     r.fillStyle =
       rd === 1 || rd === 3 ? 'rgba(40,40,44,0.9)' : rd === 4 ? 'rgba(130,122,106,0.8)' : 'rgba(110,108,100,0.8)';

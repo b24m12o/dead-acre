@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { pouchDrop } from './pockets.js';
 import { BOX, CRATE, GK } from '../core/scale.js';
 import { boonDrop, gearK } from './boons.js';
@@ -51,6 +51,7 @@ import { DOWN_T, downAt, lyAngle, pantsOf, supOK } from '../render/draw-bodies.j
 import { scorchWalls, wallHit } from '../world/wear.js';
 import { WINDX, blastWorld } from '../world/physics.js';
 import { shockStreet } from '../world/shock.js';
+import { poolBox } from './pool.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -1347,6 +1348,12 @@ function crystalCol(c) {
 }
 export function hitCrystal(c, dmg, kx, ky) {
   if (!c.alive || c.grow < 1) return;
+  if (c.pool) {
+    c.flash = 0.08;
+    sparks(c.x, c.y - 8, crystalCol(c), 4, 220, Math.atan2(-ky, -kx), 1);
+    sfx.ting();
+    return poolBox(c, dmg);
+  } // the Starlite's: it doesn't break, it shorts (pool.js)
   c.hp -= dmg;
   c.flash = 0.08;
   const col = crystalCol(c);
@@ -1730,7 +1737,7 @@ export function updateCrates(dt) {
   GS.chutesDown = GS.chutesDown.filter(h => h.life > 0);
 }
 export function crushCrystals(x, y, r) {
-  for (const c of crystals) if (c.alive && d2(x, y, c.x, c.y) < (r + 10) ** 2) shatterCrystal(c);
+  for (const c of crystals) if (c.alive && !c.pool && d2(x, y, c.x, c.y) < (r + 10) ** 2) shatterCrystal(c);
 }
 export function blowBarrel(b) {
   if (b.dead) return;

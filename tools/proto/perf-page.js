@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* eslint-disable no-undef */ // runs inside the test build, where the game's own names are in scope
 // PROTOTYPE, not part of the game: the measuring page. A town street at night, you unhurt, a crowd of the game's own
 // zombies round you (their own AI), and switches: zombies as today's pictures or as 3D bodies (crowd3d-page.js), the
@@ -139,7 +139,7 @@
   document.head.appendChild(st);
   const box = document.createElement('div');
   box.id = 'perfP';
-  box.innerHTML = `<div><b>Dead Acre · 3D measuring page</b> (not the game)</div>
+  box.innerHTML = `<div><b>The First Dead · 3D measuring page</b> (not the game)</div>
 <div>Zombies: <button data-k="d3" data-v="0">pictures (today)</button><button data-k="d3" data-v="1">3D bodies</button></div>
 <div>Live 3D boss: <button data-k="boss" data-v="0">off</button><button data-k="boss" data-v="1">on</button></div>
 <div>How many: <button data-k="n" data-v="0">0</button><button data-k="n" data-v="100">100</button><button data-k="n" data-v="300">300</button><button data-k="n" data-v="500">500</button></div>

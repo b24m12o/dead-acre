@@ -1,8 +1,10 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from './gs.js';
 
 export let fatalStopped, fatalShown;
-function showFatalError(reason) {
+// where in the game's code it happened (dist/game.js line:column), so a screenshot of the panel is enough to find it
+const whereOf = e => (/([\w.-]+\.(?:js|html)[^\s():]*:\d+:\d+)/.exec((e && e.stack) || '') || [])[1];
+function showFatalError(reason, where) {
   if (fatalShown) return;
   fatalShown = true;
   fatalStopped = true;
@@ -39,7 +41,8 @@ function showFatalError(reason) {
     'Reload the page to try again. Your saved scrap, unlocks, and settings should remain available; the current run may be lost.';
   Object.assign(message.style, { lineHeight: '1.55', color: '#c7cdd0' });
   const detail = document.createElement('p');
-  detail.textContent = 'Details: ' + String(reason || 'Unknown runtime error').slice(0, 220);
+  detail.textContent =
+    'Details: ' + String(reason || 'Unknown runtime error').slice(0, 220) + (where ? ` · at ${where}` : '');
   Object.assign(detail.style, { font: '12px ui-monospace,monospace', overflowWrap: 'anywhere', color: '#e6b978' });
   const button = document.createElement('button');
   button.type = 'button';
@@ -73,15 +76,15 @@ export function init() {
     if (e && e.error && (GS.inFrame || !GS.booted)) {
       const l = document.getElementById('loading');
       if (l) l.hidden = true;
-      showFatalError(e.error.message || e.message || e.error);
+      showFatalError(e.error.message || e.message || e.error, whereOf(e.error));
     }
   });
   addEventListener('unhandledrejection', e => {
-    console.warn('Dead Acre: async failure', e && e.reason);
+    console.warn('The First Dead: async failure', e && e.reason);
     if (!GS.booted) {
       const l = document.getElementById('loading');
       if (l) l.hidden = true;
-      showFatalError((e && e.reason && e.reason.message) || String(e && e.reason));
+      showFatalError((e && e.reason && e.reason.message) || String(e && e.reason), whereOf(e && e.reason));
     }
   });
   $ = id => document.getElementById(id);

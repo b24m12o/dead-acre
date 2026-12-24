@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The live 3D bosses. The Abomination is drawn every frame from its own 3D shapes (shapes/bosses.js, the ones its
 // pictures were photographed from), posed by a skeleton: the fused body, the head on its neck, four legs and two
 // bladed arms (two-bone IK), a tail. It is written into the same colour, glow and normal buffers as the pictures, so
@@ -922,7 +922,7 @@ export function warm() {
 function fail(err) {
   bad = true;
   pend = null;
-  console.warn('Dead Acre: the 3D bosses could not be built here, so the pictures stand in', err);
+  console.warn('The First Dead: the 3D bosses could not be built here, so the pictures stand in', err);
 }
 // whether it's built: without the driver's word that it's done (KHR_parallel_shader_compile), this is where it waits
 function ready() {

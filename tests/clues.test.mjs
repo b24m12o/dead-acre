@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Daniel's way to County (world/clues.js): his car on the quarry road and the ambulance outside the hospital, there every
 // time; said once, only with nothing about, by you and then by Hale, or Reyes if she's lost. And the dawn you're told who
 // he is, two of your people have something to say to it (threads.js danielTalk).

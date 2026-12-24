@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Makes what the ground is made of (src/render/ground.js draws it): five surfaces that repeat without a seam (dead
 # grass, asphalt, concrete, gravel, dirt), each a colour against its own average and a height; and a sheet of things
 # that lie on it, modelled and seen at the game's own tilt (heaps of broken concrete, clumps of dead grass), each a

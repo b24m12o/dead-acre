@@ -1,9 +1,10 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What each place on the road does that no other does. The maps alone made every stop play the same; these are the
 // moments that belong to one place:
 //  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js)
 //  - Mill River bridge: a horde comes along Route 9 from both ends, and the bridge is the only way over
-//  - the Starlite Motel: the Fire Chief walks out of the burnt fire station across the road
+//  - the Starlite Motel: the Fire Chief walks out of the burnt fire station across the road; the pool, and the neon sign
+//    that comes down in it (pool.js)
 //  - Main Street, St. Mary's and the gas station: the diner, the school bell, the canopy's lights (moments.js)
 //  - County Hospital: on the last night the wards empty out, and Patient Zero comes out of the front door
 import { GS } from '../core/gs.js';

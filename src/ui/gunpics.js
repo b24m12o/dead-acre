@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Pictures of the guns for the weapon wheel and the panel: the very models you carry (fig3d.js gunSheet), side on, lit
 // here as on a workbench: a warm lamp up to the left, a cold light behind. Each made once, when it's first wanted.
 import { gunModel, gunSheet } from '../render/fig3d.js';

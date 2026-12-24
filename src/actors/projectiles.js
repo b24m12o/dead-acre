@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { chaseProj } from '../game/chase.js';
 import { GS } from '../core/gs.js';
 import { GK, figK } from '../core/scale.js';

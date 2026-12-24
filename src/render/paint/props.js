@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: props and pickups
 import { OUT, circ, ell, grad, radial, region, rgrad, rr, shape } from '../atlas.js';
 import { TAU, lerp, pick, rand, randi } from '../../core/util.js';

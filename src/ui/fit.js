@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How big the screens are. A game's menus are drawn for one size and scaled to the window; so are these: a frame of
 // 1280 by 720, scaled so it fills the window, taking what's over in width or height. Words are as big across a
 // laptop's screen as across a television's. The level-up cards, and the few plain notices, aren't frames: they're

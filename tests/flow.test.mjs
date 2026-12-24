@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Small things about the flow of a night: the weapon wheel opens even with only a pistol; a round through a
 // streetlamp's bulb passes it by (the lamps can't be damaged), the lamp still lit; a breather between
 // surges doesn't wait on a few unaware ones wandering far off; and a dawn with nothing in it doesn't make you wait.

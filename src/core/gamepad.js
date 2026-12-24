@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A gamepad plays the whole game. Left stick moves, right stick aims (the crosshair rides out from you along it,
 // and leans a little onto whoever stands nearest that line), the right trigger fires. Every screen that isn't the
 // fight (menus, cards, the route, supplies, settings) is walked with the stick or D-pad: A takes what is in focus,

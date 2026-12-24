@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What your people do while there's a job on, instead of standing in a huddle behind you. They see what needs doing
 // and share it out: one pours the fuel while the others hold the garage door, a can lying near is fetched, they stand
 // guard by the truck's cab and get in as you climb up the back, the medic goes to whoever is down, and when it's you
@@ -105,7 +105,8 @@ const drop = s => {
 };
 // once a frame, before they move: who does what
 export function giveTasks(p) {
-  const up = GS.buddies.filter(b => !(b.down > 0) && !(b.noTask > GS.time)),
+  const off = GS.truck && GS.truck.climb && !GS.truck.ride, // (you're climbing aboard: everyone to the cab, whatever held them up before)
+    up = GS.buddies.filter(b => !(b.down > 0) && (off || !(b.noTask > GS.time))),
     W = work(p, up),
     key = W ? `${W.key}|${up.map(idOf).join()}` : '';
   if (W && key === given && up.some(b => b.task)) return;
@@ -148,7 +149,7 @@ export function doTask(s, p, dt) {
     dd = Math.hypot(dx, dy),
     hands = T.k === 'pour' || T.k === 'help' || T.k === 'tend' || T.k === 'rummage' || T.k === 'vigil', // (both hands on it: the gun waits)
     pressed = hands && close(s, 130 * GK); // one of the dead right there: the gun comes first
-  T.there = last && (dd < (T.k === 'board' ? 20 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
+  T.there = last && (dd < (T.k === 'board' ? 12 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
   if (!last && dd < 14) {
     T.i++;
     T.best = 1e9;
@@ -172,7 +173,7 @@ export function doTask(s, p, dt) {
   s.x += s.cvx * dt;
   s.y += s.cvy * dt;
   for (const o of [p, ...GS.buddies]) {
-    if (o === s || o.down > 0) continue;
+    if (o === s || o.down > 0 || o._climbZ > 0) continue; // (up the ladder, you're not in the way)
     const ex = s.x - o.x,
       ey = s.y - o.y,
       el = Math.hypot(ex, ey) || 1,

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // No pose jumps. A figure's pose is worked out afresh each frame from what it's doing, and when what it's doing
 // changes (a lunge starts, a stagger ends, a gun is swapped, a reload begins) the new pose can be a long way from the
 // last. When a joint turns further in a frame than it ever does in motion, the jump is taken out and given back over a fifth of

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run is saved at every dawn, so a closed tab, a crash or a graphics reset costs a night at most, never the
 // run. Continue on the menu picks it up at that dawn: your character, guns, ammo, gear, kits, level, people and the
 // nights ahead as they were. The streets are laid out fresh. Eaten, the save stays: Retry on the end screen picks the

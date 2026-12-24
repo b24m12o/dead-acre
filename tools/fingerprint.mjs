@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Prints a fingerprint of the program: src/ bundled with comments, whitespace and formatting removed (names
 // kept). Two versions with the same fingerprint are the same program.
 import { createHash } from 'node:crypto';

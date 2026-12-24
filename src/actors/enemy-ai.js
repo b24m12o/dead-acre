@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { riverBetween } from '../game/drawbridge.js';
 import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';

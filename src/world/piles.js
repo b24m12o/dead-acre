@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead get in the way. Bodies lying on a square of ground slow whoever wades through them, the dead more than
 // you, and where three or more lie together a walker now and then goes down over them. Hold a doorway and the pile
 // in it works for you; fight on your own pile and it works against you. Bodies painted into the ground (remains.js)

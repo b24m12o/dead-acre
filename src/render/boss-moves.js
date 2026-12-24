@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What the men among the bosses do, as movement (fig3d.js giantFK poses it): the Fire Chief and his axe, the
 // Gravekeeper and his spade, Patient Zero and the drip pole it swings by the top end. Each thing one does is a stretch
 // of a recording of a man at work (motion-strokes.js) for his trunk and where his hands go, its beats brought to the

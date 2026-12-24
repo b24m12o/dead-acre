@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Pickups and supply drops as 3D shapes. Each group is SDF code (map: the shape, alb: its colours) that tools/bake renders into
 // the pictures the game ships; dist leaves the code out (see tools/lib/source.mjs).
 import { BAKE, bakeGroup, bakePart } from '../bake.js';

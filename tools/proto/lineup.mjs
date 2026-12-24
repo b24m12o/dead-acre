@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: the ordinary dead in a line-up, one of each outfit the game dresses them in (and a
 // row of everyday heads), standing still on open ground, close up, through the test build's own renderer.
 //   node tools/proto/lineup.mjs [out.png] [--back] [--gear] [--zoom 4]

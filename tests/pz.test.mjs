@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Patient Zero's own fight: at its first turn the power goes (the lights round you out, red emergency lights left);
 // at its last it changes in a scene of its own (the IV pole left lying in the road, a body of its own: no pole), and
 // changed it throws itself at you.

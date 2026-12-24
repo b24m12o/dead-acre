@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A boss's entrance, staged: the fight holds still (nothing walks, nothing hurts you), black bars come in, the camera
 // goes over to where it will come from, the place does what it does before it comes (the lights die, the bell, the
 // siren), it comes out, its name, and the camera comes back to you. The first time it's the whole thing; after that

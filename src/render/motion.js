@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Written by tools/anim/ual.mjs from Quaternius' Universal Animation Libraries 1 and 2 (CC0). Each loop over one stride, from the
 // right foot landing: N rows of [right foot: along, across, up, pitch; left foot: the same; the hips: along, across, up;
 // their turn (axis × angle); the chest's turn on them; the right hand and the left from the chest], in leg lengths;

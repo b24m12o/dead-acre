@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { TS } from '../core/settings.js';

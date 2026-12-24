@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What else is alive on the streets. Crows: a few at a time, come down in a group on the street and on the dead,
 // walking, hopping and pecking at what's lying there; a shot, or you or one of the dead coming near, and they're up
 // all at once, beating hard and climbing away (each a beat behind the last), off over the roofs; a while later others

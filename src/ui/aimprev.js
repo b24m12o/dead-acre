@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The crosshair in Settings, as it looks in the game: a patch of night street under a lamp, and one of the dead, the
 // very figure that walks the town (render/fig3d.js walkSheets), going across it under the sights
 import { GS } from '../core/gs.js';

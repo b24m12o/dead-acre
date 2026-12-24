@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* global window, document */ // parts of this run inside the browser
 // Builds the 3D figures' meshes from their shapes (tools/mesh/*.mjs): each shape is measured on a fine 3D grid in a
 // browser's GPU, the grid's surface becomes triangles (surface nets), each corner is settled onto the true surface and
@@ -25,6 +25,7 @@ import { packMeshes, readMeshes } from './meshpack.mjs';
 import { QUARRY } from './quarry.mjs';
 import { STORY } from './story.mjs';
 import { BRIDGE } from './bridge.mjs';
+import { MOTEL } from './motel.mjs';
 import { simplify } from './simplify.mjs';
 
 const arg = (k, d) => {
@@ -49,6 +50,7 @@ const MODELS = Object.fromEntries(
     ...QUARRY,
     ...STORY,
     ...BRIDGE,
+    ...MOTEL,
     ...(globalThis.__EXTRA || {}),
   })
     .flatMap(([n, M]) => [[n, M], ...Object.entries(M.kits || {}).map(([k, K]) => [n + '+' + k, K])])

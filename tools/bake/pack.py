@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Step 2 of rebuilding the 3D pictures: packs build/bake/ (from dump.mjs) into one albedo sheet and one height
 # sheet (AVIF), puts them in assets/ under names that carry their hash, and updates assets/pack.json to point at
 # them. Old sheets are removed. Then npm run build. Needs Python 3 with numpy and Pillow (with AVIF).

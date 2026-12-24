@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Pitched roofs as 3D shapes, in pieces laid side by side over each house (see drawHouseRoofs in decor.js). Each group
 // is SDF code (map: the shape, alb: its colours) that tools/bake renders into the pictures the game ships; dist leaves
 // the code out (see tools/lib/source.mjs).

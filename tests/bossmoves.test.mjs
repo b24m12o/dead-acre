@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What each boss does when you keep your distance, and its moves making sense:
 // - the Gravekeeper kept away rings for the dead: the ground cracks over the graves round you, then they open
 // - the Fire Chief carries four road flares, thrown two at a time; out, he goes back to Engine 4's locker for more,

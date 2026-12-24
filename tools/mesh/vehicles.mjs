@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The cars and trucks as 3D meshes for tools/mesh/build.mjs: each on one bone, in the street's own units (20 to the
 // metre: x forward, z up, the tyres on z = 0), at their true size (a saloon 3.9 m long and 1.35 m high, a box truck
 // 2.7 m to the top of its box). Drawn as a modern car is: a lower body lofted along its length (a bonnet falling to
@@ -245,6 +245,21 @@ const rails = (x, l, w) => `d=min(d,sbx(p,vec3(${f(x)},0.0,8.4),vec3(${f(l)},${f
 // the box truck's ladder: up the back doors at this offset (left of the seam, looking at its back), its rungs from
 // 12 to 48 a foot (6) apart and the roof's edge at 54.5 (journey.js climbs it: LADDER)
 const LADY = 11.0;
+// the cab doors as pieces of their own on bones of their own, hinged at their front edges, so one can swing open and
+// someone climb in or out (band: Engine 4's white stripe across them)
+export const CAB_DOOR = { x: 54.0, y: CAB.W - 0.9, len: 18.0 };
+const DOORX = CAB_DOOR.x - CAB_DOOR.len / 2;
+const cabDoors = band => `const float DX=${f(DOORX)}, DL=${f(CAB_DOOR.len / 2)};
+float doors(vec3 p){ float ay=abs(p.y);
+  vec3 q=vec3(p.x,ay,p.z);
+  float d=sbx(q,vec3(DX,W-0.9,13.0),vec3(DL,0.8,6.6),0.4); // the panel, below the waist
+  return min(d,sbx(q,vec3(DX,W-2.4,27.3),vec3(DL,0.6,6.9),0.4)); } // the window's frame and glass
+float doorHole(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z);
+  return min(sbx(q,vec3(DX,W,13.0),vec3(DL+1.0,3.0,7.4),0.3),sbx(q,vec3(DX,W-2.0,27.3),vec3(DL+1.0,2.5,7.6),0.3)); }
+int doorReg(vec3 p, vec3 n){
+  if(p.z>21.0) return abs(p.x-DX)<DL-1.4&&p.z<33.0&&p.z>21.8?31:32; // the glass in its black frame
+  ${band ? 'if(p.z<12.0&&p.z>9.6) return 36; // the band across it' : ''}
+  return 30; }`;
 const TRUCKS = {
   v_truck: vehicle(
     { ...CAB, AX: [46.0, -28.0, -40.0], PAINT: 30 },
@@ -256,10 +271,13 @@ float extra(vec3 p){ float d=sbx(p,vec3(-14.5,0.0,34.0),vec3(46.5,21.6,20.5),1.0
   ${rails(-6.0, 52.0, 12.0)}
   d=min(d,sbx(p,vec3(61.0,0.0,6.2),vec3(1.5,19.0,2.4),0.8)); // the bumper
   d=min(d,sbx(p,vec3(-62.0,0.0,6.4),vec3(1.6,19.0,1.6),0.6)); // the rear step
+  { vec3 q=vec3(p.x+12.0,abs(p.y),p.z); d=min(d,sbx(q,vec3(0.0,19.6,8.4),vec3(8.0,4.6,4.2),1.6)); // a fuel tank slung under each side of the box
+    d=min(d,sdCap(q,vec3(0.0,23.3,12.0),vec3(0.0,23.6,15.4),1.15,1.35)); } // and the neck it's filled by, standing up clear of the box's side (journey.js: FILLER)
   for(int s=-1;s<=1;s+=2) d=min(d,sbx(p,vec3(-62.6,LADY+float(s)*5.0,31.0),vec3(0.55,0.55,23.0),0.3)); // the ladder up the back doors: its rails
   { float z=clamp(floor((p.z-12.0)/6.0+0.5),0.0,6.0)*6.0+12.0; vec2 q=vec2(p.x+62.6,p.z-z); d=min(d,max(length(q)-0.5,abs(p.y-LADY)-5.0)); } // and its rungs, a foot apart
   return d; }
-int extraReg(vec3 p, vec3 n){ if(p.x<-61.9&&p.z>8.5&&abs(p.y-LADY)<6.0) return 38; if(p.z<13.6) return 32; if(n.x<-0.5&&p.z<16.5&&abs(p.y)>17.0) return 35; return p.x>60.0?32:41; }`,
+int extraReg(vec3 p, vec3 n){ if(p.x<-61.9&&p.z>8.5&&abs(p.y-LADY)<6.0) return 38; if(abs(p.x+12.0)<8.6&&abs(p.y)>14.8&&p.z<12.75) return 38; if(abs(p.x+12.0)<2.2&&abs(p.y)>21.75&&p.z<17.5) return 32; if(p.z<13.6) return 32; if(n.x<-0.5&&p.z<16.5&&abs(p.y)>17.0) return 35; return p.x>60.0?32:41; }`,
+      doors: cabDoors(false),
     }
   ),
   v_tanker: vehicle(
@@ -318,9 +336,7 @@ int extraReg(vec3 p, vec3 n){ if(tank(p)<0.4&&p.z>11.6) return abs(p.z-21.5)<1.1
 // Engine 4, the Fire Chief's (boss-flow.js engineIn): the box truck's cab with a fire engine behind it, its body red
 // with roll-up aluminium lockers down both sides and a white band under them, a ladder racked along its roof, a red
 // light bar on the cab and a chrome bumper. Its two cab doors are pieces of their own on bones of their own, hinged at
-// their front edges (ENGINE_DOOR), so one can swing open and someone climb down out of it
-export const ENGINE_DOOR = { x: 54.0, y: CAB.W - 0.9, len: 18.0 };
-const DOORX = ENGINE_DOOR.x - ENGINE_DOOR.len / 2;
+// their front edges (CAB_DOOR), so one can swing open and someone climb down out of it
 TRUCKS.v_engine = vehicle(
   { ...CAB, AX: [46.0, -28.0, -40.0], PAINT: 30, BAND: 1 },
   {
@@ -345,16 +361,7 @@ int extraReg(vec3 p, vec3 n){
   if(abs(p.y)>19.8&&p.z<12.2) return 36; // the white band
   if(abs(p.y)>19.8&&lockers(p)>0.5&&p.z>12.5&&p.z<37.0) return 38; // the lockers
   return 30; }`,
-    doors: `const float DX=${f(DOORX)}, DL=${f(ENGINE_DOOR.len / 2)};
-float doors(vec3 p){ float ay=abs(p.y);
-  vec3 q=vec3(p.x,ay,p.z);
-  float d=sbx(q,vec3(DX,W-0.9,13.0),vec3(DL,0.8,6.6),0.4); // the panel, below the waist
-  return min(d,sbx(q,vec3(DX,W-2.4,27.3),vec3(DL,0.6,6.9),0.4)); } // the window's frame and glass
-float doorHole(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z);
-  return min(sbx(q,vec3(DX,W,13.0),vec3(DL+1.0,3.0,7.4),0.3),sbx(q,vec3(DX,W-2.0,27.3),vec3(DL+1.0,2.5,7.6),0.3)); }
-int doorReg(vec3 p, vec3 n){
-  if(p.z>21.0) return abs(p.x-DX)<DL-1.4&&p.z<33.0&&p.z>21.8?31:32; // the glass in its black frame
-  return p.z<12.0&&p.z>9.6?36:30; } // the band across it`,
+    doors: cabDoors(true),
   }
 );
 // an ambulance: the truck's cab, and behind it the box the patient rides in, white with a red band and a blue line round
@@ -406,9 +413,26 @@ const TRUCKB = [
   [-65, -23.5, -0.5],
   [63, 23.5, 57],
 ];
+// (the cab doors' bones: left (y < 0), right)
+const DOOR_BONES = [
+  BONES[0],
+  ['doorL', 0, [CAB_DOOR.x, -CAB_DOOR.y, 0], [DOORX, -CAB_DOOR.y, 0]],
+  ['doorR', 0, [CAB_DOOR.x, CAB_DOOR.y, 0], [DOORX, CAB_DOOR.y, 0]],
+  ...BONES.slice(3),
+];
 export const VEHICLES = {
   ...Object.fromEntries(Object.entries(BODIES).map(([n, C]) => [n, model(vehicle(C), CARB)])),
-  v_truck: model(TRUCKS.v_truck, TRUCKB, 1.05),
+  v_truck: {
+    ...model(
+      TRUCKS.v_truck,
+      [
+        [-65, -26, -0.5],
+        [63, 26, 57],
+      ],
+      1.05
+    ),
+    BONES: DOOR_BONES,
+  },
   v_tanker: model(TRUCKS.v_tanker, TRUCKB, 1.05),
   v_amb: model(TRUCKS.v_amb, TRUCKB, 0.95),
   v_ambopen: model(
@@ -421,13 +445,7 @@ export const VEHICLES = {
   ),
   v_engine: {
     ...model(TRUCKS.v_engine, TRUCKB, 1.05),
-    // the cab doors on bones of their own, hinged at their front edges: left (y < 0), right
-    BONES: [
-      BONES[0],
-      ['doorL', 0, [ENGINE_DOOR.x, -ENGINE_DOOR.y, 0], [DOORX, -ENGINE_DOOR.y, 0]],
-      ['doorR', 0, [ENGINE_DOOR.x, ENGINE_DOOR.y, 0], [DOORX, ENGINE_DOOR.y, 0]],
-      ...BONES.slice(3),
-    ],
+    BONES: DOOR_BONES,
   },
   v_fuelvan: model(
     TRUCKS.v_fuelvan,

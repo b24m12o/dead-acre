@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Reads the runs tools/sim/sim.mjs wrote and prints what they say: where runs end, what kills, how each hero does,
 // which cards go with fewer deaths later in the run and which with more.
 //   node tools/sim/report.mjs /tmp/sim/base.jsonl [/tmp/sim/after.jsonl]   (a second file: the two side by side)

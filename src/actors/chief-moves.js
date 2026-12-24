@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Fire Chief's own fight: what makes it his and nobody else's.
 // - Forcible entry. A giant can't get into a building (nav.js: it goes round them), so a house was somewhere to hide
 //   from every boss. Not from him: put a wall between you and he walks straight at it and takes it down with the axe,

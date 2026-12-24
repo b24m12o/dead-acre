@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: the town in 2.5D: wall tops and fronts, windows, roofs, cars, ground
 import { circ, ell, grad, region, rr, shape } from '../atlas.js';
 import { TAU, pick, rand, randi } from '../../core/util.js';

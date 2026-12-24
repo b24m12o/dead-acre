@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The two bosses that aren't men: Roadkill on four legs, Patient Zero's last form on six arms. Each is drawn from its
 // own mesh, in every state its fight puts it in, with nothing broken in its pose and its feet on the road; a round
 // fired at Roadkill's head or its haunches strikes it, not only one at the middle of it; its antlers reach you first.

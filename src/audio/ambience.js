@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The world beyond the screen. Under the wind each place on the road has its own sound: the river under the bridge,
 // the wind across the quarry pit, the motel's neon humming, the hospital's dead mains. And now and then, from far
 // off, something happens that has nothing to do with you: a few shots, a siren winding down, a scream, the

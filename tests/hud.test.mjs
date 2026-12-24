@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The HUD holds still: the chain counter coming and going beside the score never moves the map under it.
 import { openGame, check } from './lib/harness.mjs';
 

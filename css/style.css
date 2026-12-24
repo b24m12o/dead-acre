@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* fonts built in (Kanit, Barlow, JetBrains Mono, SIL Open Font License), cut down to the characters the game uses: the same type everywhere, offline too */
 @font-face {
   font-family: 'Kanit';
@@ -2446,6 +2446,10 @@ h2 {
 }
 .mark span {
   color: #d8382a;
+}
+/* (the "open this on a computer" notice is read on phones: the whole name fits across one) */
+#deskOnly .mark {
+  font-size: min(104px, 13vw);
 }
 .lede {
   margin: 18px 0 0;

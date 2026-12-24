@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The campaign's own places (route.js). Main Street, the gas station and Hollow Hill are their districts' maps as
 // they always were; these five are laid out here, on the same ground, walls, cars and props as their district so
 // they belong to it, but each is its own place: St. Mary's clinic and the school behind it, the Starlite Motel and
@@ -42,6 +42,12 @@ export const SPAN = {
   house: [0, 0],
   box: [0, 0],
 };
+// the Starlite's swimming pool (game/pool.js): its water in tiles, up to but not with x1 and y1; its middle and the foot
+// of the sign over it, in px
+export const POOL = { on: false, x0: 17, x1: 25, y0: 19, y1: 23, cx: 840, cy: 840, sign: [845, 744] };
+// in its water, m px or more out from the edge (less than none: further in)
+export const inPool = (x, y, m = 0) =>
+  POOL.on && x > POOL.x0 * TILE - m && x < POOL.x1 * TILE + m && y > POOL.y0 * TILE - m && y < POOL.y1 * TILE + m;
 export const onSpanT = (tx, ty, m = 0) =>
   SPAN.on && tx >= SPAN.x0 - m && tx < SPAN.x1 + m && ty >= SPAN.y0 && ty < SPAN.y1;
 export function riverAt(y) {
@@ -419,7 +425,7 @@ export const LAYOUTS = {
     k.lampAt(34 * TILE, 24.5 * TILE, 34 * TILE, 24.5 * TILE + 40); // between the bays
     k.lampAt(48.5 * TILE, 47.5 * TILE, 48.5 * TILE, 47.5 * TILE + 40); // beside the school gate, not in it
   },
-  // the Starlite Motel: a row of rooms with the office at the end and their car park, on Route 9; across the
+  // the Starlite Motel: a row of rooms with the office at the end, their car park and the pool, on Route 9; across the
   // highway the fire station, burnt out, its engines still inside
   motel(k) {
     k.roads([], [30]);
@@ -434,6 +440,20 @@ export const LAYOUTS = {
         [3, 3, 1],
       ],
     }); // the office
+    // the pool, in its concrete, and at its edge the box the neon sign is wired to: nothing else stands in it or round it
+    POOL.on = true;
+    paint(POOL.x0 - 1, POOL.y0 - 1, POOL.x1, POOL.y1, 2);
+    const wet = [];
+    for (let y = POOL.y0 - 1; y <= POOL.y1; y++) for (let x = POOL.x0 - 1; x <= POOL.x1; x++) wet.push([x, y]);
+    box(k, 19, 18, 1);
+    Object.assign(k.crystals[k.crystals.length - 1], { pool: true, rot: 0 });
+    for (const [x, y] of wet) if (k.free(x, y)) k.set(x, y, 1); // (kept, till everything else has its place: below)
+    PIT.props = [
+      { kind: 'ladder', x: POOL.x1 * TILE + 2, y: 20.4 * TILE, a: 0 },
+      { kind: 'lounger', x: 17.9 * TILE, y: 23.5 * TILE, a: 0.12 },
+      { kind: 'lounger', x: 20.2 * TILE, y: 23.55 * TILE, a: -0.3 },
+      { kind: 'lounger', x: 24.1 * TILE, y: 23.5 * TILE, a: 2.7 },
+    ];
     for (let i = 0; i < 8; i++) if (Math.random() < 0.65) car(k, 9 + i * 4, 16, { vert: true, flip: true });
     for (let i = 0; i < 6; i++) if (Math.random() < 0.45) car(k, 10 + i * 6, 21, { vert: true });
     paint(29, 35, 43, 36, 3); // the fire station apron
@@ -452,9 +472,10 @@ export const LAYOUTS = {
       if (ok) for (let j = 0; j < 3; j++) k.set(x + j, y, 5);
     }
     highwayWrecks(k, 18);
-    dressing(k, { boxes: 0, trees: 12 });
+    dressing(k, { boxes: 0, trees: 12, keep: [[POOL.x0 - 3, POOL.y0 - 2, POOL.x1 + 2, POOL.y1 + 3]] });
     highwayLamps(k);
     for (const x of [14, 26, 38]) k.lampAt(x * TILE, 19.5 * TILE, x * TILE, 19.5 * TILE + 40);
+    for (const [x, y] of wet) if (x !== 19 || y !== 18) k.clear(x, y);
   },
   // the quarry: a gravel haul road, the yard with its office, shed and machines, and south of it the pit, its
   // rocky rim broken by the ramp the trucks went down. The convoy's trucks are still in it
@@ -653,6 +674,96 @@ export const LAYOUTS = {
   },
 };
 
+// round the pool: its coping, a band of tile, what was painted on the concrete, the sign's cable, and the hoses the
+// convoy left when it drew its water here (the water itself is render/ground.js's)
+function paintPool(a) {
+  const x = POOL.x0 * TILE,
+    y = POOL.y0 * TILE,
+    w = (POOL.x1 - POOL.x0) * TILE,
+    h = (POOL.y1 - POOL.y0) * TILE,
+    rr = (m, r) => {
+      a.beginPath();
+      a.roundRect(x - m, y - m, w + 2 * m, h + 2 * m, r);
+    };
+  a.save();
+  a.fillStyle = 'rgba(20,24,26,0.35)';
+  rr(17, 34);
+  a.fill(); // the concrete round it, dark with wet
+  a.fillStyle = 'rgba(158,156,146,0.95)';
+  rr(9, 28);
+  a.fill();
+  a.strokeStyle = 'rgba(40,40,38,0.55)';
+  a.lineWidth = 1.2;
+  rr(9, 28);
+  a.stroke();
+  for (let i = x + 20; i < x + w - 10; i += 22)
+    for (const j of [y - 9, y + h]) {
+      a.beginPath();
+      a.moveTo(i, j);
+      a.lineTo(i, j + 9);
+      a.stroke();
+    }
+  for (let j = y + 20; j < y + h - 10; j += 22)
+    for (const i of [x - 9, x + w]) {
+      a.beginPath();
+      a.moveTo(i, j);
+      a.lineTo(i + 9, j);
+      a.stroke();
+    } // its coping stones
+  a.fillStyle = '#16323a';
+  rr(0, 22);
+  a.fill(); // (the water, where the ground's own can't be drawn)
+  a.font = '900 13px Kanit, sans-serif';
+  a.textAlign = 'center';
+  a.fillStyle = 'rgba(150,44,34,0.62)';
+  a.fillText('NO DIVING', 22.4 * TILE, y + h + 25);
+  a.lineCap = 'round';
+  for (const [c, lw, pts] of [
+    [
+      'rgba(12,12,13,0.95)',
+      2.4,
+      [
+        [784, 750],
+        [806, 757],
+        [826, 741],
+        [845, 744],
+      ],
+    ],
+    [
+      'rgba(44,52,40,0.95)',
+      5,
+      [
+        [1003, 868],
+        [1022, 874],
+        [1040, 905],
+        [1028, 948],
+        [1060, 990],
+        [1052, 1030],
+      ],
+    ],
+    [
+      'rgba(52,46,34,0.95)',
+      5,
+      [
+        [1000, 884],
+        [1016, 900],
+        [1012, 940],
+        [1046, 962],
+        [1090, 1000],
+      ],
+    ],
+  ]) /* prettier-ignore */ {
+    a.strokeStyle = c;
+    a.lineWidth = lw;
+    a.beginPath();
+    a.moveTo(...pts[0]);
+    for (let i = 1; i < pts.length - 1; i++)
+      a.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    a.lineTo(...pts[pts.length - 1]);
+    a.stroke();
+  }
+  a.restore();
+}
 // what's painted on the ground of these places: water and its banks, the helipad, a court, stall lines
 export function paintLayout(a, h, L) {
   if (!L) return;
@@ -795,6 +906,7 @@ export function paintLayout(a, h, L) {
     a.fillStyle = 'rgba(6,8,9,0.95)';
     for (const x of [sx - 1.5, SPAN.cx - 1, sx + sw - 1.5]) a.fillRect(x, sy, 3, sh); // the gaps it lifts by
   }
+  if (L === 'motel' && POOL.on) paintPool(a);
   if (L === 'hospital') {
     const cx = 52.5 * TILE,
       cy = 13.5 * TILE;

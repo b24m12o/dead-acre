@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: the street's small life (world/life.js), from above, at twice life size (the street's 20 units to the
 // metre). A crow (0.45 m nose to tail): its body with the wings folded, facing +x (crow), and one wing spread, its root
 // at the left, its tip at the right and its leading edge up (cwing: the other is this one mirrored); black, with the

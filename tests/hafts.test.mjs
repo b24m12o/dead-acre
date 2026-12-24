@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The men among the bosses and what they fight with (boss-moves.js): the Fire Chief's axe, the Gravekeeper's spade,
 // Patient Zero's pole. Through every attack, and from any one straight into any other: both fists on it and closed the
 // way it runs, never through him (but for a brush in passing), never swung round faster than a blow; and as a blow counts its head is before him.

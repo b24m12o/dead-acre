@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Roadkill: what Highway 9 has killed, got up again as one thing. Four legs, a bull elk's bulk and antlers, the skull
 // showing where the road took its face; another deer grown into its flank, its head hanging; and the car that hit it
 // still in it: the wing and its headlamp in its left shoulder, the bumper across its chest. For tools/mesh/build.mjs, in

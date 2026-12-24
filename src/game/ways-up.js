@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Two places where the dead have a way up of their own, so the night there isn't one line of them:
 //  - the quarry: most of them walk up the haul ramp, but from the night's second rush on some climb the pit wall and
 //    come over its edge by you. Loose stones go first

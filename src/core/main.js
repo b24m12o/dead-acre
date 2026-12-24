@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { cinePad } from '../game/cine.js';
 import { savedRun } from '../game/save.js';
 import { breathe, loadStep, loadedAway, watchGear } from '../ui/loading.js';
@@ -187,7 +187,7 @@ async function boot() {
   } catch (err) {
     BAKE.ok = false;
     BAKE.diag.why = 'setup error';
-    console.warn('Dead Acre: 3D setup failed', err);
+    console.warn('The First Dead: 3D setup failed', err);
   }
   loadStep('Painting the town…', 0.88);
   await breathe();
@@ -201,7 +201,7 @@ async function boot() {
       gpu = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
     } catch (e) {}
     D.gpu = gpu;
-    console.info('Dead Acre characters:', JSON.stringify(D), 'bad groups:', JSON.stringify(BAKE.bad));
+    console.info('The First Dead characters:', JSON.stringify(D), 'bad groups:', JSON.stringify(BAKE.bad));
   }
   GS.texAtlA = texFromCanvas(atlA, true);
   GS.texAtlE = texFromCanvas(atlE, true);

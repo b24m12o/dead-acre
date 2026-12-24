@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { buildDoors } from './doors.js';
 import { PEOPLE } from '../core/scale.js';
 import { resetAmbience } from '../audio/ambience.js';
@@ -17,6 +17,7 @@ import { endHorde } from './horde.js';
 import { stationReset } from './station.js';
 import { momentsReset } from './moments.js';
 import { spanReset } from './drawbridge.js';
+import { poolReset } from './pool.js';
 import { resetTraps } from './traps.js';
 import { resetSpecials } from '../actors/specials.js';
 let mapCache = { fresh: false, d: '' };
@@ -123,6 +124,7 @@ export function newRun(forMenu = false) {
   resetTraps();
   buildDoors(); // a door in each doorway of every house still standing (doors.js)
   spanReset(); // Mill River's drawbridge (drawbridge.js)
+  poolReset(); // the Starlite's pool, and its sign (pool.js)
   momentsReset(); // the diner, the school bell, the canopy's lights (moments.js)
   resetSpecials();
   resetAmbience();

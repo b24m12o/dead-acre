@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The quarry, as 3D meshes for tools/mesh/build.mjs (src/world/layouts.js puts them there): lengths of the pit's wall, cut
 // back in two steps, its face to +y; heaps of crushed stone; the excavator that dug it, where it stopped; and the belt
 // the stone went up. In the street's own units (20 to a metre), z up, the long

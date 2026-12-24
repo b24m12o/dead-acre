@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // One shape for all the dead. Each of them used to gather its fields as things happened to it (heard you, fed, fell,
 // burned...), in its own order, so a horde of 300 came to have over a hundred different layouts. The engine can only
 // read a field fast from a handful; past that every e.x read through the generic route comes out as a fresh box on the

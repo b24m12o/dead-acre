@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Mill River's drawbridge (src/game/drawbridge.js works it, src/world/layouts.js puts it there): half of the span that
 // opens, hinged at x = 0 and reaching +x, its road on top at z = 0 (made at half its size: it is as wide as Route 9);
 // the arm of a crossing gate, from its pivot along +x, and the post it swings on; a length of the railing; and the

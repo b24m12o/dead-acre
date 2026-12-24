@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each boss on its night: it must arrive, move into its later phases as it is hurt, and die cleanly,
 // with no errors. The game is stepped by hand at 60 steps a second of game time.
 import { openGame, check } from './lib/harness.mjs';

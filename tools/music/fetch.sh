@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Fetches the CC0 instrument libraries the soundtrack is built from, only the files build.py uses.
 # Partial clones: git downloads a sample the first time it is checked out. Usage: sh tools/music/fetch.sh DIR
 D=${1:-/tmp/claude-0/smp}

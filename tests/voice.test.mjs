@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // You talk: each of the three has a clip for every line they can say, a line is said and shown over your head,
 // never over Channel 9, never the same kind twice in a row straight away, and not on the truck. And Channel 9 tells
 // you what followed you in along the way you came.

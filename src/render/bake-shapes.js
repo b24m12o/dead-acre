@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Registers every 3D shape group and the parts built from it, in this order (the order is part of the pictures'
 // key: change it and the pictures need rebuilding with tools/bake)
 import { shapeInfected } from './shapes/infected.js';

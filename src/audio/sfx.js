@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { clamp, rand, randi } from '../core/util.js';
 import { AC, DRYS, RLD, SBV, duck, noise, playR, playS, spat, thr, thrNear, throat, tone } from './audio.js';
@@ -116,6 +116,24 @@ export const sfx = {
     noise(0.5, 0.17, 620, 160, 'lowpass', 0.03, b);
     noise(0.6, 0.05, 3400, 1500, 'highpass', 0.12, b);
     tone(rand(70, 95), 0.3, 'sine', 0.12, 0.6, 0.02, 0, b);
+  },
+  // the motel's pool: the current in it (a hard mains buzz, spitting), the breaker going, and fire put out
+  poolLive(x, y, dur) {
+    const b = spat(x, y);
+    tone(100, dur, 'sawtooth', 0.11, 1, 0, 1500, b);
+    tone(200, dur, 'square', 0.03, 1.01, 0, 2400, b);
+    for (let t = 0; t < dur; t += rand(0.05, 0.2))
+      noise(rand(0.02, 0.07), rand(0.06, 0.16), rand(3500, 8000), 2200, 'bandpass', t, b);
+  },
+  breaker(x, y) {
+    const b = spat(x, y);
+    noise(0.04, 0.3, 2600, 500, 'bandpass', 0, b);
+    tone(62, 0.35, 'sine', 0.2, 0.5, 0, 0, b);
+    tone(100, 0.5, 'sawtooth', 0.05, 0.3, 0.02, 700, b);
+  },
+  hiss(x, y) {
+    if (!thr('hiss', 120)) return;
+    noise(0.8, 0.11, 6500, 2200, 'highpass', 0, spat(x, y));
   },
   // the drawbridge: its horn (two flat notes, a ship's), the motors taking its weight, and tons of steel letting go or
   // coming home

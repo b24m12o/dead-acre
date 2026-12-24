@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Icons for the gear picks: each upgrade as the real thing it is (a suppressor, a plate carrier, a pipe bomb), drawn
 // the way the gun wheel draws its guns: a filled silhouette, openings cut right through, thin engraved detail, lit
 // from above with a soft sheen. Drawn with paths into a 48 × 48 box and cached. Combos get their own drawing; the two

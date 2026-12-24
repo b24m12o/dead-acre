@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What your backups say out loud, and in which voices. tools/voices/barks.py reads this file and records every line
 // in every voice into the voice bundle, so a line here must match its recording word for word: change one, run the
 // tool again. Each of the eight has one of the four (actors/people.js), and

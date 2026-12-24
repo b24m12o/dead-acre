@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The game changers (game/boons.js): the dead in uniform drop what they carried, it lies there a dozen seconds and
 // doesn't come to you, and each does what it says for as long as it says, then wears off.
 import { openGame, check } from './lib/harness.mjs';

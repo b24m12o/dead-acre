@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What the ground is made of. The town is painted into one picture (world/map.js: its colours, its lanes, its stains,
 // the dead who stay where they fell), at a pixel and a half to the unit: soft, next to people drawn in 3D at the
 // screen's own sharpness. Here that picture is laid over real surfaces drawn at full sharpness: dead grass and bare
@@ -15,8 +15,9 @@ import { FS_VS } from './bake.js';
 import { gl, program } from './gl.js';
 import { RW, bset, emptyVAO, flush, gfxPreset, quad, setH, viewH, viewW } from './sprites.js';
 import { LAYOUT, MH, MW, ROAD, TILE, WH, WW, grid, houses, texMapA, texMapE, texMapN, ttype } from '../world/map.js';
-import { PIT, SPAN, onSpanT, riverPh } from '../world/layouts.js';
+import { PIT, POOL, SPAN, onSpanT, riverPh } from '../world/layouts.js';
 import { spanOpen } from '../game/drawbridge.js';
+import { poolState } from '../game/pool.js';
 import { texFromCanvas } from '../world/nav.js';
 import { shockLean, shocking } from '../world/shock.js';
 
@@ -39,7 +40,7 @@ let RUB = [];
 const FS = () => `#version 300 es
 precision highp float; precision highp sampler2DArray;
 uniform sampler2D uAlb; uniform sampler2D uEmi; uniform sampler2D uNrm; uniform sampler2DArray uM; uniform sampler2D uId;
-uniform vec4 uCam; uniform vec2 uW; uniform vec3 uGr; uniform vec2 uDry; uniform float uK[5]; uniform float uHi; uniform float uRW; uniform vec4 uRiv; uniform vec4 uSpn;
+uniform vec4 uCam; uniform vec2 uW; uniform vec3 uGr; uniform vec2 uDry; uniform float uK[5]; uniform float uHi; uniform float uRW; uniform vec4 uRiv; uniform vec4 uSpn; uniform vec4 uPol; uniform vec4 uPoS; uniform vec2 uPoW;
 in vec2 vUv; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 float hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
@@ -74,11 +75,32 @@ bool river(vec2 w, out vec3 c, out vec2 n){
   c*=dy>0.0?mix(w.y<uSpn.y?0.72:0.38,1.0,smoothstep(0.0,34.0,dy)):1.0; // the bridge's shadow
   if(gap&&dy<0.0){ float s=min(w.x-uSpn.x,uSpn.z-w.x); if(s<13.0){ c=vec3(0.27,0.27,0.25)*(0.75+0.4*vn(w*0.35))*(s<3.0?0.35:1.0); n=vec2(0.0); return true; } c*=mix(0.35,1.0,smoothstep(13.0,44.0,s)); } // the piers it lifts off
   return true; }
+// the Starlite's pool: weeks of leaves and dirt in it, its tiles still showing through, the deep end to the right. The far
+// wall shows above the water (the camera's tilt). uPoS: on, the time, how live it is, how much blood is in it
+bool pool(vec2 w, out vec3 c, out vec2 n, out vec3 em){
+  if(uPoS.x<0.5) return false; vec2 m=(uPol.xy+uPol.zw)*0.5, hf=(uPol.zw-uPol.xy)*0.5, q=abs(w-m)-hf+22.0; float d=22.0-length(max(q,0.0))-min(max(q.x,q.y),0.0); if(d<0.0) return false;
+  float t=uPoS.y; em=vec3(0.0); float north=w.y-uPol.y, wall=5.5;
+  { vec2 u=vec2(w.x,w.y-wall); vec2 q2=abs(u-m)-hf+22.0; float d2=22.0-length(max(q2,0.0))-min(max(q2.x,q2.y),0.0);
+    if(d2<0.0&&w.y<m.y){ vec2 g=abs(fract(vec2(w.x/5.0,north/2.75))-0.5); float l=max(smoothstep(0.40,0.48,g.x),smoothstep(0.34,0.46,g.y)); c=mix(vec3(0.20,0.37,0.42),vec3(0.42,0.42,0.38),l)*(0.95-0.09*north)*(0.7+0.5*vn(w*0.3)); n=vec2(0.0,0.45); return true; } }
+  float a=vn(w*0.075+vec2(t*0.35,-t*0.22))*0.6+vn(w*0.19+vec2(-t*0.5,t*0.31))*0.4, ax=vn((w+vec2(2,0))*0.075+vec2(t*0.35,-t*0.22))*0.6+vn((w+vec2(2,0))*0.19+vec2(-t*0.5,t*0.31))*0.4, ay=vn((w+vec2(0,2))*0.075+vec2(t*0.35,-t*0.22))*0.6+vn((w+vec2(0,2))*0.19+vec2(-t*0.5,t*0.31))*0.4;
+  n=vec2(a-ax,a-ay)*1.5; float deep=smoothstep(uPol.x,uPol.z,w.x);
+  vec2 f=w+n*22.0; vec2 g=abs(fract(f/10.0)-0.5); float grout=max(smoothstep(0.43,0.49,g.x),smoothstep(0.43,0.49,g.y));
+  c=mix(vec3(0.21,0.37,0.38),vec3(0.095,0.21,0.23),deep); c*=1.0-0.28*grout; float lane=min(abs(f.y-m.y+34.0),abs(f.y-m.y-34.0)); c=mix(c,vec3(0.035,0.07,0.10),0.7*smoothstep(4.6,3.6,lane)*step(uPol.x+34.0,f.x)*step(f.x,uPol.z-34.0));
+  float cst=vn(f*0.13+vec2(t*0.5,t*0.4))-vn(f*0.13-vec2(t*0.42,-t*0.5)+9.0); c*=0.86+0.26*smoothstep(0.13,0.0,abs(cst))+0.22*a; // the light broken up on its floor
+  float dirt=vn(w*0.021+4.0)*0.6+vn(w*0.06+9.0)*0.4; c=mix(c,vec3(0.10,0.115,0.06),0.42*smoothstep(0.42,0.75,dirt));
+  float lf=vn(w*0.32+vec2(t*0.02,0.0)+31.0), edge=smoothstep(34.0,4.0,d); c=mix(c,vec3(0.17,0.11,0.05)*(0.6+0.8*vn(w*1.3)),smoothstep(0.865-0.15*edge,0.90-0.15*edge,lf)); // leaves, blown up along its sides
+  c=mix(c,vec3(0.17,0.018,0.014),min(0.85,uPoS.w*(0.55+0.9*vn(w*0.03+vec2(t*0.03,2.0)))));
+  c*=mix(0.45,1.0,smoothstep(0.0,7.0,d)); c*=mix(0.62,1.0,smoothstep(wall,wall+20.0,north)); // the wall's shadow on it
+  if(uPoS.z>0.0){ float s=floor(t*17.0); vec2 j=vec2(hs(vec2(s,3.0)),hs(vec2(s,7.0)))*90.0; float v=abs(vn(w*0.034+j)*0.5+vn(w*0.095+j.yx)*0.27+vn(w*0.30+j)*0.23-0.5), fl=0.35+0.65*hs(vec2(s,1.0)); // the current, running over it: most where the sign lies, and never all over it at once
+    float near=exp(-length((w-uPoW)*vec2(0.8,1.0))/95.0), on=smoothstep(0.50,0.74,vn(w*0.017+j*1.7)+0.45*near);
+    em=(vec3(0.85,1.25,2.0)*smoothstep(0.0055,0.0,v)*on+vec3(0.06,0.12,0.24)*smoothstep(0.05,0.0,v)*on+vec3(0.016,0.03,0.052)+vec3(0.12,0.19,0.32)*near*near*(0.5+a))*uPoS.z*fl; }
+  return true; }
 void main(){
   vec2 w=uCam.xy+vec2(vUv.x,1.0-vUv.y)*uCam.zw, uv=w/uW; float pw=uCam.z/uRW, lod=max(0.0,log2(pw*4.0)-0.25); // (seen square on, at one size: one level of detail for all of it)
   vec4 p4=texture(uAlb,uv); vec3 p=p4.rgb; float raw=p4.a; // (alpha: how much of the bare ground still shows; a body baked in covers it)
   vec4 nb=texture(uNrm,uv); vec2 n=nb.rg*2.0-1.0; float sp=nb.b;
   { vec3 rc; vec2 rn; if(river(w,rc,rn)){ float l=length(rn); if(l>0.8) rn*=0.8/l; o0=vec4(rc,1.0); o1=vec4(0.0,0.0,0.0,1.0); o2=vec4(rn*0.5+0.5,0.8,1.0); return; } }
+  { vec3 rc, re; vec2 rn; if(pool(w,rc,rn,re)){ float l=length(rn); if(l>0.8) rn*=0.8/l; o0=vec4(rc,1.0); o1=vec4(re,1.0); o2=vec4(rn*0.5+0.5,0.78,1.0); return; } }
   int k=id(w); bool hard=k>=1&&k<=3;
   float n1=vn(w*0.06), n2=vn(w*0.21+7.0), n3=vn(w*0.9+3.0);
   if(hard){ // the lots' grass comes in over the edge, in tongues
@@ -175,7 +197,7 @@ export async function groundPrep() {
     P = program(FS_VS, FS());
     GROUND.on = true;
   } catch (e) {
-    console.warn('Dead Acre: no ground surfaces this time, the painted ground stands in', e);
+    console.warn('The First Dead: no ground surfaces this time, the painted ground stands in', e);
   }
 }
 // which surface each tile is, and where the heaps are: once the place is laid out (world/map.js bakeMap)
@@ -241,6 +263,9 @@ export function drawGround() {
   gl.uniform1f(U.uRW, RW);
   gl.uniform4f(U.uRiv, SPAN.on ? 1 : 0, riverPh(), GS.time % 4096, spanOpen() ? 1 : 0);
   gl.uniform4f(U.uSpn, SPAN.x0 * TILE, SPAN.y0 * TILE, SPAN.x1 * TILE, SPAN.y1 * TILE);
+  gl.uniform4f(U.uPol, POOL.x0 * TILE, POOL.y0 * TILE, POOL.x1 * TILE, POOL.y1 * TILE);
+  gl.uniform4f(U.uPoS, POOL.on ? 1 : 0, GS.time % 4096, ...poolState());
+  gl.uniform2f(U.uPoW, POOL.sign[0], POOL.sign[1] + 84);
   gl.uniform1f(U.uHi, gfxPreset().cav ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND);

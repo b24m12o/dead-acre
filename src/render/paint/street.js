@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: street props: the 3D pictures and the stacked top-view slices they replace
 import { circ, grad, region, rgrad, rr, shape } from '../atlas.js';
 import { O_SIZES } from '../bake.js';

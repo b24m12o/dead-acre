@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The campaign the ways people play it besides straight through, each a whole run by the bot:
 //  - closing the game at every dawn and picking the run up again with Continue (the save, the map, the drops,
 //    the way on all have to come back as they were)

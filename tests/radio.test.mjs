@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Every line Channel 9 can say must have a voice clip in the voice of whoever says it.
 import { openGame, check } from './lib/harness.mjs';
 

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { fk22 } from './fk22.mjs';
 // The people-shaped dead as 3D shapes in their rest pose, for tools/mesh/build.mjs to turn into the meshes the game
 // draws. One body, made to each one's build by a handful of knobs (humanoid(P), below): the ordinary zombie is a grown

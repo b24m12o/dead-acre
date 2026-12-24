@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead stay. A body that has lain where it fell for its time, and the dried blood, brass and burn marks round
 // it, are painted into the ground itself instead of fading out: the street at dawn shows the whole night, and it is
 // still there the next night you spend at the place. Painted remains cost nothing to keep: they are part of the

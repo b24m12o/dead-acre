@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Mashing the mouse must never beat holding it. Every gun, clicked at random (quick taps, short pauses, long ones),
 // must never fire two shots closer together than its rate allows: the time the trigger spends up can't be banked
 // into a second shot the very next frame. And holding the trigger down still fires at the full rate.

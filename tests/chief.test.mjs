@@ -1,7 +1,7 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Fire Chief's own fight (actors/chief-moves.js): a house is no hiding place from it, it takes the wall down and
-// comes through; kept off, it burns a line of fire down each side of you and comes between them; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it
-// down. It always comes in Engine 4, out of its cab's open door.
+// comes through; kept off, it burns a line of fire down each side of you and comes between
+// them; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it down. It always comes in Engine 4, out of its cab's open door.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'chief: through walls, the blaze, Engine 4';

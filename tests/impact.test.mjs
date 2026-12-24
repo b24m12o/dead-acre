@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A heavy round that kills makes the game catch its breath for a few frames; the light guns that kill in a stream
 // don't. A load of buckshot that drops several at once counts once, and nothing freezes with screen shake off. The
 // dead you drop stay on the street for a good while, not a few seconds.

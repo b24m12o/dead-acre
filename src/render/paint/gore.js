@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: gore: gibs, stumps, blood
 import { circ, ell, grad, region, rgrad, rr } from '../atlas.js';
 import { TAU, pick, rand, randi } from '../../core/util.js';

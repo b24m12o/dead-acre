@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each stop on the road looks like itself. The moonlight and the sky's fill take a cast from the place (sodium
 // warmth at the gas station, the motel's pink, cold steel at the bridge, a sick green at the hospital), and three
 // places have a light of their own that you can see from across the map: the Starlite's neon sign, flickering; the
@@ -10,6 +10,7 @@ import { TILE, LAYOUT } from './map.js';
 import { addLight } from '../render/sprites.js';
 import { momentLights } from '../game/moments.js';
 import { spanLights } from '../game/drawbridge.js';
+import { poolLights } from '../game/pool.js';
 
 // what the place does to the moon (sun) and to the sky's fill: red, green, blue, times these
 export const PLACE_LOOK = {
@@ -30,6 +31,7 @@ export const placeLook = () => PLACE_LOOK[placeId()] || PLACE_LOOK.main;
 export function placeLights() {
   momentLights();
   spanLights();
+  poolLights();
   const id = placeId();
   if (!id) return;
   const dark = GS.ev === 'blackout',

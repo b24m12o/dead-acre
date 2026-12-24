@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { delveStart } from './grave-pits.js';
 import { CHIEF, chiefChopWall, chiefLine, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';

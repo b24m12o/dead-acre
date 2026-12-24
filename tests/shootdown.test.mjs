@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run for the bridge: what Roadkill throws at the truck can be shot down on its way. A tyre takes a couple of
 // rounds, the sign a few; shot down, it never reaches the truck and the sign doesn't stick in the road. Off the
 // chase (on foot), rounds pass them by as before.

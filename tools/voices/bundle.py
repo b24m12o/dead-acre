@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # The voice bundle: every clip, in two files. assets/vox.<hash>.bin has what a run's first nights need (you, and Reyes on
 # Channel 9), and Start waits for it; assets/vox2.<hash>.bin the rest (your people, Dr. Hale, and Hawk, who has the
 # channel only on nights 11 and 12), which comes in behind it (src/core/assets.js). The tools that record lines read

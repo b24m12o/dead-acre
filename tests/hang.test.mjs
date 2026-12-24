@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Two things a player ran into: a night that hung (a horde night, "7 still walking", none of them anywhere near) and a
 // jack-knifed truck you could walk through at its ends. A night's last few, none of them in sight for 8 s, come round
 // just out of sight and come for you; and a car blocks where it is drawn, turned as it is.

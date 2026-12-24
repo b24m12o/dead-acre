@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # finds the individual takes in a raw library track: onset, natural tail, no overlap with the next take
 import numpy as np, subprocess
 SR = 44100

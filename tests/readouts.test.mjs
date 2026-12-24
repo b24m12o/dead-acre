@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What you read at a glance: the frame-rate counter stands clear over the gun's panel, a reload runs round the sights
 // (a piece a shell for a pump), a card's painted end says what kind it is, and the aim preview in Settings has one of
 // the game's own dead walking through it.

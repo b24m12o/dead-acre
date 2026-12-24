@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run for the bridge, at the roadblock: the ride takes the wrecks that stood there all day (not a second pair
 // while those vanish and stay solid); rammed apart, they block where they're drawn and the gap between is open, the
 // fuel drum shoved off with them; it's well before the end of the road; nobody new off the side streets while the

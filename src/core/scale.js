@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How big things are against the world. The street is built to life (a car 4 m long is 80 units: 20 to the metre);
 // the people were made about three times too big for it, and everything they do (how fast they go, how far they
 // reach, see, hear and shoot) with them. Here they are brought down to a little over life size (1.4x: true size

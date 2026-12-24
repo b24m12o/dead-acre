@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { engineBlast } from '../actors/chief-moves.js';
 import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
@@ -16,6 +16,8 @@ import { WINDX } from './physics.js';
 import { carBits } from './shock.js';
 import { startAlarm } from '../game/noise.js';
 import { bump } from '../game/challenges.js';
+import { poolDouse } from '../game/pool.js';
+import { inPool } from './layouts.js';
 import { bark, nearestUp } from '../audio/barks.js';
 export let carAt = new Int16Array(1);
 GS.firePools = [];
@@ -138,13 +140,15 @@ export function fireball(x, y, R0) {
   GS.later.push({ t: 0.18, fn: () => flame(x, y, 8, R0 * 0.3 * GK, R0 / 95) }); // what's left burning where it went off: tongues the size of a man, not comets
 }
 export function ignite(e, t = 3) {
-  if (e.dead || e.fireproof || (e.type === 'queen' && t < 2)) return;
+  if (e.dead || e.fireproof || e.wade > 0 || (e.type === 'queen' && t < 2)) return;
   if (!(e.burn > 0)) e.burnT = 0.1;
   e.burn = Math.max(e.burn || 0, t);
 }
 // r at the old size of things (core/scale.js)
 export function firePool(x, y, r, life) {
-  GS.firePools.push({ x, y, r: r * GK, life, max: life });
+  const out = poolDouse(x, y); // (in the motel's pool: a hiss, and it's gone)
+  GS.firePools.push({ x, y, r: r * GK, life: out ? 0 : life, max: life });
+  if (out) return;
   decal(R.scorch, x, y, r / 50, [1, 1, 1, 0.9], [0, 0, 0], 50);
 }
 export function buildCarMap() {
@@ -462,7 +466,7 @@ export function updateFire(dt) {
     query(fp.x, fp.y, fp.r + 30, e => {
       if (!e.dead && e.z < 12 && d2(e.x, e.y, fp.x, fp.y) < (fp.r + e.r * 0.5) ** 2) ignite(e, 2.6);
     });
-    if (GS.P.inv <= 0 && d2(GS.P.x, GS.P.y, fp.x, fp.y) < (fp.r * 0.8) ** 2) {
+    if (GS.P.inv <= 0 && !inPool(GS.P.x, GS.P.y) && d2(GS.P.x, GS.P.y, fp.x, fp.y) < (fp.r * 0.8) ** 2) {
       const t = performance.now();
       if (hurtPlayer(5 + GS.wave * 0.4, undefined, undefined, 'fire') && t - (GS.burnSaid || 0) > 3000) {
         GS.burnSaid = t;

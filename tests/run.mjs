@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Runs the tests. `npm test` runs the quick ones; `npm run test:campaign` the long campaign; or name tests:
 // node tests/run.mjs startup bosses
 import { browser } from './lib/harness.mjs';
@@ -15,6 +15,7 @@ const ALL = [
   'moments',
   'clues',
   'drawbridge',
+  'pool',
   'shootdown',
   'wreck',
   'kinds',
@@ -73,6 +74,7 @@ const ALL = [
   'cornered',
   'grave',
   'solid',
+  'mend',
   'pz',
   'hang',
   'boss3d',

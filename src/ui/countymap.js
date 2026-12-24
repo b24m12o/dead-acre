@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The setup screen's county map: a worn paper road map of the way out, drawn from the stops themselves (route.js),
 // so a stop added, moved or cut redraws it. The printed map shows the towns, Route 9, the river and the hill; over it
 // in pencil, the bosses on their nights and your furthest night, pinned, with the road you've driven traced in red.

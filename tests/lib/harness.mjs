@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Shared test plumbing: a browser that renders WebGL in software, a small local web server, and a copy
 // of the one-file build with test hooks in it.
 import { createServer } from 'node:http';
@@ -53,9 +53,9 @@ export function serve(dir, port) {
 let page = null;
 export async function testPage() {
   if (page) return page;
-  const html = readFileSync(join(ROOT, 'build/dead-acre.html'), 'utf8');
+  const html = readFileSync(join(ROOT, 'build/the-first-dead.html'), 'utf8');
   const k = html.lastIndexOf('<script>\n');
-  check(k > 0, 'build/dead-acre.html not found or not built: run the build first');
+  check(k > 0, 'build/the-first-dead.html not found or not built: run the build first');
   const game = await bundle({ entry: 'tests/lib/entry.js' });
   writeFileSync(join(ROOT, 'build/test.html'), html.slice(0, k) + '<script>\n' + game + '</script>\n');
   return (page = join(ROOT, 'build/test.html'));

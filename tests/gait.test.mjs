@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each of the dead walks its own way (its cadence, how far it rolls, now and then one bent forward), a foot goes
 // wrong now and then, a crawler drags a smear behind it; and a heavy hit (buckshot up close, a hunting rifle) takes
 // more off them: the head on a head shot nearly always, an arm as often as not.

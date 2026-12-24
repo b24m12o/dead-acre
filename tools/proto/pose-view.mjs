@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: looks at the 3D figures' poses from the side as well as from above, which the
 // game's camera never does, to check how a body lies, kneels, crawls or falls. It stages zombies in the states listed
 // below in the test build, poses them with the game's own code (fig3d.js), and draws each with the game's own mesh
