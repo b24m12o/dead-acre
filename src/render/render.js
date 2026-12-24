@@ -271,6 +271,9 @@ export function render() {
   if (GS.P && GS.state !== 'over' && GS.state !== 'menu') {
     GS.FLX = GS.P.x + Math.cos(GS.P.aimA) * 8 * GK;
     GS.FLY = GS.P.y + Math.sin(GS.P.aimA) * 8 * GK;
+  }
+  // (aboard the truck or the chopper your torch isn't lit, see below: no shadows from it to draw)
+  if (GS.P && !GS.P.ride && GS.state !== 'over' && GS.state !== 'menu') {
     GS.SHMODE = 2;
     GS.NOHERO = true;
     GS.SHS = 0.85;

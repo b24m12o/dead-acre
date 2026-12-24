@@ -23,6 +23,7 @@ import { ZOOM, viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { MW, TILE, WH, WW, isWall } from '../world/map.js';
 import { blockPt, N8, buildFlow, collide, flow, los, rebuildHash, solidPt } from '../world/nav.js';
+import { mendAll } from '../world/mend.js';
 import { SBV, noise, playS, spat, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import {
@@ -827,6 +828,7 @@ export function update(dt) {
   const aiStep = !(GS.subI < (GS.subN || 1) - 1),
     aiDt = dt * (GS.subN || 1);
   if (aiStep) {
+    mendAll();
     buildFlow(p.x, p.y);
     rebuildHash();
     GS.aiTick = (GS.aiTick || 0) + 1;
