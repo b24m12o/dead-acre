@@ -31,6 +31,11 @@ export async function run(b) {
     // shot off it with the door half gone: shut again, nobody hurt
     { const z = hang(1); let k = 0; while (C.k[1] < 0.5 && k++ < 900) step(z); out.reached = +(k / 60).toFixed(1); out.open = +T.door[1].toFixed(2); out.shown = cabDoors().length;
       hurtEnemy(z, 1e5, false, 1, 0, 1, 'gun'); for (let i = 0; i < 150; i++) step(null); out.shut = T.door[1]; out.shot = C.hurt.length; }
+    // the warning held up by other news till that one's gone isn't said late: it's told at the next one
+    GS.RUN.cabTold = false; GS.streakQ = []; GS.bannerT = 99; const said = () => $('streak').classList.contains('show') && /at the cab door/.test($('streak').textContent);
+    { const z = hang(1); let k = 0; while (!C.k[1] && k++ < 900) step(z); out.held = GS.streakQ.filter(q => /at the cab door/.test(q[0])).length; hurtEnemy(z, 1e5, false, 1, 0, 1, 'gun'); out.late = 0;
+      GS.bannerT = -1; GS.streakT = 0; for (let i = 0; i < 300; i++) { step(null); if (said()) out.late++; } out.told = !!GS.RUN.cabTold; GS.streakQ = []; GS.streakT = 0; }
+    { const z = hang(1); let k = 0; while (!C.k[1] && k++ < 900) step(z); out.next = said(); hurtEnemy(z, 1e5, false, 1, 0, 1, 'gun'); for (let i = 0; i < 150; i++) step(null); }
     // left there: one hurt, and it's off the truck
     const two = w => { const z = hang(w); let k = 0; const n = C.hurt.length + C.drv; while (C.hurt.length + C.drv === n && k++ < 900) step(z); out.off = z.dead || z.dying !== undefined || !z.cling; C.rest = [0, 0]; C.k = [0, 0]; return k; };
     two(1); out.one = [N, M].filter(s => s.wound).length; out.low = Math.max(...[N, M].filter(s => s.wound).map(s => s.hp / s.max));
@@ -55,6 +60,10 @@ export async function run(b) {
     `it gets to the door, which gives, and it's shown: ${JSON.stringify(o)}`
   );
   check(o.shut === 0 && o.shot === 0, `shot off, the door shuts and nobody's hurt (${o.shut}, ${o.shot})`);
+  check(
+    o.held === 1 && !o.late && !o.told && o.next,
+    `the warning's never late, and comes with the next one: ${JSON.stringify(o)}`
+  );
   check(o.one === 1 && o.low <= 0.31 && o.off, `left at it, one is hurt and it's kicked off: ${JSON.stringify(o)}`);
   check(o.both === 2 && o.drv0 === 0 && o.v0 === 1, `then the other, and the driver last (${o.both}, ${o.drv0})`);
   check(o.drv === 2 && o.v < 0.8 && o.v > 0.5, `the driver hurt, the truck slower (${o.drv}, ${o.v})`);

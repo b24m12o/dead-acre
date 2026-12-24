@@ -77,7 +77,13 @@ export function atCab(T, z, dt) {
     if (b) bark(b, 'panic');
     if (!GS.RUN.cabTold) {
       GS.RUN.cabTold = true;
-      showStreak('It’s at the cab door', 'Shoot it off before the door gives', true);
+      // (cut off by other news, it's only said again while one is at a door; if not, it's told the next time)
+      showStreak(
+        'It’s at the cab door',
+        'Shoot it off before the door gives',
+        true,
+        () => (GS.RUN.cabTold = cabDoors().length > 0)
+      );
     }
   }
   C.k[i] += dt / CAB_RIDE.door;
