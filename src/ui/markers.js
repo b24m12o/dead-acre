@@ -313,6 +313,21 @@ export function markerList() {
       const d = GS.obj.bars.find(b => b.door);
       if (d) m.push({ x: d.x + d.nx * 30, y: d.y + d.ny * 30, col: '#ffd08a', label: 'GET INSIDE' });
     } // the way in, until you're in
+    if (GS.obj.type === 'siege' && GS.obj.sealed && !GS.obj.done) {
+      const pr = siegePrompt();
+      for (const b of GS.obj.bars)
+        if (b.broken && !(pr && pr.b === b))
+          m.push({
+            x: b.x - b.nx * 26,
+            y: b.y - b.ny * 26,
+            low: true,
+            col: '#ffb07a',
+            label: 'BROKEN BOARD',
+            on: 'STAND HERE · FIX THE BOARD',
+          });
+      for (const c of GS.obj.civ)
+        if (c.hitT > 0) m.push({ x: c.x, y: c.y, col: '#ff7a5a', label: 'SURVIVOR UNDER ATTACK' });
+    } // and then what in there needs you
     if (GS.obj.type === 'rescue' && !GS.obj.joined)
       m.push({
         x: GS.obj.s.x,

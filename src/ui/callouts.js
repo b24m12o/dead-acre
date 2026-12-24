@@ -70,8 +70,14 @@ const FIGHT_BIG = new Set([
   'Defend the generator',
   'Rescue the survivor',
   'Hold the house',
+  'A board is broken',
+  'One got in',
+  'The last attack',
   'Bring in Dr. Hale',
   'Defend the radio generator',
+  // (the ride to the bridge: chase.js)
+  'The truck is nearly broken',
+  'It blocks the road',
   'All of them are coming',
 ]);
 // (and one of your own, by name: turned.js, backups.js)
@@ -121,6 +127,10 @@ export function ticker(t, sub) {
   if (low) return;
   if (line.low) return lineShow(e);
   if (lineQ.some(q => q.t === t && q.sub === sub)) return;
+  if (sub && line.keep) {
+    if (line.up < line.min) lineQ.push(line); // (what's happening now comes before a tip, and the tip comes back after it)
+    return lineShow(e);
+  }
   if (sub && line.t === t) return lineShow(e); // (the newest word on the same thing, such as what your shot just did to it)
   lineQ.push(e);
   if (lineQ.length > 4) {
@@ -164,8 +174,10 @@ function lineTick() {
   line.up += 0.2;
   const night = !!GS.nightLive && !GS.nightDone;
   lineQ = lineQ.filter(q => q.keep || (GS.time - q.at < LINE_WAIT && q.live === night));
-  if (lineQ.length && line.up >= line.min) lineShow(lineQ.shift());
-  else if (line.up >= line.max) {
+  if (lineQ.length && line.up >= line.min) {
+    const i = lineQ.findIndex(q => !q.keep);
+    lineShow(lineQ.splice(Math.max(0, i), 1)[0]);
+  } else if (line.up >= line.max) {
     $('ticker').classList.remove('show');
     clearInterval(lineT);
     line = null;
