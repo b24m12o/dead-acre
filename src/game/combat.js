@@ -319,7 +319,7 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
         GS.meta.tips = GS.meta.tips || {};
         GS.meta.tips.shield = 1;
         saveMeta();
-        showStreak('Riot shield', 'Get round it, blow it up, or flash it');
+        showStreak('Riot shield', 'Shots stop in the shield · get behind it, or use a blast');
       }
       if (e.shield.hp <= 0) breakShield(e, kx, ky);
       return;
@@ -357,7 +357,7 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
       e.stunT = Math.max(e.stunT || 0, 2);
       e.busyT = Math.max(e.busyT || 0, 2.4);
       sfx.grunt(e.x, e.y, true);
-      showStreak('Choked', 'You cut the scream short');
+      showStreak('Scream stopped', 'You shot it while it took a breath');
     }
   } // shoot it while it breathes in and it chokes
   if (e.type === 'queen' && e.btype === 'grave' && e.lant && (src === 'bolt' || src === 'buddy')) {
@@ -386,7 +386,7 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
       e.stunT = Math.max(e.stunT || 0, 0.8);
       e.busyT = Math.max(e.busyT || 0, 1.2);
       sfx.grunt(e.x, e.y, true);
-      showStreak('Staggered', 'Pour it on');
+      showStreak('It is stunned', 'Shoot now');
     }
   }
   if (
@@ -1135,7 +1135,7 @@ export function hurtPlayer(dmg, sx, sy, why, bump = false) {
     GS.RUN.windN = GS.wave;
     GS.P.hp = Math.max(GS.P.hp, 30);
     GS.P.inv = 1.6;
-    showStreak('Second wind', 'Not yet');
+    showStreak('Second wind', 'You should be dead · once a night you get back up');
     flashLight(GS.P.x, GS.P.y, 180, [0.6, 1.4, 0.8], 0.4);
     sfx.level();
   } // once a night, the hit that should have finished you doesn't
@@ -1412,7 +1412,7 @@ function shatterCrystal(c) {
     if (Math.random() < 0.35 * ammoNeed()) dropAmmo(c.x, c.y, 1, 60);
     if (Math.random() < 0.3)
       GS.pickups.push({ k: 'hp', v: 20, x: c.x, y: c.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0 });
-    floatText(c.x, c.y - 30, c.hue === 2 ? 'The pump goes up' : 'Short circuit', '#ffe08a', 18);
+    floatText(c.x, c.y - 30, c.hue === 2 ? 'The pump blows up' : 'Power box broken', '#ffe08a', 18);
   }
 }
 export function dropCrate(gun, alt, kits, note, alt2, title) {
@@ -1443,29 +1443,29 @@ export function dropCrate(gun, alt, kits, note, alt2, title) {
     const live = () => GS.crates.includes(cr) && !cr.open;
     if (kits)
       showStreak(
-        'Convoy airdrop',
-        `A weapon case, dropped nearby · ${kits.map(k => KITS[k].name).join(' or ')}`,
+        'Weapon drop',
+        `A case is landing near you · walk to it · ${kits.map(k => KITS[k].name).join(' or ')}`,
         undefined,
         live
       );
     else if (gun && alt)
       showStreak(
-        'Convoy airdrop',
-        `A weapon case, dropped nearby · ${GUNS[gun].name}${alt2 ? `, ${GUNS[alt2].name}` : ''} and ${GUNS[alt].name}`,
+        'Weapon drop',
+        `A case is landing near you · walk to it · ${GUNS[gun].name}${alt2 ? `, ${GUNS[alt2].name}` : ''} and ${GUNS[alt].name}`,
         undefined,
         live
       );
     else if (gun) {
       const nm = GUNS[gun].name,
         low = /^[A-Z]{2,}/.test(nm) ? nm : nm.toLowerCase();
-      showStreak('Convoy airdrop', `${/^[aeiou]|^SMG/i.test(low) ? 'An' : 'A'} ${low} dropped nearby`, undefined, live);
-    } else
       showStreak(
-        title || 'Supply drop',
-        note || 'Ammo and a free pick of gear · no gun in this one',
-        title ? true : undefined,
+        'Weapon drop',
+        `${/^[aeiou]|^SMG/i.test(low) ? 'An' : 'A'} ${low} is landing near you · walk to it`,
+        undefined,
         live
       );
+    } else
+      showStreak(title || 'Supply drop', note || 'Ammo and free gear · walk to it', title ? true : undefined, live);
     sfx.streak();
     return cr;
   }
@@ -1614,7 +1614,7 @@ export function updateCrates(dt) {
             if (ks.length > 1) offerKits(ks);
             else if (ks.length) {
               GS.RUN.kits = (GS.RUN.kits || []).concat(ks[0]);
-              showStreak(KITS[ks[0]].name, GUNS[KITS[ks[0]].gun].name + ' · kit fitted');
+              showStreak(KITS[ks[0]].name, GUNS[KITS[ks[0]].gun].name + ' · new part fitted');
             }
           } else if (GS.state === 'levelup' || GS.state === 'pause') GS.later.push({ t: 0.1, fn: go });
         };

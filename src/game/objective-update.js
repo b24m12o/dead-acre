@@ -11,7 +11,9 @@ import { sfx } from '../audio/sfx.js';
 import { cam } from './state.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { spawnPoint } from './waves.js';
+import { smoke } from '../world/fire.js';
 import { bleed, floatText, gib, pool, sparks } from '../render/effects.js';
+import { showStreak } from '../ui/callouts.js';
 import { explode } from './combat.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { blow } from '../render/draw-player.js';
@@ -84,6 +86,43 @@ export function objHold(dt) {
   }
   return true;
 }
+// the generator, being broken: it sounds its alarm for as long as something is at it, and if you're away from it you're
+// told, and pointed back (markers.js, hud.js). It used to go from sound to gone in a quarter of a minute off screen
+// without a word
+const GEN_WARN = 14; // seconds between one telling and the next
+export const genHot = () => !!GS.obj && GS.obj.type === 'gen' && !GS.obj.done && GS.time - (GS.obj.hitT ?? -9) < 0.8;
+const offView = (x, y) =>
+  Math.abs(x - cam.x - viewW / 2) > viewW / 2 - 20 || Math.abs(y - cam.y - viewH / 2) > viewH / 2 - 20;
+function genWarn(dt) {
+  const O = GS.obj,
+    f = O.hp / O.max;
+  if (f < 0.6 && Math.random() < dt * (f < 0.3 ? 7 : 3)) smoke(O.x, O.y - 12, 1, 14, true); // it shows how bad it is
+  if (!genHot()) return;
+  if (GS.time > (O.beepT || 0)) {
+    O.beepT = GS.time + (f < 0.3 ? 0.7 : 1.3);
+    sfx.genAlarm(O.x, O.y, f < 0.3);
+  }
+  if (GS.time > (O.warnT || 0) && offView(O.x, O.y)) {
+    O.warnT = GS.time + GEN_WARN;
+    showStreak('Generator under attack', 'Go back and shoot them off it', true, () => !O.done);
+  }
+}
+// one of your rounds into it: it stops there and rings off the steel, and does it no harm
+export function genShot(b, dt) {
+  if (!GS.obj || GS.obj.type !== 'gen' || GS.obj.hp <= 0 || GS.obj.done) return false;
+  const O = GS.obj,
+    x0 = b.x - b.vx * dt,
+    y0 = b.y - b.vy * dt,
+    dx = b.x - x0,
+    dy = b.y - y0,
+    k = Math.max(0, Math.min(1, ((O.x - x0) * dx + (O.y - 4 - y0) * dy) / (dx * dx + dy * dy || 1))),
+    x = x0 + dx * k,
+    y = y0 + dy * k;
+  if (d2(x, y, O.x, O.y - 4) > (22 * GEN) ** 2) return false;
+  sparks(x, y, [1, 0.85, 0.5], 7, 320, Math.atan2(-b.vy, -b.vx), 0.9);
+  sfx.impact(x, y, 'metal');
+  return true;
+}
 export const RESCUE_REACH = 150; // how close you come for a survivor to see it's you and fall in: a few steps, not a touch (in sight, never through a wall)
 export function updateObjective(dt) {
   if (
@@ -129,15 +168,17 @@ export function updateObjective(dt) {
         } // pushed off it; still at it, just behind, until it walks back in
         if (o !== GS.P && o.dmg > 0) {
           GS.obj.hp -= o.dmg * dt * 1.1;
+          GS.obj.hitT = GS.time;
           if (Math.random() < dt * 6) sparks(GS.obj.x, GS.obj.y - 10, [1, 0.8, 0.4], 2, 160);
         }
       }
     }
+    genWarn(dt);
     if (GS.obj.hp <= 0) {
       explode(GS.obj.x, GS.obj.y, 90, 0, false);
       GS.obj.hp = 0;
       GS.ev = 'blackout';
-      finishObjective(false, 'The generator blew. The lamps went dark');
+      finishObjective(false, 'The generator broke. The street lamps went out');
     }
   } else if (GS.obj.type === 'rescue') {
     const s = GS.obj.s;
@@ -269,7 +310,7 @@ export function updateObjective(dt) {
       for (let i = 0; i < 6; i++) gib(s.x, s.y, R['g_meat' + randi(0, 1)], [1, 1, 1], BLOOD, 260);
       pool(s.x, s.y, 1.3, BLOOD);
       sfx.gib(s.x, s.y);
-      finishObjective(false, "The survivor didn't make it");
+      finishObjective(false, `${s.bud ? s.bud.nm : 'The survivor'} is dead`);
     }
   }
 }

@@ -1613,8 +1613,10 @@ export function bossCharge(G, bt, dt, e, ph) {
         e.vx = e.vy = 0;
         if (baited)
           showStreak(
-            'Pinned',
-            GS.P.ride ? 'It is stuck in the wreck · the truck gets a lead' : 'It is stuck in the wreck · get behind it'
+            'It is stuck',
+            GS.P.ride
+              ? 'It ran into a wreck · the truck gets away from it'
+              : 'It ran into a wreck · get behind it and shoot'
           ); // (on the truck there's no getting behind it)
         return;
       }

@@ -1096,7 +1096,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
           if (e.stag > 0 || e.down > 0) {
             e.st = 'closing';
             e.stT = 0.4;
-            floatText(e.x, e.y - 44, 'Choked', '#ffd27a', 14);
+            floatText(e.x, e.y - 44, 'Scream stopped', '#ffd27a', 14);
           } // hit it while it draws breath and the scream dies in its throat
           if (e.stT <= 0) {
             e.st = 'open';

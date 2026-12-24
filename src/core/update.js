@@ -1052,7 +1052,7 @@ export function update(dt) {
       p.daze = Math.max(p.daze || 0, 0.45);
       if (!GS.RUN.choked) {
         GS.RUN.choked = true;
-        floatText(p.x, p.y - 46, 'Choking · get out of the powder', '#e8e4d8', 15);
+        floatText(p.x, p.y - 46, 'You can’t breathe · get out of the powder', '#e8e4d8', 15);
       }
       if (thr('cough', 900)) {
         const b = spat(p.x, p.y);
@@ -1093,7 +1093,9 @@ export function update(dt) {
         GS.RUN.lvTold = 1;
         showStreak(
           'Level up',
-          lvWait() ? 'Your cards wait for dawn · Tab to pick now' : 'Tab to pick now · or it waits for a lull',
+          lvWait()
+            ? 'You choose your gear at dawn · or press Tab now'
+            : 'Tab to choose now · or wait for a quiet moment',
           false,
           () => lvCan()
         ); // not after it's spent

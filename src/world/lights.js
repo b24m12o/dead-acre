@@ -48,7 +48,7 @@ export function popLamp(L) {
   if (GS.meta && !(GS.meta.tips && GS.meta.tips.dark) && GS.state === 'play') {
     GS.meta.tips = GS.meta.tips || {};
     GS.meta.tips.dark = 1;
-    floatText(GS.P.x, GS.P.y - 50, 'In the dark they have to get closer to see you', '#cfd6d9', 13);
+    floatText(GS.P.x, GS.P.y - 50, 'In the dark they have to come closer to see you', '#cfd6d9', 13);
   } // said once: what a dark street is for
 }
 // how far the dead can see you right now: less out of the light, further in it
@@ -75,6 +75,6 @@ export function boxCut(x, y) {
       },
     })
   );
-  if (near.length && GS.state === 'play') floatText(x, y - 40, 'The block goes dark', '#cfd6d9', 13);
+  if (near.length && GS.state === 'play') floatText(x, y - 40, 'The street lamps go out', '#cfd6d9', 13);
   return near.length;
 }

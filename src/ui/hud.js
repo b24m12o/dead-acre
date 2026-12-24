@@ -19,6 +19,7 @@ import { GARAGE } from '../world/map.js';
 import { TRAITS } from '../actors/backups.js';
 import { EV_NAME, storyWait } from '../audio/radio.js';
 import { objText } from '../game/objective-flow.js';
+import { genHot } from '../game/objective-update.js';
 import { CARDS, ENTER, kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
 const hc = {};
@@ -288,6 +289,10 @@ export function updateHud() {
   setT('hpTxt', `${Math.ceil(Math.max(0, GS.P.hp))} / ${Math.round(S.maxHp)}`);
   setT('waveTxt', GS.RUN.hm ? `Horde ${Math.max(1, GS.wave)}` : `Night ${Math.max(1, GS.wave)} / ${FINAL_NIGHT}`);
   setT('objTxt', objText());
+  if (hc.objHot !== genHot()) {
+    hc.objHot = genHot();
+    $('objTxt').classList.toggle('hot', hc.objHot);
+  } // the job's generator, with something at it
   const left = GS.queue.length + GS.enemies.length,
     sg = GS.RUN.sg,
     quiet = sg && sg.lull > 0 && GS.enemies.filter(e => !e.dead && !e.dormant).length <= 3;
@@ -334,7 +339,7 @@ export function updateHud() {
           ? 'The ride out'
           : 'Get to the chopper'
         : GS.RUN.jobPend && GS.nightDone
-          ? 'Convoy calling…'
+          ? 'The convoy is calling…'
           : GS.P && GS.P.ride === 'truck'
             ? 'On the gun · hold click to fire'
             : GS.RUN.moveOut && GS.nightDone
@@ -357,25 +362,25 @@ export function updateHud() {
                     : GS.truck && GS.truck.garage && !GS.truck.gone
                       ? 'The truck is starting'
                       : !GS.truck && GARAGE && !GARAGE.open
-                        ? 'There is a truck in a garage here · listen'
+                        ? 'There is a truck in a garage here'
                         : 'A truck is on its way'
               : GS.nightDone && !left && GS.interT > 0
                 ? GS.crates.some(c => c.dawn && !c.open) && GS.interT <= 4.05 && (GS.RUN.dawnX || 0) < 14
-                  ? `Drop unopened · ${ENTER()} starts night ${GS.wave + 1}`
+                  ? `Open the supply crate · ${ENTER()} starts night ${GS.wave + 1}`
                   : storyWait() && GS.interT <= 4.05
-                    ? `Channel 9 is on the air · ${ENTER()} starts night ${GS.wave + 1}`
+                    ? `Listen to the radio · ${ENTER()} starts night ${GS.wave + 1}`
                     : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive
                   ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to call it now`
                   : quiet
-                    ? 'Quiet'
+                    ? 'Quiet for now'
                     : GS.RUN.tut
                       ? 'Training'
                       : left
-                        ? `${left} still walking`
+                        ? `${left} ${left === 1 ? 'zombie' : 'zombies'} left`
                         : GS.obj && !GS.obj.done
-                          ? 'Finish the job'
-                          : 'Hold on'
+                          ? 'Finish the job before dawn'
+                          : 'Almost dawn'
   );
   {
     const w = GS.ev && !GS.nightDone && !GS.evac ? GS.ev : null;

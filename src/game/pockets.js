@@ -65,6 +65,9 @@ export function takePouch(k) {
   if (!(GS.meta.tips && GS.meta.tips.pouch)) {
     GS.meta.tips = GS.meta.tips || {};
     GS.meta.tips.pouch = 1;
-    showStreak('From their pockets', 'Small things the dead carried · each one stays with you for the run');
+    showStreak(
+      'You found something',
+      'The dead carry small things that make you stronger · you keep them for this run'
+    );
   }
 }

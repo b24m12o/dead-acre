@@ -16,7 +16,7 @@ hk = re.search(r"okHawk: \{(.*?)\},\s*failHawk: \{(.*?)\},", src, re.S); HAWK_ON
 lines = []
 for a in A:
     t = a['t']
-    if a['kind'] == 'tpl' or t in ('Nine, big group breaking through on your', 'side. Find a choke point.'): continue
+    if a['kind'] == 'tpl' or t in ('Nine, big group breaking through on your', 'side. Get ready.'): continue
     if a['from'] == 'STORY': lines.append((story_who(t) or 'R', t)); continue
     if a['from'] == 'storyEnd': lines.append(('H' if t.startswith('Convoy has gone quiet') else 'R', t)); continue
     if t in HAWK_ONLY: lines.append(('H', t)); continue
@@ -24,7 +24,7 @@ for a in A:
 for d in DIRS + [None]:
     t = f"The truck went over somewhere {'to the ' + d if d else 'out there'}. Look for the smoke. The beacon will not last long."; lines += [('R', t), ('H', t)]
 for d in DIRS:
-    t = f'Nine, big group breaking through on your {d} side. Find a choke point.'; lines += [('R', t), ('H', t)]
+    t = f'Nine, big group breaking through on your {d} side. Get ready.'; lines += [('R', t), ('H', t)]
 lines.append(('R', 'One got away. Let it go, nine.'))  # also a Reyes line (RADIO.fail.scouts), not only Hawk's
 # the ending is assembled from pieces (it changes with how the run went)
 for t in ['Nine, it is Reyes. We are over the river, every truck we had left.', 'Hale and her notes made it.', 'Hawk says you are aboard.', 'Bring your people home.', 'Get some sleep.', 'We are across, most of us. Not everyone. You kept that relay alive long enough.', 'Get some sleep, nine.']:

@@ -22,11 +22,11 @@ import { BOSS_HORDE_J, HILL_J, HORDE_J } from './route.js';
 export const SIG = {
   pack: 'Dog pack',
   brute: 'Brutes',
-  horde: 'A horde is moving',
+  horde: 'A horde is coming',
   alarm: 'Car alarms',
-  storm: 'Storm coming',
-  fog: 'Fog coming in',
-  blackout: 'Blackout',
+  storm: 'A storm is coming',
+  fog: 'Fog is coming',
+  blackout: 'No street lights',
   blood: 'Blood moon',
   siege: 'Survivors under siege',
 };
@@ -163,21 +163,25 @@ const JOB_RW = { crate: 'Supply drop', scrap: '+50 scrap', reroll: '+2 rerolls' 
 const JOBS = {
   gen: {
     name: 'Defend the generator',
-    desc: 'Hold one spot all night. If it blows, the lamps go dark.',
-    risk: 'Hold ground',
+    desc: 'Stay near it all night and keep the dead off it. If it breaks, the street lamps go out.',
+    risk: 'Stay in one place',
   },
-  rescue: { name: 'Rescue the survivor', desc: 'Reach them, then keep them alive till dawn.', risk: 'Escort' },
+  rescue: {
+    name: 'Rescue the survivor',
+    desc: 'Go to them, then keep them alive till dawn.',
+    risk: 'Bring them with you',
+  },
   hale: {
     name: 'Bring in Dr. Hale',
-    desc: 'The convoy doctor is cut off near you. Reach her and keep her alive till dawn.',
-    risk: 'Escort',
+    desc: 'The convoy doctor is alone near you. Go to her and keep her alive till dawn.',
+    risk: 'Bring her with you',
   },
   relay: {
     name: 'Keep the relay powered',
-    desc: 'The relay runs off one generator. If it dies the pilot flies in blind.',
-    risk: 'Hold ground',
+    desc: 'The radio relay runs on one generator. Keep the dead off it, or the pilot cannot find you.',
+    risk: 'Stay in one place',
   },
-  low: { name: 'Lie low', desc: 'No job tonight. A fifth fewer dead come out.', risk: 'Quiet' },
+  low: { name: 'Stay hidden', desc: 'No job tonight. 20% fewer zombies come.', risk: 'Easier night' },
 };
 export const FAVOURS = ['hale', 'relay']; // the convoy's own asks: a rescue and a hold, with its story
 export const jobNight = w =>
@@ -192,20 +196,18 @@ function jobPay(t, rw) {
 }
 function jobPay0(t, rw) {
   if (FAVOURS.includes(t))
-    return (
-      (t === 'hale'
-        ? !teamFull()
-          ? 'She joins as your medic'
-          : 'Team full: she rides with the convoy · +15 max health'
-        : JOB_RW[rw]) + ` · ${GS.RUN.voice || 'Reyes'} owes you`
-    );
+    return t === 'hale'
+      ? !teamFull()
+        ? 'She joins as your medic'
+        : 'Your team is full, so she goes with the convoy · +15 max health'
+      : JOB_RW[rw];
   if (t === 'rescue')
     return !teamFull()
-      ? `${rw ? rw.nm + ', ' + TRAITS[rw.tr].name.toLowerCase() + ',' : 'They'} joins your backup · +15 max health`.replace(
+      ? `${rw ? rw.nm + ', ' + TRAITS[rw.tr].name.toLowerCase() + ',' : 'They'} joins your team · +15 max health`.replace(
           'They joins',
           'They join'
         )
-      : 'Team full: they head for the convoy · +15 max health, +15 scrap';
+      : 'Your team is full, so they go to the convoy · +15 max health, +15 scrap';
   if (t === 'low') return 'Full heal at dawn · +1 reroll';
   return JOB_RW[rw];
 }

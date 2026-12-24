@@ -31,7 +31,7 @@ export async function run(b) {
     o.radioQuiet && o.radioStory,
     `the radio in the fight: chatter dropped ${o.radioQuiet}, the story kept ${o.radioStory}`
   );
-  check(!/surge/i.test(o.top) && /still walking/i.test(o.top), `the top line counts the surges: "${o.top}"`);
+  check(!/surge/i.test(o.top) && /zombies? left/i.test(o.top), `the top line counts the surges: "${o.top}"`);
   check(/12/.test(o.chain) && /×1\.5/.test(o.chain), `the chain beside the score: "${o.chain}"`);
   check(
     Object.keys(o.cuts).length >= 2,

@@ -635,6 +635,16 @@ export const sfx = {
     tone(kill ? 1000 : 1800, 0.028, 'sine', kill ? 0.085 : 0.05, 0.7);
     if (kill) tone(520, 0.05, 'sine', 0.05, 0.6, 0.012);
   },
+  // the generator's own alarm while the dead are at it (objective-update.js): two short notes off a cheap buzzer, heard
+  // wherever you are, from the side it's on
+  genAlarm(x, y, bad) {
+    const b = spat(x, y),
+      f = bad ? 1240 : 980;
+    for (const t of [0, 0.16]) {
+      tone(f, 0.1, 'square', 0.022, 1, t, 2600, b);
+      tone(f, 0.1, 'square', 0.008, 1, t, 2200);
+    }
+  },
   // a round into the world, from where it struck: a car's panel or a fence's wire rings, wood thocks, brick and
   // concrete crack and spit grit
   impact(x, y, kind) {

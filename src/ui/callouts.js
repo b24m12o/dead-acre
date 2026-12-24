@@ -4,7 +4,7 @@ import { $ } from '../core/errors.js';
 import { clamp } from '../core/util.js';
 GS.streakQ = [];
 GS.streakCur = null;
-const STREAK_URGENT = { 'Man down': 1, "They didn't make it": 1, Pinned: 1, Choked: 1 };
+const STREAK_URGENT = { "They didn't make it": 1, 'It is stuck': 1, 'Scream stopped': 1 };
 const HUDR = { t: -1, boss: null };
 export function hudDomRects() {
   const n = performance.now();
@@ -55,20 +55,26 @@ export function dropStreak(re) {
 // the bottom edge, and the running commentary (a surge coming, an elite down, a chain's name) isn't said at all: the
 // fight speaks for itself. At dawn, on the menu and in training, everything is said as it always was
 const FIGHT_BIG = new Set([
-  'Man down',
   "They didn't make it",
-  'Pinned',
-  'Choked',
+  'It is stuck',
+  'Scream stopped',
   'Grabbed',
-  'It has you',
+  'They saw you',
   'Dragged off',
   'Horde',
   'Surrounded',
   'Ambush',
   'Another one',
+  'Generator under attack',
+  // (and, the first time you have one, what tonight's job asks of you: surges.js)
+  'Defend the generator',
+  'Rescue the survivor',
+  'Hold the house',
+  'Bring in Dr. Hale',
+  'Keep the relay powered',
 ]);
 // (and one of your own, by name: turned.js, backups.js)
-const YOURS = / (is dead|has turned|is at rest|is here)$/;
+const YOURS = / (is down|is dead|has turned|is at rest|is here)$/;
 const FIGHT_QUIET = new Set([
   'Here they come',
   'Last surge',
@@ -81,11 +87,51 @@ const FIGHT_QUIET = new Set([
   'Massacre',
 ]);
 export const inFight = () => GS.state === 'play' && !!GS.nightLive && !GS.nightDone && GS.wave > 0 && !GS.RUN.tut;
-let tickT = 0;
+// The line at the bottom edge. One at a time, each up long enough to read before the next takes its place: they used
+// to wipe each other off (what the school bell does was gone within a second, under a challenge's name). What tells you
+// something waits its turn; the pats on the back only show if nothing else has anything to say. Nothing is counted down
+// while a card or the pause screen hides it, and what waited past its use is dropped
+const LINE_LOW = /^(Challenge complete|\d+ kills in a row)$/,
+  LINE_WAIT = 14; // seconds a line is still worth reading after it was sent
+let lineT = 0,
+  lineQ = [],
+  line = null;
+const lineUp = () => !!line && $('ticker').classList.contains('show');
 export function ticker(t, sub) {
+  if (!$('ticker')) return;
+  const n = String(t).length + String(sub || '').length,
+    low = LINE_LOW.test(t),
+    // (a line on its own, no title: the convoy's tip, said once ever; it waits as long as it has to)
+    e = {
+      t,
+      sub,
+      low,
+      keep: !sub,
+      at: GS.time,
+      live: !!GS.nightLive && !GS.nightDone,
+      min: Math.max(2, n * 0.045),
+      max: Math.max(4, n * 0.065),
+    };
+  if (!lineUp()) {
+    lineQ = [];
+    return lineShow(e);
+  }
+  if (line.t === t && line.sub === sub) return;
+  if (low) return;
+  if (line.low) return lineShow(e);
+  if (lineQ.some(q => q.t === t && q.sub === sub)) return;
+  if (sub && line.t === t) return lineShow(e); // (the newest word on the same thing, such as what your shot just did to it)
+  lineQ.push(e);
+  if (lineQ.length > 4) {
+    const i = lineQ.findIndex(q => !q.keep);
+    lineQ.splice(i < 0 ? 0 : i, 1);
+  }
+}
+function lineShow(e) {
   const el = $('ticker');
-  if (!el) return;
-  el.innerHTML = sub ? `<b>${t}</b> · ${sub}` : `<b>${t}</b>`;
+  line = e;
+  e.up = 0;
+  el.innerHTML = e.sub ? `<b>${e.t}</b> · ${e.sub}` : `<b>${e.t}</b>`;
   el.classList.remove('show');
   // up over the radio when a voice is on and they'd overlap (narrower than about 1600 px, the radio's box and the
   // line ran into each other)
@@ -98,10 +144,31 @@ export function ticker(t, sub) {
   }
   void el.offsetWidth;
   el.classList.add('show');
-  clearTimeout(tickT);
-  // long enough to read: a long one (a tip) stays up for it, never under four seconds (it was 2.6, whatever it said)
-  const n = el.textContent.length;
-  tickT = setTimeout(() => el.classList.remove('show'), Math.max(4000, n * 60));
+  clearInterval(lineT);
+  lineT = setInterval(lineTick, 200);
+}
+function lineTick() {
+  if (!lineUp()) {
+    clearInterval(lineT);
+    line = null;
+    return;
+  }
+  if (GS.state !== 'play' && GS.state !== 'wheel') {
+    if (GS.state === 'over' || GS.state === 'won' || GS.state === 'menu') {
+      lineQ = []; // (the run is over)
+      line.up = line.max;
+    }
+    return;
+  }
+  line.up += 0.2;
+  const night = !!GS.nightLive && !GS.nightDone;
+  lineQ = lineQ.filter(q => q.keep || (GS.time - q.at < LINE_WAIT && q.live === night));
+  if (lineQ.length && line.up >= line.min) lineShow(lineQ.shift());
+  else if (line.up >= line.max) {
+    $('ticker').classList.remove('show');
+    clearInterval(lineT);
+    line = null;
+  }
 }
 export function showStreak(t, sub, urgent = STREAK_URGENT[t], valid = null) {
   if (inFight() && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
