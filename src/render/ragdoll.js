@@ -65,6 +65,10 @@ const LINKS = (() => {
     L.push([a, b, 1, m]);
   return L;
 })();
+// (the same, flat, for the falls' inner loop: [a, b] at n * 2 as places in P; how stiff; the least)
+const LAB = Int32Array.from(LINKS.flatMap(([a, b]) => [a * 3, b * 3])),
+  LST = Float64Array.from(LINKS, l => l[2]),
+  LMN = Float64Array.from(LINKS, l => l[3]);
 // how thick the body is at each weight (its legs' length the measure): the head, the trunk, the limbs
 const RAD = Array.from({ length: NP }, (_, i) =>
   i === 5 || i === 22
@@ -270,18 +274,19 @@ function step(R, h, floor) {
       Q[j + c] = P[j + c];
       P[j + c] += v + (c === 2 ? -G * h * h : 0);
     }
-    mx = Math.max(mx, Math.hypot(P[j] - Q[j], P[j + 1] - Q[j + 1], P[j + 2] - Q[j + 2]) / h);
+    mx = Math.max(mx, Math.sqrt((P[j] - Q[j]) ** 2 + (P[j + 1] - Q[j + 1]) ** 2 + (P[j + 2] - Q[j + 2]) ** 2) / h);
   }
   for (let it = 0; it < 8; it++) {
-    for (let n = 0; n < LINKS.length; n++) {
-      const [a, b, s, m] = LINKS[n],
-        ja = a * 3,
-        jb = b * 3,
+    for (let n = 0; n < LST.length; n++) {
+      const ja = LAB[n * 2],
+        jb = LAB[n * 2 + 1],
+        s = LST[n],
+        m = LMN[n],
         dx = P[jb] - P[ja],
         dy = P[jb + 1] - P[ja + 1],
         dz = P[jb + 2] - P[ja + 2],
-        d = Math.hypot(dx, dy, dz) || 1e-6,
-        L = m ? m * (len[a] + len[a + 1]) : len[n]; // (a knee's or elbow's least: a part of its two bones' length)
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
+        L = m ? m * (len[ja / 3] + len[ja / 3 + 1]) : len[n]; // (a knee's or elbow's least: a part of its two bones' length)
       if (m && d >= L) continue;
       const k = ((d - L) / d) * 0.5 * s;
       P[ja] += dx * k;
