@@ -54,7 +54,10 @@ function ring(cx, cy, n) {
     }
   all.sort((p, q) => q.v - p.v);
   const out = [];
-  for (const gap of [TAU / Math.max(2, n) - 0.3, 0.7])
+  // (as far round from each other as there's room for: with a wall just where the second would stand, it stood beside
+  // the first and nobody had your back)
+  const g = TAU / Math.max(2, n) - 0.3;
+  for (const gap of [g, g * 0.75, g * 0.5, 0.7])
     for (const c of all) if (out.length < n && out.every(o => Math.abs(angDiff(o.face, c.face)) > gap)) out.push(c);
   return out;
 }

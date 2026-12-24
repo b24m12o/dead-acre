@@ -42,7 +42,7 @@ export async function run(b) {
     const C2 = cars.find(c => !c.dead && !c.burnt && !c.tanker && !c.truck && c !== C), t0 = GS.decor.filter(d => d.kind === 'tire').length;
     damageCar(C2, 1e6); out.bonnet = GS.parts.some(p => p.reg === R.bonnet); out.tyre = GS.decor.filter(d => d.kind === 'tire').length - t0; run(2.6); out.lies = GS.decals.some(d => d.reg === R.bonnet);
     // what a run of them costs
-    const T = performance.now(); for (let i = 0; i < 40; i++) shockStreet(q[0] + (i % 8) * 30, q[1] + (i >> 3) * 30, Rg, true); out.ms = (performance.now() - T) / 40;
+    const T = __now(); for (let i = 0; i < 40; i++) shockStreet(q[0] + (i % 8) * 30, q[1] + (i >> 3) * 30, Rg, true); out.ms = (__now() - T) / 40;
     out.parts = GS.parts.length; out.marks = GS.decals.length;
     return out;
   })()`);

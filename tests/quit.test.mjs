@@ -9,7 +9,7 @@ export const name = "quit: no sound from the run you left, and the title's own s
 // (it times the real clock)
 export const alone = true;
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b);
+  const { pg, errs, ev } = await openGame(b, { draw: false }); // (heard, not seen)
   await ev(
     `(() => { initAudio(); GS.meta.tutDone = true; GS.meta.hero = 'ranger'; begin(); GS.RUN.tut = null; GS.state = 'play'; GS.P.inv = 99; 1 })()`
   );
