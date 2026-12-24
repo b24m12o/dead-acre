@@ -71,6 +71,7 @@ import { BILE, GIANT } from './draw-enemies.js';
 import { bakeRemains, bodyAO } from './remains.js';
 import { drawMoths } from '../world/life.js';
 import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
+import { parkRoofs } from '../game/truckpark.js';
 import { lampShadowPass } from './lampshadows.js';
 import { primeBoss3D } from './boss3d.js';
 import {
@@ -252,6 +253,7 @@ export function render() {
   drawCasters();
   primeBoss3D(true);
   flush();
+  parkRoofs(); // (the truck stop's trailers)
   GS.SHMODE = false;
   setH(0);
   // the street lamps' shadows: the shapes of whoever stands under them, thrown away from each lamp (lampshadows.js)

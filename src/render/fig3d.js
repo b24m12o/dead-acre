@@ -222,7 +222,7 @@ void main(){
     float hz=max(W.z,0.0), off=uMode==2?min(uLight.w,hz*l/max(34.0,uLight.z-hz)):min(hz*${SH3}*(0.55+l/${(150 * GK).toFixed(2)}),hz*${SH3}+${(30 * GK).toFixed(2)}); /* the torch's: as long as the pictured figures' (sprites.js), never a ghost down the beam */
     g=W.xy+d/l*off; if(uMode==2) shf=off/max(uLight.w,1.0); }
   vec2 s=(g-uCam.xy)/uCam.zw;
-  gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen
+  gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(vK.w<-1.5?-40.0:W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen (a thing, however long it is, by its height alone: at the same point of the screen the higher is the nearer)
   ${
     shadow
       ? 'vC=vec3(0.0); vS=shf; vF=vec3(0.0); vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0);'
@@ -4561,7 +4561,7 @@ export function drawStreet3D(name, x, y, a = 0, s = 1, fall = 0, fa = 0, roll = 
   e.y = y;
   poolReset();
   const Rm = [...(fall > 0 ? mm(Rz(fa), mm(Ryb((fall * Math.PI) / 2), Rz(a - fa + roll * fall))) : Rz(a))];
-  return drawPick3D(e, 'st_' + name, Rm, x, y, z, s, s, GS.gA ?? 1, 99);
+  return drawPick3D(e, 'st_' + name, Rm, x, y, z, s, s, GS.gA ?? 1, 9999);
 }
 // where a point of it is, up its own height h: (what stands on the top of a post, falling with it)
 export const streetTop = (h, fall, fa) => {

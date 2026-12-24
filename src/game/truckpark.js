@@ -12,9 +12,10 @@
 import { GS } from '../core/gs.js';
 import { TAU, clamp, rand } from '../core/util.js';
 import { TILT } from '../core/scale.js';
-import { PARK } from '../world/layouts.js';
+import { PARK, PIT } from '../world/layouts.js';
 import { MW, TILE, grid, ttype } from '../world/map.js';
-import { addLight, quad } from '../render/sprites.js';
+import { gl } from '../render/gl.js';
+import { addLight, flush, quad, setH } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { drawPick3D, drawStreet3D, figFlush, pickTurn } from '../render/fig3d.js';
@@ -71,7 +72,7 @@ export function parkReset() {
   const was = (GS.RUN && GS.RUN.park) || { cold: [], logs: [], dry: null },
     dry = was.dry || (Math.random() < 0.5 ? [0, 1, 0, 1] : [1, 0, 1, 0]); // (which of the two nights each motor lasts)
   GS.park = {
-    night: -1,
+    night: 0, // how many nights you've been here already
     cold: PARK.cold.map(([tx, ty], i) => ({
       i,
       x: (tx + 0.5) * TILE,
@@ -126,6 +127,7 @@ function keep(dry) {
   const K = GS.park;
   if (!GS.RUN || !K) return;
   GS.RUN.park = {
+    ...GS.RUN.park,
     cold: K.cold.map(c => c.st === 'open'),
     logs: K.logs.map(l => l.st !== 'up'),
     dry: dry || GS.RUN.park.dry,
@@ -135,7 +137,9 @@ function keep(dry) {
 export function parkNight() {
   const K = GS.park;
   if (!K) return;
-  K.night++;
+  const R0 = GS.RUN.park;
+  if (R0.from === undefined) R0.from = GS.wave; // (the first night here)
+  K.night = GS.wave - R0.from;
   if (bossNight(GS.wave) || GS.horde || GS.RUN.sig === 'horde')
     GS.later.push({ t: COLD.late, fn: () => live() && runDry() });
 }
@@ -268,12 +272,12 @@ function mist(c, n, k) {
       vy: rand(16, 78) * k,
       life: rand(1.2, 2.4),
       max: 2.4,
-      size: rand(0.4, 0.8) * (0.6 + 0.5 * k),
-      grow: 1.3,
+      size: rand(0.5, 0.9) * (0.6 + 0.5 * k),
+      grow: 1.5,
       drag: 1.4,
       rot: rand(0, TAU),
       vr: rand(-0.4, 0.4),
-      c: [0.66, 0.72, 0.78],
+      c: [0.4, 0.46, 0.52],
       wind: 0.4,
     });
 }
@@ -296,7 +300,7 @@ export function thaw(e, dt) {
       drag: 1,
       rot: rand(0, TAU),
       vr: 0,
-      c: [0.6, 0.66, 0.72],
+      c: [0.4, 0.45, 0.5],
       wind: 0.6,
     });
   return 1 - (1 - COLD.slow) * Math.sqrt(f);
@@ -308,6 +312,7 @@ function letGo(L) {
   L.st = 'roll';
   L.t = 0;
   L.killed = 0;
+  L.got = new Set();
   keep();
   sfx.chainOff(lie(L), L.y);
   sfx.logs(lie(L), L.y);
@@ -366,16 +371,16 @@ function sweep(L, o) {
   }
   if (v < LOGS.hurts) return;
   const P = GS.P;
-  if (at(P) && !P.ride && !hit.has(P)) {
-    hit.add(P);
+  if (at(P) && !P.ride && !L.got.has(P)) {
+    L.got.add(P); // (once a load, not once a log)
     if (hurtPlayer(LOGS.you, o.x - L.dir * 30, P.y, 'a rolling log')) {
       P.x += L.dir * 10;
       shake(0.4);
     }
   }
   for (const b of GS.buddies)
-    if (at(b) && !(b.down > 0) && !hit.has(b)) {
-      hit.add(b);
+    if (at(b) && !(b.down > 0) && !L.got.has(b)) {
+      L.got.add(b);
       b.hp -= LOGS.you; // (backups.js sees to it if that puts them down)
       b.inv = 0.6;
       b.hurt = 0.15;
@@ -410,7 +415,7 @@ function tickLogs(L, dt) {
         if (o.vz < -120) {
           sfx.logDown(o.x, o.y, clamp(-o.vz / 300, 0.3, 1));
           shake(0.1);
-          for (const d of [-80, 0, 80]) dust(o.x, o.y + d, 2, 60, 1, 0.6);
+          for (let i = -2; i < 3; i++) dust(o.x + rand(-6, 6), o.y + i * 40 + rand(-18, 18), 1, 60, 0.8, 0.35);
           chips(o.x, o.y + rand(-80, 80), 4, [0.35, 0.25, 0.16], 3, 160);
           o.vz *= -0.24;
         } else o.vz = 0;
@@ -541,7 +546,18 @@ function drawLoad(L) {
   );
 }
 function drawLog(o) {
-  drawPick3D(o, o.m, pickTurn(o.ax + (o.k % 3 === 1 ? Math.PI : 0), o.ax, o.roll), o.x, o.y, o.z, 1, 1, GS.gA ?? 1, 99);
+  drawPick3D(
+    o,
+    o.m,
+    pickTurn(o.ax + (o.k % 3 === 1 ? Math.PI : 0), o.ax, o.roll),
+    o.x,
+    o.y,
+    o.z,
+    1,
+    1,
+    GS.gA ?? 1,
+    9999
+  );
 }
 // with the street's things, back to front (draw-props.js)
 export function parkProps(push, vis) {
@@ -553,6 +569,23 @@ export function parkProps(push, vis) {
     for (const o of L.logs)
       if (vis(o.x, o.y, 260)) push(o.on ? L.y + 105 + o.z * 0.1 : o.y + 60 + o.z * 0.1, drawLog, o);
   }
+}
+// the moon on their roofs: in the shadow picture (render.js) each trailer's own shadow lies over it, all but a strip, so
+// it's taken off the roofs again (their backs stay in the shade, facing away from the moon as they do)
+export function parkRoofs() {
+  const K = GS.park;
+  if (!K) return;
+  flush();
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
+  GS.SHS = 1;
+  setH(0);
+  const roof = (x, y, w, h) => quad(R.pixel, x, y - 77 * TILT, 0, w, h, 1, 1, 1, 1, 0, 0, 0, 0);
+  for (const c of K.cold) roof(c.x, c.y - 122, 46.8 / 4, 238 / 4);
+  for (const q of PIT.props) if (q.kind === 'boxtr') roof(q.x, q.y, 238 / 4, 46.8 / 4);
+  flush();
+  gl.blendEquation(gl.MAX);
+  gl.blendFunc(gl.ONE, gl.ONE);
 }
 export function parkLights() {
   const K = GS.park;
