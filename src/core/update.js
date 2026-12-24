@@ -11,6 +11,7 @@ import { showStreak } from '../ui/callouts.js';
 import { kn } from './binds.js';
 import { tickMoments } from '../game/moments.js';
 import { tickSpan } from '../game/drawbridge.js';
+import { poolSlow, tickPool } from '../game/pool.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
 import { GS } from './gs.js';
@@ -238,6 +239,7 @@ export function update(dt) {
         (p.held ? 0.06 : p.daze > 0 ? 0.55 : 1) *
         (1 - 0.38 * (p.spore || 0)) *
         pileSlow(p.x, p.y, true) *
+        poolSlow(p) *
         (p.gun === 'lmg' && !S.evo.walkfire && GS.time - (p.lastShotT || -9) < 0.22 ? 0.6 : 1) *
         (boonOn('adren') ? BOON.speed : 1),
       // facing one way and going another you're slower, as anyone is: full pace within 45° of the way you face,
@@ -377,6 +379,7 @@ export function update(dt) {
   tickDoors(dt);
   tickMoments(dt);
   tickSpan(dt);
+  tickPool(dt); // the motel's pool
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);
@@ -1061,14 +1064,12 @@ export function update(dt) {
       hurtPlayer(pl.dmg, undefined, undefined, 'a pool of bile');
   }
   keepIf(GS.pools, pl => pl.life > 0);
-  for (const a of GS.arcs) a.life -= dt;
   for (const g of GS.ghosts) g.life -= dt;
   keepIf(GS.pbullets, b => b.life > 0);
   keepIf(GS.darts, m => m.life > 0);
   keepIf(GS.ebullets, b => b.life > 0);
   GS.enemies = GS.enemies.filter(e => !e.dead);
   GS.pickups = GS.pickups.filter(k => !k.got && k.t - (k.hold || 0) < 40);
-  keepIf(GS.arcs, a => a.life > 0);
   keepIf(GS.ghosts, g => g.life > 0);
   // a level-up is banked, never thrown over a fight: a ring and a chip by the level bar say it's there, Tab opens the
   // cards whenever you like, and on their own they only come up in a real lull: nothing awake within reach and no

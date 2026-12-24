@@ -8,6 +8,7 @@ import { R } from '../render/atlas.js';
 import { AC, noise } from '../audio/audio.js';
 import { ring, sparks } from '../render/effects.js';
 import { cars } from './map.js';
+import { POOL, inPool } from './layouts.js';
 import { TILT } from '../core/scale.js';
 import { sfx } from '../audio/sfx.js';
 import { placeLook } from './places.js';
@@ -54,7 +55,7 @@ export function updateWeather(dt) {
     }
     if (GS.state === 'play') rainOnCars(dt);
   }
-  if (GS.state === 'play' && GS.pud > 0.25) splashing(dt);
+  if (GS.state === 'play' && (GS.pud > 0.25 || POOL.on)) splashing(dt);
   GS.lightning = Math.max(0, GS.lightning - dt * 5);
   const base = { sun: [0.29, 0.345, 0.52], sky: [0.225, 0.252, 0.37] }; // moonlight: cold and low, enough to read the ground by
   const look = placeLook(); // each stop on the road tints the night its own way (places.js)
@@ -125,6 +126,7 @@ function rainOnCars(dt) {
 // wading through standing water: a splash at each step, rings opening round the feet, and the sound of it (yours and
 // your people's always, the dead's when they're near you)
 export const inPuddle = (x, y) => {
+  if (inPool(x, y)) return true; // (the motel's pool)
   if (!(GS.pud > 0.25)) return false;
   for (const q of GS.puddles || []) {
     const s = q.s * (0.55 + 0.45 * GS.pud),

@@ -4370,7 +4370,21 @@ function onBed(p, D, o) {
   if (p._grip) p._grip[2] += dz;
   if (p._mz) p._mz[2] += dz;
 }
+// standing in the motel's pool (game/pool.js): let down into it, the water hiding what's under it (FS)
+function inWater(e, D, o) {
+  const dz = e.wade,
+    nb = (e.__MM || FIG.models[modelOf(e)] || FIG.models.zombie).rest.length;
+  for (let b = 0; b < nb; b++) D[o + b * 12 + 11] -= dz;
+  if (e._grip) e._grip[2] -= dz;
+  if (e._mz) e._mz[2] -= dz;
+  if (e.__hy !== undefined) e.__hy += dz * TILT;
+}
 const poseFig = (e, D, o) => {
+  const r = poseFig0(e, D, o);
+  if (e.wade > 0.1) inWater(e, D, o);
+  return r;
+};
+const poseFig0 = (e, D, o) => {
   const m = modelOf(e);
   if (e.pk3d) return posePick(e, D, o);
   if (e.veh3d) return poseCar(e, D, o);

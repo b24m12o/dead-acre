@@ -74,6 +74,7 @@ export const RADIO = {
     bell: 'That is the school bell, nine. It still runs on its timer, and they all go to it. A round through it will stop it. Or start it.',
     canopy:
       'Power just came back at the station, nine. The ones that have not found you will go to the light, right by the pumps. Keep out of it.',
+    pool: 'Our trucks drew their water from that pool, nine. That old sign over it is still live. Shoot out the box and it comes down in the water. Do not be in there with them.',
   },
   ok: {
     hale: 'Hale is safe with you? I could kiss you, nine.',
