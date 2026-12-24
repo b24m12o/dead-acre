@@ -2,7 +2,7 @@
 
 A top-down 3D zombie survival shooter, played night by night. Hold out for fifteen nights, keep your people alive,
 listen to Channel 9, and make the evac. The campaign takes you down the road: eight stops from Main Street
-in the town of Dead Acre to the County Hospital, walking on to some and riding the back of a convoy truck to others,
+to the County Hospital, walking on to some and riding the back of a convoy truck to others,
 with five bosses on the way. Horde Mode is fought on any of those places you have reached.
 
 Desktop, keyboard and mouse. WebGL2.
