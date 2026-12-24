@@ -24,8 +24,7 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 - **On your computer:** run the build (below), then open `build/the-first-dead.html` in a browser. It is the whole
   game in one file, with every asset inside it.
-- **GitHub Pages:** https://b24m12o.github.io/the-first-dead/ serves the `main` branch. It plays `dist/game.js`,
-  which loads its art, voices and sounds from `assets/`.
+- **From a web server:** `index.html` plays `dist/game.js`, which loads its art, voices and sounds from `assets/`.
 
 ## Layout
 
