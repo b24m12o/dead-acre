@@ -3351,6 +3351,11 @@ function heroArms(p, D, o, C) {
     HL = C.lh;
     onL = { k: 'work', b: add(ar, mul(af, 0.4)), a: add(af, [0, 0, -0.4]), wa: 0.6 };
   }
+  if (C.give) {
+    // (his free hand held out to them, and theirs in it)
+    HL = lerp3(HL, C.give.at, lyS(0, 1, C.give.hand));
+    if (C.give.hand > 0.25) onL = { k: C.give.hand > 0.85 ? 'bar' : 'open', b: [0, 0, 1], a: af, wa: 1 };
+  }
   const Hth = HR || HL;
   p.__thZ = Hth[2];
   p.__th = [Hth[0], Hth[1]]; // the hand that throws, or the free one (what's thrown is in it: draw-player.js thrownAt)
@@ -3696,12 +3701,14 @@ function poseHeroFK(p, D, o) {
     bs = MM.scale * FIGK,
     k = [bs, bs],
     D3 = (b, R, J) => bone(D, o, b, mul3(R, k), J, r[b]),
-    aim = p.npc ? (p.aim ?? p.bodyA) : p.bodyA,
+    gap = t - (p._hipT ?? t),
+    dt = clamp(gap, 0, 0.1),
+    aid = helping(p, dt), // (down beside one of your people, getting them up)
+    aim = (p.npc ? (p.aim ?? p.bodyA) : p.bodyA) + (aid ? aid.turn : 0),
     gm = gunModel(heldGun(p)),
     H = HOLD[gm] || HOLD.rifle,
     kick = clamp((p.recoil || 0) / 8, 0, 1),
     rl = clamp(p.rk || 0, 0, 1),
-    dt = clamp(t - (p._hipT ?? t), 0, 0.1),
     // one of yours with nothing to shoot at carries the gun low and ready, not up at the sky (the swap's lowering, half
     // way), and brings it up as soon as there's something
     lr = (p._lr = lerp(
@@ -3709,7 +3716,7 @@ function poseHeroFK(p, D, o) {
       p.npc && !p.tgt && GS.time - (p.lastShotT ?? -9) > 2 ? 0.55 : 0,
       Math.min(1, dt * 6)
     )),
-    sw = Math.max(p.swap > 0 ? Math.sin(Math.min(1, p.swap / 0.3) * Math.PI) : 0, lr),
+    sw = Math.max(p.swap > 0 ? Math.sin(Math.min(1, p.swap / 0.3) * Math.PI) : 0, lr, aid ? 0.7 * aid.free : 0),
     shv = 0, // (the shove is a kick: the hands stay on the gun)
     A = fkAlign(MM),
     par = MM.par,
@@ -3814,13 +3821,21 @@ function poseHeroFK(p, D, o) {
     // eased from the run's would set them turning round to face the way he now goes, and back)
     const bkT = bkW * bkW * (3 - 2 * bkW),
       gB = gW * (1 - wJ) + bkT * goBP * wJ,
-      want = sL > 0.25 ? mA - gB : Math.abs(angDiff(p._legA, aim + blade)) > 1.1 ? aim : p._legA;
+      // (on the ground, they lie the way they fell; getting up, they come round to where they're looking once their feet
+      // are under them)
+      lieK = p._deadT === undefined ? 1 : p.npc && !(p.down > 0) && !p.gone && p._sit ? lyS(1.05, 1.4, p._sit.g) : 0,
+      want =
+        lieK < 1
+          ? aim
+          : sL > 0.25
+            ? mA - gB
+            : Math.abs(angDiff(p._legA, aim + blade)) > (aid ? 0.35 : 1.1)
+              ? aim
+              : p._legA;
     // (no faster than a body pivots on its feet: reversing a run sideways, the legs turn half round)
-    p._legA += clamp(
-      angDiff(p._legA, lad ? lad.a : want) * Math.min(1, dt * (lad || sL > 0.25 ? 10 : 5)),
-      -9 * dt,
-      9 * dt
-    );
+    p._legA +=
+      lieK *
+      clamp(angDiff(p._legA, lad ? lad.a : want) * Math.min(1, dt * (lad || sL > 0.25 ? 10 : 5)), -9 * dt, 9 * dt);
   }
   const yaw = p._legA,
     tw = clamp(angDiff(yaw, aim + blade), -1.75, 1.75);
@@ -3880,12 +3895,14 @@ function poseHeroFK(p, D, o) {
     p._onGun > 0 && p._onGun < 1 && !p.ride ? lyS(0, PICK * 0.92, p._onGun) * (1 - lyS(PICK, 0.95, p._onGun)) : 0;
   // (down to a can of fuel on the ground, and up with it)
   const pb = (p._pb = lerp(p._pb || 0, pourBend(p.pour), Math.min(1, dt * 14)));
-  const knW = clamp(Math.max(p.kneel || 0, p.low || 0, 0.6 * pb, 0.85 * pick), 0, 1) * (1 - wMove);
+  const aidK = aid ? aid.k * (1 - wMove) : 0,
+    knW = clamp(Math.max(p.kneel || 0, p.low || 0, aidK, 0.6 * pb, 0.85 * pick), 0, 1) * (1 - wMove),
+    work = Math.max(p.kneel || 0, aidK * aid?.free || 0); // (bent to it; or only down on a knee, the gun up)
   if (knW > 0.01) {
     fkSnap(FK2, FKR2, C.kneel, 1.4 + 0.5 * Math.sin(t * 0.7 + (p.id || 0)), false);
     for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, knW);
     for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * knW;
-    if (p.kneel > 0.01) for (let b = 1; b <= 5; b++) fkMix(FKQ, FK2, b, 0.6 * p.kneel);
+    if (work > 0.01) for (let b = 1; b <= 5; b++) fkMix(FKQ, FK2, b, 0.6 * work);
   }
   // a hit: the trunk and head jolted back, as the recording flinches
   const hurtK = p.hurt > 0 ? Math.sin(Math.PI * clamp(1 - p.hurt / 0.18, 0, 1)) * 0.85 : 0;
@@ -3920,27 +3937,16 @@ function poseHeroFK(p, D, o) {
     for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * rollK;
   }
   // killed (or one of your people, downed): his knees go and he falls back, as recorded, and lies there (the gun still
-  // in his hand); one of your people brought round gets up as recorded (Library 2's get-up)
-  const downed = (p.hp <= 0 && GS.state === 'over' && p === GS.P) || (p.npc && (p.down > 0 || p.gone)),
-    deadU = downed ? t - (p._deadT ?? (p._deadT = t)) : -1,
-    dK = deadU >= 0 ? Math.min(1, deadU / 0.15) : 0;
-  if (deadU < 0 && p._deadT !== undefined) {
-    p._deadT = undefined;
-    if (p.npc) p._upT = t; // (back on their feet: up off the ground)
+  // in his hand). One of your people being helped sits up, and is pulled to their feet (sitUp)
+  const downed = (p.hp <= 0 && GS.state === 'over' && p === GS.P) || (p.npc && (p.down > 0 || p.gone));
+  if (downed && p._deadT === undefined) {
+    p._deadT = t;
+    p._sit = { w: 0, g: SIT.from, k: 0, moved: false };
   }
-  if (dK > 0) {
-    fkSnap(FK2, FKR2, C.death, Math.min(deadU, C.death.dur - 0.01), false);
-    for (let b = 0; b < 22; b++) fkMix(FKQ, FK2, b, dK);
-    for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * dK;
-  }
-  const upU = t - (p._upT ?? -99),
-    uK = upU >= 0 && upU < C.getup.dur ? Math.min(1, (C.getup.dur - upU) / 0.25) : 0;
-  if (uK > 0) {
-    fkSnap(FK2, FKR2, C.getup, upU, false);
-    for (let b = 0; b < 22; b++) fkMix(FKQ, FK2, b, uK);
-    for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * uK;
-  }
-  const allK = Math.max(stepB > 0 ? 0 : rollK, dK, uK); // (every bone as recorded: rolling, down, getting up)
+  // (back up out of sight, or not one who gets up as recorded: nothing to see of it)
+  if (!downed && p._deadT !== undefined && (!p.npc || gap > 0.5 || !p._sit)) p._deadT = undefined;
+  const dK = p._deadT !== undefined ? sitUp(p, t, dt, downed) : 0;
+  const allK = Math.max(stepB > 0 ? 0 : rollK, dK); // (every bone as recorded: rolling, down, getting up)
   // a throw: the trunk winds up and comes through with it as recorded (the overhand throw's wind-up to its follow-
   // through; the arm keeps its own path, as heroArms throws it), his weight back on it and then in after it
   const TH = allK === 0 ? throwU(p, t) : null;
@@ -3991,17 +3997,8 @@ function poseHeroFK(p, D, o) {
   const rk = wJ * wMove, // (running the trunk round, the hips take a good third of it and the waist most of the rest: a man running one way
     // and aiming another, not two halves of two men)
     twistOf = b =>
-      allK > 0
-        ? 0
-        : b === 0
-          ? 0.36 * rk
-          : b === 1
-            ? 0.25 + 0.3 * rk
-            : b === 2
-              ? 0.6 + 0.2 * rk
-              : b >= 3 && b <= 13
-                ? 1
-                : 0.1 * rk, // (and the feet turn out toward it a little)
+      (rollK > 0 ? 0 : 1 - allK) *
+      (b === 0 ? 0.36 * rk : b === 1 ? 0.25 + 0.3 * rk : b === 2 ? 0.6 + 0.2 * rk : b >= 3 && b <= 13 ? 1 : 0.1 * rk), // (and the feet turn out toward it a little)
     // leaning into the run (the steadied trunk would stand up straight); and into a change of pace, as a body with
     // weight does: forward setting off, back pulling up, into a turn's side
     acc = (() => {
@@ -4034,7 +4031,7 @@ function poseHeroFK(p, D, o) {
         0.17 * thF +
         0.07 * clamp(p.rk || 0, 0, 1) +
         0.55 * pick +
-        0.18 * (p.kneel || 0) +
+        0.18 * work +
         0.62 * pb +
         0.5 * (p.lean || 0) +
         0.1 * (p.bow || 0)) *
@@ -4204,21 +4201,26 @@ function poseHeroFK(p, D, o) {
       D3(ti + 3, R[ti + 3], toe);
     }
   }
-  if (dK > 0 || uK > 0) {
-    // fallen, the gun stays in the right hand
-    const hd = sub(J[9], J[8]),
+  if (dK > 0) {
+    if (p.npc && !p.gone) takeHand(p, D, o, { J, R, k, t, dt, Hl });
+    // fallen, the gun stays in the right hand; as that hand's planted to push up off, the gun lies flat under it
+    const h0 = nrm(sub(J[9], J[8])),
+      flat = (1 - lyS(0.15, 0.6, J[9][2] / Hl)) * lyS(0.1, 0.6, -h0[2]),
+      hd = nrm(lerp3(h0, [Math.cos(yawR + 0.5), Math.sin(yawR + 0.5), 0.04], flat)),
       Rg = rotTo([1, 0, 0], hd);
+    p._bodyAt = [J[5][0], J[5][1], (J[16][0] + J[20][0]) / 2, (J[16][1] + J[20][1]) / 2]; // (head to feet)
     p._grip = Array.from(add(J[9], mul(hd, 0.4))); // (a copy: the pools are handed out afresh)
     p._gunR = Array.from(Rg);
     p._mz = null;
     [9, 13].forEach((b, i) => {
       const S = (p._hands || (p._hands = [{}, {}]))[i];
-      handAlong(S, Array.from(R[b]), nrm(sub(r[b], r[b - 1])), i ? -1 : 1, i ? 'loose' : 'bar');
+      handAlong(S, Array.from(R[b]), nrm(sub(r[b], r[b - 1])), i ? -1 : 1, i && !(p._sit?.k > 0.5) ? 'loose' : 'bar');
       S.t = t;
     });
     heroLooks(p, D, o, id);
     return;
   }
+  if (aid) p._shL = Array.from(J[11]); // (where the hand they're given comes from)
   // the arms and the gun as before, from the recorded shoulders
   heroArms(p, D, o, {
     aim,
@@ -4231,6 +4233,7 @@ function poseHeroFK(p, D, o) {
     rl,
     sw,
     lh: helpHand(p, 0, t, aim, Hl),
+    give: aid && aid.hand > 0 ? aid : null,
     rh: helpHand(p, 1, t, aim, Hl),
     lad,
     up: !p.npc && !p.ride && p._climbZ > 0 ? liftOf(p) : 0,
@@ -4295,6 +4298,168 @@ const LAD_BEND = [0.55, 0.75, 0.9, 1, 0.6, 0.25],
     const f = b < 6 ? LAD_BEND[b] : b === 6 || b === 10 ? 1 : b < 14 ? 0.2 : 0; // (his arms hang down from it, not back along it)
     return mm(Rz(L.a + L.yaw * (b >= 1 && b < 14 ? -1 : 1)), mm(Ryb(L.bend * f), Rxb(L.roll * (b && b < 14 ? -f : 1))));
   };
+// one of your people on the ground. SIT: the recorded get-up is taken from where the knees are drawn up (before it, the
+// recorded man lies spread out like a star), helped they sit up as far as `up` and wait for the pull; `back`: how far
+// behind where they stood the fall leaves them, in legs, against where the get-up has them
+const SIT = { from: 0.4, up: 0.86, back: 0.33 },
+  SITQ = new Float32Array(22 * 4),
+  SITR = new Float32Array(3);
+// a pose the other way round, left for right (the gun's in the right hand: it's the left that reaches up)
+function fkMirror(Q, Rt) {
+  Rt[1] = -Rt[1];
+  for (let b = 0; b < 22; b++) {
+    Q[b * 4] = -Q[b * 4];
+    Q[b * 4 + 2] = -Q[b * 4 + 2];
+  }
+  for (const b of [6, 7, 8, 9, 14, 15, 16, 17])
+    for (let j = 0; j < 4; j++) {
+      const a = b * 4 + j,
+        c = a + 16,
+        v = Q[a];
+      Q[a] = Q[c];
+      Q[c] = v;
+    }
+}
+// lying where they fell; with someone beside them, sitting up off the ground (and back down, if they're left); got up,
+// pulled on up from there to their feet. Into the pose being made; how much of it is this
+function sitUp(p, t, dt, downed) {
+  const C = FK.clips,
+    S = p._sit || (p._sit = { w: 0, g: SIT.from, k: 0, moved: false }),
+    since = t - p._deadT,
+    end = C.getup.dur;
+  if (downed) {
+    if (t - (p.helpT ?? -9) < 0.15 && since > 0.9) {
+      // (the knees drawn up and the elbows in under them, and then up)
+      S.w = Math.min(1, S.w + dt / 0.36);
+      S.g = Math.min(SIT.up, S.g + dt * 0.76 * lyS(0.45, 1, S.w));
+    } else {
+      S.g = Math.max(SIT.from, S.g - dt * 0.45);
+      if (S.g < SIT.from + 0.12) S.w = Math.max(0, S.w - dt / 0.5);
+    }
+  } else {
+    S.w = Math.min(1, S.w + dt / 0.3);
+    S.g += dt * (S.g < SIT.up ? 1.1 * lyS(0.35, 1, S.w) : 0.88);
+    if (S.g >= end - 0.02) {
+      p._deadT = p._sit = undefined;
+      p._ease = 0.32; // (the arms, from hanging to the gun up: inertia.js)
+      return 0;
+    }
+  }
+  const all = Math.min(1, since / 0.15) * (downed ? 1 : 1 - lyS(end - 0.3, end - 0.02, S.g)),
+    w = S.w * S.w * (3 - 2 * S.w);
+  fkSnap(FK2, FKR2, C.death, Math.min(since, C.death.dur - 0.01), false);
+  if (S.moved) FKR2[0] += SIT.back;
+  if (w > 0) {
+    fkSnap(SITQ, SITR, C.getup, S.g + 0.012 * Math.sin(t * 3.1) * w * (1 - lyS(SIT.up, 1.05, S.g)), false);
+    fkMirror(SITQ, SITR);
+    if (!S.moved) SITR[0] -= SIT.back * (1 - lyS(0.95, 1.4, S.g));
+    for (let b = 0; b < 22; b++) fkMix(FK2, SITQ, b, w);
+    for (let j = 0; j < 3; j++) FKR2[j] += (SITR[j] - FKR2[j]) * w;
+  }
+  for (let b = 0; b < 22; b++) fkMix(FKQ, FK2, b, all);
+  for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * all;
+  return all;
+}
+// their free hand up into the hand they're given (helping), from sitting till they're standing: both hold on at the
+// one place between the two shoulders
+function takeHand(p, D, o, { J, R, k, t, dt, Hl }) {
+  const S = p._sit,
+    by = p.by,
+    his = by && by._aid && by._aid.who === p && by._shL,
+    far = his ? len(sub(his, J[11])) / Hl : 9,
+    want = his ? lyS(0.5, 0.74, S.g) * (1 - lyS(1.22, 1.44, S.g)) * by._aid.free * (1 - lyS(1.75, 2.05, far)) : 0;
+  // (where they lie against where they'll stand, for when they're up: actors/backups.js)
+  const a = p._legA || 0;
+  S.back = [-Math.cos(a) * SIT.back * Hl, -Math.sin(a) * SIT.back * Hl];
+  S.k += clamp(want - S.k, -6 * dt, 6 * dt);
+  if (his) {
+    const at = lerp3(J[11], his, 0.5);
+    at[2] = Math.max(0.2 * Hl, at[2] - 0.1 * Hl);
+    S.at = [at[0], at[1], at[2]];
+  }
+  S.t = t;
+  // both arms from the shoulder to where the hand goes: planted on the street it stays on it (the recorded man's goes a
+  // little into his floor), and the left up into the hand it's given. The elbow's from where the recording has it, and
+  // swings round no quicker than an arm does (a hand passing close by the shoulder threw it from one side to the other)
+  if (!(S.w > 0)) {
+    S.el = null;
+    return;
+  }
+  const c = Math.cos(a),
+    n = Math.sin(a),
+    q = S.at ? lyS(0, 1, S.k) : 0,
+    el = S.el || (S.el = {});
+  for (const b of [7, 11]) {
+    const [A, E, W0] = [J[b], J[b + 1], J[b + 2]],
+      own = [W0[0], W0[1], Math.max(1, W0[2])],
+      to = b === 11 && q > 0 ? lerp3(own, S.at, q) : own,
+      line = nrm(sub(to, A)),
+      flat = v => nrm(sub(v, mul(line, dot(v, line)))),
+      rec = flat(sub(E, mul(add(A, W0), 0.5))),
+      want = b === 11 && q > 0 ? flat(lerp3(rec, nrm([n * 0.7 - c * 0.2, -c * 0.7 - n * 0.2, -0.7]), q)) : rec,
+      was = el[b] ? flat(el[b]) : want,
+      pole = (el[b] = Array.from(mv(turnTo(was, want, 9 * dt), was))),
+      [Rf, W, M] = limb(
+        D,
+        o,
+        b,
+        b + 1,
+        R[b],
+        A,
+        to,
+        pole,
+        k,
+        [R[b], R[b + 1]],
+        len(sub(REST[b + 2], REST[b + 1])) / len(sub(MODEL_END[b + 1], REST[b + 1])) // (as far as the hand's own joint)
+      );
+    J[b + 1] = M;
+    J[b + 2] = W;
+    if (b === 11 && q > 0) R[13] = slerpR(R[13], Rf, q);
+    D3at(D, o, b + 2, R[b + 2], W, k);
+  }
+}
+const D3at = (D, o, b, R, J, k) => bone(D, o, b, mul3(R, k), J, REST[b]);
+// you (or the medic) beside one of your people who's down: down on a knee to them, turned to them with the free hand
+// out, while there's nothing to shoot at; up again as they come up
+function helping(p, dt) {
+  const t = GS.time,
+    q = p.aid,
+    A = p._aid || (p._aid = { who: null, k: 0, free: 0, turn: 0, hand: 0, at: null });
+  if (!q && !(A.k > 0)) return null;
+  const S = q && q._deadT !== undefined ? q._sit : null,
+    on = !!S && q.by === p && (q.down > 0 ? t - (q.helpT ?? -9) < 0.15 : !q.gone && S.g < 1.02),
+    busy =
+      p.reload > 0 ||
+      t - (p.lastShotT ?? -9) < 0.35 ||
+      t - (p.throwT ?? -9) < 0.7 ||
+      p.dashT > 0 ||
+      (!p.npc && Math.hypot(p.vx || 0, p.vy || 0) > 30), // (walking off)
+    aim = p.npc ? (p.aim ?? p.bodyA) : p.bodyA,
+    to = (v, w, up, dn) => clamp(v + clamp(w - v, -dn * dt, up * dt), 0, 1),
+    at = S && S.at ? S.at : q ? [q.x, q.y] : [p.x, p.y],
+    off = angDiff(aim, Math.atan2(at[1] - p.y, at[0] - p.x)),
+    hold = !!S && q.by === p && (on || (!(q.down > 0) && S.k > 0)); // (the hand stays in theirs till they're up)
+  if (on) A.who = q;
+  // (you go down by yourself; the medic is down at their work already: posts.js)
+  A.kn = to(A.kn || 0, on && !p.npc ? 1 : 0, 3.4, 2.4);
+  A.k = A.kn * A.kn * (3 - 2 * A.kn);
+  A.fr = to(A.fr || 0, hold && !busy ? 1 : 0, 4, busy ? 9 : 3);
+  A.free = A.fr * A.fr * (3 - 2 * A.fr);
+  if (hold) A.off = (A.off ?? off) + angDiff(A.off ?? off, off) * Math.min(1, dt * 14);
+  A.turn = p.npc ? 0 : clamp(A.off || 0, -2.2, 2.2) * A.free;
+  A.hand = 0;
+  if (S && S.at && S.k > 0 && t - S.t < 0.1) {
+    A.at = S.at;
+    A.hand = S.k;
+  }
+  if (!on && !hold && !(A.kn > 0) && !(A.fr > 0)) {
+    A.who = null;
+    A.off = undefined;
+    p.aid = null;
+    return null;
+  }
+  return A;
+}
 // down beside someone hurt: both hands low in front of them, at work
 function helpHand(p, side, t, aim, Hl) {
   if (p.bow > 0.4) {

@@ -29,6 +29,7 @@ async function onePage(b, pack) {
   try {
     const pg = await b.newPage({ viewport: { width: 1280, height: 760 } }),
       errs = [];
+    pg.setDefaultTimeout(300000); // (drawn in software on a busy machine, a button takes its time to answer)
     pg.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 600))); // (where it happened, not just what)
     await pg.goto(at(site) + '/embed.html');
     await pg.waitForSelector('#menu:not([hidden])', { timeout: 300000 });

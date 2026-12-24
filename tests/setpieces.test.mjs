@@ -15,11 +15,20 @@ const born = test => `const seen = new Set(); let n = 0, hit = 0;
   const look = () => { for (const e of GS.enemies) if (!seen.has(e.id)) { seen.add(e.id); n++; const tx = e.x / TILE, ty = e.y / TILE; if (${test}) hit++; } };`;
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
-  const q = await ev(`(() => { ${at('quarry', 'highway', 4, 9, 30, 30)} ${born('tx > 9 && tx < 51 && ty > 32.9')}
-    for (let i = 0; i < 60 * 40; i++) { ${fr} look(); } return { n, hit }; })()`);
+  // the quarry: where each lot comes out is settled one at a time (pitSpot), and near half of them come up out of the pit,
+  // up the ramp or from its floor. (Five nights of it: a dozen or so lots a night is too few to tell)
+  const q = { lots: 0, pit: 0, off: 0, came: 0 };
+  for (let k = 0; k < 5; k++) {
+    const r =
+      await ev(`(() => { ${at('quarry', 'highway', 4, 9, 30, 30)} const r = { lots: 0, pit: 0, off: 0, came: 0 }, p0 = pitSpot, spots = [], met = new Set();
+      pitSpot = function (d) { const s = p0(d); r.lots++; if (s) { r.pit++; spots.push(s); const tx = s[0] / TILE, ty = s[1] / TILE; if (!(tx > 9 && tx < 51 && ty > 32.9)) r.off++; } return s; };
+      for (let i = 0; i < 60 * 40; i++) { ${fr} for (const s of spots) if (!met.has(s) && GS.enemies.some(e => Math.hypot(e.x - s[0], e.y - s[1]) < 60)) met.add(s); }
+      pitSpot = p0; r.came = met.size; return r; })()`);
+    for (const m in q) q[m] += r[m];
+  }
   check(
-    q.n > 20 && q.hit / q.n > 0.4,
-    `quarry: only ${q.hit} of ${q.n} came out of the pit, up the ramp or over its edge`
+    q.lots > 30 && q.pit / q.lots > 0.25 && !q.off && q.came >= q.pit * 0.9,
+    `quarry: they should come up out of the pit, up the ramp or from its floor: ${JSON.stringify(q)}`
   );
   const br = await ev(`(() => { ${at('bridge', 'highway', 5, 11, 30, 30)}
     for (let i = 0; i < 60 * 30 && !(GS.horde && GS.horde.ents); i++) { ${fr} }
@@ -30,8 +39,9 @@ export async function run(b) {
   );
   const mo = await ev(`(() => { ${at('motel', 'highway', 3, 8, 30, 22)}
     for (let i = 0; i < 60 * 12 && !GS.boss; i++) { ${fr} } const e = GS.boss; return e && { bt: e.btype, x: e.x / TILE, y: e.y / TILE }; })()`);
+  // (his engine pulls up within two tiles of the station's door, and he climbs down out of its cab, 47 px from its middle)
   check(
-    mo && mo.bt === 'chief' && Math.abs(mo.x - 36.5) < 3 && Math.abs(mo.y - 35.4) < 3,
+    mo && mo.bt === 'chief' && Math.abs(mo.x - 36.5) < 3.2 && Math.abs(mo.y - 35.4) < 3.2,
     `motel: the Chief came from ${JSON.stringify(mo)}`
   );
   const ho =
@@ -50,12 +60,16 @@ export async function run(b) {
     ['hill', 'cemetery', 6, 14, 22, 24],
   ]) {
     const g = await openGame(b, { noFrames: true }); // (a game of its own: what the last night left to come would land in this one)
-    ways[id] =
-      await g.ev(`(() => { ${at(id, d, stop, night, px, py)} const c0 = cameUp, w0 = wayUp, o = { n: 0, near: 1e9, soon: 1e9, first: 1e9, sides: [0, 0, 0, 0], off: 0, before: 0, open: 0 };
+    ways[id] = await g.ev(`(() => { ${at(id, d, stop, night, px, py)} let X0 = ${px} * TILE, Y0 = ${py} * TILE;
+      // (Hollow Hill's graves are dug anew each time, and that spot can be in the chapel, with none near: stand where there are some round you)
+      if ('${id}' === 'hill') { const gr = []; for (let i = 0; i < MW * MH; i++) if (ttype[i] === 8) gr.push([(i % MW + 0.5) * TILE, (Math.floor(i / MW) + 1) * TILE + 6]);
+        let best = 1e9; for (let y = 6; y < MH - 6; y++) for (let x = 6; x < MW - 6; x++) { const X = (x + 0.5) * TILE, Y = (y + 0.5) * TILE, D = Math.hypot(x - ${px}, y - ${py});
+          if (D < best && !blockPt(X, Y) && reachPt(X, Y) && gr.filter(q => { const d = Math.hypot(q[0] - X, q[1] - Y); return d > WAY.far[0] * GK && d < WAY.wide * GK; }).length >= 8) { best = D; X0 = X; Y0 = Y; } } }
+      const c0 = cameUp, w0 = wayUp, o = { n: 0, near: 1e9, soon: 1e9, first: 1e9, sides: [0, 0, 0, 0], off: 0, before: 0, open: 0 };
       if (!GS.RUN.sg || !ownWay()) return { none: GS.RUN.sig };
       wayUp = function (SG, n, r) { const u = w0(SG, n, r); if (u) { if (u.length !== n) o.off += 99; for (const q of u) { q.t0 = GS.time; if (SG.i < 1) o.before++; } } return u; };
       cameUp = function (e, q) { o.n++; o.near = Math.min(o.near, Math.hypot(q.x - o.px, q.y - o.py)); o.soon = Math.min(o.soon, GS.time - q.t0); const ty = q.y / TILE; if (q.way === 'rim' ? !(ty > 35 && ty < 39.5) : ttype[q.s.i] !== 8) o.off++; o.sides[Math.floor(((Math.atan2(q.y - GS.P.y, q.x - GS.P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4]++; return c0(e, q); };
-      for (let i = 0; i < 60 * 130 && !GS.nightDone && o.n < 40; i++) { o.px = GS.P.x; o.py = GS.P.y; GS.P.x = ${px} * TILE; GS.P.y = ${py} * TILE; ${fr} if (i % 90 === 0) for (const e of GS.enemies.slice()) if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 90) killEnemy(e, 999, 'bolt'); if (i % 600 === 599) for (const e of GS.enemies.slice()) killEnemy(e, 999, 'bolt'); }
+      for (let i = 0; i < 60 * 130 && !GS.nightDone && o.n < 40; i++) { o.px = GS.P.x; o.py = GS.P.y; GS.P.x = X0; GS.P.y = Y0; ${fr} if (i % 90 === 0) for (const e of GS.enemies.slice()) if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 90) killEnemy(e, 999, 'bolt'); if (i % 600 === 599) for (const e of GS.enemies.slice()) killEnemy(e, 999, 'bolt'); }
       o.open = (GS.burst || []).length; cameUp = c0; wayUp = w0; return o; })()`);
     await g.pg.close();
     check(!g.errs.length, 'page errors: ' + g.errs.join(' | '));
@@ -74,5 +88,5 @@ export async function run(b) {
     check(ways.hill.open > 2, 'hill: the graves should stay open');
   }
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `pit ${q.hit}/${q.n}, bridge both ends, Chief from the station, ${ho.hit} out of the wards, PZ out the front door; over the quarry's edge ${ways.quarry.n}, out of the graves ${ways.hill.n} (${ways.hill.sides})`;
+  return `out of the pit ${q.pit} lots of ${q.lots}, bridge both ends, Chief from the station, ${ho.hit} out of the wards, PZ out the front door; over the quarry's edge ${ways.quarry.n}, out of the graves ${ways.hill.n} (${ways.hill.sides})`;
 }

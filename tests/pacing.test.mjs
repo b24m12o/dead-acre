@@ -7,9 +7,8 @@ export const name = 'pacing: frames drawn at the cap, fewer on the menu and stil
 // (it times the real clock)
 export const alone = true;
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b);
+  const { pg, errs, ev } = await openGame(b, { draw: false }); // (each frame's timing, not its picture)
   await pg.bringToFront();
-  await ev('window.__nr = 1'); // (frames without the drawing: a software GPU takes a second over each, and pacing is the point)
   const rate = async () => {
     await ev(
       `(() => { window.__fr = 0; const r = render; if (!window.__wrapped) { window.__wrapped = 1; window.__r0 = r; } 1 })()`

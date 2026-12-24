@@ -15,7 +15,7 @@ import { R, rr } from '../render/atlas.js';
 import { cam } from '../game/state.js';
 import { hudRects, inRect, safeLabel } from './hud.js';
 import { budTag } from '../actors/backups.js';
-import { tending } from '../actors/posts.js';
+import { HELP, tending } from '../actors/posts.js';
 import { jobBar } from './jobbar.js';
 import { TURN, lying } from '../actors/turned.js';
 import { drawRainUI } from '../world/weather.js';
@@ -658,7 +658,7 @@ export function drawMarkersUI(toS) {
     const [bx, by] = toS(s.x, s.y);
     if (bx < 0 || by < 0 || bx > VW || by > VH) continue; // your people: a bar only once they are hurt
     if (s.down > 0) {
-      const up = s.rev > 0 && (d2(s.x, s.y, GS.P.x, GS.P.y) < (70 * GK) ** 2 || tending(s)),
+      const up = s.rev > 0 && (d2(s.x, s.y, GS.P.x, GS.P.y) < HELP * HELP || tending(s)),
         nm = (s.nm || 'Backup').toUpperCase();
       jobBar(bx, by + 50 * GK * ZOOM + 8 * TS(), up ? s.rev : s.down / (s.downMax || 12), {
         label: up ? `HELPING ${nm} UP` : `${nm} IS DOWN`,
