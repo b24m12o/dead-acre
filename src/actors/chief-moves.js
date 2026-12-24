@@ -26,7 +26,9 @@ import { dust, flashLight, floatText, shake, sparks } from '../render/effects.js
 import { sfx } from '../audio/sfx.js';
 import { bossAct, bossWarn } from './bosses.js';
 import { showStreak } from '../ui/callouts.js';
+import { chiefOut } from '../game/hose.js';
 
+// - Water. The station's hose puts him out for a while (game/hose.js): no flares, no lines, no blaze till he's alight.
 export const CHIEF = {
   // forcible entry: how much longer than straight at you the way round must be before he goes through instead (in
   // tiles: x times the straight run, plus), how near the wall must be to bother, and how close he stands to swing
@@ -63,7 +65,7 @@ export const CHIEF = {
   farSp: 1.5,
   lineFar: 340,
   lineWait: 1,
-  lineEvery: [5, 4.5, 4],
+  lineEvery: [4.5, 4, 3.4],
   lineUp: 0.55,
   lineMax: 900,
   lineSide: 165,
@@ -294,7 +296,7 @@ export function chiefTick(e, dt, ph) {
       fy = T.y + s * 40;
     flashLight(fx + (on ? s : -s) * 16, fy - (on ? c : -c) * 16, 220, [1.5, 0.1, 0.05], 0.06); // its lights, strobing red
   }
-  if (ph < 1) return;
+  if (ph < 1 || chiefOut(e)) return; // (hosed down: nothing of his takes)
   if ((e.blazeT = (e.blazeT ?? 1.5) - dt) > 0) return;
   e.blazeT = CHIEF.blazeGap[ph] * rand(0.8, 1.2);
   const mine = GS.firePools.filter(f => f.chief && f.life > 3);
@@ -318,7 +320,7 @@ export function chiefTick(e, dt, ph) {
 export function chiefLine(e, dist, dt, ph) {
   e.lnT = (e.lnT ?? 2.5) - dt;
   e.lnF = dist > CHIEF.lineFar * GK ? (e.lnF || 0) + dt : 0;
-  if (e.lnT > 0 || e.lnF < CHIEF.lineWait || !e.los) return false;
+  if (e.lnT > 0 || e.lnF < CHIEF.lineWait || !e.los || chiefOut(e)) return false;
   if (!burnLines(e, dist)) {
     e.lnT = 0.3; // (something in his way, or too far: he looks again in a moment)
     return false;

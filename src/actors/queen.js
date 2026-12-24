@@ -42,6 +42,7 @@ import { BILE } from '../render/draw-enemies.js';
 import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
 import { chaseTarget } from '../game/chase.js';
+import { JETW } from '../game/hose.js';
 import { pitStep, tickDelve, tickPit } from './grave-pits.js';
 const REAR_LOCK = 0.2; // a charge: its line is settled this long before it goes
 const FOOT_DUST = [0.42, 0.39, 0.35];
@@ -508,6 +509,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
   const k = br || round ? 1 : dist > 240 * GK ? 1 : dist < 150 * GK ? -0.35 : 0.25,
     slow =
       (e.recT > 0 ? 0.25 : 1) *
+      (GS.time - (e.hoseT ?? -9) < 0.12 ? JETW.wade : 1) * // (into the hose)
       (bt === 'abom' && dist > ABOM.far * GK
         ? ABOM.farSp
         : bt === 'grave' && dist > GRAVE.far * GK

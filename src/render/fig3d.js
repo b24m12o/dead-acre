@@ -3685,6 +3685,28 @@ function heroArms(p, D, o, C) {
           : { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
     }
   }
+  if (!p.npc && GS.hose && GS.hose.k > 0 && p === GS.P) {
+    // the fire hose (game/hose.js): its grip in the right hand at his hip, the left round the pipe ahead of it; running,
+    // it shoves back at him and shakes
+    const H = GS.hose,
+      w = lyS(0, 1, H.k),
+      on = H.run > 0 ? 1 : 0,
+      jt = on * 0.5 * Math.sin(GS.time * 71),
+      GR = Rz(aim),
+      c0 = add(Jc, mv(GR, v3((10.5 - on * 0.8) * k[0], 3.4 * k[0], -10.5 * k[1] + jt))),
+      at = (x, y, z) => add(c0, mv(GR, v3(x, y, z)));
+    p._noz = [...at(-7, 0, 0)];
+    p._nozT = [...at(10.4, 0, 0)];
+    p._nozC = [c0[0], c0[1], c0[2]];
+    p._nozR = Array.from(GR);
+    GH = lerp3(GH, at(-2.1, 0, -3.7), w);
+    HL = lerp3(HL, at(3.6, -0.4, 0.2), w);
+    if (w > 0.3) {
+      const f = mv(GR, [1, 0, 0]);
+      onR = { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
+      onL = { k: 'fore', b: f, a: mv(GR, [0, 0.7, -0.7]), wa: 0.3 };
+    }
+  }
   if (HR) GH = HR;
   // and so where each wrist goes
   const [uR, fR, uL, fL] = C.arms,
@@ -4090,7 +4112,7 @@ function poseHeroFK(p, D, o) {
     job = p.npc ? lyS(0.08, 0.5, Math.max(p.kneel || 0, (p.lean || 0) * 1.4, p.bow || 0)) : 0,
     slg = (p._slg = (() => {
       const S = p._slg || 0,
-        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck' || (p.hmg && p.hmg.on));
+        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck' || (p.hmg && p.hmg.on) || p.hose);
       if (climb || p.pour || (job > 0.2 && !p.tgt)) p._slT = t;
       const quick = p.tgt || t - (p.lastShotT ?? -9) < 0.3, // (wanted now)
         want = climb || p.pour || (job > 0.2 && !p.tgt) || (S > 0 && !quick && t - (p._slT ?? -9) < 0.7 && t >= p._slT);
@@ -6639,6 +6661,8 @@ export function drawHero3D(p) {
     drawPick3D(E[i] || (E[i] = {}), 'jerry', R, at[0], at[1], at[2], s, s, 1, 99, ctr);
   };
   if (p.pour && p._can) can(0, p._can.R, p._can.c, p._can.s, CAN_C);
+  if (p === GS.P && p.hose && p._nozC)
+    drawPick3D(p._nozE || (p._nozE = {}), 'st_nozzle', p._nozR, ...p._nozC, 1, 1, 1, 99, null);
   if (p.cans > 0 && p._back && !(p.down > 0) && !(p.dashT > 0))
     for (let i = 0; i < p.cans; i++) can(i + 1, p._back.R, p._back.can(i, p.cans), FIGK, null);
   if (p._grip && !p.unarmed) {

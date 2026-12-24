@@ -131,6 +131,18 @@ export const sfx = {
     tone(62, 0.35, 'sine', 0.2, 0.5, 0, 0, b);
     tone(100, 0.5, 'sawtooth', 0.05, 0.3, 0.02, 700, b);
   },
+  // the fire hose (game/hose.js): the valve going over; the jet, a stretch of it at a time, lapped over the last; k: its force
+  hydrant(x, y) {
+    const b = spat(x, y);
+    tone(210, 0.09, 'triangle', 0.12, 0.7, 0, 0, b);
+    noise(0.28, 0.2, 700, 2600, 'bandpass', 0, b);
+  },
+  hoseJet(x, y, k = 1) {
+    const b = spat(x, y);
+    noise(0.62, 0.15 * k, 2100, 1900, 'bandpass', 0, b);
+    noise(0.62, 0.09 * k, 5600, 5000, 'highpass', 0, b);
+    noise(0.62, 0.14 * k, 260, 240, 'lowpass', 0, b);
+  },
   hiss(x, y) {
     if (!thr('hiss', 120)) return;
     noise(0.8, 0.11, 6500, 2200, 'highpass', 0, spat(x, y));

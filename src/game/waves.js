@@ -36,7 +36,9 @@ export const crowdK = w =>
         ? 1.25
         : w === 4
           ? 1.5
-          : 1.8; // (the third as many as the later ones: St. Mary's has bottles to put through them, game/oxygen.js)
+          : w === 6 || w === 7 || w === 9
+            ? 2.4
+            : 1.8; // (the third as many as the later ones: St. Mary's has bottles to put through them, game/oxygen.js; Route 9's nights, and the quarry's, more: you've a good gun by then, and at 1.8 they hurt less than the fifth had)
 export function buildWave(w) {
   const q = [];
   let n = Math.round((9 + Math.min(w, 8) * 5 + Math.max(0, w - 8) * 3) * (bossNight(w) ? 1 : 1.25)); // a boss's night keeps its count: the boss is the wall

@@ -4,6 +4,7 @@ import { poolProps } from '../game/pool.js';
 import { parkProps } from '../game/truckpark.js';
 import { guardProps } from '../game/guardpost.js';
 import { oxyProps } from '../game/oxygen.js';
+import { hoseProps } from '../game/hose.js';
 import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
@@ -14,6 +15,7 @@ import { lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
 import { BARREL, BOX, CRATE, GEAR, GEN, JERRY, MANHOLE, TILT, WCASE } from '../core/scale.js';
 import { R } from './atlas.js';
 import { MH, MW, TILE, cars, crystals, fires, lamps, roofs, trees, ttype } from '../world/map.js';
+import { drumLit } from '../world/fire.js';
 import { drawRanger, lampHot, thrownAt } from './draw-player.js';
 import { drawEnemy } from './draw-enemies.js';
 import { crows, drawCrow, drawFlies, drawRat, drawSheet, lying, rats, sheets } from '../world/life.js';
@@ -210,7 +212,7 @@ function drawBurnBarrel0(f) {
       const sh = 0.4 + (0.6 * k) / 17;
       quad(R.rustdisc, f.x, f.y - k, f.ph, 1, 1, sh, sh, sh, 1, 0, 0, 0, 0);
     }
-  const fk = 0.8 + Math.sin(GS.time * 13 + f.ph) * 0.2;
+  const fk = (0.8 + Math.sin(GS.time * 13 + f.ph) * 0.2) * drumLit(f);
   quad(
     R.bbtop,
     f.x,
@@ -595,6 +597,7 @@ export function drawCasters() {
   parkProps(push, vis); // the truck stop's trailers and logs
   guardProps(push, vis); // the Guard's gun and mines at Mill River
   oxyProps(push, vis); // St. Mary's oxygen
+  hoseProps(push, vis); // the fire station's hose
   DQ.sort((a, b) => a.y - b.y);
   const stones = graves3D();
   if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)

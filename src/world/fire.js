@@ -22,6 +22,8 @@ import { bark, nearestUp } from '../audio/barks.js';
 export let carAt = new Int16Array(1);
 GS.firePools = [];
 GS.molos = [];
+// a drum's fire, hosed out (game/hose.js): how much of it is burning, as it takes again
+export const drumLit = f => (f.out > 4 ? 0 : f.out > 0 ? 1 - f.out / 4 : 1);
 export function hotSpots(o, n, w, h) {
   if (!o.hs) {
     o.hs = [];
@@ -46,7 +48,7 @@ export function fireBeds() {
         bed(c.x + Math.cos(c.a) * d, c.y + Math.sin(c.a) * d - 8, 15 * k, 1);
       }
   for (const fp of GS.firePools) bed(fp.x, fp.y, fp.r * 0.9, Math.min(1, fp.life / 1.5));
-  for (const f of fires) bed(f.x, f.y - 14, 18, 0.9);
+  for (const f of fires) bed(f.x, f.y - 14, 18, 0.9 * drumLit(f));
 }
 function ember(x, y) {
   part({
@@ -331,7 +333,7 @@ function fireAudio(dt) {
       fy = y;
     }
   };
-  for (const f of fires) near(f.x, f.y, 0.5);
+  for (const f of fires) near(f.x, f.y, 0.5 * drumLit(f));
   for (const fp of GS.firePools) near(fp.x, fp.y, 0.7 * Math.min(1, fp.life / 1.5) * Math.min(1.6, fp.r / 50));
   for (let i = 0; i < GS.grassFire.length; i += 4) near(GS.grassFire[i].x, GS.grassFire[i].y, 0.3);
   for (const c of cars) if (c.fire && !c.dead) near(c.x, c.y, 1);
@@ -377,6 +379,7 @@ export function updateFire(dt) {
   fireAudio(dt);
   for (const f of fires)
     if (
+      !(f.out > 0) &&
       Math.abs(f.x - cam.x - viewW / 2) < viewW &&
       Math.abs(f.y - cam.y - viewH / 2) < viewH &&
       Math.random() < dt * 26
