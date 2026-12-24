@@ -17,6 +17,7 @@ import { MODELS as PEOPLE } from './humanoid.mjs';
 import { DOG, EGG } from './creatures.mjs';
 import { BEAST } from './beast.mjs';
 import { MANYARMS } from './manyarms.mjs';
+import { ABOM } from './abomination.mjs';
 import { GUNS } from './guns.mjs';
 import { VEHICLES } from './vehicles.mjs';
 import { PICKUPS } from './pickups.mjs';
@@ -46,6 +47,7 @@ const MODELS = Object.fromEntries(
     egg: EGG,
     beast: BEAST,
     pz3: MANYARMS,
+    abom: ABOM,
     ...GUNS,
     ...VEHICLES,
     ...PICKUPS,
@@ -362,7 +364,7 @@ try {
   await pg.evaluate(`(${PAGE.toString()})()`);
   for (const [name0, M] of Object.entries(MODELS))
     for (const [li, RES0] of LODS.entries()) {
-      if (li && M.ONE) continue; // small things worn: one mesh does near and far
+      if (li && (M.ONE || process.argv.includes('--near'))) continue; // small things worn: one mesh does near and far (--near: for a quick look, no far one)
       const RES = RES0 * (M.MRES || 1), // the big ones coarser: they're scaled up anyway
         t0 = Date.now(),
         name = li ? `${name0}@${li}` : name0;
@@ -448,15 +450,16 @@ try {
         return [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]];
       };
       const png = await pg.evaluate(
-        ([p, n, r, i, v, c, x]) => window.MESH.preview(p, n, r, i, v, 400, c, x),
+        ([p, n, r, i, v, c, x, z]) => window.MESH.preview(p, n, r, i, v, z, c, x),
         [
           b64f(pos),
           b64f(nrm),
-          b64f(reg.map((r, i) => (r >= 98 ? 1000 + col[i] : r))),
+          b64f(reg.map((r, i) => (r >= 98 || r === 56 ? 1000 + col[i] : r))),
           b64f(new Float32Array(net.idx.buffer)),
           [view(0, 0.1), view(Math.PI / 2, 0.1), view(Math.PI, 0.1), view(0, 1.5), view(0.7, 0.7)],
           [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
           (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) * 1.05,
+          +arg('--size', 400), // (how big each view of the preview is, pixels)
         ]
       );
       writeFileSync(join(OUT, name + '.png'), Buffer.from(png.split(',')[1], 'base64'));

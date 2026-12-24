@@ -7,9 +7,9 @@ import { R } from './atlas.js';
 import { drawLegs, ik2 } from '../actors/legs.js';
 import { dust, part } from './effects.js';
 import { shieldUp } from '../game/combat.js';
-import { queenTail, toWorld } from '../actors/projectiles.js';
-import { drawBoss3D } from './boss3d.js';
-import { drawFig3D, drawGiant3D, figFlush, giant3DOn, is3D, setShirts } from './fig3d.js';
+import { toWorld } from '../actors/projectiles.js';
+import { queenTail } from '../actors/queen-tail.js';
+import { drawAbom3D, drawFig3D, drawGiant3D, figFlush, giant3DOn, is3D } from './fig3d.js';
 import { drawBody } from './draw-bodies.js';
 export const ZSKIN = [
     [0.6, 0.66, 0.5],
@@ -49,7 +49,6 @@ for (const c of ZSHIRT) {
   const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
   for (let i = 0; i < 3; i++) c[i] = (c[i] + (l - c[i]) * 0.35) * 0.92;
 }
-setShirts(ZSHIRT);
 export function sleeveLen(e) {
   if (e.slv === undefined)
     e.slv =
@@ -199,7 +198,7 @@ function drawEnemyAt(e) {
   if (is3D(e)) {
     if (drawFig3D(e)) return;
   } else figFlush(); // the figures drawn in 3D before it go down first (fig3d.js)
-  if (e.type === 'queen' && e.btype === 'abom' && !e.__std && drawBoss3D(e)) return; // the Abomination in 3D (boss3d.js)
+  if (e.type === 'queen' && e.btype === 'abom' && !e.__std && drawAbom3D(e)) return; // the Abomination in 3D (fig3d.js, abom.js)
   const r0 = RIM;
   setRim(e.dying === undefined || e.__std ? (e.type === 'queen' ? 0.32 : 0.42) * Math.min(1, e.sv ?? 1) : 0); // the living stand out from the street; the dead lie in it
   const gT0 = GS.gT;

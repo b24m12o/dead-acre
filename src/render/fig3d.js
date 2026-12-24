@@ -26,10 +26,12 @@ import { flinch } from './flinch.js';
 import { blendPose, inert, twistOn } from './inertia.js';
 import { ragKnock, ragLie, ragPose } from './ragdoll.js';
 import { FEED, feeding } from '../actors/feeding.js';
+import { ZSHIRT } from './draw-enemies.js';
+import { abom3dOn, abomBones, abomPose, abomWhen } from './abom.js';
 // a 3D figure's heights against a pictured one's (whose shadows the lamps and the torch were tuned on): about 0.3
 const SH3 = 0.3;
 
-const NB = 22, // bones in a figure's skeleton at most (14 for most: tools/mesh/humanoid.mjs; 22 with recorded motion: fk22.mjs)
+const NB = 29, // bones in a figure's skeleton at most (14 for most: tools/mesh/humanoid.mjs; 22 with recorded motion: fk22.mjs; the Abomination's 29)
   TW = NB * 3 + 8, // texels in a figure's row: three for each bone's matrix, then its looks
   ROWS = 1024;
 export const FIG = { models: null, n: 0, drawn: 0, calls: 0, tw: TW, figk: 1 }; // tw: texels in a figure's row; figk: a figure's units to the street's
@@ -284,13 +286,14 @@ void main(){
   else if(reg==41) c=vec3(0.6,0.6,0.58);
   else if(reg==44) c=vec3(0.06,0.12,0.55);
   else if(reg==45) c=vec3(0.3,0.17,0.09); // a gun's walnut
-  else if(reg==99||reg==98){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs; 98, old stone: graves.mjs)
+  else if(reg==55) c=vec3(0.36,0.34,0.1); // bile, through skin stretched thin
+  else if(reg==99||reg==98||reg==56){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs; 98, old stone: graves.mjs; 56, bone and horn: abomination.mjs)
   else if(reg==17) c=TI.w<-0.5?vec3(0.3,0.1,0.08):SK.rgb*vec3(1.08,0.96,0.7); // raw flesh (on a dog), or swollen, stretched and veined
   vC=c*TI.rgb; vS=shirt; vF=vec3(TI.w,X6.z,float(reg)+0.5); // (its shirt's pattern, its head's style, what this corner is)
   bool hd=aB.x==uHB&&aW.x>0.5; // on the head
   float gloss=reg==31?1.0:reg==30||reg==36||reg==39?0.55:reg==38||reg==41?0.35:reg==99?0.3:0.0; // a car's paint and glass catch the sky
   if(reg==25) gloss=0.45; // a gun's steel: its edges catch the sky as metal does
-  vM=vec4(reg==5||reg==9||reg==10?1.0:0.0, hd&&reg==1?1.0:0.0, reg>=30||reg==25?gloss:hd&&reg==0?1.0:0.0, reg==12?1.0:reg==34?X7.w:reg==35?X7.w*0.45:0.0); // trousers, scalp, face (a car's gloss), eyes (a car's lamps, lit)
+  vM=vec4(reg==5||reg==9||reg==10?1.0:0.0, hd&&reg==1?1.0:0.0, reg>=30||reg==25?gloss:hd&&reg==0?1.0:0.0, reg==12?1.0:reg==34?X7.w:reg==55?X7.w*(0.12+0.38*u):reg==35?X7.w*0.45:0.0); // trousers, scalp, face (a car's gloss), eyes (a car's lamps, lit)
   vE=X7.xyz; vH=HA.rgb; vSk=SK.rgb;`
   }
 }`;
@@ -499,6 +502,12 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
     float wn=v3(p*0.22+w*1.9)*0.74+v3(p*1.1+w)*0.26, wd=smoothstep(0.69,0.735,wn); // open wounds: a pale, puckered lip, wet red in the middle
     if(R!=12&&R!=13){ c=mix(c,vSk*0.95,smoothstep(0.64,0.68,wn)*(1.0-wd)*0.5); c=mix(c,mix(vec3(0.42,0.055,0.045),vec3(0.13,0.015,0.015),smoothstep(0.74,0.82,wn)),wd); h-=wd*0.55; sp=mix(sp,0.62,wd); }
     c=mix(c,vec3(0.2,0.022,0.018),bl*0.92); sp=mix(sp,0.6,bl); return; }
+  if(R==55){ // a blister of bile: skin stretched thin over it, the veins in it dark, wet
+    float m1=v3(p*0.4+w), ve=smoothstep(0.8,0.95,rdg(p*0.42+vec3(m1*1.5)+w)); c*=0.55+0.75*m1; c=mix(c,vSk*0.6,0.35*smoothstep(0.45,0.7,v3(p*0.25+w*2.0))); c=mix(c,vec3(0.16,0.05,0.05),ve*0.6*fd(0.7,px)); h=ve*0.18+(m1-0.5)*0.3; sp=0.85; rk=0.3; return; }
+  if(R==56){ // bone and horn: grown in rings, pitted, stained in its hollows, worn pale at its edges
+    float n1=v3(p*0.42+w), n2=v3(p*1.7+w), gr=rdg(vec3(p.x*0.75,p.y*0.16,p.z*0.3)+w+n1*0.8); c*=0.66+0.4*n1+0.22*gr; c=mix(c,c*1.55+0.04,edge*0.55);
+    c=mix(c,vec3(0.12,0.05,0.035),smoothstep(0.62,0.8,n1*0.6+(1.0-gr)*0.4)*0.55); c=mix(c,vec3(0.2,0.025,0.02),smoothstep(0.66,0.74,v3(p*0.2+w*1.7)*0.75+n2*0.25)*0.7);
+    h=gr*0.22*fd(0.75,px)+(n2-0.5)*0.12*fd(1.7,px); sp=0.4; rk=0.3; return; }
   if(R==13){ sp=0.7; c*=0.8+0.5*v3(p*2.0+w); return; }
   if(R==1){ // hair, or a bare scalp
     if(distance(vC,vSk*0.92)<0.03){ c*=0.8+0.3*v3(p*1.2+w); sp=0.35; if(uLive==0) { float q=v3(p*0.5+w*2.0)*0.7+v3(p*1.7+w)*0.3; c=mix(c,vec3(0.2,0.03,0.025),smoothstep(0.62,0.7,q)*0.75); }; return; }
@@ -542,13 +551,17 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
 }`;
 const FS = shadow => `#version 300 es
 precision highp float; precision highp int;
-uniform float uShA; uniform int uInk;
+uniform float uShA; uniform int uInk; uniform vec4 uHole; uniform float uTl;
 in vec3 vC; in vec3 vN; in vec3 vO; in vec3 vW; in float vAO; in float vS; in vec4 vM; flat in vec4 vK; flat in vec3 vF; flat in vec3 vE; flat in vec3 vH; flat in vec3 vSk;
 uniform vec4 uB; uniform vec4 uHC; uniform int uKit; uniform int uLive;
 ${shadow ? 'layout(location=0) out vec4 o0;' : 'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;'}
 ${shadow ? '' : NOISE + DRESS + MATTER}
 void main(){
-  if(vW.z<-0.6) discard; // under the street (climbing out of it)
+  float pit=1.0;
+  if(vW.z<-0.6){ // under the street (climbing out of it): hidden, but down in a hole of its own (uHole: where, how wide, how deep), and there it's dark
+    if(uHole.z<1.0) discard;
+    vec2 q=vW.xy-vec2(0.0,vW.z*uTl)-uHole.xy; float an=atan(q.y,q.x); if(length(q)>uHole.z*(1.0+0.05*sin(an*7.0)+0.05*sin(an*11.0+2.0))) discard;
+    pit=mix(0.05,0.8,smoothstep(-uHole.w,0.0,vW.z)); }
   float a=vK.x;
   ${
     shadow
@@ -591,6 +604,7 @@ void main(){
   // catches a lid or a can: what tells you at a glance it's a thing you could take, not more of the street
   if(pk) em+=vec3(1.0,0.93,0.78)*0.75*exp(-pow((vO.x*0.8-vO.y*0.6-vK.y)/1.7,2.0))*(0.35+0.65*nz);
   if(sty==0) em+=vec3(0.42,0.52,0.66)*vM.z*(0.12*smoothstep(0.55,1.0,nz)*(0.45+0.55*vn(vO.xy*0.07+n.xy*2.2+seed))+0.13*pow(1.0-clamp(dot(n,vec3(0.0,0.41,0.912)),0.0,1.0),2.5)); // a car's paint and glass, a gun's steel: the sky in them
+  sh*=pit; em*=pit;
   o0=vec4(c*sh*a,a); o1=vec4(em*a,a); o2=vec4((n.xy*0.5+0.5)*a,sp*a,a);`
   }
 }`;
@@ -883,8 +897,6 @@ const SKINS = [
     [0.45, 0.43, 0.4],
     [0.26, 0.15, 0.08],
   ];
-let SHIRTS = null;
-export const setShirts = s => (SHIRTS = s);
 const hsh = (n, k) => {
   const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
@@ -1743,7 +1755,7 @@ function poseZombie(e, D, o) {
                       ? [0.27, 0.33, 0.39]
                       : riot || name === 'armored'
                         ? [0.2, 0.24, 0.32] // a uniform under the gear
-                        : (SHIRTS && SHIRTS[e.v || 0]) || [0.36, 0.44, 0.52]
+                        : ZSHIRT[e.v || 0] || [0.36, 0.44, 0.52]
     ).map(x => x * 0.72),
     tc = e.tc || [1, 1, 1],
     LK = lookOf(e, name, id),
@@ -2625,6 +2637,66 @@ function poseMany(e, D, o) {
   D.set([1 - fl * 0.25, 1 - fl * 0.25, 1 - fl * 0.25, -1], q + 20);
   D.set([0, 0, 0, 0.75], q + 24);
   D.set([0.25, 0.6, 0.2, 0.5], q + 28);
+}
+// ---------- the Abomination (tools/mesh/abomination.mjs): posed in abom.js, its bones and its looks set down here ----------
+let HOLE = null; // the hole it's climbing out of (its entrance)
+abomWhen(() => fig3dOn() && !!FIG.models.abom);
+function poseAbom(e, D, o) {
+  poolReset();
+  e._kits = null;
+  const MM = FIG.models.abom,
+    S = abomPose(e),
+    k = S.k,
+    R9 = m9(),
+    dead = e.dying !== undefined,
+    t = GS.time;
+  e.__MM = MM;
+  REST = MM.rest;
+  MODEL_END = MM.ends;
+  e._ab = abomBones(S, MM.rest, MM.ends, (b, R, J, sw) => {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R9[i * 3 + j] = R[j][i] * k * sw;
+    bone(D, o, b, R9, J, MM.rest[b]);
+  });
+  {
+    const m = e._ab.mouth;
+    e.__hx = m[0];
+    e.__hy = m[1] - m[2] * TILT;
+    e.__hk = 0.5;
+    if (!dead) e.__ht = t;
+  }
+  // its bile lit from inside: dimly, breathing; bright as a blow winds up; out when it's dead. Its eyes the same light
+  const cue = e.cueT > 0 && !dead ? clamp(1 - e.cueT / e.cueMax, 0, 1) : 0,
+    hose = e.hoseR || 0,
+    gl0 = dead ? 0.12 * Math.max(0, 1 - e.dying) : 0.16 + 0.05 * Math.sin(t * 1.8) + Math.max(cue, hose) * 0.75,
+    fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
+    fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
+    q = o + NB * 12,
+    ey = dead ? 0 : e.ph === 2 ? 1.1 : 0.62;
+  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([0.6, 0.53, 0.475, 1], q + 4);
+  D.set([0.6, 0.53, 0.475, -1], q + 8);
+  D.set([0.6, 0.53, 0.475, 1.1], q + 12);
+  D.set([0.075, 0.06, 0.05, 0], q + 16);
+  D.set([1, 1, 1, 0], q + 20);
+  D.set([0, 0, 0, 0.55], q + 24);
+  D.set([0.8 * ey, 0.86 * ey, 0.16 * ey, ey ? gl0 / ey : 0], q + 28);
+}
+// draws it into whichever pass is running (the scene, the moon's shadows, a lamp's); false if it can't be, so its
+// picture draws instead
+export function drawAbom3D(e) {
+  if (!abom3dOn()) return false;
+  e.c3d = 'abom';
+  if (e.id === undefined) e.id = 12000 + Math.floor(Math.random() * 999);
+  const S = abomPose(e);
+  if (!S) return true;
+  if (!S.hole) return drawFig3D(e);
+  // (climbing out: drawn on its own, with its hole)
+  figFlush();
+  HOLE = S.hole;
+  const ok = drawFig3D(e);
+  figFlush();
+  HOLE = null;
+  return ok;
 }
 // ---------- the egg sac: it breathes, and swells as it comes to hatch ----------
 function poseEgg(e, D, o) {
@@ -4886,17 +4958,19 @@ const poseFig0 = (e, D, o) => {
     ? poseDog(e, D, o)
     : m === 'beast'
       ? poseBeast(e, D, o)
-      : m === 'pz3'
-        ? poseMany(e, D, o)
-        : m === 'egg'
-          ? poseEgg(e, D, o)
-          : m === 'hero'
-            ? (FIG.models.hero.rest.length > 14 ? poseHeroFK(e, D, o) : poseHero(e, D, o), onBed(e, D, o))
-            : e.holder
-              ? poseGun(e, D, o)
-              : (FIG.models[m || 'zombie'] || FIG.models.zombie).rest14
-                ? poseZombie22(e, D, o)
-                : poseZombie(e, D, o);
+      : m === 'abom'
+        ? poseAbom(e, D, o)
+        : m === 'pz3'
+          ? poseMany(e, D, o)
+          : m === 'egg'
+            ? poseEgg(e, D, o)
+            : m === 'hero'
+              ? (FIG.models.hero.rest.length > 14 ? poseHeroFK(e, D, o) : poseHero(e, D, o), onBed(e, D, o))
+              : e.holder
+                ? poseGun(e, D, o)
+                : (FIG.models[m || 'zombie'] || FIG.models.zombie).rest14
+                  ? poseZombie22(e, D, o)
+                  : poseZombie(e, D, o);
 };
 // a pose worked out on the 14 bones, moved on to the 22 the mesh is skinned to: each of the 22 is a part of one of the
 // 14 (the spine's upper pieces and the collarbones of the chest, the neck of the head, the hands of the forearms, the
@@ -6599,6 +6673,8 @@ export function figFlush() {
   if (CAM) gl.uniform4f(u.uCam, CAM[0], CAM[1], CAM[2], CAM[3]);
   else gl.uniform4f(u.uCam, GS.camX, GS.camY, viewW, viewH);
   if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : TILT);
+  if (u.uHole) HOLE ? gl.uniform4f(u.uHole, HOLE[0], HOLE[1], HOLE[2], HOLE[3]) : gl.uniform4f(u.uHole, 0, 0, 0, 0);
+  if (u.uTl) gl.uniform1f(u.uTl, m || FLAT ? 0 : TILT);
   gl.uniform1i(u.uMode, m);
   gl.uniform2f(u.uSun, SUNV[0], SUNV[1]);
   if (m === 2) {

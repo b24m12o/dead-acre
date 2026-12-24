@@ -3,7 +3,7 @@ import { CHIEF, chiefFire, engineOf } from '../actors/chief-moves.js';
 import { CINE, cinePlay } from './cine.js';
 import { GK } from '../core/scale.js';
 import { clawOut } from '../actors/legs.js';
-import { CLIP_END, boss3dOn, clipAbom } from '../render/boss3d.js';
+import { CLIP_END, abom3dOn, clipAbom } from '../render/abom.js';
 import { placeStage } from './setpieces.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -943,7 +943,7 @@ const ENTRANCE = {
     );
   },
   abom3d(bt) {
-    // in 3D (boss3d.js): the lights round where it will surface die one after another, then it climbs out of the
+    // in 3D (abom.js): the lights round where it will surface die one after another, then it climbs out of the
     // street: the asphalt splits, its blades come up out of the hole and stab into the street beyond the rim, its head
     // breaks the surface, it hauls itself up on them, its legs come over the rim one by one and grip, it stands, its
     // tail slides out after it, it roars. The clip poses it; at the end (played out or skipped) the fight takes it over
@@ -1038,8 +1038,8 @@ const ENTRANCE = {
       if (e && !e.dead) {
         e.pose3 = pose;
         e.p3F = GS.time;
-        e.x = pose.bodyP[0];
-        e.y = pose.bodyP[1];
+        e.x = pose.P[0];
+        e.y = pose.P[1];
       }
     };
     cinePlay({
@@ -1059,14 +1059,14 @@ const ENTRANCE = {
         e.clip3d = null;
         e.pose3 = null;
         e.p3 = null;
-        e.x = pose.bodyP[0];
-        e.y = pose.bodyP[1];
+        e.x = pose.P[0];
+        e.y = pose.P[1];
         e.a = e.face = yaw;
         e.t0 = GS.time;
         if (e.legs)
           e.legs.forEach((Lg, i) => {
-            Lg.fx = pose.legs[i][2][0];
-            Lg.fy = pose.legs[i][2][1];
+            Lg.fx = pose.legs[i].p[0];
+            Lg.fy = pose.legs[i].p[1];
             Lg.t = 1;
             Lg.out = undefined;
           }); // its feet where the clip planted them
@@ -1074,7 +1074,7 @@ const ENTRANCE = {
     });
   },
   abom(bt) {
-    if (boss3dOn()) return ENTRANCE.abom3d(bt);
+    if (abom3dOn()) return ENTRANCE.abom3d(bt);
     // the lights round where it will surface die one after another, the street shakes and splits, it clicks, and it
     // tears up out of the asphalt
     const [x, y] = stageSpot(500, 640, OPEN_ABOM),

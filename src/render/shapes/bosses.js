@@ -2,8 +2,7 @@
 // The giant bosses as 3D shapes: bodies, heads and shoulder caps. Each group is SDF code (map: the shape, alb: its colours) that tools/bake renders into
 // the pictures the game ships; dist leaves the code out (see tools/lib/source.mjs).
 import { bakeGroup, bakePart } from '../bake.js';
-// the shapes as GLSL: map(p) for part uPart (in its own frame), alb(p, n) its colours. The bake photographs them; the
-// live 3D bosses (boss3d.js) draw them every frame, so the shipped game keeps this group
+// the shapes as GLSL: map(p) for part uPart (in its own frame), alb(p, n) its colours. The bake photographs them
 export const GB_GLSL = `
   float gBody(vec3 p, float W, float D, float H){ /* a giant's back and shoulders from above, the walker's build scaled up: W half the shoulder span, D half the depth, H the height of the back */
     vec3 s=vec3(D/9.5,W/15.5,H/7.0), q=p/s;
@@ -110,7 +109,7 @@ export const GB_GLSL = `
   vec3 bloodB(vec3 c, vec3 p, float amt){ float m=clamp((fbm(p.xy*0.16+vec2(-4.0,9.0)+uSeed)-0.62)*amt,0.0,1.0); return mix(c,vec3(0.3,0.035,0.03),m); }
   vec3 albB(vec3 p, vec3 n){
     int k=uPart; vec3 c;
-#ifndef ABOM_ONLY // the live 3D Abomination (boss3d.js) builds with only its own parts: the others would only slow its compile
+#ifndef ABOM_ONLY // the Abomination on its own (tools/proto/abom3d.mjs): the others would only slow its compile
     if(k==0){ c=skinB(p,0x9a7a66);
       vec2 dir=normalize(vec2(0.45,1.0)); float v=dot(p.xy,dir), w=dot(p.xy,vec2(-dir.y,dir.x)); if(abs(w+4.0)<10.0&&p.x<10.0){ float ch=fract(v*0.16+abs(w+4.0)*0.07); c=mix(c,hx(0x4a2e3e),(ch<0.42?0.6:0.2)*smoothstep(10.0,6.0,abs(w+4.0))); } /* the tyre tread bruised across the back */
       if(p.y<-30.0&&p.x>-14.0) c=mix(c,hx(0x8a3a2e)*(0.8+0.4*fbm(p.xy*0.8)),0.75); /* the left side skinned raw on the asphalt */
