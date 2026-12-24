@@ -1,6 +1,7 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { fk22 } from './fk22.mjs';
 import { CLAW } from './hands.mjs';
+import { living } from './living.mjs';
 // The people-shaped dead as 3D shapes in their rest pose, for tools/mesh/build.mjs to turn into the meshes the game
 // draws. One body, made to each one's build by a handful of knobs (humanoid(P), below): the ordinary zombie is a grown
 // man in true proportions, about 55 of the game's units tall (7½ heads; arms to mid-thigh; legs half the height),
@@ -47,6 +48,11 @@ export const REGION = {
   lens: 27, // the lens of the light on it
   sole: 28, // a boot's sole and heel
   glove: 29, // a glove
+  // (the living's own: living.mjs)
+  iris: 60,
+  lip: 61,
+  crop: 62, // cropped hair, and the brows
+  strap: 63, // plain webbing: belts and straps
 };
 // the ordinary zombie's skeleton: each bone from its joint (where it turns) to its end; parent first
 const BASE = [
@@ -179,7 +185,7 @@ void attrs(vec3 p){ gPart=2; gU=0.5; gReg=3; }`,
   helm: {
     bone: 3,
     live: 1,
-    mres: 0.36,
+    mres: 0.26,
     glsl: `
 float shl(vec3 q){ vec3 a=vec3(q.x,abs(q.y),q.z); float h=sdEll(a,vec3(-0.45,0.0,1.55),vec3(3.75,3.2,3.35)); float cut=q.z+0.1+0.5*smoothstep(1.2,-2.6,q.x)*1.6-0.35*smoothstep(1.0,2.6,q.x);
   h=smax(h,-cut,0.35); return smax(h,q.x-3.05,0.35); }
@@ -454,40 +460,6 @@ float leg(vec3 p, float s, out float dT, out float dS, out float dFt){
   return smin(smin(t,sh,0.8*lk),ft,0.6);
 }
 ${
-  (P.kit
-    ? `// LIVE: what someone who has lasted out here wears, each a shape of its own that stands off the body: a plate
-// carrier (its straps over the shoulders, three magazines across the belly, an admin pouch, a radio on the left
-// shoulder with its aerial), a scarf bunched round the neck, a belt of pouches and a holster on the right thigh, pads
-// on the knees and elbows, and a pack with a lid, side pockets, a red first-aid pouch and a bedroll strapped on top
-vec3 lq(vec3 p){ return vec3(p.x/TD,p.y/TW,p.z-ZU); }
-float lvest(vec3 p){ vec3 q=lq(p); q.y=abs(q.y); float c,be,h; trunk(p,c,be,h); float b=smin(c,be,1.5)-0.85;
-  b=smax(b,max(33.8-q.z,q.z-43.6),0.5); b=smax(b,q.y-5.5,0.6); b=smax(b,-sdCap(q,vec3(1.5,0.0,47.0),vec3(1.2,0.0,43.4),2.6,2.2),0.7);
-  float st=max(min(c,be)-0.62,max(abs(q.y-3.5)-0.95,41.5-q.z)); // its straps, over the shoulders
-  return min(b,st); }
-float lmags(vec3 p){ vec3 q=lq(p); q.x-=max(0.0,0.02*q.y*q.y)*-1.0; float d=1e3; for(int i=-1;i<=1;i++) d=min(d,sdBox(q,vec3(4.55,float(i)*2.75,36.7),vec3(0.85,1.12,2.15),0.3)); return d; }
-float lflap(vec3 p){ vec3 q=lq(p); float d=1e3; for(int i=-1;i<=1;i++) d=min(d,sdBox(q,vec3(4.75,float(i)*2.75,38.5),vec3(0.95,1.2,0.65),0.25)); return min(d,sdBox(q,vec3(4.1,1.3,41.4),vec3(0.55,2.2,1.05),0.25)); }
-float lradio(vec3 p){ vec3 q=lq(p); return min(sdBox(q,vec3(3.5,-3.7,42.3),vec3(0.7,0.85,1.6),0.25),sdCap(q,vec3(3.3,-4.2,43.8),vec3(1.2,-5.0,51.5),0.2,0.15)); }
-float lscarf(vec3 p){ vec3 q=lq(p); vec2 r=vec2(length(vec2((q.x-0.1)*0.95,q.y))-2.75,q.z-46.6+0.28*q.x); float d=length(r*vec2(0.85,1.0))-1.35;
-  d=smin(d,sdEll(q,vec3(3.0,0.5,44.0),vec3(1.1,2.3,2.4)),0.9); // hanging down in front
-  return d+(sin(q.z*3.1+atan(q.y,q.x)*2.0)*0.5+sin(atan(q.y,q.x)*5.0+q.z)*0.4)*0.2; }
-float lbelt(vec3 p){ vec3 q=lq(p); vec3 a=vec3(q.x,abs(q.y),q.z); float d=sdBox(a,vec3(0.6,6.1,30.6),vec3(1.5,0.75,1.5),0.35); d=min(d,sdBox(a,vec3(-2.9,3.2,30.6),vec3(0.8,1.5,1.4),0.35));
-  float h=sdEll(vec3(q.x,q.y,0.0),vec3(-0.2,0.0,0.0),vec3(4.1,6.1,1.0)); return min(d,max(h,abs(q.z-31.3)-0.65)); }
-float lhol(vec3 p){ vec3 q=p; q.z-=ZU; return min(sdBox(q,vec3(0.4,6.6,22.4),vec3(1.2,0.8,2.5),0.35),sdBox(q,vec3(-0.1,6.7,25.6),vec3(0.95,0.55,1.1),0.3)); }
-float lpads(vec3 p){ vec3 q=vec3(p.x,abs(p.y),p.z); float k=sdBox(q,KNEE+vec3(2.0,0.0,0.3),vec3(0.55,1.65,2.0),0.5); return min(k,sdEll(q,ELB+vec3(-0.9,0.35,0.0),vec3(1.05,1.35,1.7))); }
-float lpack(vec3 p){ vec3 q=lq(p); vec3 a=vec3(q.x,abs(q.y),q.z); float b=sdBox(q,vec3(-6.0,0.0,38.6),vec3(2.1,3.7,5.0),1.0);
-  b=smin(b,sdBox(q,vec3(-6.0,0.0,43.7),vec3(2.45,3.95,0.95),0.7),0.25); b=smin(b,sdBox(a,vec3(-5.9,4.4,36.6),vec3(1.4,0.9,2.4),0.6),0.3); return b; }
-float lroll(vec3 p){ vec3 q=lq(p); float r=length(q.xz-vec2(-6.0,46.1)); float d=max(r-1.6,abs(q.y)-4.7); return d+0.1*step(0.0,r-0.3)*sin(r*9.0)*step(4.4,abs(q.y)); }
-float lstrap(vec3 p){ vec3 q=lq(p); float y=abs(abs(q.y)-2.5)-0.38; float a=max(max(length(q.xz-vec2(-6.0,46.1))-1.78,abs(sdBox(q,vec3(-6.0,0.0,41.0),vec3(2.3,3.9,7.5),1.0))-0.0),y);
-  float w=max(sdBox(q,vec3(-6.0,0.0,39.6),vec3(2.35,9.0,6.2),1.0),y); return min(max(length(q.xz-vec2(-6.0,46.1))-1.8,y),w); }
-float lmed(vec3 p){ vec3 q=lq(p); return sdBox(q,vec3(-8.6,0.0,37.0),vec3(0.8,1.75,1.7),0.35); }
-float kitD(vec3 p){ float d=min(min(lvest(p),lmags(p)),min(lflap(p),lradio(p))); d=min(d,min(lscarf(p),min(lbelt(p),lhol(p)))); return min(min(d,lpads(p)),min(min(lpack(p),lroll(p)),min(lstrap(p),lmed(p)))); }
-int kitR(vec3 p, out int part){ float d=1e9, e; int r=14; part=2;
-  e=lvest(p); if(e<d){ d=e; r=14; part=p.z-ZU<36.0?1:2; } e=lmags(p); if(e<d){ d=e; r=46; part=1; } e=lflap(p); if(e<d){ d=e; r=14; part=p.z-ZU<40.0?1:2; }
-  e=lradio(p); if(e<d){ d=e; r=49; part=2; } e=lscarf(p); if(e<d){ d=e; r=47; part=2; } e=lbelt(p); if(e<d){ d=e; r=46; part=0; }
-  e=lhol(p); if(e<d){ d=e; r=49; part=8; } e=lpads(p); if(e<d){ d=e; r=49; part=p.z<KNEE.z+6.0&&abs(p.y)<HIP.y+3.5?(p.y>0.0?9:12):(p.y>0.0?5:7); }
-  e=lpack(p); if(e<d){ d=e; r=24; part=2; } e=lroll(p); if(e<d){ d=e; r=50; part=2; } e=lstrap(p); if(e<d){ d=e; r=46; part=2; } e=lmed(p); if(e<d){ d=e; r=51; part=2; } return r; }
-`
-    : '') +
   (P.tank
     ? `// a firefighter's breathing set on the back: the air cylinder upright in its frame, the valve at its foot, the
 // harness straps over the shoulders
@@ -533,7 +505,6 @@ float model(vec3 p){
   ${P.gear ? 'd=min(d,vest(p)); d=min(d,helmet(p));' : ''}
   ${P.pack ? 'd=min(d,pack(p));' : ''}
   ${P.tank ? 'd=min(d,min(tankC(p),tankS(p)));' : ''}
-  ${P.kit ? 'd=min(d,kitD(p));' : ''}
   return d;
 }
 // what the point p on the body is (sets gPart, gReg, gU)
@@ -562,8 +533,6 @@ void attrs(vec3 p){
   ${P.gear ? 'if(vest(p)<best+0.05){ best=vest(p); gPart=2; gReg=14; gU=0.5; } if(helmet(p)<best+0.05){ best=helmet(p); gPart=3; gReg=15; gU=0.5; }' : ''}
   ${P.pack ? 'if(pack(p)<best+0.05){ best=pack(p); gPart=2; gReg=24; gU=0.5; }' : ''}
   ${P.tank ? 'if(tankC(p)<best+0.05){ best=tankC(p); gPart=2; gReg=38; gU=0.5; } if(tankS(p)<best+0.05){ best=tankS(p); gPart=2; gReg=32; gU=0.5; }' : ''}
-  ${P.kit ? 'if(kitD(p)<best+0.05){ best=kitD(p); int pt; gReg=kitR(p,pt); gPart=pt; gU=0.5; }' : ''}
-  ${P.kit ? 'for(int k=0;k<2;k++){ float s=k==0?1.0:-1.0; float u,f,hh; arm(p,s,u,f,hh); if(hh<best+0.04&&gReg==8){ gReg=29; } }' : ''}
 }
 `;
   // what the game needs to paint clothes onto it: the trunk's depth and width, how far its trunk is raised, its head's
@@ -660,9 +629,23 @@ float bodyNearHands(vec3 p){ float x=min(handX(p,1.0),handX(p,-1.0)); return ful
   };
   // the fuller skeleton, for recorded motion (fk22.mjs); the 14 bones it was made from kept too (B14), for the poses
   // worked out on those (fig3d.js moves them on to the 22)
-  const { BONES, REMAP } = fk22(B, REGION);
+  const { BONES, REMAP } = fk22(B, REGION),
+    live = P.kit ? living(BODY, J, Z, [lo, hi]) : null; // (you and your people: a body of their own on it)
   for (const K of Object.values(kits)) Object.assign(K, { BONES, REMAP, B14: B });
-  return { BONES, BOUNDS: [lo, hi], GLSL, REGION, SCALE: P.scale, MRES: P.mres, KN, kits, FINE, REMAP, B14: B };
+  return {
+    BONES,
+    BOUNDS: [lo, hi],
+    GLSL,
+    REGION,
+    SCALE: P.scale,
+    MRES: P.mres,
+    KN,
+    kits,
+    FINE,
+    REMAP,
+    B14: B,
+    ...live,
+  };
 }
 
 // the people-shaped dead, each by its knobs (see humanoid)
