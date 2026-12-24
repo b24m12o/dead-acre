@@ -81,7 +81,8 @@ export function meshArrived(packed) {
         rest14: m.b14 ? m.b14.map(b => b[2]) : null,
         ends14: m.b14 ? m.b14.map(b => b[3]) : null,
       };
-      if (name.startsWith('v_') && !name.includes('@')) M[name].top = topOf(dv, base + m.vo, m.nv);
+      if (name.startsWith('v_') && !name.includes('@'))
+        M[name].top = topOf(dv, base + m.vo, m.nv, new Uint16Array(buf, base + m.io, m.ni));
       if (head.models['mag_' + name] || m.gun || GUNSHAPE.test(name)) M[name].bb = spanOf(dv, base + m.vo, m.nv);
     }
     // each build against the ordinary zombie's: how wide its shoulders and hips, how long its arms and legs, how tall,
@@ -106,7 +107,7 @@ export function meshArrived(packed) {
     console.warn('The First Dead: the 3D figures could not be read, so the pictures stand in', err);
   }
 }
-// a car's top, from its own corners: the highest in each 4-unit cell of its plan (a bullet's hole sits on it)
+// a car's top, from its own panels: the highest in each 4-unit cell of its plan (a bullet's hole sits on it)
 const GUNSHAPE = /^(mag_)?(rifle|shotgun|smg|auto|hunter|lever|lmg|launcher|pistol)$/;
 // how far a gun reaches: [x0, x1, z0, z1] (its picture for the weapon wheel is framed to it)
 function spanOf(dv, o, nv) {
@@ -124,23 +125,37 @@ function spanOf(dv, o, nv) {
 const TOPC = 4,
   TOPX = 32,
   TOPY = 12;
-function topOf(dv, o, nv) {
-  const h = new Float32Array(TOPX * TOPY);
+function topOf(dv, o, nv, I) {
+  const h = new Float32Array(TOPX * TOPY),
+    X = new Float32Array(nv),
+    Y = new Float32Array(nv),
+    Z = new Float32Array(nv),
+    put = (cx, cy, z) => {
+      if (cx >= 0 && cx < TOPX && cy >= 0 && cy < TOPY && z > h[cy * TOPX + cx]) h[cy * TOPX + cx] = z;
+    };
   for (let i = 0; i < nv; i++) {
-    const x = dv.getInt16(o + i * 16, true) / 256,
-      y = dv.getInt16(o + i * 16 + 2, true) / 256,
-      z = dv.getInt16(o + i * 16 + 4, true) / 256,
-      cx = Math.floor(x / TOPC + TOPX / 2),
-      cy = Math.floor(y / TOPC + TOPY / 2);
-    if (cx >= 0 && cx < TOPX && cy >= 0 && cy < TOPY && z > h[cy * TOPX + cx]) h[cy * TOPX + cx] = z;
+    X[i] = dv.getInt16(o + i * 16, true) / 256 / TOPC + TOPX / 2; // (in cells)
+    Y[i] = dv.getInt16(o + i * 16 + 2, true) / 256 / TOPC + TOPY / 2;
+    Z[i] = dv.getInt16(o + i * 16 + 4, true) / 256;
+    put(Math.floor(X[i]), Math.floor(Y[i]), Z[i]);
   }
-  // a big flat roof has no corners in the middle of it: those squares take their neighbours' height
-  for (let n = 0; n < 8; n++) {
-    const g = h.slice();
-    for (let y = 1; y < TOPY - 1; y++)
-      for (let x = 1; x < TOPX - 1; x++) {
-        const i = y * TOPX + x;
-        if (!g[i]) h[i] = Math.max(g[i - 1], g[i + 1], g[i - TOPX], g[i + TOPX]);
+  // a big flat panel has no corners in the middle of it (and what's under it, axles and frame, has): each triangle
+  // counts at the middle of every cell it covers
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t],
+      b = I[t + 1],
+      c = I[t + 2],
+      D = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]);
+    if (Math.abs(D) < 1e-6) continue;
+    const y1 = Math.max(Y[a], Y[b], Y[c]),
+      x1 = Math.max(X[a], X[b], X[c]);
+    for (let cy = Math.floor(Math.min(Y[a], Y[b], Y[c])); cy < y1; cy++)
+      for (let cx = Math.floor(Math.min(X[a], X[b], X[c])); cx < x1; cx++) {
+        const px = cx + 0.5 - X[a],
+          py = cy + 0.5 - Y[a],
+          u = (px * (Y[c] - Y[a]) - (X[c] - X[a]) * py) / D,
+          v = ((X[b] - X[a]) * py - px * (Y[b] - Y[a])) / D;
+        if (u >= -1e-3 && v >= -1e-3 && u + v <= 1.001) put(cx, cy, Z[a] + u * (Z[b] - Z[a]) + v * (Z[c] - Z[a]));
       }
   }
   return h;
@@ -2586,7 +2601,7 @@ function poseEgg(e, D, o) {
 // ---------- you (and the survivors with you): legs on their own heading, the body turned to the aim, the gun in both hands ----------
 // which of the guns' models a gun is drawn with
 // the gun in his hands: on the truck, its machine gun (as the picture had it), not his own
-export const heldGun = p => (p && p.ride === 'truck' ? 'lmg' : p ? p.gun : '');
+export const heldGun = p => (p && (p.ride === 'truck' || p._onGun >= 0.5) ? 'lmg' : p ? p.gun : '');
 export const gunModel = g =>
   ({
     pistol: 'pistol',
@@ -3028,10 +3043,8 @@ const POUR_T = { lift: [0.08, 0.28], tip: [0.28, 0.42], run: [0.42, 0.78], back:
   CAN_C = [0, 0, 7.2], // its middle,
   CAN_S = [4.9, 0, 15.6]; // and its spout's mouth, in its own units
 const pourU = (P, w) => lyS(POUR_T[w][0], POUR_T[w][1], P.k);
-const pourBend = P =>
-  !P || P.carry ? 0 : P.set ? Math.sin(Math.PI * P.set) : Math.max(1 - pourU(P, 'lift'), pourU(P, 'down'));
+const pourBend = P => (!P ? 0 : P.set ? Math.sin(Math.PI * P.set) : Math.max(1 - pourU(P, 'lift'), pourU(P, 'down')));
 function pourAt(P, hold, aim, s) {
-  if (P.carry) return { at: hold, tilt: 0, low: 0 };
   const g = v => [v[0], v[1], CAN_C[2] * s];
   if (P.set) return { at: g(P.slot), tilt: 0, low: 1, none: true };
   const over = pourU(P, 'tip') * (1 - pourU(P, 'back')),
@@ -3949,7 +3962,10 @@ function poseHeroFK(p, D, o) {
       }
       const lad = p._lad ? ladFoot(p, i, J[ti], dt) : null;
       if (!lad && !L.on && sink < 0.05 && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
-      const tg = lad || [ank[0] + ox + L.rx, ank[1] + oy + L.ry, ank[2] + lift + sink * (i === 0 ? 1 - kK : 1)],
+      const own = [ank[0] + ox + L.rx, ank[1] + oy + L.ry, ank[2] + lift + sink * (i === 0 ? 1 - kK : 1)],
+        // (coming over onto the roof, each foot goes from the ladder's step into his own stride, not at a jump at the end)
+        w = lad && p._lad.over ? (i ? lyS(0.6, 0.98, p._lad.over) : lyS(0.66, 0.9, p._lad.over)) : 0,
+        tg = lad ? (w > 0 ? add(lerp3(lad, own, w), [0, 0, 2.5 * Math.sin(Math.PI * w)]) : lad) : own,
         mid = mul(add(J[ti], ank), 0.5),
         [, E] = limb(D, o, ti, ti + 1, R[0], J[ti], tg, kneeTo(J[ti + 1], mid, yawR, Hl), k, [R[ti], R[ti + 1]]);
       D3(ti + 2, R[ti + 2], E);
