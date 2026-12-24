@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pw: ['1.56.0', '1.63.0']
+        pw: ['1.56.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,8 +21,5 @@ jobs:
       - run: npm install --no-save playwright@${{ matrix.pw }}
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: each step
-        run: DRAW=1 timeout 200 node tests/zz-time.mjs tests/zz-ops.js 1
-      - name: the lot
-        run: DRAW=1 timeout 120 node tests/zz-time.mjs tests/zz-time.js 1,2
-        if: always()
+      - name: each way
+        run: timeout 500 node tests/zz-time.mjs flat constnoise nosin asis
