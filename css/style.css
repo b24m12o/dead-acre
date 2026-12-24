@@ -1037,7 +1037,7 @@ body:not([data-st='play']) #banner {
   opacity: 0 !important;
   transition: none;
 }
-body:not([data-st='play']):not([data-st='wheel']) #radio {
+body:not([data-st='play']):not([data-st='wheel']):not([data-st='cine']) #radio {
   opacity: 0 !important;
   visibility: hidden;
   transition: none;
@@ -1629,9 +1629,25 @@ body.cine #cineBars i {
 }
 body[data-st='cine'] .hud,
 body[data-st='cine'] #hint,
+body[data-st='cine'] #ticker,
 body[data-st='cine'] #bossBox {
   opacity: 0 !important;
   visibility: hidden;
+}
+/* what the radio says as it comes on: a subtitle, in the lower bar */
+body[data-st='cine'] #radio {
+  left: 50%;
+  right: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.6vh) !important;
+  width: max-content;
+  max-width: min(780px, 90vw);
+  transform: translateX(-50%);
+  text-align: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #e6e1d6;
+  z-index: 32;
 }
 #cineCard {
   position: fixed;

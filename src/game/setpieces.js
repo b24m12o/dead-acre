@@ -103,7 +103,7 @@ function wardsEmpty() {
       },
     });
   GS.later.push({
-    t: 1.2,
+    t: 3.6, // (once he's out: his scene starts at 2.2 and holds everything else still, this too)
     fn: () =>
       GS.state === 'play' &&
       showStreak('The wards are emptying', 'Everything still inside County Hospital is coming out', true),

@@ -18,7 +18,7 @@ import { DISTRICTS, FINAL_NIGHT } from './districts.js';
 import { bump, checkChal, statMax } from './challenges.js';
 import { budMax } from '../actors/backups.js';
 import { SIG, jobNight, openJobs, planSig } from './objectives.js';
-import { RADIO, STORY, radio, radioPhase, storyArrive, storyDawn, storyOn, tip } from '../audio/radio.js';
+import { RADIO, STORY, radio, radioPhase, storyArrive, storyDawn, tip } from '../audio/radio.js';
 import { finishObjective } from './objective-flow.js';
 import { practiceReport } from './practice.js';
 import { endHorde, smallHorde } from './horde.js';
@@ -148,7 +148,6 @@ export const dawnBusy = () =>
   GS.crates.some(c => !c.open) ||
   (GS.boonDrops || []).length > 0 ||
   !!GS.vigil ||
-  storyOn() ||
   (!!GS.RUN.trapDawn && GS.RUN.trapDawn === GS.wave && anyTraps()) ||
   (GS.RUN.arrW === GS.wave && GS.time - (GS.RUN.arrT ?? -99) < 15);
 export function nightCleared() {
