@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Starlite's pool: whoever goes in wades, and fire goes out in it. The box at the sign's foot shorts once it has
 // taken enough, the sign comes down in the water, and the current kills the dead standing in it and hurts you if you are
 // too; nobody on the deck feels it. It holds the Fire Chief a moment, once, for a twentieth of his health. Then the

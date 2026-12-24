@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What stands round the Starlite's pool (src/game/pool.js): the motel's neon sign on its post, its face to +y (the tubes
 // themselves are lit in the game); the rails of the pool's ladder, over its edge to -x; and a sun lounger, its head to
 // -x. In the street's own units, 20 to a metre.

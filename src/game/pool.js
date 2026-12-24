@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Starlite's swimming pool. The convoy drew its water from it; what's left comes to a man's thighs. Whoever goes in
 // wades: you as much as the dead, who come straight through it at you. Fire goes out in it, theirs on the road and
 // yours on the dead alike: with the Fire Chief burning the street down round you it's the one place he can't, and you're
