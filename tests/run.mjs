@@ -72,6 +72,7 @@ const ALL = [
   'companions',
   'bonds',
   'turned',
+  'revive',
   'pacing',
   'title',
   'kit',
