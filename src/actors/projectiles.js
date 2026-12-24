@@ -2,7 +2,7 @@
 import { chaseProj } from '../game/chase.js';
 import { GS } from '../core/gs.js';
 import { GK, figK } from '../core/scale.js';
-import { TAU, clamp, d2, lerp, rand, randi } from '../core/util.js';
+import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { R } from '../render/atlas.js';
 import { parkBlast } from '../game/truckpark.js';
 import { guardBlast } from '../game/guardpost.js';
@@ -133,29 +133,6 @@ export function fragBurst(x, y, b, skipId) {
     if (!e.dead && e.id !== skipId && d2(x, y, e.x, e.y) < (Rg + e.r) ** 2)
       hurtEnemy(e, b.dmg * (0.12 + 0.16 * S.frag) * (b.pellet ? 0.5 : 1), false, e.x - x, e.y - y, 0.4, 'frag');
   });
-}
-export function queenTail(e) {
-  const pts = [];
-  let x = -80,
-    y = 0,
-    a = Math.PI;
-  const sway = Math.sin(GS.time * 1.4) * 0.22,
-    r = e.hoseR || 0;
-  for (let i = 0; i < 4; i++) {
-    pts.push([x, y]);
-    a += (sway + (e.tlag || 0)) * (i / 3) + 0.08; // (tlag: swung after its turns, boss3d.js)
-    x += Math.cos(a) * 24;
-    y += Math.sin(a) * 24;
-  }
-  pts.push([x, y]);
-  if (r > 0.001)
-    for (let i = 0; i < pts.length; i++) {
-      const t = i / (pts.length - 1),
-        ax = -80 + 118 * t,
-        ay = Math.sin(t * Math.PI) * 10 * (e.hoseDir || 1);
-      pts[i] = [lerp(pts[i][0], ax, r), lerp(pts[i][1], ay, r)];
-    } // rearing to hose: the tail arcs up over its back so the mouth hangs above its shoulders
-  return pts;
 }
 // a point on its body (in its picture's own size) in the world: drawn life size, so it is (core/scale.js)
 export function toWorld(e, lx, ly, sc = 1) {

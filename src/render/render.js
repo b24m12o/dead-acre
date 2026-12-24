@@ -73,7 +73,6 @@ import { drawMoths } from '../world/life.js';
 import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
 import { parkRoofs } from '../game/truckpark.js';
 import { lampShadowPass } from './lampshadows.js';
-import { primeBoss3D } from './boss3d.js';
 import {
   beastLamp,
   FIG,
@@ -252,7 +251,6 @@ export function render() {
   }
   GS.SHS = 0.7;
   drawCasters();
-  primeBoss3D(true);
   flush();
   parkRoofs(); // (the truck stop's trailers)
   GS.SHMODE = false;
@@ -590,7 +588,6 @@ export function render() {
     }
   drawFog(0.8);
   drawCasters();
-  primeBoss3D(false);
   for (const q of GS.parts)
     if (q.k === 2) {
       const t = 1 - q.life / q.max,
@@ -713,9 +710,14 @@ export function render() {
         2,
         0
       );
-    else if (b.k === 'acid' && b.hose)
-      quad(R.acid, b.x, b.y, Math.atan2(b.vy, b.vx), 1.2, 0.6, 1, 1, 1, 1, 1.9, 1.9, 1.6, 0);
-    else if (b.k === 'acid')
+    else if (b.k === 'acid' && b.hose) {
+      // one gout of the stream it hoses: they run together, thick here and thin there, wet along the top
+      const a = Math.atan2(b.vy, b.vx),
+        w = 0.8 + 0.3 * Math.sin(b.dmg * 7 + b.life * 9);
+      quad(R.blob, b.x, b.y, a, 0.8, 0.34 * w, 0, 0, 0, 0.8, 0, 0, 0, 0);
+      quad(R.drop, b.x, b.y, a + 0.12 * Math.sin(b.life * 31), 3.1, 1.05 * w, 0.5, 0.46, 0.1, 1, 0, 0, 0, 0);
+      quad(R.glow, b.x, b.y, a, 0.22, 0.09 * w, 0, 0, 0, 0, 0.17, 0.16, 0.02, 0);
+    } else if (b.k === 'acid')
       quad(R.acid, b.x, b.y, GS.time * 5, (b.r / 7.5) * pu, (b.r / 7.5) * pu, 1, 1, 1, 1, 1.6, 1.6, 1.6, 0);
     else if (b.k === 'rock')
       quad(
@@ -1301,7 +1303,7 @@ export function render() {
       if (!e.giant) {
         const k = e.cueT > 0 && e.dying === undefined ? clamp(1 - e.cueT / e.cueMax, 0, 1) : 0,
           kk = Math.min(1, k * 1.4) * (0.85 + 0.15 * Math.sin(GS.time * 40));
-        addLight(e.x, e.y, 300, 0.45 * (1 - kk), 0.08 * (1 - kk), 0.05 * (1 - kk));
+        if (!e.dead && e.dying === undefined) addLight(e.x, e.y, 210, 0.2 * (1 - kk), 0.21 * (1 - kk), 0.07 * (1 - kk)); // (its bile, dimly: you see where it is in the dark)
         if (kk > 0) addLight(e.x, e.y, 190 + 70 * k, 0.24 * kk, 0.7 * kk, 0.09 * kk); // the Abomination's tell: its sacs light up bile-green from inside as a move winds up
       } else if (e.btype === 'grave' && e.dying === undefined && e.lant) {
         const fk = 0.85 + Math.sin(GS.time * 9 + e.id) * 0.1,

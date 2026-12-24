@@ -2,7 +2,7 @@
 import { delveStart } from './grave-pits.js';
 import { CHIEF, chiefChopWall, chiefLine, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';
-import { GK } from '../core/scale.js';
+import { GK, TILT, figK } from '../core/scale.js';
 import { TAU, angDiff, clamp, d2, keepIf, lerp, rand, randi } from '../core/util.js';
 import { RK_TY } from './roadkill-moves.js';
 import { CHASE, chaseCatchUp, chaseLead, chaseTarget, truckHit } from '../game/chase.js';
@@ -29,7 +29,8 @@ import {
   sparks,
 } from '../render/effects.js';
 import { crushCrystals, hurtPlayer } from '../game/combat.js';
-import { bossSlam, queenTail, toWorld } from './projectiles.js';
+import { bossSlam, toWorld } from './projectiles.js';
+import { queenTail, tailUp } from './queen-tail.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { hsh } from '../render/blocks.js';
 import { carAt, damageCar, firePool, flame, ignite, smoke } from '../world/fire.js';
@@ -652,9 +653,13 @@ export function bossAbom(dist, dt, e, lead, ph) {
             while (e.hoseAcc > 0.03) {
               e.hoseAcc -= 0.03;
               e.hoseN++;
-              const [sx, sy] = [mx0 + Math.cos(a) * 12 * GK, my0 + Math.sin(a) * 12 * GK], // out of the tail's mouth, reared over its back
+              // out of the tail's mouth, reared over its back: from where that's seen, up the screen by its height, for
+              // the street that way
+              const up = (24 + tailUp(6) / 2) * 2 * figK(e) * (e.sc || 1) * TILT,
+                [sx, sy] = [mx0 + Math.cos(a) * 12 * GK, my0 + Math.sin(a) * 12 * GK - up],
                 v = rand(400, 460) * GK,
-                aa = a + rand(-0.04, 0.04);
+                aim = Math.max(hd, 260 * GK),
+                aa = Math.atan2(e.y + Math.sin(a) * aim - sy, e.x + Math.cos(a) * aim - sx) + rand(-0.04, 0.04);
               GS.ebullets.push({
                 k: 'acid',
                 x: sx,
