@@ -6,7 +6,11 @@ on:
 jobs:
   time:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        pw: ['1.56.0', '1.63.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,18 +18,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm install --no-save playwright@${{ matrix.pw }}
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: lscpu | head -30; free -m; ls ~/.cache/ms-playwright
-      - name: alone
-        run: DRAW=1 timeout 240 node tests/zz-time.mjs tests/zz-time.js 1
-      - name: four at once
-        run: |
-          (while sleep 10; do uptime; free -m | sed -n '2,3p'; done) & W=$!
-          DRAW=1 timeout 300 node tests/zz-time.mjs tests/zz-time.js 1,2 & A=$!
-          DRAW=1 timeout 300 node tests/zz-time.mjs tests/zz-time.js 3,4 & B=$!
-          wait $A $B; kill $W
-        if: always()
-      - name: the whole Chromium
-        run: CHROME_PATH=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | head -1) DRAW=1 timeout 240 node tests/zz-time.mjs tests/zz-time.js 1
+      - name: each step
+        run: DRAW=1 timeout 200 node tests/zz-time.mjs tests/zz-ops.js 1
+      - name: the lot
+        run: DRAW=1 timeout 120 node tests/zz-time.mjs tests/zz-time.js 1,2
         if: always()
