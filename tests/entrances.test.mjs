@@ -14,8 +14,10 @@ const SETUP = {
   pz: ['hospital', 'cemetery', 7, 15, 'door'],
 };
 const N = 4;
-export const parts = Object.keys(SETUP);
-export async function run(b, part) {
+// (each boss in two halves: without a graphics card one can take ten minutes)
+export const parts = Object.keys(SETUP).flatMap(k => [`${k} 1`, `${k} 2`]);
+export async function run(b, half) {
+  const [part, h] = half ? half.split(' ') : [];
   const { pg, errs, ev } = await openGame(b, { noFrames: true, draw: true });
   await pg.setViewportSize({ width: 960, height: 540 });
   for (let i = 0; i < 60 && !(await ev('fig3dOn() && !!FIG.models')); i++) await pg.waitForTimeout(250);
@@ -40,9 +42,16 @@ export async function run(b, part) {
   let n = 0,
     crypts = 0;
   for (const [bt, [id, d, stop, night, how]] of Object.entries(SETUP).filter(([k]) => !part || k === part))
-    for (let k = 0; k < N; k++) {
+    for (let k = h === '2' ? N / 2 : 0; k < (h === '1' ? N / 2 : N); k++) {
       const r = await ev(`(() => {
-        initAudio(); GS.meta.tutDone = true; GS.meta.bossSeen = {}; begin(); GS.RUN.tut = null;
+        initAudio(); GS.meta.tutDone = true; GS.meta.bossSeen = {};
+        // (begin() lays out and paints a town that newRun() then throws away for the boss's own map: from the second on
+        // that one isn't painted, which was half of all the drawing here)
+        const paint = ${n} ? ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'generateMipmap'] : [];
+        for (const f of paint) gl[f] = () => {};
+        begin();
+        for (const f of paint) delete gl[f];
+        GS.RUN.tut = null;
         GS.RUN.journey = true; GS.RUN.layout = '${id}'; GS.RUN.district = '${d}'; GS.RUN.stop = ${stop}; newRun(); GS.state = 'play'; __god();
         GS.enemies.length = 0; GS.queue = []; GS.wave = ${night}; GS.nightLive = true; GS.nightDone = false; GS.interT = 99; GS.later.length = 0;
         let seed = ${k * 7919 + 17}; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
