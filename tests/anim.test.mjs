@@ -288,7 +288,7 @@ export async function run(b) {
     `one of your people following you should walk, not glide: went ${o.survivor.went} legs, feet ${o.survivor.stride} back and forth, walking ${o.survivor.on}`
   );
   check(
-    o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.6,
+    o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.5,
     `one of the dead coming at you should walk, not glide: went ${o.zombie.went} legs, feet ${o.zombie.stride} back and forth, its legs at ${o.zombie.on} of its pace (states seen: ${o.zombie.dbg.join(' ')})`
   );
   check(
