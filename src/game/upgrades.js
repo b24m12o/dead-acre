@@ -11,7 +11,7 @@ import { hideCallouts, showStreak } from '../ui/callouts.js';
 import { AB } from './abilities.js';
 import { updateHint } from '../ui/settings-ui.js';
 import { HLOOK } from '../render/draw-player.js';
-import { NPC_TINTS, TRAITS, budSetup, makeSurvivor, rollBud, spotNear } from '../actors/backups.js';
+import { NPC_TINTS, TRAITS, anyoneLeft, budSetup, makeSurvivor, rollBud, spotNear } from '../actors/backups.js';
 import { FAVOURS } from './objectives.js';
 import { chalDone, setGearLocks, statMax } from './challenges.js';
 import { PERK_ICONS, perkIcon } from '../ui/perk-icons.js';
@@ -494,7 +494,7 @@ export function upgradePool() {
         (LV[u.id] || 0) < u.max &&
         !(u.hero && !(GS.RUN && GS.RUN.hero === u.hero)) && // the hero's own picks (below): nobody else is offered them
         !(u.buddy && !GS.buddies.some(b => b.tr === u.buddy && b.hp > 0)) && // Ruiz's and Boone's, while they're with you
-        !(u.id === 'buddy' && GS.buddies.length + (bringing() ? 1 : 0) >= 3) && // the last place is taken, or about to be
+        !(u.id === 'buddy' && (GS.buddies.length + (bringing() ? 1 : 0) >= 3 || !anyoneLeft())) && // the last place is taken, or about to be; or there's nobody left out there to come
         !(u.not && u.not.includes(w)) &&
         !(u.only && !yourGuns().some(g => u.only.includes(g)))
     );

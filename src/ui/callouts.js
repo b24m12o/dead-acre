@@ -67,6 +67,8 @@ const FIGHT_BIG = new Set([
   'Ambush',
   'Another one',
 ]);
+// (and one of your own, by name: turned.js, backups.js)
+const YOURS = / (is dead|has turned|is at rest|is here)$/;
 const FIGHT_QUIET = new Set([
   'Here they come',
   'Last surge',
@@ -102,7 +104,7 @@ export function ticker(t, sub) {
   tickT = setTimeout(() => el.classList.remove('show'), Math.max(4000, n * 60));
 }
 export function showStreak(t, sub, urgent = STREAK_URGENT[t], valid = null) {
-  if (inFight() && !FIGHT_BIG.has(t)) {
+  if (inFight() && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
     if (!FIGHT_QUIET.has(t)) ticker(t, sub);
     return;
   }

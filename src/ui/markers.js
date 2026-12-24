@@ -16,6 +16,7 @@ import { hudRects, inRect, safeLabel } from './hud.js';
 import { budTag } from '../actors/backups.js';
 import { tending } from '../actors/posts.js';
 import { jobBar } from './jobbar.js';
+import { TURN, lying } from '../actors/turned.js';
 import { drawRainUI } from '../world/weather.js';
 import { cars } from '../world/map.js';
 import { HOT, SEARCH } from '../game/evac.js';
@@ -241,6 +242,13 @@ export function markerList() {
       (Math.abs(b.x - cam.x - viewW / 2) > viewW / 2 - 20 || Math.abs(b.y - cam.y - viewH / 2) > viewH / 2 - 20)
     )
       m.push({ x: b.x, y: b.y, col: '#ff6a5a', label: `${(b.nm || 'BACKUP').toUpperCase()} ${Math.ceil(b.down)} S` }); // off screen and bleeding out: which way
+  if (GS.nightDone)
+    for (const b of GS.fallen || [])
+      if (
+        lying(b) &&
+        (Math.abs(b.x - cam.x - viewW / 2) > viewW / 2 - 20 || Math.abs(b.y - cam.y - viewH / 2) > viewH / 2 - 20)
+      )
+        m.push({ x: b.x, y: b.y, col: '#ff6a5a', label: b.nm.toUpperCase() }); // by day, where one of yours lies
   if (GS.RUN.sg && GS.RUN.sg.horde && GS.time < GS.RUN.sg.horde.t && GS.nightLive && !GS.nightDone)
     m.push({ x: GS.RUN.sg.horde.x, y: GS.RUN.sg.horde.y, col: '#ff8a6a', label: 'HORDE' });
   {
@@ -592,6 +600,7 @@ export function drawMarkersUI(toS) {
     drv = GS.truck && GS.truck.driver;
   if (riding() && GS.truck.bud) talk.push(...GS.truck.bud.filter(b => b.say)); // your people, in the cab
   if (drv && drv.say && !drv.in) talk.push(drv); // the driver in the garage talks too
+  for (const e of GS.enemies) if (e.say && !e.dead) talk.push(e); // and one of yours who has turned
   // what they just said, over their head for a moment (and what you did, over yours). Two people side by side talking
   // at once: the one who spoke first keeps its place, the later line sits above it rather than printed over it
   ui.font = `italic 600 ${12 * TS()}px "JetBrains Mono", monospace`;
@@ -620,6 +629,27 @@ export function drawMarkersUI(toS) {
     ui.fillText(t, x, y);
     ui.globalAlpha = 1;
   }
+  // one of yours who has bled out: how long before they get up, and that it's you who can stop it; by day, that it's
+  // your choice (actors/turned.js)
+  for (const s of GS.fallen || []) {
+    if (!lying(s)) continue;
+    const [bx, by] = toS(s.x, s.y);
+    if (bx < 0 || by < 0 || bx > VW || by > VH) continue;
+    const nm = s.nm.toUpperCase(),
+      night = GS.nightLive && !GS.nightDone;
+    jobBar(bx, by + 95 * GK * ZOOM + 8 * TS(), night ? s.turnT / TURN.lie : 0, {
+      label: night ? `${nm} IS TURNING · SHOOT` : `${nm} · SHOOT, OR THEY WILL GET UP`,
+      col: Math.sin(GS.time * 8) > 0 ? '#ff5a4a' : '#c23a2e',
+      text: '#ff8a7a',
+      w: 84,
+    });
+  }
+  // and one who got up: whose face that is
+  for (const e of GS.enemies)
+    if (e.was && !e.dead && e.emerge >= 1) {
+      const [bx, by] = toS(e.x, e.y);
+      if (bx > 0 && by > 0 && bx < VW && by < VH) budTag({ nm: e.was.nm, down: 1 }, bx, by + 26 * GK * ZOOM + 15);
+    }
   for (const s of talk) {
     if (s === GS.P || s.driver || !GS.buddies.includes(s)) continue;
     if (!(s.hp < s.max) && !(s.down > 0)) continue;

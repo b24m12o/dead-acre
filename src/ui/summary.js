@@ -53,6 +53,7 @@ export function summaryData(won) {
     with: (won ? R.aboard || [] : GS.buddies).filter(b => b.nm && !(b.hp <= 0)).map(b => b.nm),
     left: won ? GS.buddies.filter(b => b.nm).map(b => b.nm) : [],
     lost: (R.lost || []).slice(),
+    turned: (R.turned || []).map(q => q.nm), // of those, who is still walking (actors/turned.js)
     score: GS.score,
     kills: GS.kills,
     chain: Math.round(m.peakCombo || 0),
@@ -75,7 +76,8 @@ export function summaryText(D) {
     L.push('Guns: ' + D.guns.map(g => g.name + (g.kits.length ? ` (${g.kits.join(', ')})` : '')).join(' · '));
   if (D.ups.length) L.push('Gear: ' + D.ups.map(u => `${u.name} ${u.lv}`).join(' · '));
   if (D.with.length) L.push('With you: ' + D.with.join(', '));
-  if (D.lost.length) L.push('Lost: ' + D.lost.join(', '));
+  if (D.lost.length)
+    L.push('Lost: ' + D.lost.map(n => n + (D.turned.includes(n) ? ' (still out there)' : '')).join(', '));
   return L.join('\n');
 }
 // fill one end screen's summary box (id) and its copy button
@@ -135,7 +137,7 @@ export function renderSummary(id, won) {
         .map(n => (won ? `<b>${esc(n)}</b> ${esc(afterOf(n))}` : esc(n)))
         .concat(
           D.left.map(n => `<s>${esc(n)}</s> <i>left behind</i>`),
-          D.lost.map(n => `<s>${esc(n)}</s> <i>lost on the way</i>`)
+          D.lost.map(n => `<s>${esc(n)}</s> <i>${D.turned.includes(n) ? 'still out there' : 'at rest'}</i>`)
         ),
       'Nobody joined you'
     )}<div class="sumfoot"><button class="opt" type="button" data-copy>Copy summary</button><span class="copied" hidden>Copied</span></div></div>`;

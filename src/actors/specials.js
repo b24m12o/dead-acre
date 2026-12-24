@@ -518,6 +518,7 @@ function dragTick(e, dt, p) {
     });
   if (al > 760 * GK || e.carryT > 13) {
     b.down = Math.min(b.down || 1, 0.02); // out of reach: they're gone
+    b.taken = true; // (and their body with them: turned.js)
     b.gone = true;
     e.carry = null;
     showStreak('Taken', `${b.nm || 'They'} didn't come back`, true);

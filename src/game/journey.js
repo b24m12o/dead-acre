@@ -1368,6 +1368,7 @@ function startRide(T) {
   T.inCab = null;
   GS.buddies = [];
   GS.fallen = []; // (left behind with the place)
+  GS.leftGuns = [];
   P.ride = 'truck';
   P.inv = 1e9;
   P.vx = P.vy = 0;

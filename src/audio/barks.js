@@ -210,10 +210,18 @@ export function heroSay(kind, delay = 0) {
 // show over their head; the voice plays unless Channel 9 is on the air
 // one of your people, in their own voice, saying a line that isn't a bark (threads.js)
 export const budSay = (s, text, delay = 0) => s && text && npcSay(s, voiceOf(s), text, delay);
-export function npcSay(s, code, text, delay = 0) {
+// one of your people who has turned (actors/turned.js): something they used to say, slow and low, what's left of the
+// voice. Nobody's line is new here: it's one you've heard them say
+export function turnedSay(e) {
+  const w = e.was,
+    L = w && (w.hv ? HERO_LINES[w.hv] && HERO_LINES[w.hv].quiet : personOf(w)?.say.idle);
+  if (!L || onAir() || GS.time < lastEnd + 0.3) return;
+  npcSay(e, w.hv ? 'P' + w.hv : w.vo, pick(L), 0, 0.74);
+}
+export function npcSay(s, code, text, delay = 0, rate = 1) {
   if (!s || !text) return;
   const c = clip(code, text),
-    dur = c ? c.dur : 1.2 + text.length * 0.05;
+    dur = (c ? c.dur : 1.2 + text.length * 0.05) / rate;
   s.say = { txt: text, t: GS.time + delay, end: GS.time + delay + dur + 1.3 };
   lastEnd = Math.max(lastEnd, GS.time + delay + dur);
   if (!c) return;
@@ -224,6 +232,7 @@ export function npcSay(s, code, text, delay = 0) {
       out = spat(s.x, s.y);
     if (!out) return;
     src.buffer = b;
+    src.playbackRate.value = rate;
     g.gain.value = 0.3;
     src.connect(g);
     g.connect(out);

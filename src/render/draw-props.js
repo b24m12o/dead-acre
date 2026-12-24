@@ -19,6 +19,7 @@ import {
   FIGK,
   drawCar3D,
   drawHero3D,
+  drawLeftGun,
   drawPick3D,
   drawStreet3D,
   figFlush,
@@ -488,6 +489,7 @@ export function drawCasters() {
   for (const k of GS.boonDrops || []) if (vis(k.x, k.y, 40) && pickup3D(k, true)) push(k.y, drawBoonPick, k);
   for (const h of GS.chutesDown) if (vis(h.x, h.y, 160)) push(h.cy - 30, drawChuteDown, h);
   if (!GS.NOHERO || GS.SHMODE === 1) for (const b of GS.buddies) push(b.y, drawRanger, b);
+  for (const b of GS.leftGuns || []) if (vis(b.x, b.y)) push(b.y - 19, drawLeftGun, b); // the gun of one who got up without it
   for (const b of GS.fallen || []) if (vis(b.x, b.y)) push(b.y - 18, drawHero3D, b); // (lying: under whoever stands by them)
   for (const b of victims) if (vis(b.x, b.y)) push(b.y - 18, drawHero3D, b); // (the town's own dead: the same)
   for (const c of crystals) if (c.alive && vis(c.x, c.y)) push(c.y + 16, drawCrystal, c);

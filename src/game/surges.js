@@ -26,6 +26,22 @@ import { BOSS_PRE, bossEntrance, bossName, bossType } from './boss-flow.js';
 import { digPits } from '../actors/grave-pits.js';
 import { tutStart, tutWanted } from './tutorial.js';
 import { dirReset } from './director.js';
+import { turnedNight } from '../actors/turned.js';
+import { freeSpot } from '../actors/backups.js';
+import { LV } from './state.js';
+import { UP } from './upgrades.js';
+// nobody starts this road alone for long: a little way into the first night one of the eight comes in off the street
+// and stays (after the training, if there's any). They're who the rest of it is about (actors/turned.js)
+function firstOne() {
+  if (!GS.RUN || !GS.RUN.journey || GS.RUN.hm || GS.RUN.practice || GS.wave > 1 || GS.buddies.length) return;
+  if (GS.state === 'over' || GS.state === 'menu') return;
+  const at = GS.state === 'play' && !GS.RUN.tut && !GS.streakCur && freeSpot(560, 900, true); // (no further: past 950 they are fetched to you, core/update.js)
+  if (!at) return void GS.later.push({ t: 1.5, fn: firstOne });
+  LV.buddy = (LV.buddy || 0) + 1;
+  UP.find(u => u.id === 'buddy').apply();
+  const b = GS.buddies[GS.buddies.length - 1];
+  [b.x, b.y] = at; // from out of sight, at a run
+}
 // a night comes in surges, each bigger than the last, with a breather between: two on the first nights, three from
 // the third, the last of them near half the night. Where each breaks moves a little, so a night can't be counted ahead
 function surgeCuts(m, w) {
@@ -288,6 +304,8 @@ export function startWave() {
       ttype[i] = 4;
       GS.flowTile = -1;
     }
+  turnedNight(); // (the last night: those you left behind: actors/turned.js)
+  if (GS.wave === 1) GS.later.push({ t: 9, fn: firstOne });
   if (tutWanted()) tutStart();
   if (!GS.RUN.tut && !GS.RUN.practice && GS.wave <= 2) GS.later.push({ t: 6, fn: () => tip('ability') });
   if (!GS.RUN.hm) statMax('maxNight', GS.wave - 1); // Horde Mode's waves are not nights of the campaign

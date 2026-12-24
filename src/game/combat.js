@@ -63,6 +63,7 @@ import { bossDown, bossName } from './boss-flow.js';
 import { hordeBlast, hordeKilled } from './horde.js';
 import { TRAP, giveTraps, trapKitShow } from './traps.js';
 import { dropCarried, sporeBurst } from '../actors/specials.js';
+import { turnedDown } from '../actors/turned.js';
 import { PIT } from '../actors/grave-pits.js';
 import { bark, heroSay, nearestUp } from '../audio/barks.js';
 GS.HITB = null; // the player's bullet being resolved right now (gun family for boss armour)
@@ -772,6 +773,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     sfx.streak();
     heroSay('streak', 0.5);
   }
+  if (e.was) turnedDown(e); // one of your own people, put down (turned.js)
   boonDrop(e); // now and then, what one in uniform carried (boons.js)
   pouchDrop(e); // and what anyone had in their pockets, for the run (pockets.js)
   if (e.elite) {
@@ -841,6 +843,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     blownBuck = B && B.pellet && B.ox !== undefined && Math.hypot(B.x - B.ox, B.y - B.oy) < 60 * GK;
   const overkill =
     !big &&
+    !e.was && // (one of your own: whole)
     (e.type === 'hopper' ||
       (src !== 'boom' && dmg > e.maxHp * 0.75 && (!round || blownBuck)) ||
       (src === 'boom' && e.r < 26 && Math.random() < 0.4) ||
