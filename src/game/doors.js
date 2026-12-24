@@ -173,7 +173,7 @@ export function tickDoors(dt) {
         b.x,
         b.y - 36,
         b.key === 'chain'
-          ? 'Chained shut · from the outside'
+          ? 'Chained shut · the dead are inside'
           : b.key === 'master'
             ? 'Locked · the night clerk has the master key'
             : 'Locked · the pharmacist has the keys',

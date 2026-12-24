@@ -187,7 +187,7 @@ const rowBuf = () => {
 const VS = shadow => `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aN; layout(location=2) in uvec2 aB; layout(location=3) in vec4 aW; layout(location=4) in float aRow; layout(location=5) in uint aC;
-uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp; uniform int uLive;
+uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp; uniform int uLive; uniform vec2 uSide;
 out vec3 vC; out vec3 vN; out vec3 vO; out vec3 vW; out float vAO; out float vS; out vec4 vM; flat out vec4 vK; flat out vec3 vF; flat out vec3 vE; flat out vec3 vH; flat out vec3 vSk;
 vec4 T(int x, int r){ return texelFetch(uBones,ivec2(x,r),0); }
 const vec3 HAT[16]=vec3[16](vec3(0.55,0.1,0.08),vec3(0.8,0.78,0.72),vec3(0.1,0.12,0.2),vec3(0.06,0.06,0.07),vec3(0.86,0.7,0.1),vec3(0.86,0.38,0.07),vec3(0.82,0.82,0.78),vec3(0.2,0.32,0.2),
@@ -216,7 +216,7 @@ void main(){
   vec4 E=T(${NB * 3},r); // its eye (x, y), how solid it is, the flare of a hit
   vK=vec4(E.z,E.w,T(${NB * 3 + 7},r).w,T(${NB * 3 + 6},r).w);
   vec2 g; float shf=0.0;
-  if(uMode==0){ g=W.xy-vec2(0.0,W.z*uTilt); } // seen from a camera tilted toward the top of the screen: each unit of height a little way up it
+  if(uMode==0){ g=vec2(W.x,uSide.x>0.0?mix(uSide.y,W.y,uSide.x):W.y)-vec2(0.0,W.z*uTilt); } // seen from a camera tilted toward the top of the screen: each unit of height a little way up it
   else if(uMode==1){ g=W.xy+uSun*max(W.z,0.0); } // the moon's shadow
   else { vec2 d=W.xy-uLight.xy; float l=max(length(d),1.0); // a lamp's (uMode 2) or your flashlight's (3), thrown away from it
     float hz=max(W.z,0.0), off=uMode==2?min(uLight.w,hz*l/max(34.0,uLight.z-hz)):min(hz*${SH3}*(0.55+l/${(150 * GK).toFixed(2)}),hz*${SH3}+${(30 * GK).toFixed(2)}); /* the torch's: as long as the pictured figures' (sprites.js), never a ghost down the beam */
@@ -542,7 +542,7 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
 }`;
 const FS = shadow => `#version 300 es
 precision highp float; precision highp int;
-uniform float uShA; uniform int uInk;
+uniform float uShA; uniform int uInk; uniform vec4 uBack;
 in vec3 vC; in vec3 vN; in vec3 vO; in vec3 vW; in float vAO; in float vS; in vec4 vM; flat in vec4 vK; flat in vec3 vF; flat in vec3 vE; flat in vec3 vH; flat in vec3 vSk;
 uniform vec4 uB; uniform vec4 uHC; uniform int uKit; uniform int uLive;
 ${shadow ? 'layout(location=0) out vec4 o0;' : 'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;'}
@@ -554,6 +554,7 @@ void main(){
     shadow
       ? 'o0=vec4(uShA*a*(1.0-0.7*smoothstep(0.2,1.0,vS)));' // (a lamp's shadow pales as it runs out from the figure: the lamp's head isn't a point, and a long one is mostly penumbra. Hard to its tip, every body in a crowd under a lamp threw a long dark spoke, and the street between them came up as bands of light)
       : `if(uInk==1){ float s=a*uShA; o0=vec4(0.0,0.0,0.0,s); o1=vec4(0.0); o2=vec4(0.5*s,0.5*s,0.1*s,s); return; }
+  if(uInk==2){ o0=vec4(vec3(0.016,0.013,0.011),1.0); o1=vec4(uBack.rgb*uBack.w*0.42,1.0); o2=vec4(0.5,0.5,0.0,1.0); return; } // behind a lit window (behindGlass): a shape against the light, paler the further back in the room
   vec3 n=vN*inversesqrt(max(dot(vN,vN),1e-8)); float nz=max(n.z,0.0), seed=vK.z*61.0;
   vec3 c=vC;
   // the shirt's pattern, on the body as it was cut: plaid, stripes, an open jacket or vest over it, or plain
@@ -6353,6 +6354,33 @@ const into = (g, row) => {
   if (!g.rows.length) runs.push(g);
   g.rows.push(row);
 };
+// one of the dead behind a lit window (game/moments.js): its shape against the light, only inside the pane (x0, y0 to
+// x1, y1 on the street as it's seen). haze: how far back from the glass it stands, 0 (against it) to 1
+let BACK = null;
+// (seen more from the front than the street is, or all there'd be in a pane is the tops of their heads: how much a unit
+// of height is up the screen, and how much of its depth, toward you or away, is left)
+export const PANE = { tilt: 0.62, side: 0.2 };
+export function behindGlass(e, x0, y0, x1, y1, haze) {
+  if (!fig3dOn() || mode()) return;
+  figFlush();
+  flush();
+  const vp = gl.getParameter(gl.VIEWPORT),
+    kx = vp[2] / viewW,
+    ky = vp[3] / viewH,
+    l = Math.round((x0 - GS.camX) * kx),
+    r = Math.round((x1 - GS.camX) * kx),
+    t = Math.round((y0 - GS.camY) * ky),
+    b = Math.round((y1 - GS.camY) * ky);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(vp[0] + l, vp[1] + vp[3] - b, Math.max(0, r - l), Math.max(0, b - t));
+  BACK = [0.95, 0.52, 0.17, haze];
+  BACK.y = e.y;
+  CLR = true; // (its depth is its own, and nobody's out in the street)
+  if (drawFig3D(e)) figFlush();
+  BACK = null;
+  CLR = true;
+  gl.disable(gl.SCISSOR_TEST);
+}
 export function figFlush() {
   if (!queue.length || (held && queue.length < 300)) return;
   flush();
@@ -6408,7 +6436,8 @@ export function figFlush() {
   gl.uniform1i(u.uBones, 7);
   if (CAM) gl.uniform4f(u.uCam, CAM[0], CAM[1], CAM[2], CAM[3]);
   else gl.uniform4f(u.uCam, GS.camX, GS.camY, viewW, viewH);
-  if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : TILT);
+  if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : BACK ? PANE.tilt : TILT);
+  if (u.uSide) gl.uniform2f(u.uSide, BACK ? PANE.side : 0, BACK ? BACK.y : 0);
   gl.uniform1i(u.uMode, m);
   gl.uniform2f(u.uSun, SUNV[0], SUNV[1]);
   if (m === 2) {
@@ -6416,7 +6445,10 @@ export function figFlush() {
     gl.uniform4f(u.uLight, lx, ly, lh / SH3, 50); // the lamp's head as high over these figures as over the pictured ones (they stand taller in their own units)
   } else if (m === 3) gl.uniform4f(u.uLight, GS.FLX, GS.FLY, 0, 0);
   if (m) gl.uniform1f(u.uShA, GS.SHS || 0.6);
-  if (prog === P.body) gl.uniform1i(u.uInk, ink ? 1 : 0);
+  if (prog === P.body) {
+    gl.uniform1i(u.uInk, BACK ? 2 : ink ? 1 : 0);
+    if (BACK) gl.uniform4f(u.uBack, ...BACK);
+  }
   gl.bindBuffer(gl.ARRAY_BUFFER, rowBuf());
   if (rbAt + n > ROWBUF) {
     gl.bufferData(gl.ARRAY_BUFFER, ROWBUF * 4, gl.DYNAMIC_DRAW);
