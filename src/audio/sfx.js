@@ -252,6 +252,40 @@ export const sfx = {
       tone(rand(1500, 2900), 0.05, 'triangle', 0.018, 0.97, d, 0, b);
     }
   },
+  // the Guard's heavy gun (game/guardpost.js): the crack of a rifle and a door slammed under it
+  heavyGun() {
+    playS('lmg', 0.5, rand(0.7, 0.75), 0, 0.03);
+    tone(rand(66, 74), 0.17, 'sine', 0.34, 0.5);
+    noise(0.09, 0.26, 900, 180, 'lowpass');
+    noise(0.03, 0.05, 5200, 3000, 'highpass', 0.05); // (the belt's links)
+  },
+  // a belt into it: the cover up; the rounds laid in; the cover down and the handle hauled back and let go
+  beltIn(k) {
+    if (k === 0) {
+      tone(760, 0.05, 'triangle', 0.05, 0.8);
+      noise(0.05, 0.14, 3200, 1600, 'bandpass', 0.03);
+    } else if (k === 1)
+      for (let i = 0; i < 7; i++) {
+        const d = i * 0.045 + rand(0, 0.02);
+        tone(rand(2300, 3100), 0.04, 'triangle', 0.018, 0.96, d);
+        noise(0.025, 0.07, 4200, 2600, 'bandpass', d);
+      }
+    else {
+      noise(0.06, 0.24, 1900, 700, 'bandpass');
+      tone(420, 0.06, 'triangle', 0.07, 0.7);
+      noise(0.05, 0.18, 2600, 1300, 'bandpass', 0.2);
+      noise(0.06, 0.26, 2100, 800, 'bandpass', 0.34);
+      tone(300, 0.07, 'triangle', 0.08, 0.7, 0.34);
+    }
+  },
+  // a foot on a mine
+  mineClick(x, y) {
+    if (!thr('mineClick', 60)) return;
+    const b = spat(x, y);
+    tone(1900, 0.03, 'square', 0.07, 0.7, 0, 0, b);
+    noise(0.025, 0.2, 3600, 2200, 'bandpass', 0, b);
+    tone(1300, 0.03, 'square', 0.05, 0.7, 0.05, 0, b);
+  },
   // a refrigerated trailer's motor, heard a second or so at a time while you're by it: a small diesel, idling
   motor(x, y) {
     if (!thr('reefer', 900)) return;

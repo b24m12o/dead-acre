@@ -32,7 +32,7 @@ import {
   fade,
   leaveAfter,
   markRoadOut,
-  nextStop,
+  nextName,
   placeArrival,
   roadOutLive,
   stopNow,
@@ -237,8 +237,8 @@ export function nightCleared() {
         ? `Horde ${GS.wave} is dead · set your traps for the next one`
         : leaveAfter(GS.wave)
           ? chaseStop()
-            ? `Night ${GS.wave} survived · no night here: the truck runs for ${nextStop().name} tonight` // (and the night is the ride: chase.js)
-            : `Night ${GS.wave} survived · ${leaveAfter(GS.wave) === 'truck' ? (truckPlan() === 'garage' ? 'a truck in a garage here can take you' : 'a truck is coming to take you') : 'time to move on'} to ${nextStop().name}`
+            ? `Night ${GS.wave} survived · get the truck running: tonight you drive to ${nextName()}` // (and the night is the ride: chase.js)
+            : `Night ${GS.wave} survived · ${leaveAfter(GS.wave) === 'truck' ? (truckPlan() === 'garage' ? 'a truck in a garage here can take you' : 'a truck is coming to take you') : 'time to move on'} to ${nextName()}`
           : `Night ${GS.wave} survived · ${FINAL_NIGHT - GS.wave} to go`
     );
     GS.RUN.dawnX = GS.RUN.tellT = 0;
@@ -301,12 +301,12 @@ function planDawn() {
         fn: () =>
           GS.nightDone &&
           showStreak(
-            'The chopper comes tomorrow',
+            'The helicopter comes after this night',
             'All the dead will come too · the landing zone is marked · set your traps around it',
             true
           ),
       });
-    } // the last dawn: where the bird will land, and everything the convoy can spare to hold it
+    } // the last dawn: where the helicopter will land, and everything the convoy can spare to hold it
     if (GS.RUN.journey && BOSS_HORDE_J[GS.wave + 1]) {
       const kit = { mine: 3, drum: 2, noise: 1, rig: 1 };
       dropKit(kit, 6);
@@ -444,7 +444,7 @@ function arrive(note = '') {
             undefined,
             undefined,
             undefined,
-            `Its crate · ammo and ${L.picks} ${L.picks > 1 ? 'picks' : 'pick'} of gear`
+            `The boss’s crate · ammo and ${L.picks} free gear ${L.picks > 1 ? 'cards' : 'card'}`
           );
           if (cr) cr.bossPicks = L.picks;
         }
@@ -470,7 +470,7 @@ export function resumeDawn() {
     GS.RUN.hm
       ? `Horde ${GS.wave} is down · back on the air`
       : GS.RUN.moveOut
-        ? `Night ${GS.wave} survived · on to ${nextStop().name}`
+        ? `Night ${GS.wave} survived · on to ${nextName()}`
         : `Night ${GS.wave} survived · ${FINAL_NIGHT - GS.wave} to go`
   );
   if (GS.RUN.moveOut) {
@@ -504,7 +504,7 @@ export function resumeDawn() {
       fn: () =>
         GS.nightDone &&
         showStreak(
-          'The chopper comes tomorrow',
+          'The helicopter comes after this night',
           'All the dead will come too · the landing zone is marked · set your traps around it',
           true
         ),

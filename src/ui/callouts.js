@@ -71,7 +71,8 @@ const FIGHT_BIG = new Set([
   'Rescue the survivor',
   'Hold the house',
   'Bring in Dr. Hale',
-  'Keep the relay powered',
+  'Defend the radio generator',
+  'All of them are coming',
 ]);
 // (and one of your own, by name: turned.js, backups.js)
 const YOURS = / (is down|is dead|has turned|is at rest|is here)$/;
@@ -171,7 +172,13 @@ function lineTick() {
   }
 }
 export function showStreak(t, sub, urgent = STREAK_URGENT[t], valid = null) {
-  if (inFight() && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
+  // the wait for the helicopter is a fight like any other; and on the truck's gun or the helicopter's, the middle of the
+  // screen is for what to shoot, not for how well you're doing
+  if (GS.evac || (GS.P && GS.P.ride)) {
+    if (LINE_LOW.test(t)) return ticker(t, sub);
+    if (FIGHT_QUIET.has(t) && t !== 'Here they come') return;
+  }
+  if ((inFight() || (GS.evac && !GS.P.ride)) && !FIGHT_BIG.has(t) && !YOURS.test(t)) {
     if (!FIGHT_QUIET.has(t)) ticker(t, sub);
     return;
   }

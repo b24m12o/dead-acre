@@ -56,7 +56,7 @@ export function startChase(T) {
   GS.bossDue = true; // (the night isn't over while it's up, and the band plays it)
   T.hp = T.max = CHASE.hp;
   GS.RUN.chase = { boss: s.chase, t: 0, comeT: 3.2, atkT: 3.5, hold: false, smokeT: 0, warned: 0 };
-  banner(`Night ${GS.wave}`, 'The run for the bridge · something on the road heard the engine', true, 3);
+  banner(`Night ${GS.wave}`, 'Ride to the bridge · something big heard the truck', true, 3);
   return true;
 }
 // what the truck can do: slower as it's hurt; stopped dead if it's wrecked, or held at the end of the road
@@ -91,7 +91,7 @@ export function tickChase(dt, T, r) {
     if (T.stall) {
       T.stall = false;
       T.hp = Math.max(T.hp, T.max * 0.25);
-      GS.later.push({ t: 2.2, fn: () => showStreak('He gets it going again', 'Climb back on at the back') });
+      GS.later.push({ t: 2.2, fn: () => showStreak('The truck drives again', 'Get back in at the back') });
     } // (it coughs back into life: there's no one left to stop it; it waits for you: journey.js)
   }
   // the first thing it throws: you can shoot it down (said once, as it comes)
@@ -102,25 +102,25 @@ export function tickChase(dt, T, r) {
     GS.ebullets.some(q => q.owner === e && (q.k === 'sign' || q.k === 'tire') && !q.shot)
   ) {
     C.toldShoot = true;
-    showStreak('Shoot it down', 'What it throws can be hit before it reaches the truck', true);
+    showStreak('Shoot what it throws', 'Hit it in the air, before it hits the truck', true);
   }
   // at the end of the road it gets round in front of you: the truck can't get past it
   if (e && !C.hold && r.s > r.path.len - CHASE.hold) {
     C.hold = true;
-    showStreak('It’s in front of us', 'He can’t get past it · kill it', true);
+    showStreak('It blocks the road', 'The truck can’t pass · kill it', true);
   }
   // the roadblock's fuel drum: shot, it blows the wrecks clear
   const B = r.block;
   if (B && B.hp > 0 && B.drum && !B.drum.dead && !C.toldDrum && B.s - r.s < 520 && GS.P.ride) {
     C.toldDrum = true;
-    showStreak('Fuel drum in the gap', 'Shoot it and the wrecks blow clear', true);
+    showStreak('Wrecks block the road', 'Shoot the fuel drum to blow them away', true);
   } // (as the wrecks come into view: the camera looks ahead at them from here, camera.js. Nothing said it before)
   if (B && B.drum && B.drum.dead && B.hp > 0) {
     B.hp = 0;
     B.pv = 300;
     B.fwd += 6;
-    floatText(B.cx, B.cy - 50, 'Blown clear', '#ffd08a', 18);
-    showStreak('Blown clear', 'The road is open');
+    floatText(B.cx, B.cy - 50, 'Boom', '#ffd08a', 18);
+    showStreak('The road is open', 'The truck drives on');
   }
   // hurt, it shows: smoke off the engine, then fire
   const k = T.hp / T.max;
@@ -219,13 +219,13 @@ export function truckHit(dmg, x, y) {
   const C = GS.RUN.chase;
   if (C && T.hp < T.max * 0.5 && !(C.warned & 1)) {
     C.warned |= 1;
-    showStreak('The truck can’t take much more', 'Keep it off us', true);
+    showStreak('The truck is nearly broken', 'Keep it away from the truck', true);
   }
   if (T.hp <= 0) {
     T.stall = true;
     noise(0.7, 0.1, 300, 80, 'lowpass');
     shake(0.6);
-    showStreak('The engine’s dead', 'Off the truck · fight it on foot', true);
+    showStreak('The truck has stopped', 'Fight it on foot', true);
     jumpDown(T);
   }
 }

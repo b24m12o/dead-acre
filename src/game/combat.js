@@ -52,7 +52,10 @@ import { scorchWalls, wallHit } from '../world/wear.js';
 import { WINDX, blastWorld } from '../world/physics.js';
 import { shockStreet } from '../world/shock.js';
 import { poolBox } from './pool.js';
+import { garageRap } from './journey.js';
+import { spanRap } from './drawbridge.js';
 import { parkBlast } from './truckpark.js';
+import { guardBlast, guardKeep } from './guardpost.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -105,11 +108,11 @@ function bossDefense(e, dmg, src, hx, hy) {
   if (src === 'fire' && D.fire) dmg *= D.fire;
   if (src === 'fire' && bt === 'grave' && !e.lant) {
     dmg *= 2;
-    tag = tag || ['Oil-soaked', '#ffb070'];
+    tag = tag || ['He burns well', '#ffb070'];
   } // the lantern oil on its coat
   if (e.st === 'pit') {
     dmg *= PIT.dmg;
-    tag = tag || ['In the grave', '#ffcf3a'];
+    tag = tag || ['Stuck', '#ffcf3a'];
   } // down in an open grave to the chest, he can't turn a hit (actors/grave-pits.js)
   if (open) {
     dmg *= 1.3;
@@ -131,19 +134,19 @@ function bossDefense(e, dmg, src, hx, hy) {
     if (bt === 'roadkill' && !e.sign) fr = 1;
     if (bt === 'abom' && fam === 'shotgun' && GS.P && d2(GS.P.x, GS.P.y, e.x, e.y) < (D.crack + e.r) ** 2) {
       fr = 0.9;
-      if (front) tag = ['Plates crack', '#ffd08a'];
+      if (front) tag = ['The shotgun breaks its armour', '#ffd08a'];
     }
     if (
       (bt === 'roadkill' && e.sign && b && b.ap) ||
       (bt === 'roadkill' && e.sign && b && (b.gun === 'hunter' || b.gun === 'lever'))
     ) {
       fr = D.ap;
-      if (front) tag = ['Through the sign', '#ffd08a'];
+      if (front) tag = ['The rifle goes through', '#ffd08a'];
     }
     if (bt === 'chief' && fam === 'shotgun') fr = Math.min(fr, D.buck); // buckshot just bounces off the turnout coat
     if (bt === 'chief' && fam === 'rifle') {
       fr = Math.max(fr, D.rifle);
-      if (front) tag = ['Cuts the gear', '#ffd08a'];
+      if (front) tag = ['The rifle goes through', '#ffd08a'];
     }
     if (front && fr < 1 && bt === 'roadkill' && e.sign) {
       e.signWear = (e.signWear || 0) + dmg * (1 - fr);
@@ -155,7 +158,9 @@ function bossDefense(e, dmg, src, hx, hy) {
     if (front && fr < 1) {
       dmg *= fr;
       armor = fr < 0.7;
-      if (armor) tag = bt === 'grave' ? ['Spade blocks', '#9aa4ae'] : ['Armoured', '#9aa4ae'];
+      if (armor)
+        tag =
+          bt === 'grave' ? ['The spade stops it · shoot his back', '#9aa4ae'] : ['Armour · shoot its back', '#9aa4ae'];
     } else if (back && !slab) {
       dmg *= D.back;
       crit = true;
@@ -172,14 +177,14 @@ function bossDefense(e, dmg, src, hx, hy) {
     if (!e.slabGone) {
       dmg *= 0.5;
       armor = true;
-      tag = ['Headstone', '#9aa4ae'];
+      tag = ['The stone stops it · keep shooting', '#9aa4ae'];
     }
   }
   if (bt === 'chief' && !e.tankGone && gun && back) {
     dmg *= 1.25;
     tankHit(e, dmg, hx, hy);
   } // the air pack on its back
-  if (tag && (b || src === 'fire') && thr('btag' + tag[0], tag[0] === 'Armoured' ? 2600 : 1600)) {
+  if (tag && (b || src === 'fire') && thr('btag' + tag[0], armor ? 3200 : 1600)) {
     floatText(e.x, e.y - (e.z || 0) - e.r - 34 * GK, tag[0], tag[1], 15);
     GS.texts[GS.texts.length - 1].nf = true;
     GS.texts[GS.texts.length - 1].life = 1.1;
@@ -386,7 +391,7 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
       e.stunT = Math.max(e.stunT || 0, 0.8);
       e.busyT = Math.max(e.busyT || 0, 1.2);
       sfx.grunt(e.x, e.y, true);
-      showStreak('It is stunned', 'Shoot now');
+      if ((e.stgN = (e.stgN || 0) + 1) < 4) showStreak('It is stunned', 'Shoot now'); // (you know it after that)
     }
   }
   if (
@@ -770,7 +775,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
   if (stat('kills') % 50 === 0) checkChal();
   const STREAKS = { 20: 'Killing spree', 40: 'Rampage', 75: 'Butcher', 120: 'Corpse collector', 200: 'Massacre' };
   if (STREAKS[GS.combo]) {
-    showStreak(STREAKS[GS.combo], `${GS.combo} chain`);
+    showStreak(STREAKS[GS.combo], `${GS.combo} kills in a row`);
     sfx.streak();
     heroSay('streak', 0.5);
   }
@@ -1234,15 +1239,17 @@ export function impact(x, y, b) {
     ty = Math.floor((y + b.vy * 0.02) / TILE),
     t = tx >= 0 && ty >= 0 && tx < MW && ty < MH ? ttype[ty * MW + tx] : 1,
     back = Math.atan2(-b.vy, -b.vx);
-  if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && isBlock(t)) wallHit(ty * MW + tx, x, y);
+  const wall = tx >= 0 && ty >= 0 && tx < MW && ty < MH && isBlock(t),
+    rap = wall && (garageRap(ty * MW + tx) || spanRap(x, y)); // (the truck's garage, its steel door down; the bridge's box)
+  if (wall) wallHit(ty * MW + tx, x, y);
   if (dinerDoor(tx, ty, x, y, b)) return; // the diner's chained door
   // and what it sounds like where it went in: sheet steel, a wooden post, brick (it was silent, a car the gun's own
   // dry click)
-  sfx.impact(x, y, t === 6 || t === 9 || t === 4 ? 'metal' : t === 3 ? 'wood' : 'wall');
+  sfx.impact(x, y, t === 6 || t === 9 || t === 4 || rap ? 'metal' : t === 3 ? 'wood' : 'wall');
   if (t === 6) {
     sparks(x, y, [1, 0.85, 0.5], 7, 320, back, 0.9);
     hitCar(tx, ty, b.dmg, x, y);
-  } else if (t === 9 || t === 4) sparks(x, y, [1, 0.9, 0.6], 6, 300, back, 0.9);
+  } else if (t === 9 || t === 4 || rap) sparks(x, y, [1, 0.9, 0.6], 6, 300, back, 0.9);
   else if (t === 3) {
     chips(x, y, 2, [0.4, 0.3, 0.2], 3, 160);
   } else {
@@ -1342,7 +1349,10 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
   if (dmg > 0)
     for (const c of cars)
       if (!c.dead && d2(x, y, c.x, c.y) < (Rg + 50) ** 2) damageCar(c, dmg * 1.5 * fall(c.x, c.y, 0.2) + 40);
-  if (dmg > 0) parkBlast(x, y, Rg);
+  if (dmg > 0) {
+    parkBlast(x, y, Rg);
+    guardBlast(x, y, Rg);
+  }
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 18 * GK) ** 2) {
       const cc = c;
@@ -1426,7 +1436,7 @@ export function dropCrate(gun, alt, kits, note, alt2, title) {
       x = clamp(GS.P.x + Math.cos(a) * d, 4 * TILE, WW - 4 * TILE),
       y = clamp(GS.P.y + Math.sin(a) * d, 4 * TILE, WH - 4 * TILE);
     if (blockPt(x, y) || blockPt(x + 20, y) || blockPt(x - 20, y) || blockPt(x, y + 20) || blockPt(x, y - 20)) continue;
-    if (!reachPt(x, y) && k < 36) continue; // never in a yard you can't get into
+    if ((!reachPt(x, y) || guardKeep(x, y)) && k < 36) continue; // never among the Guard's mines, nor in a yard you can't get into
     if (
       houses.some(
         o =>

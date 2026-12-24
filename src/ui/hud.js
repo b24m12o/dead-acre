@@ -3,7 +3,7 @@ import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { TS } from '../core/settings.js';
 import { GS } from '../core/gs.js';
-import { gunPic, picWidth } from './gunpics.js';
+import { gunPic, modelPic, picWidth } from './gunpics.js';
 import { lvBank, lvRest, lvWait } from '../game/upgrades.js';
 import { $ } from '../core/errors.js';
 import { clamp } from '../core/util.js';
@@ -155,6 +155,23 @@ function hudFade() {
   const rt = important ? 1 : 0.62;
   HUDF.radarA += (rt - HUDF.radarA) * Math.min(1, dt * 3);
 }
+// the gun itself over its name, as it is (gunpics.js)
+function panelPic(id, of) {
+  if (hc.gunPic === id) return;
+  const pic = of(id),
+    cv = $('gunPic');
+  cv.hidden = !pic;
+  hc.gunPic = pic ? id : null;
+  if (!pic) return;
+  const c = cv.getContext('2d'),
+    w = picWidth(pic, 424),
+    k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
+  c.clearRect(0, 0, 440, 110);
+  c.shadowColor = 'rgba(0,0,0,0.8)';
+  c.shadowBlur = 8;
+  c.shadowOffsetY = 4;
+  c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
+}
 function gunPanel() {
   // Compact never expands on its own: pickups and swaps show inside the compact panel
   const full = GS.meta.hud && GS.meta.hud.size === 'full',
@@ -194,15 +211,28 @@ function gunPanel() {
     g2.classList.toggle('riding', !!T);
     $('gauge').classList.toggle('riding', !!T);
     if (T) {
-      setT('gunName', T.over > 0 ? 'Overheated' : heli ? 'Door gun' : 'Truck gun');
+      setT('gunName', T.over > 0 ? 'Too hot' : heli ? 'Door gun' : 'Truck gun');
       $('gunName').classList.toggle('rl', T.over > 0);
       if (hc.gunAmmo !== 'ride') {
         hc.gunAmmo = 'ride';
         $('gunAmmo').className = 'ga';
-        $('gunAmmo').innerHTML = '<b>belt</b> · hold to fire';
+        $('gunAmmo').innerHTML = '<b>∞</b>';
       }
       return;
     } // on the truck's gun: your own gun and your ability wait until you're down off it
+    const K = GS.guard && GS.guard.on ? GS.guard : null;
+    if (K) {
+      panelPic('st_hmg', modelPic);
+      setT('gunName', K.load > 0 ? 'Loading…' : 'Heavy gun');
+      $('gunName').classList.toggle('rl', K.load > 0);
+      const k = 'hmg' + K.rounds + '|' + K.carry;
+      if (hc.gunAmmo !== k) {
+        hc.gunAmmo = k;
+        $('gunAmmo').className = 'ga' + (!K.rounds && !K.carry ? ' out' : K.rounds <= 12 ? ' low' : '');
+        $('gunAmmo').innerHTML = `<b>${K.rounds}</b> / ${K.carry} ${K.carry === 1 ? 'belt' : 'belts'}`;
+      }
+      return;
+    } // at the Guard's gun: what's in it, and the belts you have with you
   }
   const G = GUNS[GS.P.gun],
     mag = GS.P.mag[GS.P.gun],
@@ -215,30 +245,14 @@ function gunPanel() {
       ? 'Reloading…'
       : G.name +
           (GS.P.gun === 'rifle' && (standing(GS.P) || S.evo.marks) && GS.time - (GS.P.lastShotT || -9) < 1.2
-            ? ' · braced'
+            ? ' · steady aim'
             : GS.P.gun === 'lmg' && GS.time - (GS.P.lastShotT || -9) < 0.22
               ? ' · slowed'
               : '')
   );
   $('gunName').classList.toggle('rl', rl);
   $('gunCur').classList.toggle('sw', now < (HUDF.swapT || 0));
-  if (hc.gunPic !== GS.P.gun) {
-    // the gun itself over its name, as it is (gunpics.js)
-    const pic = gunPic(GS.P.gun),
-      cv = $('gunPic');
-    cv.hidden = !pic;
-    if (pic) {
-      hc.gunPic = GS.P.gun;
-      const c = cv.getContext('2d'),
-        w = picWidth(pic, 424),
-        k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
-      c.clearRect(0, 0, 440, 110);
-      c.shadowColor = 'rgba(0,0,0,0.8)';
-      c.shadowBlur = 8;
-      c.shadowOffsetY = 4;
-      c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
-    }
-  }
+  panelPic(GS.P.gun, gunPic);
   const ak = rl + '|' + mag + '|' + res + '|' + pl;
   if (hc.gunAmmo !== ak) {
     hc.gunAmmo = ak;
@@ -246,7 +260,7 @@ function gunPanel() {
     ga.className =
       'ga' + (rl ? ' rl' : !mag && !res ? ' out' : mag <= Math.ceil(magSize(GS.P.gun) * 0.2) ? ' low' : '');
     ga.innerHTML =
-      `<b>${mag}</b> / ${res === null ? '∞' : res === 0 && mag > 0 ? '<s class="lastmag">0 · last mag</s>' : res}` +
+      `<b>${mag}</b> / ${res === null ? '∞' : res === 0 && mag > 0 ? '<s class="lastmag">last mag</s>' : res}` +
       (pl ? `<i class="plus">+${pl}</i>` : '');
   }
   const fl = q => {
@@ -336,29 +350,29 @@ export function updateHud() {
       ? 'Get ready'
       : GS.evac && !GS.evac.leave
         ? GS.evac.ride
-          ? 'The ride out'
-          : 'Get to the chopper'
+          ? 'Flying home'
+          : 'Go to the helicopter'
         : GS.RUN.jobPend && GS.nightDone
           ? 'The convoy is calling…'
           : GS.P && GS.P.ride === 'truck'
-            ? 'On the gun · hold click to fire'
+            ? 'You are on the gun · hold click to fire'
             : GS.RUN.moveOut && GS.nightDone
               ? GS.RUN.moveOut === 'foot'
                 ? GS.roadOut
-                  ? 'Walk to the road out'
+                  ? 'Walk to the marker on the road'
                   : 'Time to move on'
                 : GS.truck && GS.truck.parked && !GS.truck.gone
-                  ? 'Get to the truck'
+                  ? 'Get in at the back of the truck'
                   : GS.truck && GS.truck.dry && !GS.truck.gone
                     ? !GS.truck.garage.open
-                      ? `Get to the garage · fuel ${GS.truck.fuel} / ${GS.truck.cans.length}`
+                      ? `Go to the garage · fuel ${GS.truck.fuel} / ${GS.truck.cans.length}`
                       : GS.truck.fuel < GS.truck.cans.length
                         ? `Find fuel for the truck · ${GS.truck.fuel} / ${GS.truck.cans.length}`
                         : GS.truck.pourer
-                          ? `${GS.truck.pourer.nm} is pouring · hold the door`
+                          ? `${GS.truck.pourer.nm} is filling the tank · keep the dead away`
                           : GS.truck.pourBy
-                            ? `${GS.truck.pourBy.nm} takes the fuel in · hold the door, or pour it yourself`
-                            : 'Pour the fuel in at the truck'
+                            ? `${GS.truck.pourBy.nm} goes to fill the tank · keep the dead away`
+                            : 'Stand by the truck to fill the tank'
                     : GS.truck && GS.truck.garage && !GS.truck.gone
                       ? 'The truck is starting'
                       : !GS.truck && GARAGE && !GARAGE.open
@@ -371,7 +385,7 @@ export function updateHud() {
                     ? `Listen to the radio · ${ENTER()} starts night ${GS.wave + 1}`
                     : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive
-                  ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to call it now`
+                  ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to start it now`
                   : quiet
                     ? 'Quiet for now'
                     : GS.RUN.tut
@@ -410,7 +424,7 @@ export function updateHud() {
       if (hc.cN !== c) {
         hc.cN = c;
         const mult = 1 + Math.min(4, Math.floor(c / 10) * 0.5);
-        el.innerHTML = `<b>${c}</b><span>chain</span><em class="${mult > 1 ? 'up' : ''}">×${mult.toFixed(1)}</em><i></i>`;
+        el.innerHTML = `<b>${c}</b><span>in a row</span><em class="${mult > 1 ? 'up' : ''}">score ×${mult.toFixed(1)}</em><i></i>`;
         el.classList.remove('bump');
         void el.offsetWidth;
         el.classList.add('bump');

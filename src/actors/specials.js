@@ -29,12 +29,12 @@ import { makeEnemy } from './enemies.js';
 
 export const SPECIAL = {
   climb: { name: 'Climber', tip: 'Walls and houses don’t stop it · it comes straight over them' },
-  spore: { name: 'Spore', tip: 'It bursts into a blinding cloud when it dies · kill it far away' },
+  spore: { name: 'Spore', tip: 'It bursts into a cloud you can’t see through · kill it far away' },
   drag: { name: 'Dragger', tip: 'It drags your people off into the dark · kill it before it gets away' },
-  blind: { name: 'Listener', tip: 'Blind · it runs at whatever makes a noise: a shot, running feet, a clock' },
+  blind: { name: 'Listener', tip: 'It can’t see, but it runs at any noise: shots, running feet, a noise maker' },
   moth: {
     name: 'Moth',
-    tip: 'Drawn to light · it charges when your flashlight touches it: keep the beam off it till you mean to kill it',
+    tip: 'It runs at light · keep your flashlight off it until you are ready to kill it',
   },
 };
 export const MOTH = {
@@ -521,14 +521,14 @@ function dragTick(e, dt, p) {
     b.taken = true; // (and their body with them: turned.js)
     b.gone = true;
     e.carry = null;
-    showStreak('Taken', `${b.nm || 'They'} didn't come back`, true);
+    showStreak(`${b.nm || 'One of your people'} is gone`, 'It took them away into the dark', true);
   }
   return true;
 }
 export function dropCarried(e) {
   if (e.carry) {
     e.carry = null;
-    showStreak('Dropped', 'Get to them and get them up', true);
+    showStreak('It let them go', 'Go to them and help them up', true);
   }
 }
 // the dragger's grab on you: you're hauled, and hurt, until you roll free

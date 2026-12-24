@@ -109,9 +109,10 @@ export function wayUp(SG, n, runners) {
   if (!at) return null;
   if (SG.told !== way) {
     SG.told = way;
-    if (way === 'rim') showStreak('Over the edge', 'They are climbing the pit wall · listen for falling stones', true);
+    if (way === 'rim')
+      showStreak('They climb up the wall', 'They come over the edge of the pit · falling stones show you where', true);
     else {
-      showStreak('The hill is waking', 'A headstone shakes before its grave opens · keep moving', true);
+      showStreak('The graves open', 'A headstone shakes before one comes up · keep moving', true);
       sfx.bell(GS.P.x, GS.P.y);
     }
   }

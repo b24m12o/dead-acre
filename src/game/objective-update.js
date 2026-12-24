@@ -89,7 +89,8 @@ export function objHold(dt) {
 // the generator, being broken: it sounds its alarm for as long as something is at it, and if you're away from it you're
 // told, and pointed back (markers.js, hud.js). It used to go from sound to gone in a quarter of a minute off screen
 // without a word
-const GEN_WARN = 14; // seconds between one telling and the next
+const GEN_WARN = 14, // seconds between one telling and the next
+  GEN_LAST = 24; // however many are at it, it lasts this long from whole: on night 9 it went seven seconds after the alarm
 export const genHot = () => !!GS.obj && GS.obj.type === 'gen' && !GS.obj.done && GS.time - (GS.obj.hitT ?? -9) < 0.8;
 const offView = (x, y) =>
   Math.abs(x - cam.x - viewW / 2) > viewW / 2 - 20 || Math.abs(y - cam.y - viewH / 2) > viewH / 2 - 20;
@@ -156,6 +157,7 @@ export function updateObjective(dt) {
   if (GS.obj.hold && GS.enemies.length && !GS.queue.length) GS.obj.grace -= dt; // the grace runs down while you fight the stragglers too
   if (GS.obj.type === 'siege') tickSiege(dt);
   else if (GS.obj.type === 'gen') {
+    const hp0 = GS.obj.hp;
     for (const o of [GS.P, ...GS.enemies]) {
       if (o.dead) continue;
       const rr2 = 24 * GEN + (o.cr || o.r), // the generator's footprint, at life size (core/scale.js)
@@ -173,6 +175,7 @@ export function updateObjective(dt) {
         }
       }
     }
+    GS.obj.hp = Math.max(GS.obj.hp, hp0 - (GS.obj.max / GEN_LAST) * dt);
     genWarn(dt);
     if (GS.obj.hp <= 0) {
       explode(GS.obj.x, GS.obj.y, 90, 0, false);

@@ -454,7 +454,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
       e.hx2 = NOISE.x;
       e.hy2 = NOISE.y;
     }
-    if (e.blindT <= 0) showStreak('It can see again', 'Its lantern is gone, but it found you');
+    if (e.blindT <= 0) showStreak('He found you', 'His lantern is broken, but he knows where you are now');
     else if (dist > 130 * GK) {
       const tx = e.hx2 ?? e.x,
         ty = e.hy2 ?? e.y,

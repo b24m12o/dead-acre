@@ -63,6 +63,86 @@ export const PARK = {
   yard: [12, 44, 34, 51],
   jobs: { gen: [23, 48], rescue: [35, 40] },
 };
+// what the Guard left at Mill River (game/guardpost.js), in px but for walls (squares of the map): the heavy gun and the way
+// it was left pointing, the sandbags round it, the spots its belts lie, the strips of mines ([x0, y0, x1, y1] and where
+// each one's sign is) and every mine in them, where the relay's generator is, and the lanterns
+export const POST = {
+  on: false,
+  gun: [0, 0],
+  face: 0,
+  walls: [],
+  belts: [],
+  fields: [],
+  mines: [],
+  gen: [0, 0],
+  lamps: [],
+};
+// the squares it needs kept clear till the rest is laid out; then put, and the ground made good
+function guardCamp(k) {
+  Object.assign(POST, { on: true, gun: [21 * TILE, 35 * TILE], face: 0, walls: [], fields: [], mines: [] });
+  POST.belts = [
+    [14.55, 24.5],
+    [20.6, 47.2],
+    [44.3, 24.4],
+  ].map(([x, y]) => [x * TILE, y * TILE]);
+  POST.gen = [18.1 * TILE, 37.6 * TILE];
+  POST.lamps = [
+    [14.5 * TILE, 24.7 * TILE],
+    [19.4 * TILE, 33.4 * TILE],
+    [20.7 * TILE, 46.6 * TILE],
+  ];
+  const wall = (...sq) => sq.forEach(([x, y]) => (stone(k, x, y), PIT.clear.add(at(x, y)), POST.walls.push(at(x, y)))),
+    bags = (...at3) => at3.forEach(([x, y, a = 0]) => PIT.props.push({ kind: 'bags', x: x * TILE, y: y * TILE, a })),
+    Q = Math.PI / 2;
+  wall([20, 33], [21, 33], [22, 33], [22, 34], [22, 35], [22, 36], [21, 36], [20, 36]);
+  bags(
+    [20.5, 33.6],
+    [21.5, 33.6],
+    [22.4, 33.75, Q],
+    [22.4, 34.6, Q],
+    [22.4, 35.5, Q],
+    [22.4, 36.3, Q],
+    [21.4, 36.42],
+    [20.4, 36.42]
+  );
+  // the lookout down the river
+  wall([22, 46], [22, 47], [21, 45]);
+  bags([22.3, 46.2, Q], [22.3, 47.2, Q], [21.6, 45.55]);
+  machine(k, 'gtent', 16.6, 22.4, 0, [15, 21, 17, 23]);
+  machine(k, 'gtent', 12.4, 22.6, 0.05, [11, 21, 13, 23]);
+  machine(k, 'gcrates', 18.7, 23.4, 0.1, [18, 23, 18, 23]);
+  machine(k, 'gcrates', 45.6, 24.4, -0.25, [45, 24, 45, 24]);
+  const keep = [];
+  for (const [x0, y0, x1, y1] of [
+    [20, 34, 21, 35],
+    [17, 33, 19, 38],
+    [11, 24, 18, 24],
+    [19, 46, 21, 48],
+    [43, 24, 44, 24],
+    [11, 35, 16, 39],
+    [37, 20, 40, 25],
+    [36, 35, 42, 40],
+  ])
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) if (!grid[at(x, y)]) keep.push([x, y]), k.set(x, y, 1);
+  for (const [x0, y0, x1, y1, sx, sy] of [
+    [11.2, 36.2, 16.6, 39.4, 14, 36.05],
+    [37, 20.4, 40.6, 24.9, 38.6, 25.05],
+    [36.8, 36.3, 42.2, 40, 39.4, 36.15],
+  ]) {
+    POST.fields.push([x0, y0, x1, y1, sx, sy].map(v => v * TILE));
+    PIT.props.push({ kind: 'minesign', x: sx * TILE, y: sy * TILE, a: rand(-0.06, 0.06) });
+    const nx = Math.round((x1 - x0) / 1.15),
+      ny = Math.round((y1 - y0) / 1.05);
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++)
+        POST.mines.push([
+          (x0 + ((i + 0.5 + (j % 2 ? 0.22 : -0.22)) * (x1 - x0)) / nx + rand(-0.12, 0.12)) * TILE,
+          (y0 + ((j + 0.5) * (y1 - y0)) / ny + rand(-0.12, 0.12)) * TILE,
+        ]);
+  }
+  return () => keep.forEach(([x, y]) => k.clear(x, y));
+}
 export const onSpanT = (tx, ty, m = 0) =>
   SPAN.on && tx >= SPAN.x0 - m && tx < SPAN.x1 + m && ty >= SPAN.y0 && ty < SPAN.y1;
 export function riverAt(y) {
@@ -703,9 +783,10 @@ export const LAYOUTS = {
     car(k, 22, 29, { truck: true, col: '#c8c8c0', jit: 0.42, burnt: false }); // jack-knifed where the bridge begins
     car(k, 36, 32, { flip: true, burnt: true });
     room(k, 41, 18, 7, 6, { style: 'store', doors: [[2, 2, 1]] }); // the bait shop
-    homes(k, 3, 3, 3, 22, 24);
-    homes(k, 3, 3, 37, 22, 56);
-    homes(k, 3, 38, 37, 56, 56);
+    const campDone = guardCamp(k); // the Guard's post, on both banks
+    homes(k, 3, 3, 3, 22, 20);
+    homes(k, 3, 3, 40, 19, 56);
+    homes(k, 3, 38, 42, 56, 56);
     k.bigRuin();
     for (let y = 4; y < MH - 4; y++) {
       if (y >= 25 && y <= 35) continue;
@@ -718,6 +799,7 @@ export const LAYOUTS = {
     highwayLamps(k, x => x >= SPAN.x0 - 2 && x <= SPAN.x1);
     for (const x of [24.4, 35.6]) k.lampAt(x * TILE, 34.5 * TILE + 14, x * TILE, 34.5 * TILE - 46);
     for (const [x, y] of clear) k.clear(x, y);
+    campDone();
     // its railings, bank to bank: over the part that opens they're there only while it's down
     for (const [y, s] of [
       [SPAN.y0, 1],
@@ -892,6 +974,39 @@ export function paintLayout(a, h, L) {
   }
   if (!L) return;
   a.save();
+  if (POST.on) {
+    // the Guard's post: the earth dug over and put back where each mine is, and trodden bare round the gun and the tents
+    const bare = (x, y, rx, ry, c) => {
+      const g = a.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, c + '0.55)');
+      g.addColorStop(0.6, c + '0.3)');
+      g.addColorStop(1, c + '0)');
+      a.save();
+      a.translate(x, y);
+      a.scale(rx, ry);
+      a.fillStyle = g;
+      a.beginPath();
+      a.arc(0, 0, 1, 0, TAU);
+      a.fill();
+      a.restore();
+    };
+    for (const [x, y] of POST.mines) {
+      bare(x + rand(-2, 2), y + rand(-2, 2), rand(13, 17), rand(11, 14), 'rgba(48,37,24,');
+      for (let i = 0; i < 5; i++) {
+        const q = rand(0, TAU),
+          d = rand(7, 14);
+        a.fillStyle = `rgba(${Math.random() < 0.5 ? '40,31,20' : '128,108,78'},0.5)`;
+        a.fillRect(x + Math.cos(q) * d, y + Math.sin(q) * d * 0.8, rand(1, 2.6), rand(1, 2));
+      }
+    }
+    for (const [x, y, rx, ry] of [
+      [POST.gun[0] - 20, POST.gun[1], 78, 46],
+      [14.5 * TILE, 24.6 * TILE, 170, 34],
+      [20.4 * TILE, 47 * TILE, 60, 48],
+    ])
+      for (let i = 0; i < 3; i++)
+        bare(x + rand(-12, 12), y + rand(-6, 6), rx * rand(0.7, 1), ry * rand(0.7, 1), 'rgba(58,46,31,');
+  }
   if (L === 'bridge') {
     // the river is painted along the same two curves its water tiles were cut from (riverAt), above and below the
     // bridge, so the banks are smooth and the edge you can't walk past is where it looks to be

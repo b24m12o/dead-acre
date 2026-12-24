@@ -2,9 +2,10 @@
 import { chaseProj } from '../game/chase.js';
 import { GS } from '../core/gs.js';
 import { GK, figK } from '../core/scale.js';
-import { TAU, clamp, d2, lerp, rand, randi } from '../core/util.js';
+import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { R } from '../render/atlas.js';
 import { parkBlast } from '../game/truckpark.js';
+import { guardBlast } from '../game/guardpost.js';
 import { cars, crystals } from '../world/map.js';
 import { damageCar } from '../world/fire.js';
 import { blastWorld } from '../world/physics.js';
@@ -61,6 +62,7 @@ export function shellBoom(x, y, R0, dmg, main) {
       GS.later.push({ t: 0.1, fn: () => blowBarrel(b) });
     }
   parkBlast(x, y, Rg);
+  guardBlast(x, y, Rg);
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 16 * GK) ** 2) hitCrystal(c, dmg, c.x - x, c.y - y);
   // a shell does to the street what any blast does: cars it lands by take the hit (and may go up, with a car's own
@@ -131,29 +133,6 @@ export function fragBurst(x, y, b, skipId) {
     if (!e.dead && e.id !== skipId && d2(x, y, e.x, e.y) < (Rg + e.r) ** 2)
       hurtEnemy(e, b.dmg * (0.12 + 0.16 * S.frag) * (b.pellet ? 0.5 : 1), false, e.x - x, e.y - y, 0.4, 'frag');
   });
-}
-export function queenTail(e) {
-  const pts = [];
-  let x = -80,
-    y = 0,
-    a = Math.PI;
-  const sway = Math.sin(GS.time * 1.4) * 0.22,
-    r = e.hoseR || 0;
-  for (let i = 0; i < 4; i++) {
-    pts.push([x, y]);
-    a += (sway + (e.tlag || 0)) * (i / 3) + 0.08; // (tlag: swung after its turns, boss3d.js)
-    x += Math.cos(a) * 24;
-    y += Math.sin(a) * 24;
-  }
-  pts.push([x, y]);
-  if (r > 0.001)
-    for (let i = 0; i < pts.length; i++) {
-      const t = i / (pts.length - 1),
-        ax = -80 + 118 * t,
-        ay = Math.sin(t * Math.PI) * 10 * (e.hoseDir || 1);
-      pts[i] = [lerp(pts[i][0], ax, r), lerp(pts[i][1], ay, r)];
-    } // rearing to hose: the tail arcs up over its back so the mouth hangs above its shoulders
-  return pts;
 }
 // a point on its body (in its picture's own size) in the world: drawn life size, so it is (core/scale.js)
 export function toWorld(e, lx, ly, sc = 1) {
@@ -252,7 +231,7 @@ export function signKnocked(e) {
   interruptBoss(e);
   e.st = 'move';
   e.stunT = Math.max(e.stunT || 0, 0.9);
-  showStreak('Sign knocked loose', 'Shoot it apart before it gets it back');
+  showStreak('It dropped the sign', 'Shoot the sign to break it before it picks it up');
 }
 export function hitSign(e, dmg, x, y) {
   const sa = e.signAt;
@@ -271,7 +250,7 @@ export function hitSign(e, dmg, x, y) {
     const d = decal(R.rk_sign, sa.x, sa.y, 0.6, [0.45, 0.42, 0.4, 1], [0, 0, 0], 900);
     if (d) d.rot = sa.a;
     sfx.roar(e.x, e.y);
-    showStreak('Sign destroyed', 'It charges blind now · stand in front of a car');
+    showStreak('The sign is broken', 'It has no shield now · stand in front of a car and it runs into it');
   }
 }
 export function tailHit(e, b, tx, ty) {
@@ -297,7 +276,7 @@ export function tailHit(e, b, tx, ty) {
       sfx.roar(e.x, e.y);
       sfx.wet(tx, ty);
       bleed(tx, ty, 26, b.vx, b.vy, 12, BILE, 260);
-      showStreak('Tail crippled', 'No acid hose for a while · keep on its back');
+      showStreak('Its tail is hurt', 'It can’t spray acid for a while · stay behind it');
     }
   }
 }

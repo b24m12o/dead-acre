@@ -13,12 +13,15 @@ import { ZOOM } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
 import { parkAims, parkShot } from '../game/truckpark.js';
+import { spanRap } from '../game/drawbridge.js';
+import { guardAims, guardShot } from '../game/guardpost.js';
 import { genShot } from '../game/objective-update.js';
+import { truckCans } from '../game/journey.js';
 import { momentAims } from '../game/moments.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
 import { WHT, windows } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
-import { noise, playS, spat, SBV } from '../audio/audio.js';
+import { noise, playS, spat, SBV, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { S, cam, gd, heroGun, standing, startReload } from '../game/state.js';
 import { makeEnemy } from './enemies.js';
@@ -204,8 +207,10 @@ export function aimPoint(p, gx, gy) {
   };
   for (const d of GS.decor) if (DECOR[d.kind] && DECOR[d.kind].shoot && !d.down) look(d.x, d.y - 6, 13, 24);
   parkAims(look); // the truck stop's chains
+  guardAims(look); // the Guard's mines
   momentAims(look); // the diner's chained door, the school bell
   for (const w of windows || []) if (!w.broke) look(w.x, w.y - 0.6 * TILE, 15, 50); // a lit window: seen over the foot of its wall, so a round fired at it from the side went into the bricks beside it
+  for (const c of GS.crates) if (c.landed && !c.open) look(c.x, c.y, 16, 24);
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
   for (const cr of crystals) if (cr.alive) look(cr.x, cr.y, 28 * BOX, 44 * BOX);
   return best || [gx, gy + aimH(p) * TILT]; // (bare street: the point at the gun's height under the crosshair)
@@ -237,7 +242,8 @@ import {
 } from '../render/effects.js';
 import { blowBarrel, bossOf, hitCrystal, hurtEnemy, hurtPlayer, impact, passSolid } from '../game/combat.js';
 import { mouse } from '../core/input.js';
-import { fragBurst, hitSign, pumpDrop, queenTail, shellBoom, tailHit, toWorld } from './projectiles.js';
+import { fragBurst, hitSign, pumpDrop, shellBoom, tailHit, toWorld } from './projectiles.js';
+import { queenTail } from './queen-tail.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { grassIgnite } from '../world/physics.js';
 import { DECOR, decorShot, stoneDown } from '../render/decor.js';
@@ -590,6 +596,31 @@ function ricoAim(b, R) {
   b.life = Math.max(b.life, d / sp + 0.08);
   return true;
 }
+// a crate or a fuel can you fired at (at it: a round for one of the dead goes over it): it takes the round, and says
+// how it's had
+function lyingShot(b) {
+  if (!b.pl || !b.D) return false;
+  const sp = Math.hypot(b.vx, b.vy) || 1,
+    ax = b.sx + (b.vx / sp) * b.D,
+    ay = b.sy + (b.vy / sp) * b.D,
+    hit = (o, r) => d2(ax, ay, o.x, o.y) < r * r && d2(b.x, b.y, o.x, o.y) < (r + 4) ** 2;
+  const c = GS.crates.find(q => q.landed && !q.open && hit(q, 20)),
+    k = !c && truckCans().find(q => hit(q, 13));
+  if (!c && !k) {
+    const B = GS.span; // the bridge's box
+    if (!B || !hit(B, 18) || !spanRap(B.x, B.y)) return false;
+    sfx.impact(b.x, b.y, 'metal');
+    sparks(b.x, b.y, [1, 0.85, 0.5], 5, 260);
+    return true;
+  }
+  const o = c || k;
+  sfx.impact(b.x, b.y, c ? 'wood' : 'metal');
+  if (c) chips(b.x, b.y - 6, 5, [0.55, 0.45, 0.3], 3, 200);
+  else sparks(b.x, b.y, [1, 0.85, 0.5], 5, 260);
+  if (thr('lyingHint', 2500))
+    floatText(o.x, o.y - 34, c ? 'Walk to it to open it' : 'Walk over it to take it', '#ffd08a', 14);
+  return true;
+}
 export function updatePBullet(b, dt) {
   if (b.shell) {
     b.t += dt;
@@ -672,7 +703,7 @@ export function updatePBullet(b, dt) {
     !b.small
   ) {
     const pts = queenTail(GS.boss);
-    for (let i = 1; i < pts.length; i++) {
+    for (let i = 2; i < pts.length; i++) {
       const [tx, ty] = toWorld(GS.boss, pts[i][0], pts[i][1], GS.boss.sc || 1);
       if (d2(b.x, b.y, tx, ty) < (21 * GK) ** 2) {
         tailHit(GS.boss, b, tx, ty);
@@ -688,10 +719,10 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
-  if (parkShot(b)) {
+  if (parkShot(b) || guardShot(b)) {
     b.life = 0;
     return;
-  } // a chain at the truck stop
+  } // a chain at the truck stop, a mine at Mill River
   if (decorShot(b)) {
     b.life = 0;
     return;
@@ -812,10 +843,10 @@ export function updatePBullet(b, dt) {
     } else b.life = 0;
     return true;
   });
-  if (b.life > 0 && !b.small && genShot(b, dt)) {
+  if (b.life > 0 && !b.small && (genShot(b, dt) || lyingShot(b))) {
     b.life = 0;
     return;
-  } // the job's generator
+  } // the job's generator; a crate or a can on the ground
   // (the wall it met on the way this frame, not only where it ended up: a fast round goes further in one than a
   // wall's corner is deep; and a line between two blocks that meet corner to corner meets them)
   if (b.life > 0) {

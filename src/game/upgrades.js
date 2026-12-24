@@ -52,7 +52,7 @@ export const UP = [
     short: 'Each trigger pull fires one more round',
     cat: 'Gun mod',
     name: 'Burst Fire',
-    desc: 'Every trigger pull fires one more round right behind the first (40%, then 30%, then 25% damage). Shotguns load two more pellets.',
+    desc: 'Each shot fires one extra round (40%, then 30%, then 25% damage). Shotguns fire two more pellets.',
     max: 3,
     apply() {
       S.shots++;
@@ -63,7 +63,7 @@ export const UP = [
     short: 'Each round goes through one more zombie',
     cat: 'Gun mod',
     name: 'AP Rounds',
-    desc: 'Shots punch through one more body.',
+    desc: 'Shots go through one more body.',
     max: 3,
     apply() {
       S.pierce++;
@@ -74,7 +74,7 @@ export const UP = [
     short: 'Rounds bounce off to hit another zombie',
     cat: 'Gun mod',
     name: 'Ricochet',
-    desc: 'A round that stops in a zombie or hits a wall glances off toward the next zombie nearby. One more ricochet per level.',
+    desc: 'Shots bounce off zombies and walls to the next zombie nearby. One more bounce per level.',
     max: 3,
     apply() {
       S.bounce++;
@@ -85,7 +85,7 @@ export const UP = [
     short: 'Hits also wound the zombies next to your target',
     cat: 'Gun mod',
     name: 'Frangible Rounds',
-    desc: 'Rounds break apart on impact and wound the zombies next to your target.',
+    desc: 'Shots break apart when they hit and hurt the zombies next to your target.',
     max: 3,
     apply() {
       S.frag++;
@@ -139,11 +139,11 @@ export const UP = [
   },
   {
     id: 'reload',
-    short: () => (LV.reload === 2 ? 'Reloads take half as long' : 'Reload 30% faster'),
+    short: () => (LV.reload === 2 ? 'Reload twice as fast' : 'Reload 30% faster'),
     have: () => `Reloads ${['', '30% faster', '69% faster', 'take 30% of the time'][LV.reload || 0]}.`,
     cat: 'Gun mod',
     name: 'Fast Hands',
-    desc: () => (LV.reload === 2 ? 'Reloads take half as long again.' : 'Reload 30% faster.'),
+    desc: () => (LV.reload === 2 ? 'Reload twice as fast.' : 'Reload 30% faster.'),
     max: 3,
     apply() {
       S.reloadK *= LV.reload === 3 ? 2 : 1.3; // the third rank: a speed loader, half the time again
@@ -168,7 +168,7 @@ export const UP = [
     short: 'A survivor joins you and fights beside you',
     cat: 'Gear',
     name: 'Backup',
-    desc: 'A survivor joins you and covers you. Each one is a medic, marksman, scavenger or ex-cop.',
+    desc: 'A survivor joins your team and fights with you. Each one is a medic, marksman, scavenger or ex-cop.',
     max: 3,
     apply() {
       S.buddy++;
@@ -278,7 +278,7 @@ export const UP = [
     cat: 'Body',
     name: 'Second Wind',
     lock: 'flawless3',
-    desc: 'Once a night, the hit that would put you under a quarter of your health leaves you on 30 instead, untouchable for a moment.',
+    desc: 'Once a night, a hit that would almost kill you leaves you with 30 health, and nothing can hurt you for a moment.',
     max: 1,
     apply() {
       S.wind = 1;
@@ -300,15 +300,14 @@ export const UP = [
   {
     id: 'dugin',
     hero: 'ranger',
-    short: () =>
-      LV.dugin ? 'Braced shots hit 10% harder again' : 'Brace twice as fast, and braced shots hit 10% harder',
+    short: () => (LV.dugin ? 'Steady aim hits 10% harder again' : 'Steady aim comes twice as fast and hits 10% harder'),
     cat: 'Soldier',
     name: 'Dug In',
     desc: () =>
       LV.dugin
-        ? 'Braced (standing still), every shot hits a further 10% harder.'
-        : 'You are braced a quarter of a second after you stop, not half, and every braced shot hits 10% harder.',
-    have: () => `Braced shots hit +${20 + 10 * (LV.dugin || 0)}% in all.`,
+        ? 'With steady aim (stand still), every shot hits another 10% harder.'
+        : 'Steady aim comes twice as fast when you stand still, and those shots hit 10% harder.',
+    have: () => `Steady aim hits +${20 + 10 * (LV.dugin || 0)}% in all.`,
     max: 3,
     apply() {},
   },
@@ -387,7 +386,7 @@ export const EVOS = [
     short: 'Assault rifle stays steady on the move, +15% crit chance',
     name: 'Marksman',
     need: { gun_rifle: 1, pierce: 2 },
-    desc: 'The assault rifle is always braced, even on the move, and gets +15% critical chance.',
+    desc: 'The assault rifle always has steady aim, even when you move, and gets +15% critical chance.',
     apply() {
       S.evo.marks = 1;
     },
@@ -445,10 +444,10 @@ export const EVOS = [
   },
   {
     id: 'swarm',
-    short: 'Your backup fires twice as fast',
+    short: 'Your team fires twice as fast',
     name: 'Fire Team',
     need: { buddy: 2, reload: 2 },
-    desc: 'Your backup fires twice as fast: drilled, and never caught reloading.',
+    desc: 'Your team fires twice as fast.',
     apply() {
       S.buddyCd = 0.27;
     },
@@ -699,9 +698,9 @@ export function offerUpgrades(source = 'level') {
             : `Level ${GS.level + 1}${bank > 1 ? ` · ${bank - 1} more after this` : ''}`;
   $('luTitle').textContent =
     source === 'crate' || source === 'boss'
-      ? 'Crate unpacked'
+      ? 'Pick one, it’s free'
       : source === 'route'
-        ? 'Their kit, your pick'
+        ? 'Pick one, it’s free'
         : 'Pick your gear';
   hideCallouts();
   GS.state = 'levelup';
@@ -744,7 +743,7 @@ export function offerGuns(gs) {
   $('rerollBtn').hidden = true;
   $('laterBtn').hidden = true;
   updateHint();
-  $('luEye').textContent = gs.length > 1 ? 'Weapon case · the other goes back for good' : 'Weapon case';
+  $('luEye').textContent = gs.length > 1 ? 'Weapon case · you can’t get the other one later' : 'Weapon case';
   $('luTitle').textContent = 'Take one gun';
   hideCallouts();
   GS.state = 'levelup';
@@ -766,8 +765,8 @@ export function offerKits(ids) {
   $('rerollBtn').hidden = true;
   $('laterBtn').hidden = true;
   updateHint();
-  $('luEye').textContent = 'Weapon case · gun kits';
-  $('luTitle').textContent = 'Fit one';
+  $('luEye').textContent = 'Weapon case · gun parts';
+  $('luTitle').textContent = 'Pick one part';
   hideCallouts();
   GS.state = 'levelup';
   levelUpOpened();
@@ -818,7 +817,7 @@ export function choose(i) {
   GS.P.inv = Math.max(GS.P.inv, 0.6);
   renderMods();
   if (u.evo) {
-    showStreak(u.name, 'Combo ready');
+    showStreak(u.name, 'You have both parts · this combo works now');
     sfx.elite();
   }
   if (lvl && lvCan())

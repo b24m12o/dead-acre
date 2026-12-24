@@ -11,6 +11,7 @@ import { N8, collide, flow, los, query, blockPt } from '../world/nav.js';
 import { budKey, playR, playS, thr, tone } from '../audio/audio.js';
 import { muzzleOf } from './player-weapons.js';
 import { sfx } from '../audio/sfx.js';
+import { guardKeep } from '../game/guardpost.js';
 import { LV, S, ammoFill, ammoTypes, cam, gd } from '../game/state.js';
 import { renderMods } from '../game/upgrades.js';
 import { showStreak } from '../ui/callouts.js';
@@ -190,7 +191,7 @@ export function budPerk(s, dt, pd) {
           vy: rand(-60, 60) * GK,
           t: 0,
         });
-        floatText(s.x, s.y - 40, `${s.nm} found rounds`, '#ffd08a', 14);
+        floatText(s.x, s.y - 40, `${s.nm} found ammo`, '#ffd08a', 14);
         bark(s, 'found');
       } else s.scT = 6;
     }
@@ -818,7 +819,7 @@ export function freeSpot(minD, maxD, away = false) {
   maxD *= GK;
   const open = (tx, ty) => {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (isWall(tx + i, ty + j)) return false;
-      return flow[ty * MW + tx] < 65535;
+      return flow[ty * MW + tx] < 65535 && !guardKeep((tx + 0.5) * TILE, (ty + 0.5) * TILE);
     },
     seen = (x, y) =>
       Math.abs(x - cam.x - viewW / 2) < viewW / 2 + 90 * GK && Math.abs(y - cam.y - viewH / 2) < viewH / 2 + 90 * GK,

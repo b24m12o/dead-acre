@@ -137,7 +137,7 @@ function arrive(H) {
   if (H.finale) {
     H.alert = H.moving = true;
     showStreak(
-      'Every one of them',
+      'All of them are coming',
       `${H.n} zombies heard the helicopter · from the ${dirName(H.a)} and the ${dirName(H.a2)} · stay near the landing zone`,
       true
     );
@@ -437,7 +437,7 @@ function hordeBox(on) {
   el.hidden = false;
   const left = H.n - H.killed,
     live = H.chain > 1 && GS.time - H.lastK < CHAIN_GAP,
-    t = `${left} left` + (live ? ` · chain ${H.chain}` : '');
+    t = `${left} left` + (live ? ` · ${H.chain} in a row` : '');
   if (el.dataset.t !== t) {
     el.dataset.t = t;
     $('hordeN').textContent = t;

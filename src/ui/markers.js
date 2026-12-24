@@ -2,6 +2,7 @@
 import { spanMark } from '../game/drawbridge.js';
 import { poolMark } from '../game/pool.js';
 import { parkMarks } from '../game/truckpark.js';
+import { guardMarks } from '../game/guardpost.js';
 import { momentMarks } from '../game/moments.js';
 import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
@@ -232,7 +233,14 @@ export function markerList() {
       x: GS.evac.x,
       y: GS.evac.y,
       col: n >= HOT.n ? '#ff7a5a' : n ? '#ffd27a' : '#8ef0a0',
-      label: hold > 0 ? 'GETTING IN' : n ? `EVAC · ${n} IN THE RING` : 'EVAC',
+      label:
+        hold > 0
+          ? 'GETTING IN'
+          : GS.evac.t >= GS.evac.land
+            ? 'GET IN'
+            : n
+              ? `HELICOPTER · ${n} DEAD IN THE RING`
+              : 'HELICOPTER LANDS HERE',
       f: hold,
     }); // coming in, how many of the dead are in the landing zone: the pilot won't set down with HOT.n
   }
@@ -256,14 +264,15 @@ export function markerList() {
     m.push({ x: GS.RUN.sg.horde.x, y: GS.RUN.sg.horde.y, col: '#ff8a6a', label: 'HORDE' });
   {
     const W = wayOut();
-    for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL', low: true }); // every can still out there
+    for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL CAN', low: true }); // every can still out there
     const by = GS.truck && GS.truck.dry && GS.truck.pourer; // (one of yours at it)
     if (W && !W.can && !W.hide && !(GS.truck && GS.truck.climb))
       m.push({
         x: W.x,
         y: W.y,
         col: '#d8e4a8',
-        label: W.label === 'POUR FUEL' && by ? `${by.nm.toUpperCase()} · POURING` : W.label,
+        on: by ? null : W.on,
+        label: W.label === 'POUR FUEL' && by ? `${by.nm.toUpperCase()} · FILLING THE TANK` : W.label,
         f: W.label === 'POUR FUEL' ? W.board : 0,
         seg: W.label === 'POUR FUEL' ? GS.truck.cans.length : 1,
       });
@@ -287,6 +296,7 @@ export function markerList() {
   const pm = poolMark();
   if (pm) m.push(pm); // the Starlite's pool
   m.push(...parkMarks()); // the truck stop
+  m.push(...guardMarks()); // the Guard's post at Mill River
   m.push(...momentMarks()); // the diner, the school bell, the gas station's lights
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'gen') {

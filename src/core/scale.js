@@ -56,8 +56,9 @@ export let TILT = 0.45;
 export const TILTED = 0.45; // the tilt, when it's on (Settings: Camera); off, straight down
 export const setTilt = on => (TILT = on ? TILTED : 0);
 // how high a standing figure's picture reaches up the screen from its feet: a round that strikes anywhere on it hits
-// (Roadkill is as high as its hump; Patient Zero, down on its arms, not much more than a man)
-const queenTop = e => (e.btype === 'roadkill' ? 66 : e.mut ? 44 : 120);
+// (Roadkill is as high as its hump; Patient Zero, down on its arms, not much more than a man; the Abomination, on all
+// fours, less)
+const queenTop = e => (e.btype === 'roadkill' ? 66 : e.btype === 'abom' ? 34 : e.mut ? 44 : 120);
 export const bodyTop = e =>
   TILT *
   (e.crawl || e.down > 0 || e.half
