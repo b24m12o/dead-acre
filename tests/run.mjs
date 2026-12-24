@@ -25,6 +25,7 @@ const ALL = [
   'screens',
   'jobs',
   'radiotime',
+  'radiofit',
   'story',
   'moments',
   'clues',

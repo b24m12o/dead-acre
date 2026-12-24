@@ -54,7 +54,7 @@ export const BOSS_PRE = {
   abom: 'The streetlights are going out',
   roadkill: 'A car alarm is screaming somewhere',
   grave: 'The bell on the hill is ringing',
-  chief: 'Sirens on Main Street',
+  chief: 'Sirens, coming closer',
   pz: 'Something walked out of the hospital',
 };
 const BOSS_RADIO = {
@@ -80,9 +80,9 @@ const BOSS_RADIO = {
     dawn: 'Fog is lifting off Hollow Hill. First quiet morning up there in a long time.',
   },
   chief: {
-    pre: 'Engine 4 went into the fire on Main and never came back out. Something in turnout gear just walked out of the smoke.',
+    pre: 'Engine 4 went into a fire the first night and never came back out. Something in turnout gear just walked out of the smoke.',
     p1: 'It is calling Engine 4 on the fire channel. Its crew is still answering.',
-    p2: 'Main Street is burning end to end. Keep moving, nine.',
+    p2: 'It is all burning out there now. Keep moving, nine.',
     kill: 'Engine 4, stand down. Rest easy, Chief.',
     dawn: 'Smoke is still going up from Main Street. The road is open again, nine.', // no count: the Chief is night 8 on the road, 10 elsewhere
   },
@@ -514,7 +514,7 @@ export function bossArrive(x, y, walk) {
 // how long a quick kill of each takes (from the fights' start): inside this, and the crate is richer
 const BOSS_PAR = { abom: 75, chief: 95, roadkill: 80, grave: 95, pz: 120 };
 const SUB = {
-  abom: 'Main Street · it lives down in the wiring',
+  abom: 'Dead Acre · it lives down in the wiring',
   chief: 'Engine 4 · went into the fire and never came back out',
   roadkill: 'Highway 9 · anything loud, it goes for',
   grave: 'Hollow Hill · blind, and it hears everything',

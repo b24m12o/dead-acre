@@ -77,19 +77,33 @@ export const RADIO = {
     cold: 'Those white trailers were for the dead, nine. Somebody loaded them the first week, before we knew they get up. Open one while it runs cold and they come out stiff. When the motors run dry, they come out warm.',
     pool: 'Our trucks drew their water from that pool, nine. That old sign over it is still live. Shoot out the box and it comes down in the water. Do not be in there with them.',
   },
+  // which of the lines above (night) still fit: 'Doc' is Hale, so not while she's missing, on your team or dead; and
+  // Hawk, on his own while the convoy is off the air (nights 11 and 12), doesn't speak for it
+  nightNow: () => {
+    const hawk = GS.RUN.voice === 'Hawk',
+      doc = !hawk && (GS.RUN.endless || GS.wave < 6 || haleOut());
+    return RADIO.night.filter(
+      l => (doc || !l.startsWith('Doc ')) && !(hawk && /convoy|\bour\b|from here|between us|^Patrol/.test(l))
+    );
+  },
   ok: {
     hale: 'Hale is safe with you? I could kiss you, nine.',
     relay: 'Relay held all night. Hawk will come in on your signal now.',
     gen: 'Lights held all night. Nice work, nine.',
     rescue: 'Good. They are with you now. Look after each other.',
-    siege: 'That house stood because you stood in the door. Bring them with you, nine.',
+    siege: 'That house stood because you stood in the door. We will take them from here, nine.',
+  },
+  // the same, your team already full: they go to the convoy, not with you (objective-flow.js)
+  okFull: {
+    hale: 'Hale made it to the trucks. I could kiss you, nine.',
+    rescue: 'Good. We have them on the trucks now. One more who made it, nine.',
   },
   fail: {
     hale: 'We lost Hale. God.',
     relay: 'Relay is down to battery. Hawk will have to come in slow.',
     gen: 'We lost your generator. You are in the dark.',
     rescue: 'We lost the civilian. Nothing more you could have done.',
-    siege: 'We lost the civilian. Nothing more you could have done.',
+    siege: 'We lost everyone in that house. Nothing more you could have done.',
   },
   placeHawk: {
     span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
@@ -104,10 +118,12 @@ export const RADIO = {
   // the convoy's own asks, at their dawns: no menu, the radio gives you the night (objectives.js openJobs)
   favour: {
     hale: () =>
-      'Nine, our doctor is cut off a few streets from you. Hale. Bring her in tonight and keep her breathing till dawn.',
+      GS.buddies.length >= 3
+        ? 'Nine, our doctor is cut off a few streets from you. Hale. You have a full crew, so just keep her breathing till dawn. We will pick her up.'
+        : 'Nine, our doctor is cut off a few streets from you. Hale. Bring her in tonight and keep her breathing till dawn.',
     relay: () =>
       GS.RUN.voice === 'Hawk'
-        ? 'Nine, Hawk. The relay generator is on your block. Hold it till sunrise, or I come in blind.'
+        ? 'Nine, Hawk. The bridge has a relay of its own, and the generator for it is on your block. Hold it till sunrise, or I come in blind.'
         : 'Nine, the relay generator is on your block. Hold it till sunrise, or the pilot comes in blind.',
   },
   jobLow: 'Understood. Keep your head down tonight, nine.',
@@ -223,10 +239,10 @@ export const STORY = {
     'Reyes',
     () =>
       haleAlive() && GS.buddies.some(b => b.nm === 'Dr. Hale')
-        ? 'Hale is with you? Good. She is the only doctor for fifty miles. And ask her whose file that is, the one she went back for. She will not tell me.'
+        ? 'Look after Hale, nine. She is the only doctor for fifty miles. And ask her whose file that is, the one she went back for. She will not tell me.'
         : haleAlive()
           ? "Hale is on the trucks with us. No medicine in her bag, nine. Just one patient file from St. Mary's, and she will not say whose."
-          : "No word from Hale. We found her van. No medicine in it. Just one patient file from St. Mary's, with the name torn off.",
+          : "We found Hale's van. No medicine in it. Just one patient file from St. Mary's, with the name torn off.",
   ],
   8: ['Reyes', 'The Guard says the bird is real. Seven more nights. I have never wanted to believe anything more.'],
   9: ['Reyes', 'Fuel is low. If the trucks stop at the quarry, they stop for good.'],
@@ -248,7 +264,15 @@ export const STORY = {
 export const STORY_J = {
   2: [
     'Reyes',
-    "Hale worked at St. Mary's when the town fell. It is east of you, past the crossroads. Go now, before dark.",
+    "You cannot hold that street another night, nine. St. Mary's clinic is east of you, past the crossroads. Go now, before dark.",
+  ],
+  3: [
+    'Reyes',
+    'Forty-one civilians on the trucks now. Every one of the dead that comes to you is one that does not come to us.',
+  ],
+  4: [
+    'Reyes',
+    'Hale says the bite takes about an hour. She writes everything down. Somebody has to know how this started.',
   ],
   5: [
     'Reyes',
@@ -256,7 +280,10 @@ export const STORY_J = {
   ],
   6: [
     'Reyes',
-    'Hale took the van out for medicine, she said. We are not short of medicine, nine. Her last call came from round your pumps. I am trying her on every channel.',
+    () =>
+      (GS.RUN.jobN || [])[0] === 6 // (you went out for her last night, whatever came of it: hangar.js)
+        ? 'Hale took the van out for medicine, she said. We are not short of medicine, nine. I do not know what she was doing out there.'
+        : 'Hale took the van out for medicine, she said. We are not short of medicine, nine. Her last call came from round your pumps. I am trying her on every channel.',
   ],
   7: [
     'Reyes',
@@ -264,14 +291,15 @@ export const STORY_J = {
     ['Reyes', 'The Starlite Motel is up the road. The trucks stopped there for water. Walk it, nine.'],
   ],
   8: ['Reyes', STORY[8][1], ['Reyes', 'We are down in the quarry, waiting on fuel. Follow the haul road east.']],
-  9: ['Reyes', 'Fuel is low. If these trucks sit in this pit much longer, they sit here for good. Keep them off us.'],
+  9: [
+    'Reyes',
+    'We roll tonight, nine, on what fuel we have. There is a truck in a garage by the pit, tank dry. Fuel it and make for the Mill River bridge. We will be right behind you.',
+  ],
+  // (night 10 is the ride there, so this is said as you get to the bridge: night-flow.js arrive)
   10: [
     'Reyes',
     STORY[10][1],
-    [
-      'Hawk',
-      'Nine, this is Hawk, the pilot. I lost the convoy at the quarry. There is a truck in a garage by the pit, tank dry. Fuel it and take it to the Mill River bridge. If any of them got out, that is where they went.',
-    ],
+    ['Hawk', 'Nine, this is Hawk, the pilot. Reyes is off the air. I lost the convoy at the quarry.'],
   ],
   11: ['Hawk', 'Nothing from the convoy. I will look for their lights on the way in. You just hold.'],
   12: [
@@ -293,7 +321,7 @@ export const STORY_J = {
 export const ARRIVE = {
   1: [
     'Reyes',
-    "That is St. Mary's. Hale worked there before all this. She says the first patient came in through those doors.",
+    "That is St. Mary's. Our doctor, Hale, worked there before all this. She is here on the trucks with me. She says the first patient came in through those doors.",
   ],
   2: [
     'Reyes',
@@ -322,7 +350,7 @@ export function storyDawn(w) {
     const t = typeof line === 'function' ? line() : line;
     if (t) radio(t, who, 2, { story: true });
   }
-  if (w === 10) GS.RUN.voice = 'Hawk';
+  if (w === 10 || w === 11) GS.RUN.voice = 'Hawk';
   if (w === 13) GS.RUN.voice = 'Reyes';
 }
 // a dawn waits for the story: is any of it on the air, or still to be said?
@@ -341,7 +369,7 @@ export function storyEnd() {
   if (f >= 1)
     return [
       'Reyes',
-      `We are across, most of us. Not everyone. You kept that relay alive long enough.${crew ? ' Bring your people home.' : ''} Get some sleep, nine.`,
+      `We are across, most of us. Not everyone. ${GS.RUN.relayOk ? 'You kept that relay alive long enough.' : 'You went out for our doctor when nobody else could.'}${crew ? ' Bring your people home.' : ''} Get some sleep, nine.`,
     ];
   return ['Hawk', 'Convoy has gone quiet, nine. It is just us now. Strap in. We are going home.'];
 }
