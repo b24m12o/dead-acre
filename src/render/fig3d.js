@@ -3973,6 +3973,12 @@ function poseHeroFK(p, D, o) {
         tg = lad ? (w > 0 ? add(lerp3(lad, own, w), [0, 0, 2.5 * Math.sin(Math.PI * w)]) : lad) : own,
         mid = mul(add(J[ti], ank), 0.5),
         [, E] = limb(D, o, ti, ti + 1, R[0], J[ti], tg, kneeTo(J[ti + 1], mid, yawR, Hl), k, [R[ti], R[ti + 1]]);
+      // (on the ladder and stepping off it, the foot points the way he climbs, flat on what it's on: not out to the side
+      // as he stands with a gun up)
+      L.lad = clamp((L.lad || 0) + (lad ? dt : -dt) / 0.2, 0, 1);
+      if (L.lad > 0 && lad) L.ladA = p._lad.T.a + (i ? -0.1 : 0.1);
+      const fk = L.lad * (1 - w);
+      if (fk > 0) for (const b of [ti + 2, ti + 3]) R[b] = slerpR(R[b], Rz(L.ladA), fk);
       D3(ti + 2, R[ti + 2], E);
       const toe = add(E, mv(R[ti + 2], sc3(sub(r[ti + 3], r[ti + 2]), k)));
       D3(ti + 3, R[ti + 3], toe);

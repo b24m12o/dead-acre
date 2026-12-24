@@ -26,7 +26,7 @@ export async function run(b) {
     GS.queue = []; GS.enemies.length = 0; GS.wave = 7; const P = GS.P;
     const q = STOPS.findIndex(s => s.id === 'clinic'); GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); wait(); GS.queue = []; GS.enemies.length = 0; GS.nightLive = false; GS.nightDone = true; GS.interT = 999;
     const fr = () => { P2().hp = S.maxHp; GS.enemies.length = 0; if (GS.state === 'levelup') { GS.luOpenT = 0; choose(0); } update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); }, P2 = () => GS.P;
-    fr(); callTruck(); const T = GS.truck; T.dry = false; T.driver.in = true; T.crank = 0.05; let k = 0; while (!T.parked && k++ < 900) fr();
+    fr(); callTruck(); const T = GS.truck; T.dry = false; T.crank = 0.05; let k = 0; while (!T.parked && k++ < 900) fr();
     const w = wayOut(); GS.P.x = w.x; GS.P.y = w.y; k = 0; while (!T.ride && k++ < 900) fr();
     const side = T.ride.path.pts ? 0 : 0; void side; k = 0; let last = 0; const m = [roadMouth('w'), roadMouth('e')];
     while (GS.state === 'play' && k++ < 60 * 90) { fr(); last = [T.x, T.y]; }
