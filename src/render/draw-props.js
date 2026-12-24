@@ -1028,6 +1028,7 @@ export function drawFlatPits() {
         q(Math.cos(an) * d, Math.sin(an) * d * 0.95, an, 0.9 + (c % 3) * 0.35, 0.8, 0.25, 0.19, 0.13); // clods
       }
     }
+  drawHeave();
   if (!GS.pits || !GS.pits.length) return;
   for (const p of GS.pits) {
     if (Math.abs(p.x - GS.camX - viewW / 2) > viewW || Math.abs(p.y - GS.camY - viewH / 2) > viewH) continue;
@@ -1038,6 +1039,26 @@ export function drawFlatPits() {
     }
     quad(R.pixel, p.x, p.y, 0, 9.6, 19.6, 0.13, 0.095, 0.07, 1, 0, 0, 0, 0);
     quad(R.pixel, p.x, p.y + 4, 0, 7.4, 16.4, 0.03, 0.026, 0.022, 1, 0, 0, 0, 0);
+  }
+}
+// the Gravekeeper under his hill (actors/grave-pits.js): the turf heaved up over him, broken open along the top, sinking
+// again behind
+function drawHeave() {
+  const D = GS.boss && !GS.boss.dead && GS.boss.dv;
+  if (!D || !D.heave) return;
+  const n = D.heave.length;
+  for (let i = 0; i < n; i++) {
+    const h = D.heave[i], // (the last is the one over him)
+      u = (i + 1) / n,
+      k = 0.35 + 0.65 * u,
+      j = Math.sin(h.s * 12.9) * 0.5,
+      q = (x, y, a, w, l, r, g, b, al = 1) =>
+        quad(R.pixel, h.x + x * k, h.y + y * k, h.a + a, l * k, w * k, r, g, b, al, 0, 0, 0, 0);
+    q(1.5, 5, j * 0.4, 6.4, 4, 0.02, 0.02, 0.018, 0.4 * u); // the shade it throws
+    q(0, 0, j, 6.2, 3.6, 0.13, 0.13, 0.08); // turf, lifted
+    q(j * 3, -3 * u, -j, 4.6, 3.2, 0.24, 0.18, 0.12); // the earth under it
+    q(j * 5, -5 * u, j * 1.7, 2.6, 2.4, 0.33, 0.25, 0.17);
+    q(-j * 6, -1, j * 2.2, 0.8, 2.8, 0.05, 0.04, 0.03); // a crack along the top
   }
 }
 // the spoil heaped along an open grave's east side (pickups.js: spoil)

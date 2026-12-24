@@ -429,7 +429,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
     e.under = false;
     e.z = 0;
   } // (broken off some way: never left down there)
-  if (e.st === 'delve') return tickDelve(e, dt); // under the hill (grave-pits.js)
+  if (e.st === 'delve') return tickDelve(e, dt, ph); // under the hill (grave-pits.js)
   if (e.st === 'pit') return tickPit(e, dt); // in an open grave (grave-pits.js)
   if (e.st === 'act') {
     e.stT -= dt;

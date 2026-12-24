@@ -129,7 +129,7 @@ export function freeAround(x, y, r = 22) {
 }
 // d0, d1 at the old size of things (core/scale.js)
 // (under a roof: inside a roofed building, or under a canopy; nothing comes out there that you could see)
-const roofed = (x, y) =>
+export const roofed = (x, y) =>
   houses.some(
     o =>
       o.roof &&

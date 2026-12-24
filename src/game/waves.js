@@ -10,13 +10,14 @@ import { viewH, viewW } from '../render/sprites.js';
 import { MW, TILE, WH, WW, isWall } from '../world/map.js';
 import { cam } from './state.js';
 import { FINAL_NIGHT, INF } from './districts.js';
-import { BOSS_J } from './route.js';
+import { BOSS_J, HILL_J } from './route.js';
 import { GK } from '../core/scale.js';
 export const bossNight = w =>
   !(GS.RUN && GS.RUN.hm) && (GS.RUN && (GS.RUN.journey || GS.RUN.practice) ? !!BOSS_J[w] : w % 5 === 0); // Horde Mode has no bosses: the hordes are the bosses; the campaign has one at most of its stops (route.js)
 // nights since the last boss (0 the night after one, up to 4): the dead come faster as the next one nears
 export const sinceBoss = w => {
   if (!(GS.RUN && GS.RUN.journey && !GS.RUN.practice)) return (w - 1) % 5;
+  if (w === HILL_J) return 3; // (route.js: no rest there)
   let k = 0;
   for (let i = w - 1; i >= 1 && !bossNight(i) && k < 4; i--) k++;
   return k;
@@ -40,7 +41,7 @@ export function buildWave(w) {
   const q = [];
   let n = Math.round((9 + Math.min(w, 8) * 5 + Math.max(0, w - 8) * 3) * (bossNight(w) ? 1 : 1.25)); // a boss's night keeps its count: the boss is the wall
   if (w > 1 && bossNight(w - 1))
-    n = Math.round(n * (GS.RUN.journey && w === 9 ? 1.1 : 0.8)); // the night after a boss is a lighter one (not the ninth: the quarry has only the one)
+    n = Math.round(n * (GS.RUN.journey && w === 9 ? 1.1 : GS.RUN.journey && w === HILL_J ? 1 : 0.8)); // the night after a boss is a lighter one (not the ninth: the quarry has only the one; nor the hill's)
   else if (!bossNight(w)) n = Math.round(n * (1 + 0.07 * sinceBoss(w))); // and they build to the next: the night before one is the worst of its stretch
   if (w === 1) n = 36; // (the first night: two good rushes, not a handful of strays)
   const T = [['skitter', 6]];

@@ -2,7 +2,8 @@
 // Two places where the dead have a way up of their own, so the night there isn't one line of them:
 //  - the quarry: most of them walk up the haul ramp, but from the night's second rush on some climb the pit wall and
 //    come over its edge by you. Loose stones go first
-//  - Hollow Hill: the night's last rush gets up out of the graves round you. A headstone shakes, then its grave opens
+//  - Hollow Hill: from the second rush on, more and more of them get up out of the graves round you, and in the last one
+//    most do. A headstone shakes, then its grave opens
 // They are packs the night had anyway, brought up another way: no more of them than there were. Each shows itself a
 // second before (WAY.lead), so where you stand is what you have to change, not how fast you shoot.
 import { GS } from '../core/gs.js';
@@ -12,12 +13,23 @@ import { LAYOUT, MH, MW, TILE, ttype } from '../world/map.js';
 import { blockPt, reachPt } from '../world/nav.js';
 import { sfx } from '../audio/sfx.js';
 import { showStreak } from '../ui/callouts.js';
+import { asRunner } from '../actors/enemies.js';
 import { chips, dust } from '../render/effects.js';
 
 // lead: the warning (s); gap: between one and the next over the same stretch of edge; rim, grave: how many of the packs
-// come that way; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the
+// come that way (the graves: in the rush before the last, and in the last); run: how many of
+// those out of the graves come up running; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the
 // graves may be when too few are left closer (they're dug at random: some nights none is near)
-export const WAY = { lead: 1.15, gap: 0.3, rim: 0.85, grave: 0.7, near: 260, far: [170, 640], wide: 1050 };
+export const WAY = {
+  lead: 1.15,
+  gap: 0.3,
+  rim: 0.85,
+  grave: [0.5, 0.8],
+  run: 0.45,
+  near: 260,
+  far: [170, 640],
+  wide: 1050,
+};
 const RIM = 36; // the row of rock along the pit's north edge (layouts.js quarry); the ramp goes up through x 28 to 32
 
 // which of the two this night is, if either: a plain night of rushes at one of those places
@@ -87,7 +99,8 @@ export function graveSpots(n, reach = WAY.far[1]) {
 export function wayUp(SG, n, runners) {
   const way = SG && !SG.horde && !SG.lull && ownWay(),
     last = way && SG.i >= SG.cuts.length;
-  if (!way || (way === 'grave' ? !last : SG.i < 1 || (runners && !last)) || Math.random() > WAY[way]) return null;
+  if (!way || SG.i < 1 || (runners && !last)) return null;
+  if (Math.random() > (way === 'rim' ? WAY.rim : WAY.grave[last ? 1 : 0])) return null;
   const at = way === 'rim' ? rimSpots() : graveSpots(n);
   if (!at) return null;
   if (SG.told !== way) {
@@ -141,6 +154,7 @@ export function cameUp(e, q) {
   e.aw = 9;
   e.hunt = true;
   e.a = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
+  if (q.way === 'grave' && !e.run && !e.elite && !e.shield && Math.random() < WAY.run) asRunner(e);
   if (q.way === 'rim') {
     e.emRate = 1.5; // hauling itself over
     dust(e.x, e.y, 3, 40, 1, 0.8);
