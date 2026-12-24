@@ -40,7 +40,7 @@ export async function run(b) {
   const o = JSON.parse(
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god();
-    const wait = () => { const t = performance.now(); while (performance.now() - t < 650); };
+    const wait = () => { GS.luOpenT = 0; };
     const q = STOPS.findIndex(s => s.id === 'clinic');
     GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); wait();
     const P = GS.P, out = {}; let quiet = true;

@@ -12,7 +12,7 @@ export default [
   { ignores: ['dist/', 'build/', 'assets/', 'node_modules/', 'tests/bot/', 'tests/lib/hooks.js'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.js', 'tools/fps/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser } },
     rules,
   },

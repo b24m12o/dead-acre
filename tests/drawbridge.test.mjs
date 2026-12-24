@@ -12,7 +12,7 @@ export async function run(b) {
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null; __god();
     const q = STOPS.findIndex(s => s.id === 'bridge'); GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep();
-    const t = performance.now(); while (performance.now() - t < 650);
+    GS.luOpenT = 0;
     const out = {}, B = GS.span, P = GS.P, hold = () => { P.x = B.x; P.y = B.y; P.vx = P.vy = 0; };
     const go = (s, at = hold) => { for (let i = 0; i < s * 60; i++) { if (GS.state === 'levelup') { GS.luOpenT = 0; choose(0); } GS.state = 'play'; GS.nightLive = true; GS.nightDone = false; GS.queue = []; P.hp = S.maxHp; at(); update(1 / 60); tickWorld(1 / 60); } };
     const solid = () => { let n = 0; for (let y = 26; y < 35; y++) for (let x = 27; x < 33; x++) if (grid[y * MW + x]) n++; return n; };

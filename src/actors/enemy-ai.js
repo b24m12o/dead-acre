@@ -82,6 +82,8 @@ export const SIGHT = { half: 1.92, behind: 60 * GK };
 // used to wander the map for good, and the last lurkers lay waiting on it, so the night never ended)
 // (nor one that's been stuck out there, getting no nearer the house: that one comes round too)
 export const sieging = e => !!e.sg && !!GS.obj && GS.obj.type === 'siege' && !GS.obj.done && !((e.sgT || 0) > 12);
+// one of them pounding on a door or a board: where it means to be
+export const pounding = e => GS.time - (e.boardT ?? -9) < 2;
 // one that can't or won't come (stuck behind something, lost in a corner, milling where its horde gathered): it climbs
 // back out of the dark just out of sight of you, and comes for you this time, not back to whatever noise it stood at
 // how fast a body on its feet can come round, radians a second: a hound's quick, the big ones slow; a runner's quicker
@@ -496,7 +498,7 @@ export function updateEnemy(e, dt, p) {
         e.sgT = h > 260 && h > (e.lastHD ?? 1e9) - 12 ? (e.sgT || 0) + 1 : 0;
         e.lastHD = h;
       }
-      const busy = sieging(e) || GS.time - (e.boardT ?? -9) < 2; // at the siege house, or pounding on a door or a board: where it means to be
+      const busy = sieging(e) || pounding(e); // at the siege house, or at a door
       e.noProg =
         !busy && !dirRelax() && (d > 260 * GK || !e.los) && d > (e.lastPD ?? 1e9) - 25 ? (e.noProg || 0) + 1 : 0; // far off, or near but walled off from you (two were left 240 px away behind a wall all night)
       e.lastPD = d;
@@ -922,7 +924,8 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
                 : 0.6 + Math.abs(Math.sin((e.stride || 0) * Math.PI)) * 0.6;
           tvx = (ux * c - uy * s) * e.sp * lurch;
           tvy = (ux * s + uy * c) * e.sp * lurch;
-          if (em && e.los && dist < (e.run ? 120 : 64) * GK && e.stT <= 0) {
+          // (not at a body it's going to feed on, or a window: it threw itself clean over it, came back, and did it again)
+          if (em && !fd && e.los && dist < (e.run ? 120 : 64) * GK && e.stT <= 0) {
             e.st = 'crouch';
             e.stT = e.run ? 0.28 : 0.3;
           } /* runners get a readable beat before the lunge too */

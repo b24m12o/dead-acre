@@ -132,7 +132,7 @@ export function aheadSpot() {
     SG = GS.RUN.sg;
   if (!D || !P || !SG || SG.horde || D.ph !== 'build' || D.low < DIR.ahead) return null;
   if (Math.hypot(P.vx, P.vy) < S.speed * DIR.aheadV) return null;
-  return spawnRing(560, 900, Math.atan2(P.vy, P.vx) + rand(-DIR.aheadSide, DIR.aheadSide), 0.2);
+  return spawnRing(560, 900, Math.atan2(P.vy, P.vx), DIR.aheadSide); // (a fresh way each try: a house or the view in one of them doesn't send the lot round behind you)
 }
 // and the spawns come quicker while you cruise
 export const dirRate = () => (GS.dir && GS.dir.ph === 'build' && GS.dir.low > 4 ? DIR.quick : 1);

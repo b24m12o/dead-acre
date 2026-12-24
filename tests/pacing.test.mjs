@@ -4,6 +4,8 @@
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'pacing: frames drawn at the cap, fewer on the menu and still screens';
+// (it times the real clock)
+export const alone = true;
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b);
   await pg.bringToFront();

@@ -6,7 +6,7 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'readouts: frame rate, reload ring, card colours, the aim preview';
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  const { pg, errs, ev } = await openGame(b, { noFrames: true, draw: true });
   await pg.setViewportSize({ width: 1280, height: 720 });
   const o = JSON.parse(
     await ev(`(() => {

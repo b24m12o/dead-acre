@@ -6,7 +6,7 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'remains: the dead painted into the ground, and piles that slow the living';
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  const { pg, errs, ev } = await openGame(b, { noFrames: true, draw: true });
   const o = await ev(`(() => {
     const out = {};
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play';

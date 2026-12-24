@@ -4,9 +4,10 @@
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'summary: the end screens tell the run';
-export async function run(b) {
+export const parts = ['over', 'won'];
+export async function run(b, part) {
   const out = {};
-  for (const won of [false, true]) {
+  for (const won of [false, true].filter(w => !part || (part === 'won') === w)) {
     const { pg, errs, ev } = await openGame(b);
     await pg.setViewportSize({ width: 1132, height: 692 });
     await ev(`initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.stop = 4; GS.wave = ${won ? 15 : 11};
@@ -70,5 +71,7 @@ export async function run(b) {
     check(/The road: Main Street → /.test(o.copy), `${id}: the copied text should carry the road`);
     check(!o.errs.length, `${id}: page errors: ` + o.errs.join(' | '));
   }
-  return `death and win screens: map, build, people, numbers; zoom ${out.over.zoom} / ${out.won.zoom}`;
+  return Object.entries(out)
+    .map(([id, o]) => `the ${id} screen: map, build, people, numbers; zoom ${o.zoom}`)
+    .join('; ');
 }

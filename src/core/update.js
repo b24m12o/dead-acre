@@ -49,7 +49,7 @@ import { bossOf, explode, hurtPlayer, makeLurker, makeShield, updateCrates } fro
 import { mouse, moveInput } from './input.js';
 import { PK } from '../ui/hangar.js';
 import { rope, runLater } from './later.js';
-import { comeRound, sieging, updateEnemy } from '../actors/enemy-ai.js';
+import { comeRound, pounding, sieging, updateEnemy } from '../actors/enemy-ai.js';
 import { AIMON, aimPoint, firePlayer, updateBang, updateMortar, updatePBullet } from '../actors/player-weapons.js';
 import { bossProj } from '../actors/projectiles.js';
 import { BILE } from '../render/draw-enemies.js';
@@ -643,7 +643,8 @@ export function update(dt) {
     budLook(s, p, dt, spd);
   });
   // a night never hangs, or peters out: none of its last few in sight for 6 s (3, for the last three), nothing more to come, and they all come round just out
-  // of sight of you and come for you (a horde's last ones milling where they gathered, one stuck in a yard)
+  // of sight of you and come for you (a horde's last ones milling where they gathered, one stuck in a yard); but one
+  // breaking a door down is coming already, and whisked away it never got through
   if (GS.nightLive && !GS.nightDone && !GS.queue.length && !GS.evac && !GS.RUN.tut && !(GS.boss && !GS.boss.dead)) {
     let n = 0,
       seen = false;
@@ -661,7 +662,8 @@ export function update(dt) {
     GS.blankT = n && n <= 12 && !seen ? (GS.blankT || 0) + dt : 0;
     if (GS.blankT >= (n <= 3 ? 3 : 6)) {
       GS.blankT = 0;
-      for (const e of GS.enemies) if (!e.dead && e.type !== 'flower' && !sieging(e)) comeRound(e, 420, 620);
+      for (const e of GS.enemies)
+        if (!e.dead && e.type !== 'flower' && !sieging(e) && !pounding(e)) comeRound(e, 420, 620);
       if (GS.horde && !GS.horde.done) GS.horde.alert = true;
     }
     // and however many are left: nothing has died for a while with nothing more to come (they are off wandering, or

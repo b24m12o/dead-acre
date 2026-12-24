@@ -14,14 +14,17 @@ const SETUP = {
   pz: ['hospital', 'cemetery', 7, 15, 'door'],
 };
 const N = 4;
-export async function run(b) {
-  const { pg, errs, ev } = await openGame(b, { noFrames: true });
+export const parts = Object.keys(SETUP);
+export async function run(b, part) {
+  const { pg, errs, ev } = await openGame(b, { noFrames: true, draw: true });
   await pg.setViewportSize({ width: 960, height: 540 });
   for (let i = 0; i < 60 && !(await ev('fig3dOn() && !!FIG.models')); i++) await pg.waitForTimeout(250);
+  // drawn at half the size, every pixel read: what share of it shows comes to the same, for a quarter of the drawing
   await ev(`(() => {
+    GS.rsCap = 0.5; resize();
     window.__px = () => { const W = glc.width, H = glc.height, a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     window.__diff = (a, b) => { const W = glc.width, H = glc.height; let n = 0;
-      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 36) n++; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 36) n++; }
       return n; };
     window.__vis = q => {
       const all = GS.enemies.slice(), wo = all.filter(e => e !== q);
@@ -36,7 +39,7 @@ export async function run(b) {
   const bad = [];
   let n = 0,
     crypts = 0;
-  for (const [bt, [id, d, stop, night, how]] of Object.entries(SETUP))
+  for (const [bt, [id, d, stop, night, how]] of Object.entries(SETUP).filter(([k]) => !part || k === part))
     for (let k = 0; k < N; k++) {
       const r = await ev(`(() => {
         initAudio(); GS.meta.tutDone = true; GS.meta.bossSeen = {}; begin(); GS.RUN.tut = null;
@@ -87,7 +90,7 @@ export async function run(b) {
     }
   await pg.close();
   check(!bad.length, `of ${n} entrances: ` + bad.join(' | '));
-  check(crypts > 0, 'the Gravekeeper never came out of a crypt');
+  if (!part || part === 'grave') check(crypts > 0, 'the Gravekeeper never came out of a crypt');
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `${n} entrances (${crypts} out of a crypt), each in sight and in the shot`;
+  return `${part || ''} ${n} entrances${crypts ? ` (${crypts} out of a crypt)` : ''}, each in sight and in the shot`;
 }

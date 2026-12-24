@@ -10,20 +10,27 @@ import { serve, check, ROOT } from './lib/harness.mjs';
 const VOICES = pack => pack.vox.list.length + pack.vox2.list.length;
 
 export const name = 'startup from one script tag';
-export async function run(b) {
+export const parts = ['page', 'commit'];
+export async function run(b, part) {
   const pack = JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8'));
+  return [part !== 'commit' && (await onePage(b, pack)), part !== 'page' && (await byCommit(b, pack))]
+    .filter(Boolean)
+    .join('; ');
+}
+async function onePage(b, pack) {
   const guns = new Set(pack.gun.list.map(([n]) => n.replace(/\d+$/, ''))).size;
+  const cdn = await serve(ROOT),
+    site = await serve(join(ROOT, 'build')),
+    at = srv => 'http://127.0.0.1:' + srv.address().port;
   writeFileSync(
     join(ROOT, 'build/embed.html'),
-    '<!doctype html><html><head><meta charset="utf-8"></head><body>\n<script src="http://127.0.0.1:8781/dist/game.js"></script>\n</body></html>\n'
+    `<!doctype html><html><head><meta charset="utf-8"></head><body>\n<script src="${at(cdn)}/dist/game.js"></script>\n</body></html>\n`
   );
-  const cdn = await serve(ROOT, 8781),
-    site = await serve(join(ROOT, 'build'), 8782);
   try {
     const pg = await b.newPage({ viewport: { width: 1280, height: 760 } }),
       errs = [];
     pg.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 600))); // (where it happened, not just what)
-    await pg.goto('http://127.0.0.1:8782/embed.html');
+    await pg.goto(at(site) + '/embed.html');
     await pg.waitForSelector('#menu:not([hidden])', { timeout: 300000 });
     await pg.click('#survBtn');
     await pg.waitForTimeout(800);
@@ -50,8 +57,7 @@ export async function run(b) {
     check((await pg.evaluate('document.body.dataset.st')) === 'play', 'never reached play');
     check(!errs.length, 'page errors: ' + errs.join(' | '));
     await pg.close();
-    const cdnNote = await byCommit(b, pack);
-    return `${cdnNote}; pack ${st.pack}, ${st.art}, ${st.voices} voices, ${st.guns} sounds, ${st.band} band samples`;
+    return `pack ${st.pack}, ${st.art}, ${st.voices} voices, ${st.guns} sounds, ${st.band} band samples`;
   } finally {
     cdn.close();
     site.close();

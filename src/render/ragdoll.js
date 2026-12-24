@@ -17,7 +17,8 @@ import { FK } from './motion.js';
 const NP = 27,
   PAR = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20],
   END = [1, 2, 3, 4, 5, 22, 7, 8, 9, 23, 11, 12, 13, 24, 15, 16, 17, 25, 19, 20, 21, 26],
-  G = 9.8 * PER_M;
+  G = 9.8 * PER_M,
+  KNEE = 0.06; // (the most a knee is moved in a step to put it right, a part of the leg)
 // the links: [a, b, stiffness, no nearer than (a part of the length; 0: keep the length)]
 const LINKS = (() => {
   const L = [];
@@ -222,8 +223,9 @@ function start(e, D, o, MM, knock, again) {
 
 // a knee bends forward, toward the toes: one found bent the wrong way is brought back to straight (moved, not
 // flung: its last place moved with it, so the fix gives it no speed). A leg near straight, or a foot pointed along
-// the leg, says too little about which way is forward: left as it is
-function knees(P, Q) {
+// the leg, says too little about which way is forward: left as it is. When the foot then turns enough to say, the
+// knee may be well over the wrong side: it's brought round over a few steps, not snapped across in one
+function knees(P, Q, most) {
   for (const [h, k, a, t] of [
     [14, 15, 16, 17],
     [18, 19, 20, 21],
@@ -241,7 +243,7 @@ function knees(P, Q) {
       );
     if (Math.hypot(...fq) < 0.3 * Math.hypot(...f)) continue;
     const fp = nrm(fq),
-      vp = dot(v, fp);
+      vp = Math.max(dot(v, fp), -most);
     if (vp < -0.02 * Math.hypot(...sub(A, H)))
       for (let j = 0; j < 3; j++) {
         P[k * 3 + j] -= vp * fp[j];
@@ -295,7 +297,7 @@ function step(R, h, floor) {
       }
     }
   }
-  knees(P, Q);
+  knees(P, Q, KNEE * R.leg);
   // a wall or a car in the way: it comes up against it and stops there
   for (let i = 0; i < NP; i++) {
     const j = i * 3;
