@@ -37,7 +37,15 @@ vec3 uBox; int uPart; float uSeed;
 #define ZERO min(uMode,0)
 ${SDF_LIB}
 ${GB_GLSL}
-float sdLimb(vec3 p, vec3 a, vec3 b, float ra, float rb){ return (sdCap(p,a,b,ra,rb)-(fbm(p.xy*0.5+p.z*0.3)-0.5)*1.0)*0.8; } // its lumps make it steeper than a true distance: stepped short, so rays don't slip through the thin ends
+// (its lumps only close to: further off than any blend between its parts reaches, the least they could leave it at. In a
+// shadow, no lumps at all)
+float sdLimb(vec3 p, vec3 a, vec3 b, float ra, float rb){ float c=sdCap(p,a,b,ra,rb); if(c>11.0) return (c-0.5)*0.8;
+#ifdef SHADOW
+  return c*0.8; }
+#else
+  return (c-(fbm(p.xy*0.5+p.z*0.3)-0.5)*1.0)*0.8; }
+#endif
+ // its lumps make it steeper than a true distance: stepped short, so rays don't slip through the thin ends
 mat3 frameOf(vec3 a, vec3 b){ vec3 x=normalize(b-a); vec3 up=abs(x.z)<0.97?vec3(0.0,0.0,1.0):vec3(0.0,1.0,0.0); vec3 y=normalize(cross(up,x)); return mat3(x,y,cross(x,y)); }
 float scene(vec3 p, out int part, out vec3 lp){
   float d=1e3; part=-1; lp=p;
@@ -49,23 +57,38 @@ float scene(vec3 p, out int part, out vec3 lp){
     float dh; if(b>0.3) dh=b*26.0; else { uPart=10; dh=map(l); }
     if(dh<d){ part=10; lp=l; } d=smin(d,dh,4.0); }
   for(int i=ZERO;i<4;i++){ vec3 h=uLeg[i*3], k=uLeg[i*3+1], f=uLeg[i*3+2];
+    // (a limb too far off to be the nearest, or to blend into what is, is passed over: so for the arms, blades and tail)
+    if(min(sdCap(p,h,k,9.5,7.0),sdCap(p,k,f,7.0,5.5))*0.8>d+8.0) continue;
     float a=sdLimb(p,h,k,9.5,7.0), b=sdLimb(p,k,f,7.0,4.2); float dl=smin(a,b,3.0); dl=smin(dl,sdSph(p,f,5.5),2.0);
     if(dl<d){ part=11; mat3 fr=frameOf(a<b?h:k,a<b?k:f); lp=transpose(fr)*(p-((a<b?h+k:k+f)*0.5)); }
     d=smin(d,dl,a<b?6.0:1.0); }
   for(int i=ZERO;i<2;i++){ vec3 s=uArm[i*4], e=uArm[i*4+1], h=uArm[i*4+2], t=uArm[i*4+3];
+    vec3 bl=t-h; float bt=clamp(dot(p-h,bl)/dot(bl,bl),0.0,1.0); vec3 q=p-(h+bl*bt); float bmin=(length(q)-mix(7.5,0.6,bt))/2.6;
+    if(min(min(sdCap(p,s,e,12.0,9.5),sdCap(p,e,h,9.5,6.5))*0.8-9.0,bmin)>d) continue;
     float a=sdLimb(p,s,e,12.0,9.5), b=sdLimb(p,e,h,9.5,6.5); float da=smin(a,b,3.0);
-    vec3 bl=t-h; float bt=clamp(dot(p-h,bl)/dot(bl,bl),0.0,1.0); vec3 q=p-(h+bl*bt);
-    mat3 fr=frameOf(h,t); vec3 lq=transpose(fr)*q; float blade=(length(lq*vec3(1.0,1.0,2.6))-mix(7.5,0.6,bt))/2.6; // flattened 2.6 times: a step that safe, or rays slip through it
+    vec3 lq=vec3(0.0); float blade=bmin; if(bmin<min(d,da)){ mat3 fr=frameOf(h,t); lq=transpose(fr)*q; blade=(length(lq*vec3(1.0,1.0,2.6))-mix(7.5,0.6,bt))/2.6; } // flattened 2.6 times: a step that safe, or rays slip through it
     if(da<d){ part=11; mat3 f2=frameOf(a<b?s:e,a<b?e:h); lp=transpose(f2)*(p-((a<b?s+e:e+h)*0.5)); }
     if(blade<min(d,da)){ part=13; lp=lq; }
     d=smin(d,da,7.0); d=min(d,blade); }
-  for(int i=ZERO;i<5;i++){ vec3 a=uTail[i], b=uTail[i+1]; mat3 fr=frameOf(b,a); vec3 l=transpose(fr)*(p-(a+b)*0.5)/(1.0-float(i)*0.07);
+  for(int i=ZERO;i<5;i++){ vec3 a=uTail[i], b=uTail[i+1]; if(length(p-(a+b)*0.5)-26.0*(1.0-float(i)*0.07)>d+3.0) continue;
+    mat3 fr=frameOf(b,a); vec3 l=transpose(fr)*(p-(a+b)*0.5)/(1.0-float(i)*0.07);
     float ds; if(length(l)>34.0) ds=(length(l)-26.0)*(1.0-float(i)*0.07); else { uPart=12; ds=map(l)*(1.0-float(i)*0.07); }
     if(ds<d){ part=12; lp=l; } d=smin(d,ds,3.0); }
   { vec3 m=uTail[5]; float dm=sdSph(p,m,12.0); dm=smax(dm,-sdSph(p,m+normalize(m-uTail[4])*11.0,7.0),2.0); if(dm<d){ part=14; lp=p-m; } d=smin(d,dm,3.0); }
   return d;
 }
 float sceneD(vec3 p){ int k; vec3 l; return scene(p,k,l); }
+// no nearer than this to any of it, worked out from its rough outline alone: most of the way down to it, and all the way
+// past it, this is enough to go by, and the body itself (hundreds of times the work) is only asked about close to
+float sceneLo(vec3 p){
+  float d=(length((transpose(uBodyR)*(p-uBodyP))/vec3(70.0,64.0,40.0))-1.0)*40.0;
+  d=min(d,(length((transpose(uHeadR)*(p-uHeadP))/vec3(34.0,30.0,26.0))-1.0)*26.0);
+  float c=sdCap(p,uNeck[0],uNeck[1],18.0,14.0);
+  for(int i=ZERO;i<4;i++) c=min(c,min(sdCap(p,uLeg[i*3],uLeg[i*3+1],9.5,7.0),sdCap(p,uLeg[i*3+1],uLeg[i*3+2],7.0,5.5)));
+  for(int i=ZERO;i<2;i++) c=min(c,min(min(sdCap(p,uArm[i*4],uArm[i*4+1],12.0,9.5),sdCap(p,uArm[i*4+1],uArm[i*4+2],9.5,6.5)),sdCap(p,uArm[i*4+2],uArm[i*4+3],7.5,0.6)));
+  for(int i=ZERO;i<5;i++) c=min(c,length(p-(uTail[i]+uTail[i+1])*0.5)-26.0*(1.0-float(i)*0.07));
+  return min(d,min(c,length(p-uTail[5])-12.0))-5.0; // (less what the parts' blending into one another swells it by)
+}
 bool inHole(vec2 xy){ if(uHole.z<1.0) return false; vec2 q=xy-uHole.xy; float an=atan(q.y,q.x); return length(q)<uHole.z*(1.0+0.13*(vn(vec2(an*2.6,1.7))-0.5)+0.06*sin(an*7.0)); }
 vec3 worldOf(vec2 fc){ return vec3(uCam.x+fc.x/uRes.x*uCam.z, uCam.y+(1.0-fc.y/uRes.y)*uCam.w, 0.0); }
 float h31b(vec3 q){ q=fract(q*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yxz+33.33); return fract((q.x+q.y)*q.z); }
@@ -81,7 +104,7 @@ void main(){
     float sh=0.0;
     // one march for both (the moon's: s is the height; a lamp's: s is the share of the way to it)
     vec3 v=uLamp-g; float len=uMode==1?1.0:length(v), s=2.0/len;
-    for(int i=ZERO;i<60;i++){ vec3 q=uMode==1?vec3(g.xy-uSun*s,s):g+v*s; float dd=sceneD(q); if(dd<0.5){ sh=1.0; break; }
+    for(int i=ZERO;i<60;i++){ vec3 q=uMode==1?vec3(g.xy-uSun*s,s):g+v*s; float dd=sceneLo(q); if(dd<4.0) dd=sceneD(q); if(dd<0.5){ sh=1.0; break; }
       s+=max(dd*0.6,1.5)/len; if((uMode==1?q.z:s)>(uMode==1?uBound.z:0.95)||q.z>uBound.z) break; }
     if(sh<0.5) discard;
     o0=vec4(uShA*uFade); }
@@ -97,7 +120,8 @@ void main(){
   for(int i=ZERO;i<124;i++){
     vec3 q=p, e=vec3(0.0); float h=1.0;
     if(ph==0){ q=ro+rd*t;
-      if(q.z<(inHole(q.xy)?-uHole.w:0.0)||i>=110){ cov=smoothstep(1.4*px,0.0,dmin)*uFade; if(cov<0.01) discard; p=pm; ph=1; continue; } }
+      if(q.z<(inHole(q.xy)?-uHole.w:0.0)||i>=110){ cov=smoothstep(1.4*px,0.0,dmin)*uFade; if(cov<0.01) discard; p=pm; ph=1; continue; }
+      float lo=sceneLo(q); if(lo>4.0){ t+=lo; continue; } }
     else if(ph==1){ if(tap>0){ e=2.0*vec3(float(((tap+2)>>1)&1),float(((tap-1)>>1)&1),float((tap-1)&1))-1.0; q=p+e*0.7; } }
     else if(ph==2){ h=tap==0?4.0:10.0; q=p+n*h; }
     else break;
@@ -969,6 +993,40 @@ export function primeBoss3D(shadow) {
 }
 // whether the 3D Abomination draws now (Settings: 3D models; this machine could build it; it's built)
 export const boss3dOn = () => opt.b3d !== false && !bad && !!gl && ready();
+// the part of the street its pose S covers as it's drawn (mode 0: seen from uEye), or its shadow does (1: the moon's, 2: the
+// lamp's at lx, ly, lh up): [x0, y0, x1, y1]
+function boundsOf(S, mode, lx, ly, lh) {
+  const B = [Infinity, Infinity, -Infinity, -Infinity],
+    E = S.eye,
+    at = (p, r) => {
+      for (const z of [Math.max(0, p[2] - r), Math.max(0, p[2] + r)]) {
+        let x = p[0],
+          y = p[1],
+          m = r;
+        if (mode === 1) {
+          x += SUNV[0] * z;
+          y += SUNV[1] * z;
+        } else {
+          const [ex, ey, ez] = mode ? [lx, ly, lh] : E,
+            k = ez / Math.max(ez * 0.04, ez - z);
+          x = ex + (x - ex) * k;
+          y = ey + (y - ey) * k;
+          m = r * k;
+        }
+        B[0] = Math.min(B[0], x - m);
+        B[1] = Math.min(B[1], y - m);
+        B[2] = Math.max(B[2], x + m);
+        B[3] = Math.max(B[3], y + m);
+      }
+    };
+  at(S.bodyP, 76);
+  at(S.headP, 40);
+  for (const p of S.neck) at(p, 22);
+  for (const l of S.legs) for (const p of l) at(p, 14);
+  for (const l of S.arms) for (const p of l) at(p, 16);
+  for (const p of S.tail) at(p, 30);
+  return B;
+}
 // draws the Abomination in 3D into whichever pass is running (the scene, the moon's shadows, a lamp's); false if it
 // can't, so the picture draws instead
 export function drawBoss3D(e) {
@@ -1020,14 +1078,13 @@ export function drawBoss3D(e) {
   gl.uniform3f(u.uBound, 0, 0, S.top);
   // only the screen round it (and round its shadow)
   const r = mode ? 380 : 270,
-    cx = S.bodyP[0],
-    cy = S.bodyP[1],
+    B = boundsOf(S, mode, lx, ly, lh),
     sx = v => ((v - camX) / vW) * W,
     sy = v => (1 - (v - camY) / vH) * H,
-    x0 = Math.max(0, Math.floor(sx(cx - r))),
-    x1 = Math.min(W, Math.ceil(sx(cx + r))),
-    y0 = Math.max(0, Math.floor(sy(cy + r))),
-    y1 = Math.min(H, Math.ceil(sy(cy - r)));
+    x0 = Math.max(0, Math.floor(sx(Math.max(ccx - r, B[0])))),
+    x1 = Math.min(W, Math.ceil(sx(Math.min(ccx + r, B[2])))),
+    y0 = Math.max(0, Math.floor(sy(Math.min(ccy + r, B[3])))),
+    y1 = Math.min(H, Math.ceil(sy(Math.max(ccy - r, B[1]))));
   if (x1 > x0 && y1 > y0) {
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(x0, y0, x1 - x0, y1 - y0);

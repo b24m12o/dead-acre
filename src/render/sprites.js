@@ -46,6 +46,8 @@ export function zoomK(k) {
   viewH = VH / ZOOM;
 }
 export let rtScene, rtShadow, rtLight, rtComp, bloomRTs, rtFlash, rtLampSh;
+let rtMist;
+const MIST_DIV = 8; // (softly)
 let GFX; // Ultra: the full shading; Balanced: no edge shading or sharpening, fewer pixels, for weaker laptops
 export let gfxPreset;
 export let DEVICE_RENDER_CAP; // render at the screen's own pixel density (no forced supersampling on ordinary monitors); the pixel budget bounds GPU memory
@@ -75,13 +77,22 @@ export function resize() {
     return;
   }
   resize.key = gk; // nothing would change: keep the render targets instead of rebuilding them all
-  [rtScene, rtShadow, rtFlash, rtLampSh, rtLight, rtComp, ...bloomRTs].forEach(freeRT);
+  [rtScene, rtShadow, rtFlash, rtLampSh, rtLight, rtComp, rtMist, ...bloomRTs].forEach(freeRT);
   rtScene = makeRT(RW, RH, [makeTex(RW, RH, false), makeTex(RW, RH, true), makeTex(RW, RH, false)]);
   const hw = Math.max(2, RW >> 1),
     hh = Math.max(2, RH >> 1);
   rtShadow = makeRT(hw, hh, [makeTex(hw, hh, false)]);
   rtFlash = makeRT(hw, hh, [makeTex(hw, hh, true)]);
   rtLampSh = makeRT(hw, hh, [makeTex(hw, hh, false)]); // what the street lamps' light is kept off: the shadows of whoever stands under them
+  const mw = Math.max(2, Math.ceil(RW / MIST_DIV)),
+    mh = Math.max(2, Math.ceil(RH / MIST_DIV));
+  rtMist = hasCBF
+    ? makeRT(
+        mw,
+        mh,
+        [0, 1, 2].map(() => makeTex(mw, mh, true))
+      )
+    : null;
   const lightDiv = gp.lightDiv,
     lw = Math.max(2, Math.ceil(RW / lightDiv)),
     lh = Math.max(2, Math.ceil(RH / lightDiv));
@@ -171,6 +182,34 @@ export function flush() {
   vAt += GS.qn;
   GS.qn = 0;
 }
+// what draw() draws into the scene, soft and laid many times over the whole of it (banks of mist), worked out an eighth
+// the size and laid on once: each layer at full size has the card read and write every pixel of the screen three times
+// over. The three buffers hold what laying them one on another comes to, so once is the same
+export function softly(draw) {
+  if (!rtMist) return draw();
+  flush();
+  const A = GS.bTexA,
+    E = GS.bTexE,
+    N = GS.bTexN,
+    add = bAdd,
+    g = [GS.gA, GS.gT, GS.gR, GS.gG, GS.gB];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, rtMist.fb);
+  gl.viewport(0, 0, rtMist.w, rtMist.h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  draw();
+  flush();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fb);
+  gl.viewport(0, 0, RW, RH);
+  bset(...rtMist.texs, false);
+  GS.gA = GS.gT = GS.gR = GS.gG = GS.gB = 1;
+  WHOLE.w = viewW;
+  WHOLE.h = viewH;
+  quad(WHOLE, GS.camX + viewW / 2, GS.camY + viewH / 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0);
+  [GS.gA, GS.gT, GS.gR, GS.gG, GS.gB] = g;
+  bset(A, E, N, add);
+}
+const WHOLE = { u0: 0, u1: 1, v0: 1, v1: 0, w: 0, h: 0 }; // (the view, upside down as the card keeps it)
 let CX, CY;
 // the lamp the current lamp shadows are thrown from: [x, y, height of its head] (the live 3D bosses throw theirs)
 export const lampNow = () => [LSX, LSY, LSH];

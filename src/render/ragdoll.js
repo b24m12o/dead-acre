@@ -328,25 +328,44 @@ export function ragPose(e, D, o, MM) {
     C = R.kept,
     k = scaleOf(D, o);
   // lying where it lay last frame: the bones it had then, not worked out again (a long fight leaves dozens)
-  if (C && C.MM === MM && C.x === e.x && C.y === e.y && C.fa === e.fallA && C.k0 === k[0] && C.k2 === k[2]) {
+  if (C && lain(C, e, MM, k)) {
     D.set(C.m, o);
     return true;
   }
   advance(e, R);
   pose(R, D, o, MM, k);
-  if (R.set) R.kept = { m: D.slice(o, o + 22 * 12), MM, x: e.x, y: e.y, fa: e.fallA, k0: k[0], k2: k[2] };
+  if (R.set) R.kept = keep(D, o, e, MM, k);
   return true;
 }
-// knocked down: the fallen body's pose, into out (at oo), the figure's own (in D at o) its scale and, the moment it
-// goes down, where it falls from. False: not one to fall this way
-export function ragKnock(e, D, o, MM, out, oo) {
+// knocked down: the fall carried on to now, from where it stood (in D at o) the moment it goes down. False: not one to
+// fall this way. ragLie: how that body lies, into out (at oo), at the scale of the figure's own pose
+export function ragKnock(e, D, o, MM) {
   if (e._rk === undefined)
     e._rk = e.down > 0 && !e.crawl && !e.half && !e.lurk && !(e.z > 2) ? start(e, D, o, MM, true) : null;
   if (!e._rk) return false;
   advance(e, e._rk);
-  pose(e._rk, out, oo, MM, scaleOf(D, o));
   return true;
 }
+export function ragLie(e, D, o, MM, out, oo) {
+  const R = e._rk,
+    C = R.kept,
+    k = scaleOf(D, o);
+  if (C && lain(C, e, MM, k)) return void out.set(C.m, oo);
+  pose(R, out, oo, MM, k);
+  if (R.set) R.kept = keep(out, oo, e, MM, k);
+}
+// a body at rest, its bones kept as they lie; and whether that's still how and where it lies
+const keep = (D, o, e, MM, k) => ({
+    m: D.slice(o, o + 22 * 12),
+    MM,
+    x: e.x,
+    y: e.y,
+    fa: e.fallA,
+    k0: k[0],
+    k2: k[2],
+  }),
+  lain = (C, e, MM, k) =>
+    C.MM === MM && C.x === e.x && C.y === e.y && C.fa === e.fallA && C.k0 === k[0] && C.k2 === k[2];
 const scaleOf = (D, o) => {
   const k0 = Math.hypot(D[o], D[o + 4], D[o + 8]);
   return [k0, k0, Math.hypot(D[o + 2], D[o + 6], D[o + 10])];
