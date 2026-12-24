@@ -150,7 +150,7 @@ export const YOU_AO = { a: 0.34 };
 // (about a metre and a half across: wide enough that you stand in it, the camera's tilt standing you up out of its middle)
 export const YOU_RING = { r: 36 * PEOPLE, up: 8, c: [0.3, 1, 0.36], a: 0.6, glow: 0.42 };
 export function youRing(p, f = 1) {
-  if (p.dead || p.hp <= 0 || GS.state === 'cine' || p.ride) return; // (down off the truck in the chase, on foot: you)
+  if (p.dead || p.hp <= 0 || GS.state === 'cine' || p.ride || p._lad || p._climbZ > 0) return; // (down off the truck in the chase, on foot: you. Up its ladder he's off the ground the ring lies on)
   const Y = YOU_RING,
     s = Y.r / 26,
     thick = GS.ev === 'fog' || GS.ev === 'storm' ? 1.5 : 1, // (fog and rain flatten everyone: the ring speaks up)

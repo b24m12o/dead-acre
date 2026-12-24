@@ -152,7 +152,7 @@ export function doTask(s, p, dt) {
     dd = Math.hypot(dx, dy),
     hands = T.k === 'pour' || T.k === 'help' || T.k === 'tend' || T.k === 'rummage' || T.k === 'vigil', // (both hands on it: the gun waits)
     pressed = hands && close(s, 130 * GK); // one of the dead right there: the gun comes first
-  T.there = last && (dd < (T.k === 'board' ? 12 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
+  T.there = last && (dd < (T.k === 'board' ? 12 : 5) || (T.there && dd < (T.k === 'pour' ? 28 : 14))); // (at the cab's door: whoever is nearest is in. Pouring, they step along to the cans: journey.js)
   if (H) {
     if (dd < 12) {
       handOver(H, s, dt);

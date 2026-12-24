@@ -26,6 +26,7 @@ import { QUARRY } from './quarry.mjs';
 import { STORY } from './story.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { MOTEL } from './motel.mjs';
+import { HANDS } from './hands.mjs';
 import { simplify } from './simplify.mjs';
 
 const arg = (k, d) => {
@@ -51,6 +52,7 @@ const MODELS = Object.fromEntries(
     ...STORY,
     ...BRIDGE,
     ...MOTEL,
+    ...HANDS,
     ...(globalThis.__EXTRA || {}),
   })
     .flatMap(([n, M]) => [[n, M], ...Object.entries(M.kits || {}).map(([k, K]) => [n + '+' + k, K])])
@@ -293,13 +295,13 @@ function surfaceNets(d, nx, ny, nz, org, res) {
 }
 
 // ---------- skinning: each corner's bones and weights, blending across its joints ----------
-function weights(pos, part, BONES, rigid) {
+function weights(pos, part, BONES, rigid, ZONE = 2.4) {
+  // (ZONE: how far either side of a joint the skin blends between its two bones)
   const n = part.length,
     b0 = new Uint8Array(n),
     b1 = new Uint8Array(n),
     w0 = new Uint8Array(n),
-    kids = BONES.map((_, i) => BONES.map((b, j) => (b[1] === i ? j : -1)).filter(j => j >= 0)),
-    ZONE = 2.4; // how far either side of a joint the skin blends between its two bones
+    kids = BONES.map((_, i) => BONES.map((b, j) => (b[1] === i ? j : -1)).filter(j => j >= 0));
   const seg = (p, a, b) => {
     const ba = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
       L = Math.hypot(...ba),
@@ -419,7 +421,7 @@ try {
       if (M.REMAP)
         for (let i = 0; i < part.length; i++)
           part[i] = M.REMAP([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], part[i], reg[i]); // on to a fuller skeleton (fk22.mjs)
-      const W = weights(pos, part, M.BONES, M.RIGID);
+      const W = weights(pos, part, M.BONES, M.RIGID, M.ZONE);
       built.push({ name, M, pos, nrm, ao, reg, u, col, idx: net.idx, W });
       console.log(
         `${name}: ${nv} corners, ${net.idx.length / 3} triangles${full > net.idx.length / 3 ? ` (of ${full})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`

@@ -10,6 +10,7 @@ import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { CLING } from '../game/truck-dims.js';
 import { PICK, gunSpot } from './ladder.js';
+import { WRIST, handAlong, handBones, handOn } from './hands.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
 import { angDiff, orNum, clamp, lerp } from '../core/util.js';
@@ -814,14 +815,15 @@ function bone(D, o, b, R, J, j0) {
 // a limb of two bones (b1 from joint a, b2 to its end) turned so the end reaches tgt; parent turn Rp
 // (given the limb's own turns, Rb, as posed: each bone turned from its own only as far as it must be to reach, so
 // its twist about its length is kept: reaching where it already is, it stays exactly as it was)
-function limb(D, o, b1, b2, Rp, A, tgt, pole, k, Rb) {
+function limb(D, o, b1, b2, Rp, A, tgt, pole, k, Rb, far = 1) {
+  // (far: it reaches with that much of its second bone: a forearm's wrist is short of where its bone ends)
   const r = REST,
     j1 = r[b1],
     j2 = r[b2],
     j3 = MODEL_END[b2],
     u1 = sc3(sub(j2, j1), k),
     u2 = sc3(sub(j3, j2), k),
-    [M, E] = ik(A, tgt, len(u1), len(u2), pole),
+    [M, E] = ik(A, tgt, len(u1), len(u2) * far, pole),
     B1 = Rb ? Rb[0] : Rp,
     R1 = mm(rotTo(mv(B1, u1), sub(M, A)), B1),
     B2 = Rb ? mm(rotTo(mv(B1, u1), sub(M, A)), Rb[1]) : R1,
@@ -3046,7 +3048,18 @@ function reloadHand(p, H, G, W, hand, Jc, Rc, k) {
 // pouring a can into the truck (game/journey.js: p.pour, k how far through it): where the can is, how far it's tipped,
 // and how far down he's bent. Up off the ground, to his middle; its spout to the filler, tipped further as it empties;
 // and down on his other side
-const POUR_T = { lift: [0.08, 0.28], tip: [0.28, 0.42], run: [0.42, 0.78], back: [0.78, 0.86], down: [0.86, 1] },
+// (the moments of it: over to the can (go), it up in his hand (lift) and back with it to the filler (back), tipped (tip), run out
+// (run), upright again (up), back over to where it stood (go2) and down (down))
+const POUR_T = {
+    go: [0, 0.13],
+    lift: [0.13, 0.25],
+    back: [0.2, 0.32],
+    tip: [0.31, 0.43],
+    run: [0.43, 0.75],
+    up: [0.75, 0.83],
+    go2: [0.8, 0.92],
+    down: [0.86, 0.98],
+  },
   CAN_C = [0, 0, 7.2], // its middle,
   CAN_S = [4.9, 0, 15.6]; // and its spout's mouth, in its own units
 // his own gun, put away while his hands are wanted elsewhere (the truck's ladder, its gun, a can of fuel): a pistol in
@@ -3082,18 +3095,27 @@ function toAway(p, D, o, G, R, e) {
     R: f >= 1 ? A.R : slerpR(R, A.R, f),
   };
 }
-const pourU = (P, w) => lyS(POUR_T[w][0], POUR_T[w][1], P.k);
-const pourBend = P => (!P ? 0 : P.set ? Math.sin(Math.PI * P.set) : Math.max(1 - pourU(P, 'lift'), pourU(P, 'down')));
+export const pourU = (P, w) => lyS(POUR_T[w][0], POUR_T[w][1], P.k);
+// (down to a can on the ground: to pick it up, and to put it back; or, setting them all down first, to each: P.set)
+const pourBend = P =>
+  !P
+    ? 0
+    : P.set
+      ? lyS(0.45, 0.85, P.set.e)
+      : Math.max(lyS(0.02, 0.12, P.k) * (1 - pourU(P, 'lift')), pourU(P, 'down') * (1 - 0.6 * lyS(0.97, 1, P.k)));
 function pourAt(P, hold, aim, s) {
-  const g = v => [v[0], v[1], CAN_C[2] * s];
-  if (P.set) return { at: g(P.slot), tilt: 0, low: 1, none: true };
-  const over = pourU(P, 'tip') * (1 - pourU(P, 'back')),
+  if (P.set)
+    return { at: v3(P.set.c[0], P.set.c[1], P.set.c[2] + CAN_C[2] * s), yaw: P.a, tilt: 0, low: 1, none: true };
+  const over = pourU(P, 'tip') * (1 - pourU(P, 'up')),
     tilt = over * (1.0 + 0.9 * pourU(P, 'run')),
-    sp = mul(mv(pickTurn(aim, aim + Math.PI / 2, tilt), sub(CAN_S, CAN_C)), s),
     lift = P.k < 0.5 ? pourU(P, 'lift') : 1 - pourU(P, 'down'),
-    held = lerp3(g(P.k < 0.5 ? P.slot : P.out), hold, lift);
-  return { at: lerp3(held, sub(P.f, sp), over), tilt, low: 1 - lift };
+    yaw = P.a + P.turn * (1 - lift) + angDiff(P.a, aim) * lift,
+    sp = mul(mv(pickTurn(yaw, yaw + Math.PI / 2, tilt), sub(CAN_S, CAN_C)), s),
+    held = lerp3([P.slot[0], P.slot[1], CAN_C[2] * s], hold, lift);
+  return { at: lerp3(held, sub(P.f, sp), over), yaw, tilt, low: 1 - lift };
 }
+// (where a hand under a gun's fore-end has it, from HOLD's fore)
+const FORE = [0.6, 0, 0.7];
 function heroArms(p, D, o, C) {
   const { aim, k, r, D3, H, gm, kick, rl, shv, t, id, Jc, Rc, shR, shL, tuck = 0 } = C,
     sl = lyS(0, 1, p._slg || 0); // (how far his own gun's put away)
@@ -3204,8 +3226,9 @@ function heroArms(p, D, o, C) {
   }
   // the other hand: on the fore-end (sliding back with a shotgun's pump), reloading, or thrown
   const pump = H.pump && p.pumpT > 0 && p.pumpT < 0.24 ? Math.sin((1 - p.pumpT / 0.24) * Math.PI) : 0,
+    pisH = H.style === 'pistol',
     foreP = [H.fore[0] - pump * 3.2, H.fore[1], H.fore[2]],
-    hand = v => add(G, W(add(v, [0.6, -0.5, -0.7]))),
+    hand = v => add(G, W(add(v, pisH ? [0.1, 0.3, -0.9] : FORE))),
     H2 =
       rl > 0.02 && RU >= 0
         ? lerp3(hand(foreP), reloadHand(p, H, G, W, hand, Jc, Rc, k), Math.min(1, rl * 1.4))
@@ -3258,7 +3281,27 @@ function heroArms(p, D, o, C) {
       }
     }
   }
-  if (C.lh) HL = C.lh;
+  // what each hand is on, and so how it lies on it and closes (hands.js): the right the gun's grip, the left its
+  // fore-end, or over the right on a pistol
+  const pis = H.style === 'pistol',
+    gunDir = v => mv(Rg, v),
+    G0 = add(G, W(pis ? [-0.6, 0, -1.0] : [-0.3, 0, -0.9])),
+    gripAs = R => ({ k: 'gun', b: mv(R, [0.25, 0, 1]), a: mv(R, [1, 0, -0.25]), wa: pis ? 0.8 : 0.5 });
+  let onR = gripAs(Rg),
+    onL = pis
+      ? { k: 'over', b: gunDir([0.3, 0, 1]), a: gunDir([1, 0.3, -0.3]), wa: 0.8 }
+      : { k: 'fore', b: gunDir([1, 0, 0]), a: gunDir([0, 1, 0.5]), wa: 0.45 };
+  if (TH) {
+    // (what's thrown held in it, and the hand open as it lets go; the same way round to the arm as it hangs)
+    const s = TH.s,
+      th = { k: s < THROW_AT ? 'bar' : 'open', b: add(mul(af, 0.4), [0, 0, 1]), a: mul(af, 0.2), wa: 1, quick: 1 };
+    if (HR && s < THROW.down) onR = th;
+    if (p.throwLite && s < 0.2) onL = th;
+  } else if (rl > 0.3 && RU >= 0 && RU < 0.94) onL = { ...onL, k: 'open' };
+  if (C.lh) {
+    HL = C.lh;
+    onL = { k: 'work', b: add(ar, mul(af, 0.4)), a: add(af, [0, 0, -0.4]), wa: 0.6 };
+  }
   const Hth = HR || HL;
   p.__thZ = Hth[2];
   p.__th = [Hth[0], Hth[1]]; // the hand that throws, or the free one (what's thrown is in it: draw-player.js thrownAt)
@@ -3286,43 +3329,56 @@ function heroArms(p, D, o, C) {
       W0[2] = c[2] + M[2]; // (where it is in the street: where the empty drops from)
     }
   }
-  // the elbows: the gun arm's out to the side and down; the other's under the gun (a pistol's, both down and in)
-  const pis = H.style === 'pistol';
-  // (the hand's end is the fingertips: the grip sits in the palm, a little short of them and under)
-  let GH = add(G, W(pis ? [0.9, 0.35, -0.6] : [1.0, 0.45, -0.9]));
+  let GH = G0;
   // his gun put away: the right hand sees it there, the left lets go of it, and both hang as they were recorded; up on
   // the truck they go down to its gun, and stay on it. (Out of the truck's gun and back to his own: the same, backward)
   const down = S && !truckGun(p) ? lyS(0, PICK * 0.92, p._onGun) : 0;
   if (sl > 0 && !truckGun(p) && C.free) {
     const A = toAway(p, D, o, G, Rg, p._slg);
-    GH = lerp3(add(A.at, mv(A.R, sc3([1.0, 0.4, -0.8], k))), C.free[1], lyS(0.55, 1, p._slg));
+    GH = lerp3(add(A.at, mv(A.R, sc3([-0.3, 0, -0.9], k))), C.free[1], lyS(0.55, 1, p._slg));
     HL = lerp3(HL, C.free[0], lyS(0, 0.45, p._slg));
+    onR = p._slg < 0.7 ? gripAs(A.R) : C.loose[1];
+    if (p._slg > 0.2) onL = C.loose[0];
     if (down > 0) {
       const on = v => add(Sat, mv(SR, sc3(v, k)));
-      GH = lerp3(GH, on([1.0, 0.45, -0.9]), down);
-      HL = lerp3(HL, on(add(HOLD.lmg.fore, [0.6, -0.5, -0.7])), down);
+      GH = lerp3(GH, on([-0.3, 0, -0.9]), down);
+      HL = lerp3(HL, on(add(HOLD.lmg.fore, FORE)), down);
+      if (down > 0.3) {
+        onR = gripAs(SR);
+        onL = { k: 'fore', b: mv(SR, [1, 0, 0]), a: mv(SR, [0, 0.7, -0.7]), wa: 0.3 };
+      }
     }
   }
   // on the truck's ladder: each hand to its rung, or flat on the roof (ladder.js)
   if (C.lad) {
     HL = lerp3(HL, C.lad.hands[0], C.lad.handK[0]);
     GH = lerp3(GH, C.lad.hands[1], C.lad.handK[1]);
+    if (C.lad.handK[0] > 0.3) onL = C.lad.on[0];
+    if (C.lad.handK[1] > 0.3) onR = C.lad.on[1];
   }
-  // pouring fuel (game/journey.js): the right hand on the can's handles, the left on them too as it comes up off the
-  // ground, then under its foot to tip it. The hands go to it, and back, in a quarter of a second
+  // pouring fuel (game/journey.js): the right hand round the can's handle, the left under its foot to tip it. The
+  // hands go to it, and back, in a quarter of a second
   p._can = p._spout = null;
-  const pw = (p._pw = clamp((p._pw || 0) + (p.pour ? 1 : -1) * (C.dt || 0) * 4, 0, 1));
+  const hold = p.pour && (!p.pour.set || (p.pour.set.e > 0.3 && p.pour.set.e < 0.92)),
+    pw = (p._pw = clamp((p._pw || 0) + (hold ? 1 : -1) * (C.dt || 0) * 5, 0, 1));
   if (p.pour && FIG.models.jerry) {
     const s = FIGK,
       A = pourAt(p.pour, add(Jc, add(mul(af, 11.5 * k[0]), v3(0, 0, -15 * k[1]))), aim, s),
-      Rk = pickTurn(aim, aim + Math.PI / 2, A.tilt), // (its top, and the spout on it, tipped forward and down)
+      Rk = pickTurn(A.yaw, A.yaw + Math.PI / 2, A.tilt), // (its top, and the spout on it, tipped forward and down)
       at = v => add(A.at, mul(mv(Rk, sub(v, CAN_C)), s)),
-      hr = at([-1.2, -0.6, 15.9]),
-      hl = lerp3(at([2.6, 1.2, 1.0]), at([1.0, 0.6, 15.9]), A.low);
-    if (!A.none) p._can = { R: Array.from(Rk), c: [A.at[0], A.at[1], A.at[2]], s };
+      hr = at([-1.2, 0, 15.7]),
+      hl = lerp3(at([1.2, 0, 0]), C.free ? C.free[0] : HL, A.low);
+    if (!A.none && p.pour.k > 0.13 && p.pour.k < 0.98)
+      p._can = { R: Array.from(Rk), c: [A.at[0], A.at[1], A.at[2]], s };
     p._pH = [
       [hr[0], hr[1], hr[2]],
       [hl[0], hl[1], hl[2]],
+    ];
+    p._pO = [
+      { k: 'bar', b: Array.from(mv(Rk, [1, 0, 0])), a: Array.from(mv(Rk, [0, 0, -1])), wa: 0.5 },
+      A.low > 0.5 && C.loose
+        ? C.loose[0]
+        : { k: 'flat', b: Array.from(mv(Rk, [1, 0, 0])), a: Array.from(mv(Rk, [0, 1, 0])), wa: 0.4 },
     ];
     const sp = at(CAN_S);
     p._spout = [sp[0], sp[1], sp[2]];
@@ -3330,18 +3386,26 @@ function heroArms(p, D, o, C) {
   if (pw > 0 && p._pH) {
     GH = lerp3(GH, p._pH[0], pw);
     HL = lerp3(HL, p._pH[1], pw);
+    if (pw > 0.4) [onR, onL] = p._pO;
   }
   if (HR) GH = HR;
-  if (C.rh) GH = C.rh;
+  if (C.rh) {
+    GH = C.rh;
+    onR = { k: 'work', b: add(mul(ar, -1), mul(af, 0.4)), a: add(af, [0, 0, -0.4]), wa: 0.6 };
+  }
+  // and so where each wrist goes
   const [uR, fR, uL, fL] = C.arms,
-    // (with hands of their own, the forearm reaches the wrist: the hand on in line with it to the grip)
-    wristTo = (sh, tg) => {
-      if (!C.hands) return tg;
-      const d = sub(tg, sh),
-        l = len(d) || 1,
-        hl = len(sc3(sub(MODEL_END[C.hands[0]], REST[C.hands[0]]), k)) * 0.55;
-      return sub(tg, mul(d, hl / l));
-    };
+    hs = p._hands || (p._hands = [{}, {}]),
+    wristOf = (S, on, at, sh, side) => {
+      if (!C.hands) return at;
+      const c = Math.cos(aim),
+        n = Math.sin(aim),
+        f = S.f ? [S.f[0] * c - S.f[1] * n, S.f[0] * n + S.f[1] * c, S.f[2]] : nrm(sub(at, sh)); // (the way that forearm went)
+      return handOn(S, { ...on, at }, side, f, aim, C.dt || 0, k[0]);
+    },
+    tR = wristOf(hs[0], onR, GH, shR, 1),
+    tL = wristOf(hs[1], onL, HL, shL, -1),
+    far = C.hands ? WRIST : 1;
   // (going over, the elbows keep to his own sides, whichever way up he is)
   // (and on the ladder, or with his arms hanging, they point down and back, and out a little)
   const lk = side => (C.lad ? C.lad.handK[side] : 0),
@@ -3350,7 +3414,7 @@ function heroArms(p, D, o, C) {
       if (sl > 0 && !truckGun(p) && !p.pour) {
         const out = side ? 1 : -1;
         w = lerp3(w, add(mul(ar, 0.25 * out), add(mul(af, -0.9), [0, 0, -0.5])), sl);
-        w = lerp3(w, add(mul(ar, 0.4 * out), add(mul(af, -0.5), [0, 0, -0.9])), lk(side));
+        w = lerp3(w, add(mul(ar, 0.22 * out), add(mul(af, -0.5), [0, 0, -0.9])), lk(side));
       }
       return w;
     };
@@ -3361,7 +3425,7 @@ function heroArms(p, D, o, C) {
     fR,
     Rc,
     shR,
-    wristTo(shR, GH),
+    tR,
     own(
       lerp3(
         add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
@@ -3371,7 +3435,9 @@ function heroArms(p, D, o, C) {
       [-0.2, 0.6, -0.8],
       1
     ),
-    k
+    k,
+    null,
+    far
   ); // out a little and down: seen from above a flared elbow reads as an arm hanging
   const [RfL, wL] = limb(
     D,
@@ -3380,13 +3446,27 @@ function heroArms(p, D, o, C) {
     fL,
     Rc,
     shL,
-    wristTo(shL, HL),
+    tL,
     own(add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]), [-0.2, -0.6, -0.8], 0),
-    k
+    k,
+    null,
+    far
   );
   if (C.hands) {
-    D3(C.hands[0], RfR, wR);
-    D3(C.hands[1], RfL, wL);
+    // (the forearm's own bone ends on past the wrist, in the palm)
+    for (const [S, b, R, w] of [
+      [hs[0], 0, RfR, wR],
+      [hs[1], 1, RfL, wL],
+    ]) {
+      const h = C.hands[b],
+        u = mv(R, sc3(sub(REST[h], REST[h - 1]), k)),
+        l = nrm(u),
+        c = Math.cos(aim),
+        n = Math.sin(aim);
+      D3(h, R, add(w, mul(u, 1 - WRIST)));
+      S.f = [l[0] * c + l[1] * n, -l[0] * n + l[1] * c, l[2]];
+      S.t = t;
+    }
   }
   heroLooks(p, D, o, id);
 }
@@ -3745,7 +3825,9 @@ function poseHeroFK(p, D, o) {
   // (and down to the truck's gun where it lies on the roof, and up with it)
   const pick =
     p._onGun > 0 && p._onGun < 1 && !p.ride ? lyS(0, PICK * 0.92, p._onGun) * (1 - lyS(PICK, 0.95, p._onGun)) : 0;
-  const knW = clamp(Math.max(p.kneel || 0, p.low || 0, 0.45 * pourBend(p.pour), 0.85 * pick), 0, 1) * (1 - wMove);
+  // (down to a can of fuel on the ground, and up with it)
+  const pb = (p._pb = lerp(p._pb || 0, pourBend(p.pour), Math.min(1, dt * 14)));
+  const knW = clamp(Math.max(p.kneel || 0, p.low || 0, 0.6 * pb, 0.85 * pick), 0, 1) * (1 - wMove);
   if (knW > 0.01) {
     fkSnap(FK2, FKR2, C.kneel, 1.4 + 0.5 * Math.sin(t * 0.7 + (p.id || 0)), false);
     for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, knW);
@@ -3900,7 +3982,7 @@ function poseHeroFK(p, D, o) {
         0.07 * clamp(p.rk || 0, 0, 1) +
         0.55 * pick +
         0.18 * (p.kneel || 0) +
-        0.8 * pourBend(p.pour) +
+        0.62 * pb +
         0.5 * (p.lean || 0) +
         0.1 * (p.bow || 0)) *
       (1 - allK) *
@@ -4075,6 +4157,11 @@ function poseHeroFK(p, D, o) {
     p._grip = add(J[9], mul(hd, 0.4));
     p._gunR = Array.from(Rg);
     p._mz = null;
+    [9, 13].forEach((b, i) => {
+      const S = (p._hands || (p._hands = [{}, {}]))[i];
+      handAlong(S, Array.from(R[b]), nrm(sub(r[b], r[b - 1])), i ? -1 : 1, i ? 'loose' : 'bar');
+      S.t = t;
+    });
     heroLooks(p, D, o, id);
     return;
   }
@@ -4094,6 +4181,13 @@ function poseHeroFK(p, D, o) {
     lad,
     up: !p.npc && !p.ride && p._climbZ > 0 ? liftOf(p) : 0,
     // (his arms' own swing, as recorded: his fingertips, left and right)
+    loose:
+      slg > 0
+        ? [13, 9].map(b => {
+            const a0 = nrm(sub(MODEL_END[b], r[b]));
+            return { k: 'loose', a: mv(R[b], a0), b: mv(R[b], sub([1, 0, 0], mul(a0, a0[0]))), wa: 0 };
+          })
+        : null,
     free: slg > 0 ? [13, 9].map(b => add(J[b], mv(R[b], sc3(sub(MODEL_END[b], r[b]), k)))) : null,
     shv,
     t,
@@ -4128,7 +4222,17 @@ function ladIn(L) {
     hip: at(L.hip),
     feet: L.feet.map(at),
     hands: L.hands.map(at),
-    knee: [way(0.55, 0.85, 0.2), way(0.55, -0.85, 0.2)], // (out past the rungs, not into them)
+    knee: [way(1, 0.2, 0.45), way(1, -0.2, 0.45)], // (up in front of him)
+    // (a hand round a rung from behind it, thumbs in; or flat on the roof; or open, on its way from one to the next)
+    on: L.flat.map((_, i) => {
+      const flat = L.flat[i];
+      return {
+        k: L.handGo[i] > 0.1 && L.handGo[i] < 0.75 ? 'open' : flat ? 'flat' : 'bar',
+        b: way(0, i ? -1 : 1, 0),
+        a: flat ? way(1, 0, 0.1) : way(0.3, 0, 1),
+        wa: 0.25,
+      };
+    }),
   };
 }
 // his trunk on it: square to the truck, bent forward from the hips up, and a little over to the foot he's on
@@ -4224,6 +4328,27 @@ const CO_LOOK = {
     hat: 14 + 16 * 10,
   },
 };
+// one of a living figure's hands (h.of his, h.i 0 the right): on the end of his forearm, wherever that's come to
+// (lifted, eased: his row), turned and closed as hands.js has it, in his own looks
+function poseHand(h, D, o) {
+  poolReset();
+  h._kits = null;
+  const p = h.of,
+    HM = p.__MM,
+    MM = FIG.models.hand,
+    q = p._r3 * TW * 4,
+    b = h.i ? 12 : 8,
+    j = lerp3(HM.rest[b], HM.rest[b + 1], WRIST),
+    m = q + b * 12,
+    bs = HM.scale * FIGK,
+    S = p._hands[h.i],
+    W = [0, 4, 8].map(i => D[m + i] * j[0] + D[m + i + 1] * j[1] + D[m + i + 2] * j[2] + D[m + i + 3]);
+  handBones(S, MM, W, bs, (n, R, J) => bone(D, o, n, mul3(R, [bs, bs]), J, MM.rest[n]));
+  for (let n = MM.rest.length; n < NB; n++) bone(D, o, n, NIL, W, W);
+  for (let i = 0; i < 32; i++) D[o + NB * 12 + i] = D[q + NB * 12 + i];
+  const l = o + NB * 12;
+  D[l + 23] = D[l + 24] = D[l + 26] = 0; // (no pattern on it, nothing lost, no hair)
+}
 // the gun itself: its own small mesh at the grip, along the aim
 function poseGun(g, D, o) {
   poolReset();
@@ -4535,6 +4660,7 @@ const poseFig = (e, D, o) => {
 };
 const poseFig0 = (e, D, o) => {
   const m = modelOf(e);
+  if (e.hand3d) return poseHand(e, D, o);
   if (e.pk3d) return posePick(e, D, o);
   if (e.veh3d) return poseCar(e, D, o);
   return m === 'dog'
@@ -5005,6 +5131,7 @@ let POSE = poseFig;
 // ---------- which figures draw in 3D ----------
 // the model each of the dead is drawn with: by its type, its special kind or its elite trait
 export function modelOf(e) {
+  if (e.hand3d) return 'hand';
   if (e.pk3d) return e.pk3d;
   if (e.c3d) return e.c3d; // a giant in 3D: the Fire Chief, Roadkill (drawGiant3D)
   if (e.veh3d) return e.veh3d;
@@ -6020,6 +6147,22 @@ export function drawFig3D(e) {
   }
   queue.push(e);
   qRow.push(e._r3);
+  // (and the living's hands with them, each a mesh of its own)
+  if (e._hands && e._hands[0].R && FIG.models.hand && modelOf(e) === 'hero')
+    for (const i of [0, 1]) {
+      const h = (e._hE || (e._hE = [{}, {}]))[i];
+      if (h.row !== e._r3 || h.fr !== frame) h._f3 = -1;
+      h.row = e._r3;
+      h.fr = frame;
+      h.hand3d = true;
+      h.of = e;
+      h.i = i;
+      h.x = e.x;
+      h.y = e.y;
+      if (rowOf(h) < 0) break;
+      queue.push(h);
+      qRow.push(h._r3);
+    }
   return true;
 }
 // the cars' proportions, as they're modelled (tools/mesh/vehicles.mjs: XF0 XF1 XR1 XR0, BELT ROOF W GW1, L XO DS0 DS1,
@@ -6057,7 +6200,7 @@ function groupOf(name, who) {
       kit: !!who,
       kn,
       kb: (who && FIG.models[nm.replace(/\+.*/, '')]?.kn) || kn,
-      live: /^hero/.test(who || nm) || GUNSHAPE.test(nm) ? 1 : 0,
+      live: /^(hero|hand)/.test(who || nm) || GUNSHAPE.test(nm) ? 1 : 0,
       car: CARS[nm] || null,
       rows: [],
     };
@@ -6092,7 +6235,7 @@ export function figFlush() {
   const Pl = GS.P;
   let near = 0;
   for (let i = 0; i < queue.length; i++) {
-    const e = queue[i],
+    const e = queue[i].of || queue[i], // (a hand: as he is)
       row = qRow[i],
       d = Pl && !m ? Math.sqrt((e.x - Pl.x) ** 2 + (e.y - Pl.y) ** 2) : 0,
       full =
@@ -6101,12 +6244,12 @@ export function figFlush() {
           e.type === 'queen' ||
           (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n) || // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
           GS.buddies.includes(e)),
-      mn = modelOf(e) || 'zombie',
+      mn = modelOf(queue[i]) || 'zombie',
       K = meshesOf(mn);
-    if (full) near++;
+    if (full && e === queue[i]) near++;
     into(groupOf(full ? K.full : K.light), row);
     // and what it wears over its body (one mesh each, near and far), riding the same bones
-    if (e._kits)
+    if (e._kits && e === queue[i])
       for (let j = 0; j < e._kits.length; j++) {
         const k = e._kits[j];
         let km = K.kits.get(k);
