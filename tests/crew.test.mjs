@@ -37,7 +37,7 @@ export async function run(b) {
     // and it comes out past you, not with you on its nose
     k = 0; while (!T.parked && k++ < 900) fr(); { const c = Math.cos(T.a), s = Math.sin(T.a); out.nose = Math.abs(-(P.x - T.x) * s + (P.y - T.y) * c) > 24; }
     // climbing up the back: they get in the cab
-    { const w = wayOut(); P.x = w.x; P.y = w.y; near(); k = 0; while (!(T.ride) && k++ < 900) { fr(); if (T.climb && out.left === undefined && T.climb.t > 2.2) out.left = GS.buddies.length; } out.aboard = (T.bud || []).length; out.stale = (T.bud || []).some(s => s.task); }
+    { const w = wayOut(); P.x = w.x; P.y = w.y; near(); k = 0; let at0 = null; out.doors = 0; while (!(T.ride) && k++ < 900) { at0 = [P.x, P.y, GS.buddies.length + (T.getting || []).length]; fr(); if (T.door) out.doors = Math.max(out.doors, T.door[1], T.door[0]); if (T.climb && out.left === undefined && T.climb.t > 2.2) out.left = GS.buddies.length; } out.aboard = (T.bud || []).length; fr(); out.jump = +Math.hypot(P.x - at0[0], P.y - at0[1]).toFixed(1); out.outside = at0[2]; out.stale = (T.bud || []).some(s => s.task); }
     // on foot again: someone down, the medic goes to them by himself, down beside them; with you there, the rest ring you
     GS.truck = null; P.ride = false; P.inv = 0; GS.buddies = [N, R, C]; for (const s of GS.buddies) s.task = null; P.x = door[0] - 100; P.y = door[1] + 200; [P.x, P.y] = spotNear(P, 10, 60); near(); fr(60);
     R.hp = 0; R.down = 18; R.downMax = 18; R.rev = 0; [P.x, P.y] = spotNear(R, 80, 110); let kn = 0, r0 = 0; for (let i = 0; i < 360 && R.down > 0; i++) { fr(); kn = Math.max(kn, N.kneel || 0); r0 = Math.max(r0, R.rev); }
@@ -65,6 +65,11 @@ export async function run(b) {
     o.left <= 1 && o.aboard === 3 && !o.stale,
     `they get in the cab as you climb (${o.left} left outside, ${o.aboard} aboard)`
   );
+  check(
+    o.outside === 0 && o.doors > 0.8,
+    `it waits till the last of them is in and its door shut (${o.outside} outside)`
+  );
+  check(o.jump < 6, `you walk to the gun up there, not jump to it (${o.jump} px as it sets off)`);
   check(
     o.medic[0] > 0.8 && o.medic[1] === 'up' && o.kneelAfter < 0.2,
     `the medic goes to whoever is down, and gets them up (${o.medic})`

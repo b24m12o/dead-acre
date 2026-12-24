@@ -30,7 +30,7 @@ const RIDE = String.raw`(() => {
   g.still = T.dry; // and the truck is still dry: the fuel goes in at its side, not at the door
   { const D = T.driver; g.drv = !!D && !D.in && !!(D.said.door || D.said.doorFull) && !!D.say && Object.values(DRIVER.lines).flat().includes(D.say.txt) && Math.hypot(D.x - T.x, D.y - T.y) < 90; g.drvVoiced = Object.values(DRIVER.lines).flat().every(t => GS.VOX.some(r => r[4] === 'Pdriver' && r[1] === t)); } // whoever is in there raised it, and says what the truck needs
   { const W = wayOut(); GS.P.x = W.x; GS.P.y = W.y; g.label2 = W.label; }
-  for (let i = 0; i < 60 * 4 && T.dry; i++) { GS.enemies.length = 0; fr0(); }
+  for (let i = 0; i < 60 * 7 && T.dry; i++) { GS.enemies.length = 0; fr0(); }
   g.fuelled = !T.dry;
   g.block = !!(GS.blockade && GS.blockade.cars); // the roadblock has stood on its road since the place was laid out
   g.drvIn = true;
