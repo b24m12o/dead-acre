@@ -290,7 +290,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     load = hero && !quick && e.reload > 0, // (nor is the hand at a reload: out to the pouch and back, the bolt snatched back and let go)
     own = quick ? (e.throwLite ? 10 : 6) : haul || swap ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
-    fling = Math.cos(Math.min(3, Math.max(1.1, 66 * dt)));
+    fling = Math.cos(Math.min(3, Math.max(quick && dt > 0 ? 2.5 : 1.1, 66 * dt))); // (the wind-up turns his forearm over in a few frames)
   const ask = e._ease || 0;
   e._ease = 0;
   let jump =
@@ -305,7 +305,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     let tr = 0;
     for (let i = b * 9, n = i + 9; i < n; i++) tr += A[i] * loc[i];
     const c = (tr - 1) / 2;
-    if ((haul || swap || quick) && armOf(b, own)) continue;
+    if ((haul || swap) && armOf(b, own)) continue;
     if (c < (armOf(b, own) ? fling : lim)) {
       jump = true;
       all = armOf(b, own);

@@ -3587,8 +3587,8 @@ function heroArms(p, D, o, C) {
     own(
       lerp3(
         add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
-        add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder)
-        gw
+        add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder, once the hand's back past it: out where the hand was, it flipped over)
+        gw * (TH ? lyS(0.06, THROW.cock, TH.s) : 1)
       ),
       [-0.2, 0.6, -0.8],
       1
