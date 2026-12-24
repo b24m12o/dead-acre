@@ -12,6 +12,7 @@ const ALL = [
   'jobs',
   'radiotime',
   'story',
+  'moments',
   'shootdown',
   'wreck',
   'kinds',

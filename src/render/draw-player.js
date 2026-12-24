@@ -11,10 +11,11 @@ import { R } from './atlas.js';
 import { lamps } from '../world/map.js';
 import { ik2 } from '../actors/legs.js';
 import { solidPt } from '../world/nav.js';
+import { canopyHot } from '../game/moments.js';
 export const E1 = 1.6,
   NIGHT = { sun: [0.33, 0.39, 0.58], sky: [0.25, 0.28, 0.4] };
 export function lampHot(x, y) {
-  let h = 0;
+  let h = canopyHot(x, y);
   for (const L of lamps) {
     if (L.down) continue;
     const R0 = L.lantern ? 110 : 170,

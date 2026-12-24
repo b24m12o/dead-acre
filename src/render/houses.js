@@ -7,6 +7,7 @@
 // still lifts off the one you walk into and not off the next.
 import { GS } from '../core/gs.js';
 import { GARAGE, LAYOUT, MW, TILE, houses, roofs as canopies } from '../world/map.js';
+import { BELL_AT } from '../world/layouts.js';
 import { WINAT } from './blocks.js';
 import { M, MAS, T, TOP, box, drum, face, hash, reseed, rnd, wall } from './masonry.js';
 
@@ -49,6 +50,13 @@ const KINDS = {
   bait: { skin: 'board', col: 0x5e7060, inner: 0x8f8a74, win: 'shop', trim: 0xb2aa94, roof: 'pitch', along: 'y' },
   quarry: { skin: 'board', col: 0x8b8470, inner: 0x8b8872, win: 'sash', trim: 0x6c6a60, roof: 'tin', col2: 0x7d8382 },
   shed: { skin: 'sheet', col: 0x76827e, inner: 0x76827e, win: 'high', trim: 0x55605e, roof: 'tin', col2: 0x808683 },
+  // Main Street's shops
+  diner: { ...FLAT, skin: 'stucco', col: 0xa39c8c, inner: 0x9a6a58, win: 'shop', band: 0x9c3527, trim: 0x8f9392 },
+  pharmacy: { ...FLAT, skin: 'stucco', col: 0x87918a, inner: 0x8f9a90, win: 'shop', band: 0x2f6b55 },
+  hardware: { ...FLAT, skin: 'ext', look: 0.35, inner: 0x857b62, win: 'shop', band: 0x3c5b46, trim: 0x8d8874 },
+  barber: { ...FLAT, skin: 'ext', look: 0.7, inner: 0x8c8a80, win: 'shop', band: 0x4d6284, trim: 0x7f7a6c },
+  bank: { ...FLAT, skin: 'ashlar', inner: 0x86806c, win: 'ribbon', trim: 0x8a877c },
+  laundry: { ...FLAT, skin: 'stucco', col: 0x8a97a0, inner: 0x93a0a4, win: 'shop', band: 0x46708a },
   garage: { ...FLAT, skin: 'stucco', col: 0x7f7c73, inner: 0x73726a, win: 'none', trim: 0x6a6d6c },
   crypt: { ...FLAT, skin: 'ashlar', inner: 0x77756c, win: 'none', roof: 'slab' },
 };
@@ -61,6 +69,12 @@ const SIGNS = {
   motel: ['STARLITE MOTEL', '#20303a', '#f2a9bf', 126],
   bait: ['BAIT & TACKLE', '#e0d8bc', '#2f5245', 86],
   quarry: ['SITE OFFICE', '#d8c25a', '#26241e', 66],
+  diner: ["MAE'S DINER", '#8e2a26', '#f3e6c4', 104],
+  pharmacy: ['PHARMACY', '#e4e6de', '#2a6b52', 78],
+  hardware: ['ACRE HARDWARE', '#2f4a3a', '#ecdfb8', 104],
+  barber: ['BARBER', '#d9d6cc', '#8c2f2c', 60],
+  bank: ['FARMERS BANK', '#33373b', '#d8c88e', 92],
+  laundry: ['LAUNDROMAT', '#3f6c88', '#eef0ea', 92],
   garage: ['AUTO REPAIR', '#d9d3c0', '#8c3327', 78],
   fuel: ['ROUTE 9 GAS', '#a5372a', '#f0ead8', 112],
   help: ['HELP', null, '#e6e2d4', 0],
@@ -71,6 +85,7 @@ export const place = () => LAYOUT || { highway: 'gas', cemetery: 'hill' }[GS.RUN
 export function kindOf(o) {
   if (o.garage) return 'garage';
   if (o.style === 'crypt') return 'crypt';
+  if (o.shop) return o.shop;
   const id = place();
   if (id === 'motel' && !o.style && o.y === 9 && o.w === 5 && o.h === 6) return 'room';
   if (o.style !== 'store') return 'house';
@@ -190,6 +205,7 @@ function windowOf(L, i, k) {
     S = L.outS && L.w && L.e,
     N = L.outN && L.w && L.e;
   if ((!S && !N) || L.n || L.s) return null;
+  if (BELL_AT.on && tx === BELL_AT.tile[0] && ty === BELL_AT.tile[1]) return null; // (the school's bell hangs there)
   if (GARAGE && GARAGE.door.includes(i)) return null;
   const lit = S && WINAT.has(i);
   let t = k.win,
@@ -204,6 +220,7 @@ function windowOf(L, i, k) {
 export function canLight(tx, ty) {
   const L = wallLine(tx, ty);
   if (!L || !L.outS || !L.w || !L.e || L.n || !wall(tx, ty)) return false;
+  if (BELL_AT.on && tx === BELL_AT.tile[0] && ty === BELL_AT.tile[1]) return false;
   const k = lookOf(L.own[0]);
   return k.win === 'room' ? (tx - L.own[0].x) % 4 === 3 : k.win !== 'none' && k.win !== 'high';
 }
@@ -753,6 +770,7 @@ export function signsOf(o) {
   if (n === 'clinic' && o.w === 12 && o.h === 7) return [{ key: 'clinic', x: 28.5 * TILE, h: 14, up: 10 }];
   if (n === 'clinic' && o.h === 14) return [{ key: 'help', paint: [92, 26], dy: 30 }];
   if (n === 'school' && o.x === 28) return [{ key: 'school', x: X, h: 13, up: 4 }];
+  if (o.shop) return [{ key: n, x: X, h: 14, up: 9 }];
   if (n === 'gas') return [{ key: 'gas', x: X, h: 14, up: 9 }];
   if (n === 'office') return [{ key: 'motel', x: 43.5 * TILE, h: 16, up: 18 }];
   if (n === 'bait') return [{ key: 'bait', x: X, h: 11, over: 10 }];
@@ -795,9 +813,10 @@ function roofOf(o, P, own) {
     if (k.roof === 'flat') plant(o, P, k);
     at = { y: (o.y + o.h) * TILE, z: TOP + SKY - 4 };
     rise = k.roof === 'slab' ? 4 : 8;
-    if (k.win === 'shop' || k.name === 'clinic')
+    if ((k.win === 'shop' && k.name !== 'diner') || k.name === 'clinic')
       // a canopy along the shop front, or over the door
-      canopy(o, P, k);
+      canopy(o, P, k); // (not the diner: what's at its windows is there to be seen, moments.js)
+    if (k.name === 'hardware') mast(P, (o.x + 4.6) * TILE, (o.y + 2.6) * TILE);
   } else {
     const r = pitched(o, P, own, k);
     at = { y: k.name === 'quarry' ? r.Y1 + 2 : (o.y + o.h) * TILE + 1, z: k.name === 'bait' ? TOP - 3 : TOP - 1 };
@@ -806,6 +825,35 @@ function roofOf(o, P, own) {
   }
   putSigns(o, P, k, at);
   return rise * T;
+}
+// relay 9: a lattice mast on the hardware store's roof, guyed to its corners, a dish and two whips on it
+function mast(P, x, y) {
+  const g = { sd: rgb(0x8d918e) },
+    d = { sd: rgb(0x5c605e) },
+    H = 150,
+    at = (z, s) => 5.5 * (1 - (z / H) * 0.55) * s;
+  shade(P, x, y, 13, 12, TOP + 1.6);
+  box(P, x, y, TOP + 2.6, 11, 10, 1.6, M.trim, d);
+  for (let z = 0; z < H; z += 12)
+    for (const [i, j] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      box(P, x + at(z + 6, i), y + at(z + 6, j), TOP + 4 + z + 6, 0.8, 0.8, 6.2, M.trim, g);
+  for (let z = 12; z <= H; z += 12) {
+    const r = at(z, 1);
+    for (const s of [-1, 1]) {
+      box(P, x, y + s * r, TOP + 4 + z, r, 0.5, 0.5, M.trim, g);
+      box(P, x + s * r, y, TOP + 4 + z, 0.5, r, 0.5, M.trim, g);
+      box(P, x, y + s * r, TOP + z - 2, 0.4, 0.4, 8, M.trim, { ...g, roll: s * 0.7 }); // the braces
+    }
+  }
+  drum(P, x, y, TOP + H + 4, TOP + H + 34, 0.7, M.trim, g);
+  drum(P, x + 5, y, TOP + H - 20, TOP + H + 14, 0.5, M.trim, g);
+  drum(P, x - 7, y + 4, TOP + H - 42, TOP + H - 38, 8, M.trim, { sd: rgb(0xb3b5ae) }); // the dish
+  box(P, x + 17, y + 6, TOP + 8, 8, 5.5, 6.5, M.casing, { sd: rgb(0x86897f), w: 8 }); // the set in its cabinet
 }
 function canopy(o, P, k) {
   const y1 = (o.y + o.h) * TILE,

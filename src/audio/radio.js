@@ -67,6 +67,14 @@ export const RADIO = {
     gen: 'There is a generator on your block. Keep it running and the lights stay on.',
     rescue: 'We have a civilian calling from near you. Bring them in.',
   },
+  // what the first three places have of their own (game/moments.js)
+  place: {
+    diner:
+      'Nine, that diner on your street. Somebody chained the door with a crowd inside, and they turned. Noise will bring them out. Fire would settle it.',
+    bell: 'That is the school bell, nine. It still runs on its timer, and they all go to it. A round through it will stop it. Or start it.',
+    canopy:
+      'Power just came back at the station, nine. The ones that have not found you will go to the light, right by the pumps. Keep out of it.',
+  },
   ok: {
     hale: 'Hale is safe with you? I could kiss you, nine.',
     relay: 'Relay held all night. Hawk will come in on your signal now.',

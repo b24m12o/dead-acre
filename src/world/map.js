@@ -18,7 +18,7 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { LAYOUTS, PIT, paintLayout } from './layouts.js';
+import { BELL_AT, LAYOUTS, PIT, paintLayout } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -167,6 +167,7 @@ export function generateMap() {
   fires = [];
   roofs = [];
   const D = (GS.RUN && GS.RUN.district) || 'town';
+  BELL_AT.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
   HELIPAD = null;
   GARAGE = null;
@@ -472,6 +473,20 @@ export function generateMap() {
         s: 1,
       });
     }
+    set(26, 19, 4); // the forecourt's breaker box, by the shop's side wall (moments.js: it cuts the canopy's lights)
+    crystals.push({
+      x: 26.5 * TILE,
+      y: 19.5 * TILE,
+      tx: 26,
+      ty: 19,
+      hue: 1,
+      alive: true,
+      hp: 45,
+      flash: 0,
+      grow: 1,
+      rot: 0,
+      s: 1,
+    });
     roofs.push({ x: 18.5 * TILE, y: 20.5 * TILE, s: 1, fade: 1, reg: 'gs_roof' });
     for (let x = 12; x <= 25; x += 2)
       if (Math.random() < 0.55) {
@@ -1938,7 +1953,9 @@ function bakeMap() {
           TILE,
           isWall,
           avoid: (x, y) =>
-            (id === 'main' && Math.hypot(x - cx, y - cy) < 300) || // clear of the HELP at the crossroads
+            (id === 'main' &&
+              (Math.hypot(x - cx, y - cy) < 300 ||
+                (Math.abs(x - 19 * TILE) < 200 && Math.abs(y - 28.5 * TILE) < 70))) || // clear of the HELP at the crossroads, and of the diner's own
             (id === 'gas' && Math.abs(x - 18.5 * TILE) < 300 && Math.abs(y - 24.3 * TILE) < 70), // and of the NO FUEL
         })
       : [];

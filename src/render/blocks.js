@@ -7,6 +7,7 @@ import { GARAGE, MH, MW, TILE, cars, houses, ttype } from '../world/map.js';
 import { drawEdge, isBarrier } from '../world/edge.js';
 import { MAS, drawWall, ruinWall, wallShadow } from './masonry.js';
 import { canLight, groups, kindOf, roofedAt } from './houses.js';
+import { drawBell, drawCrowd } from '../game/moments.js';
 import { WBURN, WHOLES } from '../world/wear.js';
 import { WB_SIZES } from './bake.js';
 /* =====================================================================
@@ -82,9 +83,9 @@ export function prepBlocks() {
         ruin = !o && ruinWall(tx, ty);
       if (o) {
         // (under a roof: lit where the wall has a window on the street, warm in a house, cold strip light in the rest)
-        if (canLight(tx, ty) && r < (o.style ? 0.4 : 0.22)) {
+        if (canLight(tx, ty) && (o.shop === 'diner' || r < (o.shop ? 0.25 : o.style ? 0.4 : 0.22))) {
           WVAR[i] = 1;
-          windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, cool: !!o.style, i });
+          windows.push({ x: (tx + 0.5) * TILE, y: (ty + 1.6) * TILE, cool: !!o.style && o.shop !== 'diner', i });
         }
       } else if (ruin) {
         // (a ruin's: a lantern still going behind a window or two, on the side you see from the street; the rest of
@@ -152,6 +153,7 @@ export function drawBlock(i) {
   const built = drawWall(i, bu),
     wb = !built && wallBlock(st, i, H, tx, ty);
   if (built && WVAR[i] === 1 && WINAT.get(i)) litSash(x, y + 1, WINAT.get(i), MAS.win.get(i));
+  if (built && WINAT.get(i) && WINAT.get(i).fire) burningSash(x, y + 1, i, MAS.win.get(i));
   if (wb) {
     const z = WB_SIZES[wb][2],
       broke = WVN[st] && WVN[st][WVAR[i]] === 'brk',
@@ -201,6 +203,7 @@ export function drawBlock(i) {
   }
   if (!wb && !built) quad(R['wt_' + st], x, y - H, 0, 1, 1, bu, bu, bu, 1, 0, 0, 0, 0);
   if (faceShown && GARAGE && !GARAGE.open && GARAGE.door.includes(i)) shutter(x, y, H, i, bu);
+  drawBell(i);
   const hl = WHOLES.get(i);
   if (hl)
     for (const h of hl)
@@ -229,6 +232,33 @@ export function drawBlock(i) {
   GS.gA = 1;
 }
 
+// a window with its glass gone and the place behind it alight: the glow of it, licking at the frame (the diner: moments.js)
+function burningSash(x, y, i, d) {
+  if (!d) return;
+  y += 15 - (d.z0 + d.z1) * 0.225;
+  const hh = (d.z1 - d.z0) * 0.225,
+    f = 0.72 + 0.28 * Math.sin(GS.time * 11 + i) * Math.sin(GS.time * 7.3 + i * 2);
+  quad(R.pixel, x, y, 0, d.hw / 2, hh / 2, 0.1, 0.03, 0.01, 1, 0.75 * f, 0.22 * f, 0.04 * f, 0);
+  for (let k = 0; k < 3; k++) {
+    const t = (GS.time * (0.9 + k * 0.23) + k * 0.4 + i * 0.37) % 1;
+    quad(
+      R.glow,
+      x + (k - 1) * d.hw * 0.6 + Math.sin(GS.time * 6 + k * 2 + i) * 2,
+      y + hh * (0.8 - t * 1.5),
+      0,
+      0.22 * (1.1 - t),
+      0.42 * (1.1 - t),
+      0,
+      0,
+      0,
+      0,
+      2.2 * f * (1 - t),
+      1.1 * f * (1 - t),
+      0.3 * f * (1 - t),
+      0
+    );
+  }
+}
 // a window with a light behind it: the pane, its curtain half across, the bars of the sash over it; its glass gone, the
 // dark. d: the size of it, in a house with its roof (houses.js), and whether it's a shop's or a strip of three
 function litSash(x, y, w, d) {
@@ -241,9 +271,14 @@ function litSash(x, y, w, d) {
   if (w.cool)
     // (strip light behind dirty glass: dim enough to stay a colour with a torch on it as well)
     quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.035, 0.04, 0.04, 1, 0.24 * v, 0.31 * v, 0.28 * v, v * 0.3);
-  else quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.05, 0.045, 0.04, 1, 0.95 * v, 0.52 * v, 0.17 * v, v ? 0.35 : 0);
+  else {
+    const g = w.crowd ? 0.62 * v : v; // (the diner's strip of glass is a long one: as bright, it burned out)
+    quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.05, 0.045, 0.04, 1, 0.95 * g, 0.52 * g, 0.17 * g, g ? 0.35 : 0);
+  }
   if (big) {
-    if (v) {
+    if (v && w.crowd)
+      drawCrowd(x, y, w, hw, hh); // (the diner: moments.js)
+    else if (v) {
       // what stands inside against the light: shelves in a shop, a blind part way down in a ward
       if (d.w === 'shop')
         for (const [a, b, c] of [

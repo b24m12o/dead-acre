@@ -8,6 +8,7 @@ import { AC, noise, sfxBus, spat, thr } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
 import { distort, ring } from '../render/effects.js';
 import { hurtPlayer } from './combat.js';
+import { dinerHears } from './moments.js';
 import { RADIO, radio } from '../audio/radio.js';
 /* =====================================================================
    Campaign: districts, 15 nights to evac, Infection levels, objectives,
@@ -41,6 +42,7 @@ export function makeNoise(x, y, r, soft, you = true) {
   NOISE.y = y;
   NOISE.t = GS.time;
   NOISE.r = r;
+  if (you) dinerHears(x, y);
   if (GS.time - lastRingT > 0.3 || r > 1000 * GK) {
     lastRingT = GS.time;
     GS.noiseRings.push({ x, y, r, t0: GS.time });

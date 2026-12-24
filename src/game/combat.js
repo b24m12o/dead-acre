@@ -4,6 +4,7 @@ import { BOX, CRATE, GK } from '../core/scale.js';
 import { boonDrop, gearK } from './boons.js';
 import { remainsFull } from '../render/remains.js';
 import { stationCatch } from './station.js';
+import { dinerBlast } from './moments.js';
 import { boxCut } from '../world/lights.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -1268,6 +1269,7 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
       },
     });
   } // a blast that takes a bunch of them gets a cheer
+  dinerBlast(x, y, Rg);
   makeNoise(x, y, 1300);
   scorchWalls(x, y, Rg);
   const dig = dmg > 0 && !core;

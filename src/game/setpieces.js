@@ -4,6 +4,7 @@
 //  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js)
 //  - Mill River bridge: a horde comes along Route 9 from both ends, and the bridge is the only way over
 //  - the Starlite Motel: the Fire Chief walks out of the burnt fire station across the road
+//  - Main Street, St. Mary's and the gas station: the diner, the school bell, the canopy's lights (moments.js)
 //  - County Hospital: on the last night the wards empty out, and Patient Zero comes out of the front door
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
@@ -15,6 +16,7 @@ import { cam } from './state.js';
 import { showStreak } from '../ui/callouts.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { bossNight, lastNight } from './waves.js';
+import { momentsNight } from './moments.js';
 
 const inView = (x, y, m = 60) => x > cam.x - m && x < cam.x + viewW + m && y > cam.y - m && y < cam.y + viewH + m;
 // where a boss comes from at a place that has a door for it (tiles)
@@ -56,6 +58,7 @@ export function pitSpot(minD) {
 export function placeNight() {
   if (!GS.RUN || GS.RUN.tut || GS.RUN.practice) return;
   const w = GS.wave;
+  momentsNight();
   if (LAYOUT === 'quarry' && !bossNight(w))
     GS.later.push({
       t: 3.2,

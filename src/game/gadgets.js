@@ -28,7 +28,9 @@ export function dynamiteBlast(x, y) {
 // a flare lands: it burns, and every zombie that can get to it goes to it, the way they go to a car alarm
 // noise: the trap noise maker, a ringing alarm clock that only pulls, for 10 s, from further off and the whole time
 // bell: a shop's alarm bell (world/wear.js, a window broken): it pulls as the noise maker does, for longer, ringing
-export function startFlare(x, y, noise = false, bell = false) {
+// opt: a place's own (moments.js): how long (dur), how far it reaches (reach), a school's bell, or a light, which only draws
+// the ones who haven't found you
+export function startFlare(x, y, noise = false, bell = false, opt = null) {
   const f = {
       x,
       y,
@@ -50,11 +52,17 @@ export function startFlare(x, y, noise = false, bell = false) {
         ty = cy + j;
       if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !grid[ty * MW + tx]) seeds.push(ty * MW + tx);
     }
+  if (opt) {
+    f.alarm = opt.dur;
+    f.reach = opt.reach;
+    f.school = !!opt.school;
+    f.light = !!opt.light;
+  }
   f.flow = new Uint16Array(MW * MH);
   dijk(f.flow, seeds, false);
   GS.flares.push(f);
   if (GS.flares.length > 3) GS.flares.shift().alarm = 0; // the oldest goes quiet, and lets go of the ones it held
-  if (!bell) sfx.ting();
+  if (!bell && !f.light) sfx.ting();
   if (bell) GS.noiseRings.push({ x, y, r: 950 * GK, t0: GS.time, alarm: true }); // (on the radar, as a car alarm is)
   if (noise) {
     const n = pullTo(f);
@@ -63,7 +71,7 @@ export function startFlare(x, y, noise = false, bell = false) {
       GS.horde.clockSaid = true;
       showStreak('It hears the clock', `${n.horde} of the horde turn toward it · ten seconds`, true);
     }
-    return;
+    return f;
   }
   const R2 = (700 * GK * (1 + 0.4 * S.abLv)) ** 2;
   for (const e of GS.enemies) {
@@ -75,6 +83,7 @@ export function startFlare(x, y, noise = false, bell = false) {
       e.stT = 1;
     }
   }
+  return f;
 }
 // the noise maker's pull, while it rings: everything within earshot, the ones that turn up later too, and a horde
 // from much further (a mass that size hears it across the map); only the ones already on you stay on you, and
@@ -85,7 +94,8 @@ function pullTo(f) {
     P = GS.P;
   for (const e of GS.enemies) {
     if (e.dead || e.lure === f || e.big || e.fly || e.type === 'flower' || e.type === 'wasp') continue;
-    if (d2(e.x, e.y, f.x, f.y) > ((e.horde ? 2200 : 950) * GK) ** 2) continue;
+    if (d2(e.x, e.y, f.x, f.y) > (f.reach || (e.horde ? 2200 : 950) * GK) ** 2) continue;
+    if (f.light && (e.aw > 0 || (P && e.los && d2(e.x, e.y, P.x, P.y) < 260 ** 2))) continue;
     if (P && e.los && d2(e.x, e.y, P.x, P.y) < (230 * GK) ** 2) continue;
     if ((e.heardT ?? -1) > f.t0) continue; // your gunfire, a blast or a hit since it started ringing: you come first
     e.lure = f;
@@ -124,7 +134,7 @@ export function tickGadgets(dt) {
     f.t += dt;
     if (f.noise) {
       f.beepT -= dt;
-      if (f.beepT <= 0 && GS.P) {
+      if (f.beepT <= 0 && GS.P && !f.light) {
         f.beepT = f.bell ? 0.3 : 0.32;
         if (f.bell) sfx.bellRing(f.x, f.y - 30, 0.3);
         else {

@@ -70,7 +70,7 @@ function room(k, x, y, w, h, o = {}) {
     wall(x, y + j, gap(3, j));
     wall(x + w - 1, y + j, gap(1, j));
   }
-  k.houses.push({ x, y, w, h, style: o.style, open: !!o.open });
+  k.houses.push({ x, y, w, h, style: o.style, open: !!o.open, shop: o.shop });
 }
 function car(k, tx, ty, o = {}) {
   const n = o.truck ? 3 : 2,
@@ -297,10 +297,52 @@ function roadWrecks(k, RX, RY, n) {
   );
 }
 
+// the school's bell: the tile of its front wall it hangs on, no window there (houses.js), and whether this map has it
+export const BELL_AT = { on: false, tile: [32, 42] };
+const shop = (k, x, y, w, h, name, doors) => room(k, x, y, w, h, { style: 'store', shop: name, doors });
+
 export const LAYOUTS = {
+  // Main Street: the town's three streets each way, and along the north side of Route 9 its shops, shoulder to
+  // shoulder with their windows on the pavement: the laundromat, the diner and the pharmacy, the hardware store with the
+  // relay's mast on its roof, the barber's, the bank. Behind them and across the road, what's left of people's houses
+  main(k) {
+    const RX = [12, 30, 47],
+      RY = [13, 30, 46];
+    k.roads(RX, RY);
+    RX.forEach(streetX);
+    RY.forEach(y => streetY(y));
+    shop(k, 3, 22, 7, 6, 'laundry', [[2, 3, 1]]);
+    shop(k, 15, 21, 8, 7, 'diner', [[2, 3, 2]]);
+    shop(k, 22, 22, 6, 6, 'pharmacy', [[2, 3, 1]]);
+    shop(k, 33, 21, 7, 7, 'hardware', [[2, 3, 1]]);
+    shop(k, 39, 22, 6, 6, 'barber', [[2, 2, 1]]);
+    shop(k, 50, 21, 7, 7, 'bank', [[2, 3, 1]]);
+    // parked at the kerb where they were left. The one outside the diner is what the moment there turns on (moments.js)
+    car(k, 16, 29, { burnt: false, jit: rand(-0.03, 0.03) });
+    for (const [x, y, p] of [
+      [5, 29, 0.6],
+      [40, 29, 0.8],
+      [52, 29, 0.7],
+      [20, 31, 0.6],
+      [38, 31, 0.6],
+      [54, 31, 0.5],
+    ])
+      if (Math.random() < p) car(k, x, y, { flip: y > 30, jit: rand(-0.05, 0.05) });
+    k.bigRuin();
+    homes(k, 10, 3, 33, MW - 4, MH - 4);
+    homes(k, 5, 3, 3, MW - 4, 11);
+    fence(k, 15, 18, 5, true);
+    fence(k, 24, 18, 4, true);
+    fence(k, 35, 18, 6, true);
+    fence(k, 51, 18, 5, true);
+    roadWrecks(k, RX, RY, 8);
+    dressing(k, { rubble: 9, fires: 7, boxes: 9, trees: 14 });
+    streetLamps(k, RX, RY);
+  },
   // St. Mary's: an avenue with one cross street; the clinic and its car park north of it, the school and its
   // fenced yard south, a few houses west, a gym the size of a barn
   clinic(k) {
+    BELL_AT.on = true;
     const RX = [16],
       RY = [30];
     k.roads(RX, RY);

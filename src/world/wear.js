@@ -11,6 +11,7 @@ import { part, sparks } from '../render/effects.js';
 import { lampK } from '../render/draw-player.js';
 import { WHT, WINAT, WST, WSTN, WVAR, WVN, isBlock } from '../render/blocks.js';
 import { startFlare } from '../game/gadgets.js';
+import { bellHit } from '../game/moments.js';
 import { sfx } from '../audio/sfx.js';
 import { LAMPV } from '../render/decor.js';
 import { flame, hotSpots } from './fire.js';
@@ -43,6 +44,7 @@ export function wallHit(i, x, y) {
   L.push(h);
   if (L.length > 10) L.shift();
   if (front) {
+    bellHit(i, x);
     const v = WVN[st] ? WVN[st][WVAR[i]] : '';
     if (v === 'win' && Math.abs(x - cx) < 14) breakWindow(i);
   }
@@ -369,6 +371,7 @@ export function setupAtmos() {
     o =>
       o.roof &&
       !o.garage &&
+      !o.shop && // (Main Street's shops: the diner burns when you burn it)
       !o.inside && // (a building with a dawn of its own: world/buildings.js)
       o.w >= 3 &&
       o.h >= 3 &&

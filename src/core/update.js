@@ -9,6 +9,7 @@ import { heroSay } from '../audio/barks.js';
 import { pileSlow } from '../world/piles.js';
 import { showStreak } from '../ui/callouts.js';
 import { kn } from './binds.js';
+import { tickMoments } from '../game/moments.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
 import { GS } from './gs.js';
@@ -373,6 +374,7 @@ export function update(dt) {
   tickTraps(dt);
   tickBoons(dt);
   tickDoors(dt);
+  tickMoments(dt);
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);

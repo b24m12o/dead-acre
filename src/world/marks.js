@@ -77,6 +77,12 @@ export function paintMarks(a, { id, sc, ROAD, at, MW, MH, TILE, isWall, avoid })
       break;
     }
   }
+  if (id === 'main') {
+    // at the diner's door, by whoever chained it (game/moments.js)
+    const [x, y] = [19 * TILE, 28.45 * TILE];
+    spray(a, sc, x, y, 'DONT OPEN', rand(-0.04, 0.04), INK[0], 25);
+    placed.push({ x, y, txt: 'DONT OPEN' });
+  }
   return placed;
 }
 // what was dropped on a school's front walk, from (x0, y0) to (x1, y1) in px: backpacks, loose pages, a shoe, a lunchbox

@@ -11,6 +11,7 @@ import { lampHot } from '../render/draw-player.js';
 import { chips, flashLight, floatText, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
 import { SIGHT } from '../game/combat.js';
+import { canopyCut } from '../game/moments.js';
 
 export const BULB_R = 9, // how close a round must pass to a bulb to pop it
   SEEN_DARK = 0.85, // the dead's sight in the dark, as a share of what it is (the street between the lamps)
@@ -57,6 +58,7 @@ export const seenFrom = () => {
 };
 // a shot electrical box: the lamps on its block stutter out one after another, until dawn
 export function boxCut(x, y) {
+  canopyCut(x, y);
   const near = lamps
     .filter(L => !L.down && !L.shot && !L.off && !L.lantern && d2(L.bx, L.by, x, y) < BOX_CUT * BOX_CUT)
     .sort((a, b) => d2(a.bx, a.by, x, y) - d2(b.bx, b.by, x, y));

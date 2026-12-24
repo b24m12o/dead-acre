@@ -130,7 +130,7 @@ function inWay(b) {
   }
   return false;
 }
-function doorDown(b) {
+export function doorDown(b) {
   b.hitT = 0; // a broken door isn't updated any more: nothing left to shake
   chips(b.x, b.y, 14, [0.36, 0.25, 0.15], 4, 240);
   sfx.doorBreak(b.x, b.y);
@@ -151,7 +151,7 @@ export function tickDoors(dt) {
     shut = [];
   for (const b of GS.doors) {
     b.off = boarded(b);
-    if (b.inside) sealDoor(b);
+    if (b.inside || b.chained) sealDoor(b);
     if (b.broken || b.off) continue;
     if (b.steel) {
       b.open = b.lift;
@@ -172,7 +172,11 @@ export function tickDoors(dt) {
       floatText(
         b.x,
         b.y - 36,
-        b.key === 'master' ? 'Locked · the night clerk has the master key' : 'Locked · the pharmacist has the keys',
+        b.key === 'chain'
+          ? 'Chained shut · from the outside'
+          : b.key === 'master'
+            ? 'Locked · the night clerk has the master key'
+            : 'Locked · the pharmacist has the keys',
         '#ffd08a',
         14
       );

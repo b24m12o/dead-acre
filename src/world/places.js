@@ -8,6 +8,7 @@
 import { GS } from '../core/gs.js';
 import { TILE, LAYOUT } from './map.js';
 import { addLight } from '../render/sprites.js';
+import { momentLights } from '../game/moments.js';
 
 // what the place does to the moon (sun) and to the sky's fill: red, green, blue, times these
 export const PLACE_LOOK = {
@@ -26,6 +27,7 @@ export const placeId = () => (GS.RUN && GS.RUN.journey && GS.state !== 'menu' ? 
 export const placeLook = () => PLACE_LOOK[placeId()] || PLACE_LOOK.main;
 // the lights a place burns, drawn each frame with the rest of the scene's lights
 export function placeLights() {
+  momentLights();
   const id = placeId();
   if (!id) return;
   const dark = GS.ev === 'blackout',
