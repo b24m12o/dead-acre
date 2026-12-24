@@ -15,7 +15,7 @@ import { GARAGE, MH, MW, ROAD, RY, TILE, WH, WW, cars, fires, grid, isWall, lamp
 import { breakTile } from '../world/physics.js';
 import { GUN_HEAT } from './evac-ride.js';
 import { ZOOM, addLight, viewH, viewW } from '../render/sprites.js';
-import { CLING, RIG_NOSE } from './truck-dims.js';
+import { CLING, RIG_NOSE, rigNose } from './truck-dims.js';
 import { atCab, cabHold, cabSpeedK, cabStart, tickCab } from './cab.js';
 import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
@@ -33,7 +33,7 @@ import { mouse, moveInput } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
-import { blockPt, flow, los, query, reachPt, solidPt } from '../world/nav.js';
+import { blockPt, carHalf, flow, los, query, reachPt, solidPt, wreckPose } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -831,7 +831,7 @@ function keepOff(T, P) {
     ry = P.y - T.y,
     u = rx * c + ry * s,
     v = -rx * s + ry * c,
-    hu = TL / 2 + (u > 0 ? RIG_NOSE : 0) + P.r * 0.6,
+    hu = TL / 2 + (u > 0 ? rigNose(v) : 0) + P.r * 0.6,
     hv = TW_ / 2 + P.r * 0.6;
   if (Math.abs(u) < hu && Math.abs(v) < hv) {
     let nu = u,
@@ -1075,7 +1075,10 @@ const N8 = [
   [-1, -1],
 ]; // across open ground it can go on the slant, not in steps
 const SMASH = new Set([2, 8, 9]); // rubble, headstones, fences: what the truck goes through
-const BUMP = 26; // from a wreck's middle to its flank, side-on across the road, and the ram's prow in between the two
+const RAMS = 5, // how many it takes to push the roadblock's wrecks apart
+  RAM_T = 1.7, // seconds each: he backs off, drives into them, and pushes
+  RAM_BACK = 10, // how far he backs off: half a metre
+  DENT = 2; // how far the ram bites into a wreck's side
 const RIDE_V = 175; // a working truck's pace through wrecked streets: quicker than you can run, slow enough to be caught on the corners
 // the drive out: the cheapest way from where the truck stands to the far edge, down the middle of the streets where
 // there are any (the truck is wider than a tile, so it keeps off the wrecks and the walls), then rounded off so it
@@ -1340,7 +1343,7 @@ function outOfBox(T, o, pad) {
     ry = o.y - T.y,
     u = rx * c + ry * s,
     v = -rx * s + ry * c,
-    hu = TL / 2 + (u > 0 ? RIG_NOSE : 0) + pad,
+    hu = TL / 2 + (u > 0 ? rigNose(v) : 0) + pad,
     hv = TW_ / 2 + pad;
   if (Math.abs(u) >= hu || Math.abs(v) >= hv) return false;
   let nu = u,
@@ -1478,7 +1481,7 @@ function blockOn(path, skip = []) {
     s: bs,
     cx: bx,
     cy: by,
-    hp: 5,
+    hp: RAMS,
     t: 0,
     on: false,
     push: 0,
@@ -1586,6 +1589,44 @@ function unblock(B) {
   B.tiles = [];
   GS.flowTile = -1;
 } // the truck hits them: no longer walls on the map, just the two wrecks it's shoving
+// how far the truck can still drive, the way it faces, before its ram meets a wreck of the roadblock: from the ram's
+// swept plates to the wrecks' boxes, both as drawn. Below nothing: the ram is that far into one
+function ramRoom(T, B) {
+  const c = Math.cos(T.a),
+    s = Math.sin(T.a);
+  let room = 1e9;
+  for (const w of B.cars) {
+    const p = wreckPose(w, B),
+      [hl, hw] = carHalf(p),
+      ca = Math.cos(p.a),
+      sa = Math.sin(p.a),
+      du = c * ca + s * sa,
+      dw = s * ca - c * sa;
+    for (let v = -21; v <= 21; v += 3) {
+      const n = TL / 2 + rigNose(v),
+        x = T.x + n * c - v * s - p.x,
+        y = T.y + n * s + v * c - p.y,
+        a = [x * ca + y * sa, y * ca - x * sa];
+      let t0 = -1e9,
+        t1 = 1e9;
+      for (const [q, d, h] of [
+        [a[0], du, hl],
+        [a[1], dw, hw],
+      ]) {
+        if (Math.abs(d) < 1e-6) {
+          if (Math.abs(q) > h) t1 = -1e9;
+          continue;
+        }
+        const m = -q / d,
+          e = h / Math.abs(d);
+        t0 = Math.max(t0, m - e);
+        t1 = Math.min(t1, m + e);
+      }
+      if (t1 > 0 && t0 < t1) room = Math.min(room, t0);
+    }
+  }
+  return room;
+}
 function tickRide(dt, onLeave) {
   const T = GS.truck,
     r = T.ride,
@@ -1593,8 +1634,23 @@ function tickRide(dt, onLeave) {
   if (r.out) return;
   r.t += dt;
   if (GS.RUN.chase) tickChase(dt, T, r);
-  const B = r.block && r.block.hp > 0 ? r.block : null,
-    blockAt = B ? B.s + B.fwd - TL / 2 - BUMP : 1e9; // the bumper right up against the wrecks' flank
+  const B = r.block && r.block.hp > 0 ? r.block : null;
+  if (r.block && r.block.shove) {
+    // the wrecks give under the ram: on down the road, apart, and swung open about their outer ends, like a gate
+    const K = r.block,
+      f = Math.min(dt / 0.35, K.shove.k);
+    K.fwd += K.shove.fwd * f;
+    K.push += K.shove.push * f;
+    for (const c of K.cars) c.a += c.k * c.give * f;
+    if ((K.shove.k -= f) <= 0) K.shove = null;
+  }
+  // where he stops: the ram on the wrecks as they lie now, by their real shapes (at a set distance from their middles it
+  // stood up to a metre short of them, or halfway into one, by how each was turned). And never on past them
+  const blockAt = !B
+    ? 1e9
+    : r.s < B.s - 260
+      ? B.s - TL / 2
+      : Math.min(r.s - (r.back || 0) + ramRoom(T, B) + DENT, B.s + B.fwd - TL / 2 + 20);
   // it brakes for the corners and the end of the road, and picks up speed again after
   const [, , ca] = along(r.path, r.s + 30),
     [, , cb] = along(r.path, r.s + 150),
@@ -1609,9 +1665,11 @@ function tickRide(dt, onLeave) {
   r.v += (vw - r.v) * damp(vw < r.v ? 3 : 0.9, dt);
   let v = r.v;
   if (B && r.s > blockAt - 220) v = r.v = Math.min(v, 30 + (blockAt - r.s) * 0.6); // he brakes for it
-  r.s = Math.min(r.s + Math.max(0, v) * dt, blockAt);
+  if (B && B.on)
+    r.s += clamp(blockAt - r.s, -40 * dt, 60 * dt); // against them, and on with them as they give
+  else r.s = Math.min(r.s + Math.max(0, v) * dt, Math.max(r.s, blockAt));
   let back = 0;
-  if (B && r.s >= blockAt - 0.5) {
+  if (B && (B.on || r.s >= blockAt - 0.5)) {
     v = r.v = 0;
     if (!B.on) {
       B.on = true;
@@ -1621,9 +1679,10 @@ function tickRide(dt, onLeave) {
       // few: the thing at the bumper is the fight; a full rush left 140 dead round the truck for when you jump down)
     }
     B.t += dt;
-    const ph = B.t % 1.7;
-    back = ph < 0.9 ? 22 * Math.sin((ph / 0.9) * (Math.PI / 2)) : 22 * (1 - (ph - 0.9) / 0.22);
-    back = Math.max(0, back); // reverses a little, then floors it: back into them, bumper to steel
+    const ph = B.t % RAM_T;
+    if (B.t > RAM_T)
+      back = RAM_BACK * smooth(clamp((ph - 0.25) / 0.4, 0, 1)) * (1 - clamp((ph - 0.98) / 0.14, 0, 1) ** 2);
+    // (he pulls up against them and pushes; from then on he backs off a little each time and floors it into them)
     if (B.t > 0.6 && ph >= 1.12 && !B.hit) {
       B.hit = true;
       B.hp--;
@@ -1633,14 +1692,15 @@ function tickRide(dt, onLeave) {
       sfx.thump(B.cars[0].x, B.cars[0].y);
       sfx.tink(B.cars[1].x, B.cars[1].y); // steel on steel, and the glass going
       for (const c of B.cars) {
-        const hx = c.x + B.dx * (B.fwd - BUMP) - c.px * c.k * 18,
-          hy = c.y + B.dy * (B.fwd - BUMP) - c.py * c.k * 18; // where steel meets steel: the wreck's flank, by the bumper
+        const w = (c.px * -Math.sin(T.a) + c.py * Math.cos(T.a) > 0 ? 1 : -1) * c.k * 13,
+          u = TL / 2 + rigNose(w),
+          hx = T.x + Math.cos(T.a) * u - Math.sin(T.a) * w,
+          hy = T.y + Math.sin(T.a) * u + Math.cos(T.a) * w; // where steel meets steel: along the ram, by each wreck
         chips(hx, hy, 10, null, 4, 220);
         sparks(hx, hy, [1, 0.7, 0.35], 8, 260);
-        c.a += rand(-0.18, 0.18);
+        c.give = rand(0.04, 0.12);
       }
-      B.push += B.hp ? 6 : 0;
-      B.fwd += B.hp ? 7 : 4; // each ram shoves them on a little; he follows them up
+      B.shove = { k: 1, fwd: B.hp ? 7 : 4, push: B.hp ? 6 : 0 }; // each ram shoves them on a little; he goes on with them
       if (!B.hp) B.pv = 210; // the last one throws them apart: hard, then dragging to a stop on their rims
       if (!B.hp && B.drum && !B.drum.dead && !B.drum.roll)
         B.drum.roll = { x: B.drum.x, y: B.drum.y, p0: B.push, k: Math.random() < 0.5 ? 1 : -1 }; // and the drum in the
@@ -1658,6 +1718,7 @@ function tickRide(dt, onLeave) {
     }
     if (ph < 1.12) B.hit = false;
   }
+  r.back = back;
   if (r.block && r.block.hp <= 0 && r.block.pv > 0.5) {
     r.block.push += r.block.pv * dt;
     r.block.pv *= Math.exp(-5.2 * dt);
@@ -1873,7 +1934,7 @@ function tickRide(dt, onLeave) {
     if (!z.cling) continue; // (kicked off it)
     const c = Math.cos(T.a),
       sn = Math.sin(T.a),
-      u = g.u - back;
+      u = g.u;
     const wob = Math.sin(GS.time * 9 + z.id) * 1.6; // hauling at the side, not buzzing
     z.x = T.x + u * c - g.w * sn + wob * c;
     z.y = T.y + u * sn + g.w * c + wob * sn;
