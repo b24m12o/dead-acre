@@ -1,7 +1,8 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The street's fixed things are solid (world/physics.js): walking straight at a hydrant, a mailbox, a bench, a traffic
 // light's pole, a stop sign's pole or a street lamp's, you're kept off it; the light things (a trash can, a cone) you
-// shove along instead.
+// shove along instead. And what's bolted down leaves room to walk between it and any pole, and stands on nobody's doorstep
+// (a bench beside a stop sign held the dead, and the test bot, in the corner between them).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openGame, check, ROOT } from './lib/harness.mjs';
@@ -21,7 +22,22 @@ export async function run(b) {
         for (let i = 0; i < 80; i++) { const dx = x - P.x, dy = y - P.y, L = Math.hypot(dx, dy) || 1; __pad.lx = dx / L; __pad.ly = dy / L; __kmApply(); fr(1); best = Math.min(best, Math.hypot(P.x - x, P.y - y)); } }
       __pad.lx = __pad.ly = 0; __kmApply(); if (best < 1e9) out[k] = +best.toFixed(1); }
     out.r = P.r; return out; })()`);
+  // Main Street and St. Mary's, laid out a few times each (not painted: that's the slow part)
+  const laid = await ev(`(() => { bakeMap = () => {}; GS.RUN.journey = true;
+    const HALF = { hydrant: [3.9, 3.9], news: [8.4, 8.4], mailbox: [5.9, 4.6], bench: [17.1, 5.9] }, out = { tight: [], step: [], n: {} };
+    for (const L of ['main', 'main', 'main', 'main', 'clinic', 'clinic']) { GS.RUN.layout = L; generateMap(); buildDoors();
+      const poles = GS.decor.filter(d => d.kind === 'stop' || d.kind === 'tlight').map(d => [d.x, d.y]).concat(lamps.map(q => [q.bx, q.by]));
+      for (const d of GS.decor) { const h = HALF[d.kind]; if (!h) continue; out.n[d.kind] = (out.n[d.kind] || 0) + 1;
+        for (const [x, y] of poles) { const gap = Math.hypot(Math.max(0, Math.abs(x - d.x) - h[0]), Math.max(0, Math.abs(y - d.y) - h[1])) - 3; if (gap < 2 * GS.P.r) out.tight.push([L, d.kind, Math.round(gap)]); }
+        for (const q of GS.doors) if (Math.hypot(q.x + q.nx * TILE - d.x, q.y + q.ny * TILE - d.y) < 14) out.step.push([L, d.kind]); } }
+    return out; })()`);
   await pg.close();
+  check(
+    ['hydrant', 'mailbox', 'news', 'bench'].every(k => laid.n[k] > 0),
+    `the streets should still have their furniture: ${JSON.stringify(laid.n)}`
+  );
+  check(!laid.tight.length, `no room to walk between these and a pole: ${JSON.stringify(laid.tight)}`);
+  check(!laid.step.length, `on a doorstep: ${JSON.stringify(laid.step)}`);
   const kinds = Object.keys(o).filter(k => k !== 'r');
   check(kinds.length >= 5, `the town should have most of them to try: ${JSON.stringify(o)}`);
   const through = kinds.filter(k => o[k] < o.r);

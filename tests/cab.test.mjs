@@ -24,8 +24,9 @@ export async function run(b) {
     if (!GS.P.ride) return JSON.stringify({ err: 'never aboard' });
     const T = GS.truck, C = T.ride.cab; mouse.down = false;
     out.aboard = T.bud.length;
-    // one of them on a side, the road else empty; the truck kept from getting anywhere, so there's time
-    const hang = w => { quiet(); const z = makeEnemy('skitter', T.x, T.y); z.emerge = 1; z.hp = z.maxHp = 1e4; if (!GS.enemies.includes(z)) GS.enemies.push(z); z.cling = { u: -10, w: w * (CLING.w + 6), t: 0, hitT: 99 }; return z; };
+    // one of them on a side, near enough to be at the door before the truck can shake it loose; the road else empty, and
+    // the truck kept from getting anywhere, so there's time
+    const hang = w => { quiet(); const z = makeEnemy('skitter', T.x, T.y); z.emerge = 1; z.hp = z.maxHp = 1e4; if (!GS.enemies.includes(z)) GS.enemies.push(z); z.cling = { u: 10, w: w * (CLING.w + 6), t: 0, hitT: 99 }; return z; };
     const s0 = T.ride.s, step = z => { T.ride.s = Math.min(T.ride.s, s0 + 60); T.ride.spawnT = 9; T.ride.surgeT = 9; for (const e of GS.enemies.slice()) if (e !== z) e.dead = true; fr(); };
     // shot off it with the door half gone: shut again, nobody hurt
     { const z = hang(1); let k = 0; while (C.k[1] < 0.5 && k++ < 900) step(z); out.reached = +(k / 60).toFixed(1); out.open = +T.door[1].toFixed(2); out.shown = cabDoors().length;
