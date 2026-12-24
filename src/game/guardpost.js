@@ -17,7 +17,7 @@ import { moveInput } from '../core/input.js';
 import { POST } from '../world/layouts.js';
 import { MW, TILE, grid, ttype } from '../world/map.js';
 import { query } from '../world/nav.js';
-import { addLight, lineQ, setH } from '../render/sprites.js';
+import { addLight, lineQ, quad, setH } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { drawPick3D, drawStreet3D, pickTurn } from '../render/fig3d.js';
 import { chips, dust, flashLight, floatText, part, shake, sparks } from '../render/effects.js';
@@ -428,7 +428,17 @@ function drawGun50(K) {
     c = Math.cos(K.a),
     s = Math.sin(K.a);
   drawPick3D(GUNE, 'st_hmg', pickTurn(K.a), K.x - c * j, K.y - s * j, HMG.pin, 1, 1, GS.gA ?? 1, 9999);
+  if (GS.SHMODE || !(K.k > 0)) return;
+  const [x, y] = gunLamp(K);
+  setH(26);
+  quad(R.glow, x, y - 26 * TILT, 0, 0.13, 0.13, 0, 0, 0, 0, 1.6 * K.k, 1.5 * K.k, 1.2 * K.k, 0); // the lamp's glass
 }
+// the searchlight clamped to its side, lit while you're at it (render.js)
+export const gunLamp = K => {
+  const c = Math.cos(K.a),
+    s = Math.sin(K.a);
+  return [K.x + c * 6 + s * 4, K.y + s * 6 - c * 4];
+};
 function drawMine(m) {
   const lit = m.st === 'lit';
   drawStreet3D('mine', m.x, m.y, (m.i * 1.7) % 6.28, 1, 0, 0, 0, lit ? -0.6 : 0, 'mine' + m.i);

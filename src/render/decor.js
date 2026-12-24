@@ -590,6 +590,7 @@ export function drawDecor(d) {
 function drawDecor0(d) {
   const k = d.kind;
   if (d.gone || (d.tile !== undefined && !grid[d.tile])) return; // (a barricade the truck went through: world/edge.js)
+  if (k === 'bags' && GS.SHMODE === 2) return; // (sandbags are waist high: a torch looks over them)
   if (street3D(d) || d.fixed) return;
   if (k === 'jersey' || k === 'horse') {
     // (without the models: a plain block of it)

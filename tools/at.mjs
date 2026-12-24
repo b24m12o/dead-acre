@@ -12,10 +12,10 @@ const sh = c =>
   execSync(c, { stdio: ['ignore', 'pipe', 'ignore'] })
     .toString()
     .trim();
-const at = {};
+const at = {}; // (-m: a file can first come in with a merge)
 for (const f of readdirSync('assets').sort()) {
   if (!/\.[0-9a-f]{8}\.(bin|avif)$/.test(f)) continue;
-  const adds = sh(`git log --diff-filter=A --format=%H origin/main -- assets/${f}`).split('\n').filter(Boolean);
+  const adds = sh(`git log -m --diff-filter=A --format=%H origin/main -- assets/${f}`).split('\n').filter(Boolean);
   const sha = adds[adds.length - 1]; // the first commit on GitHub to have it
   if (!sha) continue; // not pushed yet: it comes from the release's own commit
   try {

@@ -242,7 +242,8 @@ import {
 } from '../render/effects.js';
 import { blowBarrel, bossOf, hitCrystal, hurtEnemy, hurtPlayer, impact, passSolid } from '../game/combat.js';
 import { mouse } from '../core/input.js';
-import { fragBurst, hitSign, pumpDrop, queenTail, shellBoom, tailHit, toWorld } from './projectiles.js';
+import { fragBurst, hitSign, pumpDrop, shellBoom, tailHit, toWorld } from './projectiles.js';
+import { queenTail } from './queen-tail.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { grassIgnite } from '../world/physics.js';
 import { DECOR, decorShot, stoneDown } from '../render/decor.js';
@@ -702,7 +703,7 @@ export function updatePBullet(b, dt) {
     !b.small
   ) {
     const pts = queenTail(GS.boss);
-    for (let i = 1; i < pts.length; i++) {
+    for (let i = 2; i < pts.length; i++) {
       const [tx, ty] = toWorld(GS.boss, pts[i][0], pts[i][1], GS.boss.sc || 1);
       if (d2(b.x, b.y, tx, ty) < (21 * GK) ** 2) {
         tailHit(GS.boss, b, tx, ty);
