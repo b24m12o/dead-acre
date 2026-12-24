@@ -4814,13 +4814,21 @@ function haulArms(e, D, o, MM) {
       far = len(out);
     let dir = nrm(out),
       M = E;
-    if (S && S.p[b] && far > 0.01) {
-      // the side its elbow was on, turned about the line from shoulder to hand toward the side it'd be on
-      const was = nrm(sub(S.p[b], mul(ax, dot(S.p[b], ax)))),
-        a = Math.atan2(dot(cross(was, dir), ax), dot(was, dir)),
-        w = clamp(a, -lim, lim);
-      if (w !== a) {
-        dir = nrm(add(mul(was, Math.cos(w)), mul(cross(ax, was), Math.sin(w))));
+    if (far > 0.01) {
+      // which side of the line from shoulder to hand its elbow is on, as a turn from straight up over it (UP) to
+      // either side (SD): from where it was toward where it'd be, always over the top and never underneath, and not
+      // so far down that it goes into the street
+      const up = sub([0, 0, 1], mul(ax, ax[2])),
+        upL = len(up);
+      if (upL > 0.05) {
+        const UP = mul(up, 1 / upL),
+          SD = cross(ax, UP),
+          side = v => Math.atan2(dot(v, SD), dot(v, UP)),
+          to = side(dir),
+          was = S && S.p[b] ? side(S.p[b]) : to,
+          low = Math.acos(clamp(((e.z || 0) + 2.2 - A[2] - along * ax[2]) / (far * upL), -1, 1)),
+          w = clamp(was + clamp(to - was, -lim, lim), -low, low);
+        dir = add(mul(UP, Math.cos(w)), mul(SD, Math.sin(w)));
         M = add(A, add(mul(ax, along), mul(dir, far)));
       }
     }
