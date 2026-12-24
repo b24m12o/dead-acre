@@ -68,6 +68,7 @@ export function meshArrived(packed) {
         vao,
         ni: m.ni,
         bones: m.bones,
+        par: m.bones.map(b => b[1]),
         rest: m.bones.map(b => b[2]),
         ends: m.bones.map(b => b[3]),
         scale: m.scale || 1,
@@ -152,12 +153,14 @@ export function carTop(c, u, v) {
     cy = Math.floor(v / TOPC + TOPY / 2);
   return cx >= 0 && cx < TOPX && cy >= 0 && cy < TOPY ? T[cy * TOPX + cx] : 0;
 }
-let RB = null;
+let RB = null,
+  rbAt = 0; // where in it the next run's rows go (on after the last ones, never over what the card may still be drawing)
+const ROWBUF = 16384;
 const rowBuf = () => {
   if (!RB) {
     RB = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, RB);
-    gl.bufferData(gl.ARRAY_BUFFER, ROWS * 4, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, ROWBUF * 4, gl.DYNAMIC_DRAW);
   }
   return RB;
 };
@@ -693,9 +696,24 @@ const I3 = () => {
     return R;
   },
   mm = (A, B) => {
-    const C = m9();
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+    const C = m9(),
+      b0 = B[0],
+      b1 = B[1],
+      b2 = B[2],
+      b3 = B[3],
+      b4 = B[4],
+      b5 = B[5],
+      b6 = B[6],
+      b7 = B[7],
+      b8 = B[8];
+    for (let i = 0; i < 9; i += 3) {
+      const x = A[i],
+        y = A[i + 1],
+        z = A[i + 2];
+      C[i] = x * b0 + y * b3 + z * b6;
+      C[i + 1] = x * b1 + y * b4 + z * b7;
+      C[i + 2] = x * b2 + y * b5 + z * b8;
+    }
     return C;
   },
   mv = (A, v) =>
@@ -719,7 +737,9 @@ function rotA(k, th) {
   const c = Math.cos(th),
     s = Math.sin(th),
     t = 1 - c,
-    [x, y, z] = k,
+    x = k[0],
+    y = k[1],
+    z = k[2],
     R = m9();
   R[0] = t * x * x + c;
   R[1] = t * x * y - s * z;
@@ -761,13 +781,18 @@ function ik(h, f, L1, L2, pole) {
 }
 // writes a bone: world turn R, its joint in the world J (rest joint j0): a corner p goes to R (p - j0) + J
 function bone(D, o, b, R, J, j0) {
-  const t = sub(J, mv(R, j0)),
-    q = o + b * 12;
+  const q = o + b * 12,
+    x = j0[0],
+    y = j0[1],
+    z = j0[2];
   for (let i = 0; i < 3; i++) {
-    D[q + i * 4] = R[i * 3];
-    D[q + i * 4 + 1] = R[i * 3 + 1];
-    D[q + i * 4 + 2] = R[i * 3 + 2];
-    D[q + i * 4 + 3] = t[i];
+    const a0 = R[i * 3],
+      a1 = R[i * 3 + 1],
+      a2 = R[i * 3 + 2];
+    D[q + i * 4] = a0;
+    D[q + i * 4 + 1] = a1;
+    D[q + i * 4 + 2] = a2;
+    D[q + i * 4 + 3] = J[i] - (a0 * x + a1 * y + a2 * z);
   }
 }
 // a limb of two bones (b1 from joint a, b2 to its end) turned so the end reaches tgt; parent turn Rp
@@ -894,9 +919,12 @@ function slerpR(A, B, t) {
   const l = Math.hypot(...q);
   return matOf(q.map(v => v / l));
 }
-const Rz = a => rotA([0, 0, 1], a),
-  Ryb = a => rotA([0, 1, 0], a), // about the body's own right: + bends it forward
-  Rxb = a => rotA([1, 0, 0], a); // about its own front: + leans it to its right
+const AXZ = [0, 0, 1],
+  AXY = [0, 1, 0],
+  AXX = [1, 0, 0];
+const Rz = a => rotA(AXZ, a),
+  Ryb = a => rotA(AXY, a), // about the body's own right: + bends it forward
+  Rxb = a => rotA(AXX, a); // about its own front: + leans it to its right
 const lyS = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -3423,7 +3451,7 @@ function poseHeroFK(p, D, o) {
     sw = Math.max(p.swap > 0 ? Math.sin(Math.min(1, p.swap / 0.3) * Math.PI) : 0, lr),
     shv = 0, // (the shove is a kick: the hands stay on the gun)
     A = fkAlign(MM),
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     Hl = r[14][2] * k[1]; // a leg's length: the hips' height
   p._hipT = t;
   // where it's going against where it aims (+ to its right), and the recordings for it. Walking: forward the walk;
@@ -4137,6 +4165,7 @@ function poseCar(c, D, o) {
 }
 // ---------- the things to pick up and the supply drops: one rigid bone, at the size their pictures are drawn ----------
 // (k.pk: its turn (9), where it is (3), its scale across and up (2), how solid, where its shine is; set by drawPick3D)
+const NIL = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 function posePick(k, D, o) {
   poolReset();
   k._kits = null;
@@ -4147,13 +4176,19 @@ function posePick(k, D, o) {
   const Rs = mul3(Q.R, [Q.s, Q.sz]),
     J = Q.c ? sub(Q.at, mv(Rs, Q.c)) : Q.at;
   bone(D, o, 0, Rs, J, REST[0]);
-  for (let b = 1; b < REST.length; b++) bone(D, o, b, [0, 0, 0, 0, 0, 0, 0, 0, 0], J, REST[b]);
+  for (let b = 1; b < REST.length; b++) bone(D, o, b, NIL, J, REST[b]);
   const q = o + NB * 12;
-  D.set([Q.at[0], Q.at[1] + 40, Q.al, Q.sw], q);
-  for (let i = 4; i < 20; i += 4) D.set([1, 1, 1, 0], q + i);
-  D.set([1, 1, 1, 0], q + 20); // (its own colours: no tint, no pattern)
-  D.set([0, 0, 0, -2], q + 24); // (-2: a thing to pick up, see FS)
-  D.set([0, 0, 0, Q.seed], q + 28);
+  D[q] = Q.at[0];
+  D[q + 1] = Q.at[1] + 40;
+  D[q + 2] = Q.al;
+  D[q + 3] = Q.sw;
+  for (let i = q + 4; i < q + 24; i += 4) {
+    D[i] = D[i + 1] = D[i + 2] = 1; // (its own colours: no tint, no pattern)
+    D[i + 3] = 0;
+  }
+  for (let i = q + 24; i < q + 32; i++) D[i] = 0;
+  D[q + 27] = -2; // (a thing to pick up, see FS)
+  D[q + 31] = Q.seed;
 }
 const pkName = n => (FIG.models[n] ? n : 'pk_' + n); // (a magazine is a model of its own: mag_rifle)
 export const pick3dOn = n => fig3dOn() && !!FIG.models[pkName(n)];
@@ -4369,8 +4404,8 @@ function poseZombie22(e, D, o) {
   IN22 = false;
   const MM = FIG.models[modelOf(e) || 'zombie'] || FIG.models.zombie;
   e.__MM = MM;
-  for (let b = 0; b < 22; b++) D.set(ZT.subarray(X22[b] * 12, X22[b] * 12 + 12), o + b * 12);
-  D.set(ZT.subarray(NB * 12, NB * 12 + 32), o + NB * 12);
+  for (let b = 0; b < 22; b++) for (let i = 0, s = X22[b] * 12, d = o + b * 12; i < 12; i++) D[d + i] = ZT[s + i];
+  for (let i = NB * 12; i < NB * 12 + 32; i++) D[o + i] = ZT[i];
   const q = o + NB * 12 + 24, // what it has lost, a bit a bone: on to the 22
     m14 = D[q];
   if (m14) {
@@ -4457,7 +4492,7 @@ function getupRows(e, D, o, MM, GU, ct) {
   MODEL_END = MM.ends;
   const r = REST,
     A = fkAlign(MM),
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     k = [Math.hypot(D[o], D[o + 4], D[o + 8]), Math.hypot(D[o + 2], D[o + 6], D[o + 10])],
     Hl = r[14][2] * k[1],
     Ry = Rz((e.fallA ?? 0) + Math.PI),
@@ -4513,7 +4548,7 @@ function kneelPose(e, D, o, MM) {
   MODEL_END = MM.ends;
   const r = REST,
     A = fkAlign(MM),
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     k = [Math.hypot(D[o], D[o + 4], D[o + 8]), Math.hypot(D[o + 2], D[o + 6], D[o + 10])],
     Hl = r[14][2] * k[1],
     Ry = Rz(e.feedA ?? e.a),
@@ -4575,7 +4610,7 @@ function fkLegs(e, D, o, MM) {
     t = GS.time,
     dt = clamp(t - (e._lgT ?? t), 0, 0.1),
     A = fkAlign(MM),
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     D3 = (b, R, J) => bone(D, o, b, mul3(R, k), J, r[b]);
   let R0 = [D[o], D[o + 1], D[o + 2], D[o + 4], D[o + 5], D[o + 6], D[o + 8], D[o + 9], D[o + 10]],
     t0 = [D[o + 3], D[o + 7], D[o + 11]];
@@ -4948,7 +4983,7 @@ function giantFK(e, D, o, MM) {
   MODEL_END = MM.ends;
   const r = REST,
     AL = fkAlign(MM),
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     k = [Math.hypot(D[o], D[o + 4], D[o + 8]), Math.hypot(D[o + 2], D[o + 6], D[o + 10])],
     Hl = r[14][2] * k[1],
     yaw = A.yaw,
@@ -5767,7 +5802,15 @@ export function walkSheets(e, W, span, n, dt, draw) {
   });
 }
 // ---------- drawing ----------
-const queue = [];
+const queue = [],
+  qRow = []; // the row each was posed into when it was queued
+let held = false; // (the moon's and the torch's shadows: figHold)
+// The moon's and your torch's shadows: every shape in them is laid over the others by its brightest (gl.MAX), so the order
+// makes no difference, and the whole street's figures go down together at the end instead of a few at a time
+export function figHold(on) {
+  held = on;
+  if (!on) figFlush();
+}
 let CLR = false; // a car: its depth (and the next figures') afresh, since each figure's depth is its own (see VS)
 const depths = {}; // depth buffers by size (the screen's, the remains pass's), and the frame each was last cleared in
 const mode = () => (GS.SHMODE === 3 || GS.SHMODE === 4 ? 2 : GS.SHMODE === 2 ? 3 : GS.SHMODE ? 1 : 0);
@@ -5783,72 +5826,114 @@ export function drawFig3D(e) {
     // a lamp's shadow: each figure on its own, thrown from the lamp lampshadows.js chose for it
     figFlush();
     queue.push(e);
+    qRow.push(e._r3);
     figFlush();
     return true;
   }
   queue.push(e);
+  qRow.push(e._r3);
   return true;
 }
 // the cars' proportions, as they're modelled (tools/mesh/vehicles.mjs: XF0 XF1 XR1 XR0, BELT ROOF W GW1, L XO DS0 DS1,
 // DS2 XB GW0, and 1, or 2 for one burnt out): the shader draws their glass, seams and trim to them (MATTER: coach)
-const NOCAR = [0, 0, 0, 0],
-  CARS = {
-    v_car: [12.5, 2, -12.5, -24, 15, 26.8, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
-    v_hatch: [12.5, 2, -19, -27.5, 15, 26.8, 17.8, 4.6, 35.2, 3.4, 16.5, -3.5, -14, -3.5, 2, 1],
-    v_wagon: [12.5, 2, -30.5, -35, 15, 27.2, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
-    v_suv: [14.5, 4.5, -30, -34, 18.4, 32, 18.6, 3.6, 39, 0, 16.5, -3.5, -17.5, -3.5, 1.8, 1],
-    v_pickup: [15, 5.5, -6.5, -8, 17.4, 30, 18.4, 3.6, 40, -0.5, 18, -7.6, -7.6, -8, 1.8, 1],
-    v_truck: [56.5, 52, 34.6, 34, 20, 36, 19.8, 3, 13.6, 47.4, 56, 35, 35, 34, 1.6, 1],
-    v_fuelvan: [35.8, 31.5, 13.8, 13.2, 17, 31, 17.6, 3, 13.6, 26.8, 35.5, 14, 14, 13.2, 1.6, 1],
-  };
+const CARS = {
+  v_car: [12.5, 2, -12.5, -24, 15, 26.8, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
+  v_hatch: [12.5, 2, -19, -27.5, 15, 26.8, 17.8, 4.6, 35.2, 3.4, 16.5, -3.5, -14, -3.5, 2, 1],
+  v_wagon: [12.5, 2, -30.5, -35, 15, 27.2, 17.8, 4.6, 38.6, 0, 16.5, -3.5, -17.5, -3.5, 2, 1],
+  v_suv: [14.5, 4.5, -30, -34, 18.4, 32, 18.6, 3.6, 39, 0, 16.5, -3.5, -17.5, -3.5, 1.8, 1],
+  v_pickup: [15, 5.5, -6.5, -8, 17.4, 30, 18.4, 3.6, 40, -0.5, 18, -7.6, -7.6, -8, 1.8, 1],
+  v_truck: [56.5, 52, 34.6, 34, 20, 36, 19.8, 3, 13.6, 47.4, 56, 35, 35, 34, 1.6, 1],
+  v_fuelvan: [35.8, 31.5, 13.8, 13.2, 17, 31, 17.6, 3, 13.6, 26.8, 35.5, 14, 14, 13.2, 1.6, 1],
+};
 CARS.v_police = CARS.v_car;
 CARS.v_tanker = CARS.v_amb = CARS.v_ambopen = CARS.v_truck;
 CARS.v_burnt = [...CARS.v_car.slice(0, 15), 2];
 const rows = new Float32Array(ROWS);
 // how near (px) and how many of the rest are drawn in the full mesh (figFlush)
 export const LOD = { r: 230, n: 20 };
+// what draws together: one mesh (a figure's, its lighter one's, or a thing worn by one kind of figure) and what the shader
+// is told of it, worked out once, with the rows of the figures waiting to be drawn in it
+const GROUPS = new Map(),
+  runs = []; // the groups with something in them, in the order they were first asked for
+const NOKN = [1, 1, 0, 1, 0.5, 0, 51.2];
+function groupOf(name, who) {
+  const key = who ? name + '|' + who : name;
+  let g = GROUPS.get(key);
+  if (!g || g.M !== FIG.models[g.name]) {
+    const nm = who || FIG.models[name] ? name : 'zombie',
+      M = FIG.models[nm],
+      kn = (FIG.models[who || nm.replace(/@.*/, '')] || M).kn || NOKN; // its build
+    g = {
+      name: nm,
+      M,
+      kit: !!who,
+      kn,
+      kb: (who && FIG.models[nm.replace(/\+.*/, '')]?.kn) || kn,
+      live: /^hero/.test(who || nm) || GUNSHAPE.test(nm) ? 1 : 0,
+      car: CARS[nm] || null,
+      rows: [],
+    };
+    GROUPS.set(key, g);
+  }
+  return g;
+}
+// (a figure's own meshes, full and light, and what it can wear: looked up by name once)
+const KINDS = new Map();
+function kindOf(mn) {
+  let K = KINDS.get(mn);
+  if (!K || K.of !== FIG.models) {
+    K = { of: FIG.models, full: mn, light: FIG.models[mn + '@1'] ? mn + '@1' : mn, kits: new Map() }; // (a car has the one mesh)
+    KINDS.set(mn, K);
+  }
+  return K;
+}
+const into = (g, row) => {
+  if (!g.rows.length) runs.push(g);
+  g.rows.push(row);
+};
 export function figFlush() {
-  if (!queue.length) return;
+  if (!queue.length || (held && queue.length < 300)) return;
   flush();
   const m = mode(),
     ink = m === 1 && inking(), // painting a body's shadow into the street: dark, in the body's own shape
     prog = m && !ink ? P.shadow : P.body,
-    u = prog.u,
-    cam = CAM || [GS.camX, GS.camY, viewW, viewH];
+    u = prog.u;
   // the near ones in full, the rest (and all of a big crowd but the nearest) in the lighter mesh: a figure a hand's
   // breadth tall on the screen shows nothing the full one adds. You, your people and a boss always in full; a
   // shadow, soft and smeared, never needs the full one
-  const Pl = GS.P,
-    groups = new Map(); // model (and detail) -> its figures
+  const Pl = GS.P;
   let near = 0;
-  for (const e of queue) {
-    const d = Pl ? Math.hypot(e.x - Pl.x, e.y - Pl.y) : 0,
-      own = e === Pl || e.type === 'queen' || GS.buddies.includes(e),
-      full = !m && (own || (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n)), // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
+  for (let i = 0; i < queue.length; i++) {
+    const e = queue[i],
+      row = qRow[i],
+      d = Pl && !m ? Math.sqrt((e.x - Pl.x) ** 2 + (e.y - Pl.y) ** 2) : 0,
+      full =
+        !m &&
+        (e === Pl ||
+          e.type === 'queen' ||
+          (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n) || // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
+          GS.buddies.includes(e)),
       mn = modelOf(e) || 'zombie',
-      key = mn + (full || !FIG.models[mn + '@1'] ? '' : '@1'); // (a car has the one mesh)
+      K = kindOf(mn);
     if (full) near++;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(e);
+    into(groupOf(full ? K.full : K.light), row);
     // and what it wears over its body (one mesh each, near and far), riding the same bones
     if (e._kits)
-      for (const k of e._kits) {
-        const km = FIG.models[mn + '+' + k] ? mn + '+' + k : 'zombie+' + k, // its own, or the ordinary zombie's fitted to it
-          kk = km + '|' + mn;
-        if (!FIG.models[km]) continue;
-        if (!groups.has(kk)) groups.set(kk, []);
-        groups.get(kk).push(e);
+      for (let j = 0; j < e._kits.length; j++) {
+        const k = e._kits[j];
+        let km = K.kits.get(k);
+        if (km === undefined) {
+          km = FIG.models[mn + '+' + k] ? mn + '+' + k : 'zombie+' + k; // its own, or the ordinary zombie's fitted to it
+          if (!FIG.models[km]) km = null;
+          K.kits.set(k, km);
+        }
+        if (km) into(groupOf(km, mn), row);
       }
   }
   let n = 0;
-  const runs = [];
-  for (const [key, L] of groups) {
-    const c = Math.min(L.length, ROWS - n);
-    runs.push([key, n, c]);
-    for (let i = 0; i < c; i++) rows[n++] = L[i]._r3;
-  }
+  for (const g of runs) for (let i = 0; i < g.rows.length && n < ROWS; i++) rows[n++] = g.rows[i];
   const qn = queue.length;
-  queue.length = 0;
+  queue.length = qRow.length = 0;
   // the bone rows written since the last upload go up
   gl.activeTexture(gl.TEXTURE7);
   gl.bindTexture(gl.TEXTURE_2D, tex());
@@ -5858,7 +5943,8 @@ export function figFlush() {
   }
   gl.useProgram(prog.p);
   gl.uniform1i(u.uBones, 7);
-  gl.uniform4f(u.uCam, cam[0], cam[1], cam[2], cam[3]);
+  if (CAM) gl.uniform4f(u.uCam, CAM[0], CAM[1], CAM[2], CAM[3]);
+  else gl.uniform4f(u.uCam, GS.camX, GS.camY, viewW, viewH);
   if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : TILT);
   gl.uniform1i(u.uMode, m);
   gl.uniform2f(u.uSun, SUNV[0], SUNV[1]);
@@ -5869,7 +5955,11 @@ export function figFlush() {
   if (m) gl.uniform1f(u.uShA, GS.SHS || 0.6);
   if (prog === P.body) gl.uniform1i(u.uInk, ink ? 1 : 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, rowBuf());
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, rows, 0, n);
+  if (rbAt + n > ROWBUF) {
+    gl.bufferData(gl.ARRAY_BUFFER, ROWBUF * 4, gl.DYNAMIC_DRAW);
+    rbAt = 0;
+  }
+  gl.bufferSubData(gl.ARRAY_BUFFER, rbAt * 4, rows, 0, n);
   if (!m) {
     // depth, for the bodies among themselves: a depth buffer on the scene's own target while they draw
     const vp = gl.getParameter(gl.VIEWPORT),
@@ -5897,14 +5987,14 @@ export function figFlush() {
     gl.depthFunc(gl.LEQUAL);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
-  const draw = (key, from, cnt) => {
-    if (!cnt || !key) return;
-    const [name, who] = key.split('|'),
-      M = FIG.models[name],
-      kit = !!who,
-      W = FIG.models[who || name.replace(/@.*/, '')] || M,
-      kn = W.kn || [1, 1, 0, 1, 0.5, 0, 51.2],
-      kb = (kit && FIG.models[name.replace(/\+.*/, '')]?.kn) || kn;
+  let from = rbAt,
+    left = n;
+  for (const g of runs) {
+    const { M, kn, kb } = g,
+      cnt = Math.min(g.rows.length, left);
+    g.rows.length = 0;
+    if (!cnt) continue;
+    left -= cnt;
     // a thing worn, made for one build, fitted to another's head: moved and scaled about the head's middle
     gl.uniform3f(u.uKp, kb[4], kb[5], kb[6]);
     gl.uniform4f(u.uKt, kn[4] - kb[4], kn[5] - kb[5], kn[6] - kb[6], kn[3] / kb[3]);
@@ -5912,26 +6002,28 @@ export function figFlush() {
       // its build, for the clothes painted onto it; and whether this is a thing it wears (painted plain)
       gl.uniform4f(u.uB, kn[0], kn[1], kn[2], kn[3]);
       gl.uniform4f(u.uHC, kn[4], kn[5], kn[6], kn[3]);
-      gl.uniform1i(u.uKit, kit ? 1 : 0);
+      gl.uniform1i(u.uKit, g.kit ? 1 : 0);
     }
     if (u.uCa) {
-      const C = CARS[name];
-      gl.uniform4f(u.uCd, ...(C ? C.slice(12) : NOCAR));
+      const C = g.car;
       if (C) {
+        gl.uniform4f(u.uCd, C[12], C[13], C[14], C[15]);
         gl.uniform4f(u.uCa, C[0], C[1], C[2], C[3]);
         gl.uniform4f(u.uCb, C[4], C[5], C[6], C[7]);
         gl.uniform4f(u.uCc, C[8], C[9], C[10], C[11]);
-      }
+      } else gl.uniform4f(u.uCd, 0, 0, 0, 0);
     }
-    if (u.uLive) gl.uniform1i(u.uLive, /^hero/.test(who || name) || GUNSHAPE.test(name) ? 1 : 0);
+    if (u.uLive) gl.uniform1i(u.uLive, g.live);
     if (u.uHB) gl.uniform1ui(u.uHB, M.hb);
     gl.bindVertexArray(M.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, RB);
     gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 4, from * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.ni, gl.UNSIGNED_SHORT, 0, cnt);
+    from += cnt;
     FIG.calls++;
-  };
-  for (const [key, from, cnt] of runs) draw(key.includes('|') || FIG.models[key] ? key : 'zombie', from, cnt);
+  }
+  runs.length = 0;
+  rbAt = from;
   if (!m) {
     FIG.drawn += qn;
     gl.disable(gl.DEPTH_TEST);

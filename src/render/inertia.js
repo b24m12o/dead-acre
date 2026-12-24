@@ -93,7 +93,7 @@ function expR(v) {
 export function inert(e, D, o, MM, hero, lost = 0) {
   const r = MM.rest,
     nb = r.length,
-    par = MM.bones.map(b => b[1]),
+    par = MM.par,
     k = [Math.hypot(D[o], D[o + 4], D[o + 8]), 0, Math.hypot(D[o + 2], D[o + 6], D[o + 10])];
   k[1] = k[0];
   if (!(k[0] > 0) || !(k[2] > 0)) return;

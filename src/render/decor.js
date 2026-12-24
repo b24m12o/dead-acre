@@ -150,6 +150,14 @@ export function drawLampPole(L) {
 } // the arm and the head reach out from its top over the street (render.js draws them over the roofs: streetLampHead)
 // the arm and head, high over the street: a thin straight tube out from the pole's top, the head at its end
 export function streetLampHead(L, lh, k) {
+  // (off the screen, arm and all: nothing to draw)
+  if (
+    Math.max(L.hx, L.bx) < GS.camX - 40 ||
+    Math.min(L.hx, L.bx) > GS.camX + viewW + 40 ||
+    Math.max(L.hy, L.by) - lh < GS.camY - 40 ||
+    Math.min(L.hy, L.by) - lh > GS.camY + viewH + 40
+  )
+    return;
   if (lamp3D(L) && lampArm3D(L, 0)) {
     figFlush();
     if (k > 0.02 && !L.broken) {

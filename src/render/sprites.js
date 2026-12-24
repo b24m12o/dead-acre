@@ -100,6 +100,7 @@ export function resize() {
 
 /* ---------- Sprite batch ---------- */
 let MAXQ, FPV, vdata;
+let vAt = 0; // quads into its buffer the next batch goes
 let sVAO;
 let sVBO;
 let idx;
@@ -148,7 +149,13 @@ export function flush() {
   if (!GS.qn) return;
   gl.bindVertexArray(sVAO);
   gl.bindBuffer(gl.ARRAY_BUFFER, sVBO);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, vdata, 0, GS.qn * 4 * FPV);
+  // written on after the last batch, not over it: the card may still be drawing that one, and would have to be waited for.
+  // At the end of the buffer, a fresh one
+  if (vAt + GS.qn > MAXQ) {
+    gl.bufferData(gl.ARRAY_BUFFER, vdata.byteLength, gl.DYNAMIC_DRAW);
+    vAt = 0;
+  }
+  gl.bufferSubData(gl.ARRAY_BUFFER, vAt * 4 * FPV * 4, vdata, 0, GS.qn * 4 * FPV);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, GS.bTexA);
   gl.activeTexture(gl.TEXTURE1);
@@ -160,7 +167,8 @@ export function flush() {
     if (bAdd) gl.blendFunc(gl.ONE, gl.ONE);
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
-  gl.drawElements(gl.TRIANGLES, GS.qn * 6, gl.UNSIGNED_SHORT, 0);
+  gl.drawElements(gl.TRIANGLES, GS.qn * 6, gl.UNSIGNED_SHORT, vAt * 12);
+  vAt += GS.qn;
   GS.qn = 0;
 }
 let CX, CY;

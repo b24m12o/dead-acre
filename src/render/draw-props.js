@@ -12,7 +12,7 @@ import { drawRanger, lampHot, thrownAt } from './draw-player.js';
 import { drawEnemy } from './draw-enemies.js';
 import { crows, drawCrow, drawFlies, drawRat, drawSheet, lying, rats, sheets } from '../world/life.js';
 import { victims } from '../actors/feeding.js';
-import { FIG, FIGK, drawCar3D, drawHero3D, drawPick3D, figFlush, pick3dOn, pickTurn } from './fig3d.js';
+import { FIG, FIGK, drawCar3D, drawHero3D, drawPick3D, figFlush, figHold, pick3dOn, pickTurn } from './fig3d.js';
 import { drawCrate3D, drawPickup, pickup3D } from './pickups3d.js';
 import { boonBlink } from '../game/boons.js';
 import { drawBlock } from './blocks.js';
@@ -499,11 +499,12 @@ export function drawCasters() {
   for (const c of truckCans()) push(c.y, drawCan, c); // fuel for the truck in the garage
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
   DQ.sort((a, b) => a.y - b.y);
+  if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)
   for (const q of DQ) {
     if (q.f !== drawEnemy) figFlush(); // a run of 3D figures goes down before whatever stands in front of them
     q.f(q.a);
   }
-  figFlush();
+  figHold(false);
   if (!GS.SHMODE && GS.P && !GS.NOHERO && GS.state !== 'over') {
     const P = GS.P,
       over = e =>
