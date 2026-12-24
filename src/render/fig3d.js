@@ -1373,7 +1373,9 @@ function poseZombie(e, D, o) {
   }
   // ---- on its feet (or climbing out of the ground, or getting the last of the way up) ----
   const G = gaitOf(e),
-    mvv = dead || ground ? 0 : Math.min(1, Math.hypot(e.vx || 0, e.vy || 0) / 50),
+    // (how much of it is going, eased: a brute was at full swing the first frame of its charge, its shoulders thrown round)
+    mv0 = dead || ground ? 0 : Math.min(1, Math.hypot(e.vx || 0, e.vy || 0) / 50),
+    mvv = e.type === 'beetle' ? eased(e, 'mvv', mv0, 10) : mv0,
     ph = (e.stride || 0) * Math.PI * 2,
     run = !!e.run,
     limp = e.limp && !run,
@@ -1384,8 +1386,8 @@ function poseZombie(e, D, o) {
     // the spitter hunched to spit; the screamer drawing breath and screaming, head back and arms out; the riot cop
     // shoving with its shield; the climber on all fours
     live = !dead && !ground,
-    rear = eased(e, 'rear', live && hulking && e.st === 'rear' ? 1 : 0, 0, 0.26),
-    chg = eased(e, 'chg', live && hulking && e.st === 'charge' ? 1 : 0, 0, 0.26),
+    rear = eased(e, 'rear', live && hulking && e.st === 'rear' ? 1 : 0, 0, 0.36),
+    chg = eased(e, 'chg', live && hulking && e.st === 'charge' ? 1 : 0, 0, 0.36),
     stun = eased(e, 'stun', live && hulking && e.st === 'stun' ? 1 : 0),
     swl = live && hop && e.st === 'swell' ? clamp(e.swell || 0, 0, 1) : 0,
     spt = eased(e, 'spt', live && spit && e.charging > 0 ? 1 : 0),
@@ -1719,6 +1721,11 @@ function poseZombie(e, D, o) {
     if (CL) hand = CL[sd > 0 ? 0 : 1];
     // (down on the street its elbows go out and up, not through it)
     let pole = nrm(add(mul(rt, sd * lerp(1, 0.6, uprightK)), [0, 0, lerp(0.75, -0.8, uprightK)]));
+    // (a brute's go back behind it into a charge: out and down, an arm going by that way had its elbow flip to the front)
+    if (hulking && chg > 0 && !ground) {
+      const c = Math.min(1, chg * 3);
+      pole = nrm(add(mul(pole, 1 - c), mul(add(add(mul(fwd, -1), mul(rt, sd * 0.5)), [0, 0, 0.4]), c)));
+    }
     // the riot cop's shield arm: the forearm upright before its chest, the shield's face to the front
     if (riot && sd < 0 && e.shield && !dead && !(e.stag > 0) && !ground) {
       // the upper arm down by its side and a little forward, the forearm upright through the straps: the shield from
@@ -1742,7 +1749,17 @@ function poseZombie(e, D, o) {
         for (let j = 0; j < 3; j++) R[i * 3 + j] = A[0][i] * Bm[0][j] + A[1][i] * Bm[1][j] + A[2][i] * Bm[2][j];
       D3(7, R, M);
     } else {
-      limb(D, o, ub, ub + 1, Rc, sh, hand, pole, k);
+      limb(
+        D,
+        o,
+        ub,
+        ub + 1,
+        Rc,
+        sh,
+        hulking ? softReach(sh, hand, segL(ub, ub + 1, MODEL_END[ub + 1], k)) : hand,
+        pole,
+        k
+      );
     }
   }
   // what it has lost goes: those bones shrink to nothing at their joints (the skin round them closes into the stump)
@@ -1885,8 +1902,8 @@ function crawlHd(e) {
   H.t = t;
   return H.a;
 }
-const RCH = 30,
-  PULL = 11, // (a hand is lifted while still a little ahead of its shoulder: hauled past it, the arm folds)
+const RCH = 31,
+  PULL = 12, // (a hand is lifted while still a little ahead of its shoulder: hauled past it, the arm folds)
   WIDE = 14; // (and put down well out to its side: with the shoulder come right over the hand, the elbow flipped across it)
 function crawlOf(e, Jp, hd, kh, kw, gz) {
   const t = GS.time,
@@ -1946,8 +1963,9 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
         // (or out of its arm's reach from its shoulder: an arm can't hold a hand down further off than it is long)
         const shF = 14 * kh,
           shS = sd * 7 * kw,
-          far = Math.hypot(rel - shF, lat - shS, (p[2] - J[2]) * 0.5) > 17.5 * kh,
-          under = Math.hypot(rel - shF, lat - shS) < 3.5 * kh; // (or its shoulder right over it, as it turns)
+          far = Math.hypot(rel - shF, lat - shS, (p[2] - J[2]) * 0.5) > 19 * kh,
+          // (or its shoulder coming right over it, as it turns: haulArms would have to push the hand aside)
+          under = sd * (lat - shS) < 6.5 * kh * (1 - ((rel - 2 * kh - shF) / (6.5 * kh)) ** 2) + 1.9;
         if (rel < 0 || rel > RCH * kh * 1.35 || Math.abs(lat - side) > 9 * kw || far || under)
           C.h[i] = { on: false, hop: { u: 0, from: p }, p };
         return p;
@@ -1969,11 +1987,11 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
 // a two-bone leg's length (b1's joint to b2's, b2's to the end point), its build k
 const segL = (b1, b2, end, k) => len(sc3(sub(REST[b2], REST[b1]), k)) + len(sc3(sub(end, REST[b2]), k));
 // a reach eased as it nears the leg's full length: never quite straight, so the knee doesn't snap from straight to
-// bent as the target comes back within reach (it keeps nine tenths of the length freely, the last tenth softly)
-function softReach(top, tg, L) {
+// bent as the target comes back within reach (it keeps nine tenths of the length freely, or as much as it's given, and the rest softly)
+function softReach(top, tg, L, free = 0.9) {
   const d = sub(tg, top),
     n = len(d),
-    a = 0.9 * L;
+    a = free * L;
   if (n <= a || n < 1e-6) return tg;
   const m = a + (L - a) * (1 - Math.exp(-(n - a) / (L - a)));
   return add(top, mul(d, m / n));
@@ -4451,11 +4469,14 @@ function poseHeroFK(p, D, o) {
         a[1] += ((vy - pv[1]) / dt - a[1]) * g;
       }
       p._pv = [vx, vy];
-      const A = 26 * Hl; // (about the hardest it speeds up or stops)
-      return [
-        clamp((a[0] * Math.cos(yawR) + a[1] * Math.sin(yawR)) / A, -1, 1),
-        clamp((-a[0] * Math.sin(yawR) + a[1] * Math.cos(yawR)) / A, -1, 1),
-      ];
+      const A = 26 * Hl, // (about the hardest it speeds up or stops)
+        n = Math.max(A, Math.hypot(a[0], a[1])),
+        s = p._accS || (p._accS = [0, 0]),
+        g2 = Math.min(1, dt * 15);
+      // (and that felt over a few frames: run into a wall, he's stopped in one, and dropped into his knees in it)
+      s[0] += (a[0] / n - s[0]) * g2;
+      s[1] += (a[1] / n - s[1]) * g2;
+      return [s[0] * Math.cos(yawR) + s[1] * Math.sin(yawR), -s[0] * Math.sin(yawR) + s[1] * Math.cos(yawR)];
     })(),
     // (the recorded run leans of itself; reloading, he hunches in over the gun a little)
     // (the kick: back over the standing leg as the foot goes out, then in after it)
@@ -5460,7 +5481,7 @@ function haulArms(e, D, o, MM) {
   const t = GS.time,
     S = e._hau && t - e._hau.t < 0.1 ? e._hau : null,
     r = (REST = MM.rest),
-    N = { t, R: [], p: [] },
+    N = { t, R: [], p: [], push: [] },
     lim = S ? Math.max(0, t - S.t) * 8 : 0,
     k = [Math.hypot(D[o + 24], D[o + 28], D[o + 32]), Math.hypot(D[o + 26], D[o + 30], D[o + 34])], // (its chest's build: its hips may be gone)
     turnOf = b => [0, 1, 2, 4, 5, 6, 8, 9, 10].map((i, n) => D[o + b * 12 + i] / k[n % 3 === 2 ? 1 : 0]);
@@ -5479,13 +5500,15 @@ function haulArms(e, D, o, MM) {
       d0 = sub(H0, A),
       s0 = dot(d0, lat),
       room = (l1 + l2) * 0.36,
-      push = Math.max(0, room * (1 - (len(sub(d0, mul(lat, s0))) / room) ** 2) - s0),
+      need = Math.max(0, room * (1 - (len(sub(d0, mul(lat, s0))) / room) ** 2) - s0),
+      push = S && S.push ? Math.min(need, (S.push[b] || 0) + (t - S.t) * 30) : need, // (over a few frames: the hand's on the street)
       H = add(H0, mul(lat, push)),
       ax = nrm(sub(H, A)),
       D1 = Math.min(len(sub(H, A)), (l1 + l2) * 0.999),
       along = push > 0 ? (l1 * l1 - l2 * l2 + D1 * D1) / (2 * D1) : dot(sub(E, A), ax),
       out = sub(sub(E, A), mul(ax, dot(sub(E, A), ax))),
       far = push > 0 ? Math.sqrt(Math.max(0, l1 * l1 - along * along)) : len(out);
+    N.push[b] = push;
     let dir = nrm(out),
       M = add(A, add(mul(ax, along), mul(dir, far)));
     if (far > 0.01) {
@@ -5733,7 +5756,9 @@ function fkLegs(e, D, o, MM) {
     Z = zCarriage(e),
     ZL = !!Z && (Z === FKC.limp || Z === C.shamble), // the limp and the zombie walk walk their own legs too
     IDL = Z ? C.zidle : C.idle, // (standing, hunched as a zombie stands)
-    wMove = clamp((sL - 0.08) / 0.35, 0, 1),
+    // (over a few frames: shoved from a stand, its legs were in mid-stride in the next)
+    wm0 = clamp((sL - 0.08) / 0.35, 0, 1),
+    wMove = (e._wmv = dt > 0 && e._wmv !== undefined ? e._wmv + clamp(wm0 - e._wmv, -dt * 7, dt * 7) : wm0),
     wJ = ZL ? 0 : clamp((sL - 1.6) / 2.0, 0, 1),
     wW = (1 - wJ) * wMove,
     wJog = wJ * wMove,
@@ -5741,8 +5766,11 @@ function fkLegs(e, D, o, MM) {
     aL = ZL ? clamp(Math.sqrt(sL / Z.v), 0.8, 1.5) : 1, // (brought to its pace, half by a longer step)
     shortK = ZL ? aL : run ? 0.8 : 0.9, // a shamble: a little shorter than a man's
     cyc = (wW * ((LW.v * LW.dur) / (LW.ns || 1)) + wJog * C.jog.v * C.jog.dur) * shortK;
-  e._fph =
-    (e._fph ?? Math.random() * 8) + (cyc > 0.01 ? ((back ? -1 : 1) * dt * sL) / (cyc / Math.max(wMove, 0.01)) : 0);
+  // (its beat, cycles a second. A quick one steps longer rather than quicker still: a brute charging flat out had its legs
+  // a blur, four strides a second)
+  const beat = cyc > 0.01 ? sL / (cyc / Math.max(wMove, 0.01)) : 0,
+    slow = beat > 1.7 ? 1.7 / beat + (1 - 1.7 / beat) * 0.3 : 1;
+  e._fph = (e._fph ?? Math.random() * 8) + (back ? -1 : 1) * dt * beat * slow;
   const ph = ((e._fph % 1) + 1) % 1;
   // its carriage: how much of it (eased in and out as it walks, lunges, staggers, is hit)
   if (Z) {
@@ -5884,7 +5912,8 @@ function fkLegs(e, D, o, MM) {
   ]) {
     const L = lk[i],
       fp = ((((back ? 1 - ph : ph) + i * 0.5) % 1) + 1) % 1,
-      down = wMove < 0.05 ? true : fp < stK,
+      fs = clamp(0.5 + (fp / stK - 0.5) / slow, -1, 2), // (how far through its stand: stepping longer, it's down for less of the stride)
+      down = wMove < 0.05 ? true : fs >= 0 && fs < 1,
       ank = J[ti + 2],
       // (a hold let go, or eased in or out, eases the foot over a few frames, as the hero's do)
       free = () => {
@@ -5907,7 +5936,11 @@ function fkLegs(e, D, o, MM) {
     if (L.on) {
       if (Math.hypot(L.x - ank[0], L.y - ank[1]) > 0.45 * Hl) free();
       else {
-        const w = wMove < 0.05 ? 1 : clamp(Math.min(fp / stK, 1 - fp / stK) / 0.12, 0, 1),
+        // (flat out, faster than a leg can swing back: its feet are let slide under it, no one could see)
+        const w =
+            wMove < 0.05
+              ? 1
+              : clamp(Math.min(fs, 1 - fs) / (slow < 1 ? 0.3 : 0.12), 0, 1) * clamp(1 - (0.8 - slow) * 8, 0, 1),
           dw = (L.pw || 0) - w;
         L.rx += dw * (L.x - ank[0]);
         L.ry += dw * (L.y - ank[1]);
@@ -5919,11 +5952,21 @@ function fkLegs(e, D, o, MM) {
     // (a giant down in his knees: his feet as high as they'd be if he weren't)
     const up = e._gb ? Math.max(0, e._gb.v[3]) * Hl : 0,
       floor = r[ti + 2][2] * k[1] * 0.9;
-    if (!L.on && !up && ank[2] > floor * 0.8 && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
     // the ground under the foot: never through it (its hips may have sunk in a lurch)
     const tg = [ank[0] + ox + L.rx, ank[1] + oy + L.ry, Math.max(ank[2] + up, floor)],
       mid = mul(add(J[ti], ank), 0.5),
-      [, E] = limb(D, o, ti, ti + 1, Rp, J[ti], tg, kneeTo(J[ti + 1], mid, yaw, Hl), k, [R[ti], R[ti + 1]]);
+      [, E] = limb(
+        D,
+        o,
+        ti,
+        ti + 1,
+        Rp,
+        J[ti],
+        softReach(J[ti], tg, segL(ti, ti + 1, MODEL_END[ti + 1], k), 0.9),
+        kneeTo(J[ti + 1], mid, yaw, Hl),
+        k,
+        [R[ti], R[ti + 1]]
+      );
     D3(ti + 2, R[ti + 2], E);
     D3(ti + 3, R[ti + 3], add(E, mv(R[ti + 2], sc3(sub(r[ti + 3], r[ti + 2]), k))));
   }

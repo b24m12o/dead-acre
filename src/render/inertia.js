@@ -365,6 +365,18 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   }
   const dt = t - S.t;
   S.t = t;
+  // (the frame after a jump: how fast the new pose is itself moving, known only now, is taken off what's carried on of the
+  // old one. A stride's swing smoothed over halfway, both its old way and its new were added up, and it went at twice its speed)
+  if (S.off && S.met && dt > 0) {
+    for (let b = 0; b < nb; b++) {
+      if (S.off[b] === STILL) continue;
+      const v = logR(mm(at9(loc, b), mTm(at9(S.last, b), ONE))),
+        w = Math.min(1 / dt, 4 / S.T / (Math.hypot(v[0], v[1], v[2]) || 1));
+      S.vel[b] = S.vel[b].map((x, i) => x - v[i] * w);
+      S.off[b] = S.off[b].map((x, i) => x + v[i] * w * dt);
+    }
+  }
+  S.met = false;
   // (its fall takes up from how it was last shown, whatever was being eased out then in that already: eased out of the
   // fall as well, one knocked over as it crouched had its legs thrown a metre in a frame)
   if (loose && S.off) S.off = S.cur = null;
@@ -464,6 +476,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     S.offJ = hero ? null : [c[0] - j0[0], c[1] - j0[1], c[2] - j0[2]];
     S.t0 = t - dt; // (on its way already this frame)
     S.T = ask || T;
+    S.met = true;
   }
   S.last = loc;
   S.J = j0;
