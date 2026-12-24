@@ -68,10 +68,10 @@ export function newRun(forMenu = false) {
   GS.streakCur = null;
   GS.streakQ = [];
   {
-    const se = $('streak'),
-      be = $('banner');
-    if (se) se.classList.remove('show');
-    if (be) be.classList.remove('show');
+    for (const id of ['streak', 'banner', 'ticker']) {
+      const el = $(id);
+      if (el) el.classList.remove('show');
+    }
   } // a new run starts with a clean screen
   for (const L of lamps) {
     L.off = 0;
