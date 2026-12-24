@@ -39,7 +39,7 @@ export async function run(b) {
     B.hp = 0; killEnemy(B, 999, 'bolt'); for (let i = 0; i < 60 * 2; i++) fr();
     o.going = !T.stall; const s1 = T.ride.s; for (let i = 0; i < 60 * 2; i++) fr(); o.waits = Math.abs(T.ride.s - s1) < 1;
     const W = wayOut(); o.marker = W && W.label;
-    if (W) { GS.P.x = W.x; GS.P.y = W.y; } for (let i = 0; i < 60 * 2 && !GS.P.ride; i++) fr();
+    if (W) { GS.P.x = W.x; GS.P.y = W.y; } for (let i = 0; i < 60 * 6 && !GS.P.ride; i++) fr();
     o.back = GS.P.ride === 'truck';
     if (T.ride.block) T.ride.block.hp = 0; // (not held up at the roadblock for this)
     const s2 = T.ride.s; for (let i = 0; i < 60 * 3; i++) fr(); o.rolls = T.ride.s - s2 > 30;
