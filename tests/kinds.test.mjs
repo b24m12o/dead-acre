@@ -41,7 +41,7 @@ export async function run(b) {
     clear(); let plain = 0; for (let i = 0; i < 40; i++) { const e = makeEnemy('skitter', spot[0], spot[1]); makeElite(e); if (!e.trait) plain++; e.dead = true; }
     out.plain = plain; clear();
     // the pairing: night 7's middle surge opens with its walls, its flankers right after
-    GS.wave = 6; GS.RUN.sig = null; startWave(); const sg = GS.RUN.sg, seg = GS.queue.slice(sg.cuts[0], sg.cuts[1]);
+    GS.wave = 6; GS.RUN.nextSig = { w: 7, s: null }; startWave(); const sg = GS.RUN.sg, seg = GS.queue.slice(sg.cuts[0], sg.cuts[1]);
     out.pair = !!sg.pair; out.segHead = seg.slice(0, 10);
     out.wallsFirst = ['beetle', 'shield'].includes(seg[0]);
     out.flankIn = seg.slice(0, 12).some(t => ['hound', 'climb', 'runpack'].includes(t));

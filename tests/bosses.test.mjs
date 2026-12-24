@@ -40,11 +40,11 @@ const FIGHT = (district, night) => `(() => {
   out.dead = !!q.dead; out.state = GS.state;
   return out;
 })()`;
-export async function run(b) {
+export const parts = CASES.map(c => c[2]);
+export async function run(b, part) {
   const done = [];
-  for (const [district, night, bt] of CASES) {
-    const { pg, errs, ev } = await openGame(b);
-    await ev('window.__nr = true; 1');
+  for (const [district, night, bt] of CASES.filter(c => !part || c[2] === part)) {
+    const { pg, errs, ev } = await openGame(b, { noFrames: true });
     const r = await ev(FIGHT(district, night));
     await pg.close();
     check(r.spawned, `${bt}: never arrived on night ${night}`);

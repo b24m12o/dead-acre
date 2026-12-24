@@ -10,7 +10,7 @@ export async function run(b) {
   const o = await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play';
     const P = GS.P, out = {};
-    GS.wave = 5; GS.RUN.nextSig = { w: 5, s: 'siege' }; // (the worst case: all of them bound for the siege house)
+    GS.wave = 5; GS.RUN.nextSig = { w: 6, s: 'siege' }; // (the worst case: all of them bound for the siege house)
    
     startWave();
     for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0; GS.queue.length = 0;

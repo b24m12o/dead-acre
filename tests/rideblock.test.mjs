@@ -10,7 +10,7 @@ export const name = 'rideblock: the wrecks block where drawn, the gap open, room
 const SETUP = `
   initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null;
   const q = STOPS.findIndex(s => s.chase);
-  GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); { const t = performance.now(); while (performance.now() - t < 650); }
+  GS.RUN.stop = q - 1; GS.wave = STOPS[q - 1].to; leaveStop('foot'); travelStep(); { GS.luOpenT = 0; }
   const fr = () => { GS.P.hp = S.maxHp; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } if (GS.state === 'cine') cineSkip(); update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); };
   GS.queue = []; GS.enemies.length = 0; GS.wave = STOPS[q].to; GS.nightLive = true; GS.nightDone = false; nightCleared();
   for (let i = 0; i < 60 * 3; i++) { GS.enemies.length = 0; fr(); }
@@ -54,8 +54,8 @@ export async function run(b) {
       for (let i = 0; i < MW * MH; i++) if (grid[i] && ttype[i] !== 6 && ttype[i] !== 1 && Math.hypot((i % MW + 0.5) * TILE - mx, (Math.floor(i / MW) + 0.5) * TILE - my) < 160) breakTile(i, true); // (whatever else the place has by the road there: not what's asked here)
       truckHit(999, T.x, T.y); GS.enemies.length = 0;
       GS.P.x = mx + B.dx * 80; GS.P.y = my + B.dy * 80; GS.P.vx = GS.P.vy = 0;
-      const key = Math.abs(B.dx) > Math.abs(B.dy) ? (B.dx > 0 ? 'a' : 'd') : (B.dy > 0 ? 'w' : 's');
-      keys.add(key); for (let i = 0; i < 60 * 2.5; i++) { GS.enemies.length = 0; fr(); } keys.delete(key);
+      const back = [...(B.dx > 0.38 ? 'a' : B.dx < -0.38 ? 'd' : ''), ...(B.dy > 0.38 ? 'w' : B.dy < -0.38 ? 's' : '')]; // (a road on the slant: both keys, or you walk into a wreck)
+      for (const k of back) keys.add(k); for (let i = 0; i < 60 * 2.5; i++) { GS.enemies.length = 0; fr(); } for (const k of back) keys.delete(k);
       o.walked = Math.round(-((GS.P.x - mx) * B.dx + (GS.P.y - my) * B.dy)); // (past the gap's middle, back the way it came)
       // it's dead: the engine back, and the line says climb back on
       C.came = true; C.pend = false; C.bid = -1; for (let i = 0; i < 30; i++) fr();

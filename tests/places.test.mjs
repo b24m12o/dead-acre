@@ -8,12 +8,22 @@ import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'places: everything on every map can be reached';
 const SEEDS = 6;
-const PLACES = String.raw`(() => {
-  const fam = { main: 'town', clinic: 'town', gas: 'highway', motel: 'highway', quarry: 'highway', bridge: 'highway', hill: 'cemetery', hospital: 'cemetery' };
+const FAM = {
+  main: 'town',
+  clinic: 'town',
+  gas: 'highway',
+  motel: 'highway',
+  quarry: 'highway',
+  bridge: 'highway',
+  hill: 'cemetery',
+  hospital: 'cemetery',
+};
+const PLACES = ids => String.raw`(() => {
+  const fam = ${JSON.stringify(FAM)};
   const out = [];
   const reach = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return tx >= 0 && ty >= 0 && tx < MW && ty < MH && flow[ty * MW + tx] < 65535; };
   const wet = (x, y) => { const i = Math.floor(y / TILE) * MW + Math.floor(x / TILE); return !!grid[i] && ttype[i] === 11; };
-  for (const id of Object.keys(fam))
+  for (const id of ${JSON.stringify(ids)})
     for (let k = 0; k < ${SEEDS}; k++) {
       const bad = [];
       GS.RUN.journey = true; GS.RUN.hm = false; GS.RUN.layout = id; GS.RUN.district = fam[id]; GS.RUN.stop = STOPS.findIndex(s => s.id === id);
@@ -59,13 +69,14 @@ const PLACES = String.raw`(() => {
     }
   return out;
 })()`;
-export async function run(b) {
+export const parts = Object.keys(FAM);
+export async function run(b, part) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
   await ev(`(()=>{ initAudio(); GS.meta.tutDone = true; begin(); GS.RUN.tut = null; return 1; })()`);
-  const r = await ev(PLACES);
+  const r = await ev(PLACES(part ? [part] : Object.keys(FAM)));
   await pg.close();
   const fails = r.filter(p => p.bad.length).map(p => `${p.id} (#${p.k + 1}): ${p.bad.slice(0, 4).join('; ')}`);
   check(!fails.length, fails.join('\n        '));
   check(!errs.length, 'page errors: ' + errs.join(' | '));
-  return `${new Set(r.map(p => p.id)).size} places × ${SEEDS}, all reachable`;
+  return `${part || `${new Set(r.map(p => p.id)).size} places`} × ${SEEDS}, all reachable`;
 }

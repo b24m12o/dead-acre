@@ -26,21 +26,22 @@ export async function run(b) {
     // a crawler's smear
     const c = makeEnemy('skitter', P.x + 300, P.y); c.emerge = 1; c.aw = 9; c.crawl = true; c.dmg = 0; c.hp = c.maxHp = c.hp > 0 ? 1e6 : 1e6;
     const pool0 = pool; let smear = 0; pool = function () { smear++; return pool0.apply(this, arguments); };
-    for (let i = 0; i < 60 * 4; i++) { if (Math.hypot(c.x - P.x, c.y - P.y) < 120) { c.x = P.x + 300; c.y = P.y; } fr(1); }
+    for (let i = 0; i < 60 * 12; i++) { if (Math.hypot(c.x - P.x, c.y - P.y) < 120) { c.x = P.x + 300; c.y = P.y; } fr(1); }
     pool = pool0; out.smear = smear; c.dead = true; GS.enemies.length = 0;
     // heavy hits: a hunting rifle's head shot, and buckshot up close
+    // (95 and 55 in 100: enough of them to tell the two apart whatever the luck)
     let heads = 0, arms = 0, n = 0;
-    for (let i = 0; i < 40; i++) { const e = makeEnemy('skitter', P.x + 100, P.y); e.emerge = 1; GS.HITB = { gun: 'hunter' }; killEnemy(e, e.maxHp * 0.6, 'bolt', 1, 0, true); n++; if (e.headless) heads++; if (e.lost && (e.lost[0] || e.lost[1])) arms++; }
+    for (let i = 0; i < 200; i++) { const e = makeEnemy('skitter', P.x + 100, P.y); e.emerge = 1; GS.HITB = { gun: 'hunter' }; killEnemy(e, e.maxHp * 0.6, 'bolt', 1, 0, true); n++; if (e.headless) heads++; if (e.lost && (e.lost[0] || e.lost[1])) arms++; }
     out.heads = +(heads / n).toFixed(2); out.arms = +(arms / n).toFixed(2);
-    let lh = 0; for (let i = 0; i < 40; i++) { const e = makeEnemy('skitter', P.x + 100, P.y); e.emerge = 1; GS.HITB = { gun: 'pistol' }; killEnemy(e, e.maxHp * 0.6, 'bolt', 1, 0, true); if (e.headless) lh++; }
-    out.lightHeads = +(lh / 40).toFixed(2);
+    let lh = 0; for (let i = 0; i < 200; i++) { const e = makeEnemy('skitter', P.x + 100, P.y); e.emerge = 1; GS.HITB = { gun: 'pistol' }; killEnemy(e, e.maxHp * 0.6, 'bolt', 1, 0, true); if (e.headless) lh++; }
+    out.lightHeads = +(lh / 200).toFixed(2);
     return out;
   })()`);
   await pg.close();
   check(o.cad[1] - o.cad[0] > 0.3 && o.sw[1] - o.sw[0] > 0.6, `a crowd's cadence ${o.cad} and sway ${o.sw}: too alike`);
   check(o.hunched >= 2 && o.hunched <= 20, `${o.hunched} of 40 bent forward`);
   check(o.stumbles >= 2, `eight walking for 40 s stumbled ${o.stumbles} times`);
-  check(o.smear >= 3, `a crawler dragged itself 4 s and left ${o.smear} smears`);
+  check(o.smear >= 9, `a crawler dragged itself 12 s and left ${o.smear} smears`);
   check(
     o.heads >= 0.8 && o.heads > o.lightHeads + 0.2,
     `heads off on a head shot: hunting rifle ${o.heads}, pistol ${o.lightHeads}`

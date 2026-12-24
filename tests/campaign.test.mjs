@@ -23,7 +23,7 @@ export const RUN = String.raw`(()=>{
   while (T < cap && GS.state !== 'over' && GS.state !== 'won' && GS.wave <= FINAL_NIGHT) {
     if (GS.state === 'levelup') { GS.luOpenT = 0; choosePick(); continue; }
     if (GS.state === 'cine') { cineSkip(); continue; } /* a boss's entrance: skipped, as a player may */
-    if (GS.state === 'travel') { travelStep(); { const t = performance.now(); while (performance.now() - t < 650); } continue; } /* on the truck to the next place: straight off at the other end */
+    if (GS.state === 'travel') { travelStep(); { GS.luOpenT = 0; } continue; } /* on the truck to the next place: straight off at the other end */
     if (GS.state !== 'play') { window.__brk = GS.state + ' on night ' + GS.wave; break; }
     if (GS.wave !== curW) { if (curW >= 0) close(); curW = GS.wave; startN(); }
     __bot2(); let goal = GS.evac || wayOut(); /* the landing zone, or the way on: a fuel can, the garage door, the truck, the road out */ if (GS.P.pour && goal) goal = { x: GS.P.x, y: GS.P.y, label: goal.label }; /* at the filler, cans in hand: it stands and lets him pour */

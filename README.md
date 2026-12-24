@@ -89,12 +89,20 @@ node tools/sim/report.mjs /tmp/sim/base.jsonl
 ```sh
 npm run format      # Prettier
 npm run lint        # ESLint
-npm test            # every test but the campaign ones (about 40 minutes)
+npm run test:changed   # only the tests that what you changed since origin/main can touch
 node tests/run.mjs title hud   # just the tests you name
+npm test            # every test but the campaign ones, several at once (about 10 minutes on 4 processors)
+npm run test:map    # record again which parts of the game each test runs, for test:changed (after adding tests)
 npm run test:campaign   # a bot plays all fifteen nights, and its variants (30 minutes or more)
 npm run fingerprint # a hash of the bundled program: unchanged by formatting or comments
 ```
 
-GitHub runs formatting, lint, the build (dist/ must match it) and `npm test` on every push.
+The tests draw the game's chance from a seed, so a run plays out the same way every time: a test that fails prints the
+command that fails it again. `node tests/run.mjs gamepad --seeds 1-20` runs one with twenty different seeds: do that
+with a new test before pushing it, and when one of them fails find out why (it is as often the game as the test).
+`node tests/run.mjs` takes other options, listed at the top of the file.
+
+GitHub runs formatting, lint, the build (dist/ must match it) and `npm test`, shared over four machines, on every push
+to main.
 
 The build bundles `src/` with esbuild, starting at `src/index.js`. Keep each file's copyright line at the top.

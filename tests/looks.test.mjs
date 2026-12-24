@@ -6,7 +6,7 @@ import { check, openGame } from './lib/harness.mjs';
 
 export const name = 'looks: gun pictures, street furniture, headgear, no broken pixels';
 export async function run(b) {
-  const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  const { pg, errs, ev } = await openGame(b, { noFrames: true, draw: true });
   for (let i = 0; i < 120 && !(await ev('fig3dOn() && !!FIG.models')); i++) await pg.waitForTimeout(250);
   const o = JSON.parse(
     await ev(`(() => { const out = {};

@@ -6,6 +6,8 @@
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = "quit: no sound from the run you left, and the title's own sound back by itself";
+// (it times the real clock)
+export const alone = true;
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b);
   await ev(
