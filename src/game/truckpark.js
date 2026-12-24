@@ -176,7 +176,7 @@ const binders = L => [-56, 56].map(d => [L.x + L.dir * 27, L.y + d]);
 // a round (actors/player-weapons.js): true if it stopped here
 export function parkShot(b) {
   const K = GS.park;
-  if (!K) return false;
+  if (!K || b.small) return false; // (small: one of your people's, who leave the chains to you)
   for (const L of K.logs)
     if (L.st === 'up')
       for (const [x, y] of binders(L))
