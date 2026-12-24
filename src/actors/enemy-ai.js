@@ -1,4 +1,5 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { thaw } from '../game/truckpark.js';
 import { riverBetween } from '../game/drawbridge.js';
 import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
@@ -229,6 +230,11 @@ export function updateEnemy(e, dt, p) {
     if (fd === 'eat') face = e.feedA;
     else if (idleFace(fd) !== undefined) face = idleFace(fd);
   } // on its knees at a body, feeding; or getting up off them; or standing where it is, at a window or swaying
+  if (e.cold > 0) {
+    const k = thaw(e, dt);
+    tvx *= k;
+    tvy *= k;
+  } // out of a refrigerated trailer, still half frozen (truckpark.js)
   if (e.slowT > 0) {
     e.slowT -= dt;
     tvx *= 0.45;

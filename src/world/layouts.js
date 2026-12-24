@@ -48,6 +48,21 @@ export const POOL = { on: false, x0: 17, x1: 25, y0: 19, y1: 23, cx: 840, cy: 84
 // in its water, m px or more out from the edge (less than none: further in)
 export const inPool = (x, y, m = 0) =>
   POOL.on && x > POOL.x0 * TILE - m && x < POOL.x1 * TILE + m && y > POOL.y0 * TILE - m && y < POOL.y1 * TILE + m;
+// Route 9's truck stop (game/truckpark.js): the refrigerated trailers, by the tile of their nose and the six under them, their
+// doors to the south; the log trailers, likewise, dir the way their load goes (1 east); how far off, in tiles, the logs
+// come to rest, and the rows they lie across; and the yard between them, kept clear: [x0, y0, x1, y1]
+export const PARK = {
+  on: false,
+  cold: [17, 21, 25, 29].map(x => [x, 38]),
+  logs: [
+    [11, 45, 1],
+    [35, 45, -1],
+  ],
+  rest: [3, 6, 9],
+  rows: [46, 49],
+  yard: [12, 44, 34, 51],
+  jobs: { gen: [23, 48], rescue: [35, 40] },
+};
 export const onSpanT = (tx, ty, m = 0) =>
   SPAN.on && tx >= SPAN.x0 - m && tx < SPAN.x1 + m && ty >= SPAN.y0 && ty < SPAN.y1;
 export function riverAt(y) {
@@ -323,6 +338,108 @@ function roadWrecks(k, RX, RY, n) {
 // the school's bell: the tile of its front wall it hangs on, no window there (houses.js), and whether this map has it
 export const BELL_AT = { on: false, tile: [32, 42] };
 const shop = (k, x, y, w, h, name, doors) => room(k, x, y, w, h, { style: 'store', shop: name, doors });
+
+// south of Route 9 from the pumps: where the trucks pulled in for the night and never pulled out. The shapes are models of
+// their own (tools/mesh/truckstop.mjs); their tiles are tall furniture to the dead, to light and to rounds
+export function truckPark(k, keep) {
+  const tall = (x0, y0, x1, y1) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) k.set(x, y, 13);
+  };
+  PARK.on = true;
+  PIT.props = [];
+  paint(8, 37, 50, 56, 3);
+  paint(25, 34, 32, 36, 3); // the way in off the road
+  room(k, 41, 38, 9, 7, { style: 'store', shop: 'garage', doors: [[2, 3, 3]] }); // the workshop
+  for (const [x, y] of PARK.cold) tall(x, y, x, y + 5);
+  for (const [x, y] of PARK.logs) tall(x, y, x, y + 5);
+  // the back row: a trailer still on its tractor, one dropped on its legs, and two tractors with nothing behind them
+  const parked = (kind, x, y, a, ...box) => {
+    tall(...box);
+    PIT.props.push({ kind, x: x * TILE, y: y * TILE, a });
+  };
+  parked('boxtr', 15, 54.5, Math.PI, 12, 54, 17, 54);
+  parked('rig0', 19.45, 54.5, 0, 18, 54, 20, 54);
+  parked('boxtr', 28, 54.5, 0, 25, 54, 30, 54);
+  parked('rig1', 38.5, 49.6, -Math.PI / 2, 38, 48, 38, 51);
+  parked('rig0', 10.5, 40.6, Math.PI / 2, 10, 39, 10, 42);
+  keep(...PARK.yard);
+  car(k, 44, 47, { burnt: false });
+  car(k, 45, 52, { truck: true, col: '#8a8f6a', burnt: false });
+  if (Math.random() < 0.6) car(k, 34, 55, { burnt: true });
+  if (Math.random() < 0.6) car(k, 13, 39, { vert: true });
+  for (const [x, y] of [
+    [14.2, 44.3],
+    [23.5, 44.3],
+    [33.2, 44.3],
+    [22.5, 53],
+    [40.2, 46],
+  ])
+    k.lampAt(x * TILE, y * TILE, x * TILE, y * TILE + 44);
+}
+// what's painted on it: the bays, the lanes' arrows, what the tyres and the tanks have left
+function paintPark(a) {
+  const T = TILE;
+  a.strokeStyle = 'rgba(232,228,214,0.42)';
+  a.lineWidth = 3;
+  for (let x = 15.5; x <= 32; x += 4) {
+    a.beginPath();
+    a.moveTo(x * T, 37.6 * T);
+    a.lineTo(x * T, 43.8 * T);
+    a.stroke();
+  }
+  for (let x = 11.4; x <= 32; x += 6.6) {
+    a.beginPath();
+    a.moveTo(x * T, 53.3 * T);
+    a.lineTo(x * T, 55.9 * T);
+    a.stroke();
+  }
+  a.fillStyle = 'rgba(232,228,214,0.3)';
+  a.font = '900 40px Kanit, sans-serif';
+  a.textAlign = 'center';
+  a.textBaseline = 'middle';
+  a.fillText('TRUCKS ONLY', 28.5 * T, 36 * T);
+  a.font = '900 26px Kanit, sans-serif';
+  a.fillText('NO OVERNIGHT PARKING', 23.5 * T, 52.4 * T);
+  a.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    // wide turns, locked wheels
+    const x = rand(10, 48) * T,
+      y = rand(44.5, 52) * T,
+      r = rand(60, 190),
+      g = rand(0, TAU);
+    a.strokeStyle = `rgba(16,16,17,${rand(0.14, 0.34)})`;
+    a.lineWidth = rand(5, 8);
+    for (const o of [0, 13]) {
+      a.beginPath();
+      a.arc(x, y, r + o, g, g + rand(0.4, 1.1));
+      a.stroke();
+    }
+  }
+  const stain = (x, y, r, c) => {
+    const g = a.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, c);
+    g.addColorStop(1, 'rgba(10,10,11,0)');
+    a.fillStyle = g;
+    a.beginPath();
+    a.ellipse(x, y, r, r * rand(0.6, 0.9), rand(0, TAU), 0, TAU);
+    a.fill();
+  };
+  for (let i = 0; i < 40; i++) stain(rand(9, 49) * T, rand(37.5, 55.5) * T, rand(10, 46), 'rgba(10,10,11,0.4)');
+  for (const [x, y] of PARK.cold) {
+    // what has run out under the doors, and been walked in
+    for (let i = 0; i < 5; i++)
+      stain((x + rand(0.1, 0.9)) * T, (y + 6 + rand(0, 0.5)) * T, rand(9, 24), 'rgba(52,10,8,0.6)');
+    for (let i = 0; i < 3; i++) {
+      const x0 = (x + rand(0.2, 0.8)) * T;
+      a.strokeStyle = 'rgba(50,11,8,0.38)';
+      a.lineWidth = rand(6, 11);
+      a.beginPath();
+      a.moveTo(x0, (y + 6.1) * T);
+      a.quadraticCurveTo(x0 + rand(-20, 20), (y + 6.8) * T, x0 + rand(-50, 50), (y + rand(7, 8.2)) * T);
+      a.stroke();
+    }
+  }
+}
 
 export const LAYOUTS = {
   // Main Street: the town's three streets each way, and along the north side of Route 9 its shops, shoulder to
@@ -766,6 +883,11 @@ function paintPool(a) {
 }
 // what's painted on the ground of these places: water and its banks, the helipad, a court, stall lines
 export function paintLayout(a, h, L) {
+  if (PARK.on) {
+    a.save();
+    paintPark(a);
+    a.restore();
+  }
   if (!L) return;
   a.save();
   if (L === 'bridge') {

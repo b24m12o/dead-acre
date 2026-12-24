@@ -1,6 +1,7 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { spanProps } from '../game/drawbridge.js';
 import { poolProps } from '../game/pool.js';
+import { parkProps } from '../game/truckpark.js';
 import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
@@ -22,6 +23,7 @@ import {
   drawLeftGun,
   drawPick3D,
   drawStreet3D,
+  drawOver,
   figFlush,
   figHold,
   onTruck,
@@ -555,6 +557,7 @@ export function drawCasters() {
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
   spanProps(push); // Mill River's gates, and the bridge itself as it goes up
   poolProps(push); // the Starlite's sign, over the pool or in it
+  parkProps(push, vis); // the truck stop's trailers and logs
   DQ.sort((a, b) => a.y - b.y);
   const stones = graves3D();
   if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)
@@ -576,7 +579,7 @@ export function drawCasters() {
     const mob = GS.enemies.some(front) || GS.buddies.some(front);
     if (GS.enemies.some(over) || GS.corpses.some(over) || mob) {
       GS.xray = 0.5;
-      drawRanger(P);
+      drawOver(drawRanger, P);
       GS.xray = 0;
       GS.gA = 1;
       if (mob) youRing(P, 0.55);

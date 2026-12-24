@@ -30,6 +30,7 @@ const ALL = [
   'clues',
   'drawbridge',
   'pool',
+  'truckpark',
   'shootdown',
   'wreck',
   'kinds',

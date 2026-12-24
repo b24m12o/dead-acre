@@ -12,6 +12,7 @@ import { kitMod } from '../game/kits.js';
 import { ZOOM } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
+import { parkAims, parkShot } from '../game/truckpark.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
 import { WHT } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
@@ -200,6 +201,7 @@ export function aimPoint(p, gx, gy) {
     }
   };
   for (const d of GS.decor) if (DECOR[d.kind] && DECOR[d.kind].shoot && !d.down) look(d.x, d.y - 6, 13, 24);
+  parkAims(look); // the truck stop's chains
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
   for (const cr of crystals) if (cr.alive) look(cr.x, cr.y, 28 * BOX, 44 * BOX);
   return best || [gx, gy + aimH(p) * TILT]; // (bare street: the point at the gun's height under the crosshair)
@@ -682,6 +684,10 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
+  if (parkShot(b)) {
+    b.life = 0;
+    return;
+  } // a chain at the truck stop
   if (decorShot(b)) {
     b.life = 0;
     return;

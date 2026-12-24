@@ -1,6 +1,7 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { spanMark } from '../game/drawbridge.js';
 import { poolMark } from '../game/pool.js';
+import { parkMarks } from '../game/truckpark.js';
 import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
 import { placeLights } from '../world/places.js';
@@ -275,6 +276,7 @@ export function markerList() {
   if (sm) m.push(sm); // Mill River's drawbridge
   const pm = poolMark();
   if (pm) m.push(pm); // the Starlite's pool
+  m.push(...parkMarks()); // the truck stop
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'gen') m.push({ x: GS.obj.x, y: GS.obj.y, col: '#ffe08a', label: 'GENERATOR' });
     if (GS.obj.type === 'siege' && !GS.obj.sealed) {

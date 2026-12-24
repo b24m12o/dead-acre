@@ -10,7 +10,7 @@ import { MAS, drawRoof } from './masonry.js';
 import { stoneShake } from '../game/ways-up.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, lamps, ttype } from '../world/map.js';
-import { PIT, inPool, onSpanT } from '../world/layouts.js';
+import { PARK, PIT, inPool, onSpanT } from '../world/layouts.js';
 import { spanOpen, tenderGlow } from '../game/drawbridge.js';
 import { query } from '../world/nav.js';
 import { noise, playS } from '../audio/audio.js';
@@ -464,7 +464,7 @@ export function genDecor() {
     put('tire', 2, lot);
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
-  if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge' || LAYOUT === 'motel')
+  if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge' || LAYOUT === 'motel' || PARK.on)
     PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines; the stretcher outside County (clues.js); the bridge's railings and its tender's house; what's round the motel's pool
 }
 export function decorKey(d) {
@@ -509,6 +509,9 @@ const ST = {
   rail: ['rail', 0],
   ladder: ['ladder', 0],
   lounger: ['lounger', 0],
+  boxtr: ['boxtr', 0],
+  rig0: ['rig0', 0],
+  rig1: ['rig1', 0],
 };
 const FALL = 0.5; // seconds to come down
 function street3D(d) {

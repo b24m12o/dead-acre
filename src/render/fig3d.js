@@ -5,6 +5,7 @@
 // texture, and runs of figures are drawn together, many in one call, into the same colour, glow and normal buffers as
 // the pictures, so the street's lights light them like everything else; and into the moon's, the lamps' and your
 // flashlight's shadows. Settings: 3D models (opt.b3d) switches them; off, or until the meshes arrive, the pictures draw.
+import { frost } from '../game/truckpark.js';
 import { unpackMesh } from './meshpack.js';
 import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
@@ -221,7 +222,7 @@ void main(){
     float hz=max(W.z,0.0), off=uMode==2?min(uLight.w,hz*l/max(34.0,uLight.z-hz)):min(hz*${SH3}*(0.55+l/${(150 * GK).toFixed(2)}),hz*${SH3}+${(30 * GK).toFixed(2)}); /* the torch's: as long as the pictured figures' (sprites.js), never a ghost down the beam */
     g=W.xy+d/l*off; if(uMode==2) shf=off/max(uLight.w,1.0); }
   vec2 s=(g-uCam.xy)/uCam.zw;
-  gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen
+  gl_Position=vec4(s.x*2.0-1.0,1.0-s.y*2.0,clamp(0.5-(W.z+(vK.w<-1.5?-40.0:W.y-E.y)*uTilt)/160.0,-1.0,1.0),1.0); // nearer the camera: higher, or further down the screen (a thing, however long it is, by its height alone: at the same point of the screen the higher is the nearer)
   ${
     shadow
       ? 'vC=vec3(0.0); vS=shf; vF=vec3(0.0); vM=vec4(0.0); vE=vec3(0.0); vH=vec3(0.0); vSk=vec3(0.0);'
@@ -1766,10 +1767,20 @@ function poseZombie(e, D, o) {
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)
   D.set([e.x, e.y + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
-  D.set([sk[0] * 0.86, sk[1] * 0.86, sk[2] * 0.86, bald ? 0 : 1], q + 4);
-  D.set([shc[0] * tc[0], shc[1] * tc[1], shc[2] * tc[2], slv], q + 8);
-  D.set([pa[0], pa[1], pa[2], LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1], q + 12);
-  D.set([ha[0], ha[1], ha[2], hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
+  const ice = e.cold > 0 ? 0.62 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
+    rime = (c, k, w) => (ice ? c * k + (w - c * k) * ice : c * k);
+  D.set([rime(sk[0], 0.86, 0.62), rime(sk[1], 0.86, 0.74), rime(sk[2], 0.86, 0.86), bald ? 0 : 1], q + 4);
+  D.set([rime(shc[0], tc[0], 0.5), rime(shc[1], tc[1], 0.58), rime(shc[2], tc[2], 0.66), slv], q + 8);
+  D.set(
+    [
+      rime(pa[0], 1, 0.42),
+      rime(pa[1], 1, 0.49),
+      rime(pa[2], 1, 0.56),
+      LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1,
+    ],
+    q + 12
+  );
+  D.set([rime(ha[0], 1, 0.6), rime(ha[1], 1, 0.68), rime(ha[2], 1, 0.74), hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
   D.set(
     [gT, gT, gT, brute || hop || riot || name === 'armored' ? 0 : LK.pa ? LK.pat : Math.floor(hsh(id, 47) * 5)],
     q + 20
@@ -4576,7 +4587,7 @@ export function drawStreet3D(name, x, y, a = 0, s = 1, fall = 0, fa = 0, roll = 
   e.y = y;
   poolReset();
   const Rm = [...(fall > 0 ? mm(Rz(fa), mm(Ryb((fall * Math.PI) / 2), Rz(a - fa + roll * fall))) : Rz(a))];
-  return drawPick3D(e, 'st_' + name, Rm, x, y, z, s, s, GS.gA ?? 1, 99);
+  return drawPick3D(e, 'st_' + name, Rm, x, y, z, s, s, GS.gA ?? 1, 9999);
 }
 // where a point of it is, up its own height h: (what stands on the top of a post, falling with it)
 export const streetTop = (h, fall, fa) => {
@@ -6092,6 +6103,14 @@ function drawGun(p, key, gm, h, magAt) {
 export function drawOnTruck(draw, p) {
   figFlush();
   if (!GS.SHMODE) CLR = false;
+  draw(p);
+  figFlush();
+  CLR = true;
+}
+// someone drawn once more over whatever stands in front of them (you, faintly, through a mob: draw-props.js)
+export function drawOver(draw, p) {
+  figFlush();
+  CLR = true;
   draw(p);
   figFlush();
   CLR = true;
