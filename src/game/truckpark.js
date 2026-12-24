@@ -7,8 +7,9 @@
 //  - two log trailers, one each side of the yard those doors open on. Shoot a load's chain and it goes: nine logs across
 //    the yard, over whatever is in their way, you too. They stay where they stop, three heaps of them, and the dead have
 //    to come round
-// The dead in the trailers are the night's own, no more of them than there were. Where it all stands is the layout's
-// (world/layouts.js PARK).
+// The dead in the trailers come on top of the night's own: the two nights here were the easiest of their stretch by far.
+// And a night's job here is done in the yard (parkSpot), so there's a reason to cross the road. Where it all stands is
+// the layout's (world/layouts.js PARK).
 import { GS } from '../core/gs.js';
 import { TAU, clamp, rand } from '../core/util.js';
 import { TILT } from '../core/scale.js';
@@ -133,6 +134,13 @@ function keep(dry) {
     dry: dry || GS.RUN.park.dry,
   };
 }
+// where a job is, here: the generator in the middle of the yard, before the trailers' doors and between the two loads;
+// whoever you go out for, over by the workshop (objectives.js)
+export function parkSpot(job) {
+  if (!GS.park) return null;
+  const [tx, ty] = PARK.jobs[job];
+  return grid[ty * MW + tx] ? null : [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
+}
 // tonight (setpieces.js), and its last surge (surges.js)
 export function parkNight() {
   const K = GS.park;
@@ -222,15 +230,7 @@ function openUp(c, cold) {
   sfx.signClang(c.x, c.y);
   sparks(c.x, c.y - 18, [1, 0.8, 0.45], 14, 320);
   shake(0.12);
-  let n = 0;
-  for (let i = GS.queue.length - 1; i >= 0 && n < COLD.crowd; i--)
-    if (GS.queue[i] === 'skitter') {
-      GS.queue.splice(i, 1);
-      n++;
-    } // out of here instead of out of the dark
-  if (GS.RUN.sg) GS.RUN.sg.m -= n; // (where its surges break is counted by what has come out of the queue)
-  n = Math.max(n, 4);
-  for (let k = 0; k < n; k++)
+  for (let k = 0; k < COLD.crowd; k++)
     GS.later.push({ t: 0.32 + k * COLD.gap[warm ? 1 : 0], fn: () => GS.state === 'play' && fallOut(c, k, warm) });
   for (let k = 0; k < 9; k++) GS.later.push({ t: 0.1 + k * 0.16, fn: () => mist(c, 3, 1) });
   sfx.groan(c.x, c.y);
@@ -469,7 +469,7 @@ export function tickPark(dt) {
       }
     }
     if (c.st === 'dry' && live() && (c.t -= dt) <= 0) openUp(c, false);
-    if (d < 380 && live() && !T.cold) {
+    if (d < 520 && live() && !T.cold) {
       T.cold = 1;
       radio(RADIO.place.cold, 'Reyes', 2);
     }

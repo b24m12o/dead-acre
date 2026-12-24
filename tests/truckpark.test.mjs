@@ -1,6 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The truck stop at the gas station (src/game/truckpark.js). A real round takes a trailer's chain off, and its dead come
-// out frozen, slow, and thaw; they're the night's own, no more of them than there were. Left alone, two trailers a night
+// out frozen, slow, and thaw; they come on top of the night's own. Left alone, two trailers a night
 // open by themselves at the last surge, warm. A load of logs let go kills what stands in the yard, hurts you once, comes
 // to rest in heaps nobody is stuck in and that can be walked round, and all of it is still so after a Continue.
 import { openGame, check } from './lib/harness.mjs';
@@ -33,7 +33,7 @@ export async function run(b) {
     // the others, left: at the last surge two of them, in a while, warm
     GS.enemies.length = 0; const was = GS.queue.length; parkSurge(false); go(0.1); out.early = K.cold.filter(q => q.st === 'dry').length;
     parkSurge(true); const dry = K.cold.filter(q => q.st === 'dry').length; out.dry = dry; go(COLD.warn + 4, at(1000, 2050));
-    out.left = K.cold.filter(q => q.st === 'cold').length; out.warm = GS.enemies.length; out.none = GS.enemies.every(e => !(e.cold > 0)); out.sum = GS.enemies.length + GS.queue.length === was;
+    out.left = K.cold.filter(q => q.st === 'cold').length; out.warm = GS.enemies.length; out.none = GS.enemies.every(e => !(e.cold > 0)); out.sum = GS.queue.length === was;
     // a load of logs, blown loose, over a crowd; you in its way
     GS.enemies.length = 0; for (let i = 0; i < 30; i++) mk(560 + (i % 10) * 34, 1870 + Math.floor(i / 10) * 40); const q = mk(700, 1930, 'queen'); q.maxHp = q.hp = 1e5;
     const L = K.logs[0], hp = GS.P.hp; let hurt = 0; const h0 = hurtPlayer; hurtPlayer = (d, x, y, why) => { if (/log/.test(why)) hurt++; return false; };
@@ -56,7 +56,7 @@ export async function run(b) {
   const s = JSON.stringify(o);
   check(o.has[0] === 4 && o.has[1] === 2, 'not all there: ' + s);
   check(o.st === 'open' && o.shots >= 2 && o.aim < 12, 'the chain on the doors: ' + s);
-  check(o.n === 7 && o.kept === 60 && o.cold === 7 && o.floor, 'who falls out: ' + s);
+  check(o.n === 7 && o.kept === 67 && o.cold === 7 && o.floor, 'who falls out: ' + s);
   check(o.pace[0] < 0.45 && o.pace[1] > 0.9 && o.thawed === 0, 'the cold on them: ' + s);
   check(
     o.early === 0 && o.dry >= 1 && o.dry <= 2 && o.left >= 1 && o.warm === 7 * o.dry && o.none && o.sum,

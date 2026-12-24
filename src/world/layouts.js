@@ -61,6 +61,7 @@ export const PARK = {
   rest: [3, 6, 9],
   rows: [46, 49],
   yard: [12, 44, 34, 51],
+  jobs: { gen: [23, 48], rescue: [35, 40] },
 };
 export const onSpanT = (tx, ty, m = 0) =>
   SPAN.on && tx >= SPAN.x0 - m && tx < SPAN.x1 + m && ty >= SPAN.y0 && ty < SPAN.y1;
