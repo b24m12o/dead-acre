@@ -32,6 +32,7 @@ import { GRAVES } from './graves.mjs';
 import { TRUCKSTOP } from './truckstop.mjs';
 import { GUARDPOST } from './guardpost.mjs';
 import { OXYGEN } from './oxygen.mjs';
+import { HOSEGEAR } from './hose.mjs';
 import { WARD } from './ward.mjs';
 import { simplify } from './simplify.mjs';
 
@@ -64,6 +65,7 @@ const MODELS = Object.fromEntries(
     ...TRUCKSTOP,
     ...GUARDPOST,
     ...OXYGEN,
+    ...HOSEGEAR,
     ...WARD,
     ...(globalThis.__EXTRA || {}),
   })

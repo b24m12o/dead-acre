@@ -14,6 +14,7 @@ import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
 import { tickPark } from '../game/truckpark.js';
 import { tickOxygen } from '../game/oxygen.js';
+import { hoseFire, hoseSlow, onHose, tickHose } from '../game/hose.js';
 import { gunAim, gunFire, gunStep, onGun, tickGuard } from '../game/guardpost.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
@@ -245,6 +246,7 @@ export function update(dt) {
         (1 - 0.38 * (p.spore || 0)) *
         pileSlow(p.x, p.y, true) *
         poolSlow(p) *
+        hoseSlow(p) *
         (p.gun === 'lmg' && !S.evo.walkfire && GS.time - (p.lastShotT || -9) < 0.22 ? 0.6 : 1) *
         (boonOn('adren') ? BOON.speed : 1),
       // facing one way and going another you're slower, as anyone is: full pace within 45° of the way you face,
@@ -366,6 +368,7 @@ export function update(dt) {
   }
   if (!firing) p.trigFresh = true; // a fresh pull of the trigger can cut a shell-by-shell reload short; holding it down can't
   if (onGun(p)) gunFire(p, firing, cwx, cwy, dt);
+  else if (onHose(p)) hoseFire(p, firing, cwx, cwy, dt);
   else if (
     firing &&
     !p.ride &&
@@ -389,6 +392,7 @@ export function update(dt) {
   tickPark(dt); // the gas station's truck stop
   tickGuard(dt); // the Guard's post at Mill River
   tickOxygen(dt); // St. Mary's oxygen
+  tickHose(dt); // the fire station's hose
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);

@@ -102,7 +102,7 @@ import { drawUI } from '../ui/draw-ui.js';
 import { buildVisGPU, visH, visTex, visW } from './visgpu.js';
 import { drawRoof } from './masonry.js';
 import { LAMPV, POLE_H, decorLights, drawHouseRoofs, roofShadows, streetLampHead } from './decor.js';
-import { fireBeds } from '../world/fire.js';
+import { drumLit, fireBeds } from '../world/fire.js';
 import { shockLean, shocking } from '../world/shock.js';
 import { drawPuddles } from '../world/weather.js';
 import { WXV, drawFog } from '../world/weather.js';
@@ -110,6 +110,7 @@ import { drawObjectiveGlow, objectiveLights } from '../ui/markers.js';
 import { GROUND, drawGround, drawRubble, drawTree, drawTuft, thingsOn } from './ground.js';
 import { journeyLights } from '../game/journey.js';
 import { gunLamp } from '../game/guardpost.js';
+import { chiefOut } from '../game/hose.js';
 import { victims } from '../actors/feeding.js';
 import { roundLift } from '../actors/player-weapons.js';
 // the flashlight is a light in a hand, not a fixed cone: it bobs with your stride, jolts with every shot and,
@@ -866,7 +867,8 @@ export function render() {
       }
     }
   for (const f of fires) {
-    const fk = 0.75 + Math.sin(GS.time * 17 + f.ph) * 0.15 + Math.sin(GS.time * 7.3 + f.ph) * 0.1;
+    const fk = (0.75 + Math.sin(GS.time * 17 + f.ph) * 0.15 + Math.sin(GS.time * 7.3 + f.ph) * 0.1) * drumLit(f);
+    if (fk <= 0) continue;
     quad(R.glow, f.x, f.y - 26 * BARREL, 0, 0.5 * fk, 0.62 * fk, 0, 0, 0, 1, 0.55 * fk, 0.25 * fk, 0.07, 0); // over a drum's mouth
   }
   for (const w of GS.warns) {
@@ -1261,7 +1263,8 @@ export function render() {
   decorLights();
   atmosLights();
   for (const f of fires) {
-    const fk = 0.8 + Math.sin(GS.time * 17 + f.ph) * 0.12 + Math.sin(GS.time * 7.3 + f.ph) * 0.08;
+    const fk = (0.8 + Math.sin(GS.time * 17 + f.ph) * 0.12 + Math.sin(GS.time * 7.3 + f.ph) * 0.08) * drumLit(f);
+    if (fk <= 0) continue;
     addLight(f.x, f.y, 300 * fk, 1.25 * fk, 0.6 * fk, 0.2 * fk);
   }
   if (GS.P && GS.state !== 'over' && !GS.P.ride) {
@@ -1323,11 +1326,11 @@ export function render() {
         }
       } else if (e.btype === 'chief' && e.dying === undefined) {
         addLight(e.x + Math.cos(e.a) * 110, e.y + Math.sin(e.a) * 110, 170, 0.5, 0.46, 0.36);
-        if (e._burn) {
+        if (e._burn && !chiefOut(e)) {
           const k = 0.8 + 0.2 * Math.sin(GS.time * 21) * Math.sin(GS.time * 7);
           addLight(e._burn[0][0], e._burn[0][1], 120 + 20 * (e.ph || 0), 0.95 * k, 0.42 * k, 0.1 * k);
         } // (his shoulder, alight)
-        if (e.ph >= 1) {
+        if (e.ph >= 1 && !chiefOut(e)) {
           const fk = 0.75 + Math.sin(GS.time * 11 + e.id) * 0.15 + Math.sin(GS.time * 4.3) * 0.1;
           addLight(e.x, e.y, 150 + 60 * e.ph, 0.45 * fk, 0.2 * fk, 0.05 * fk);
         }

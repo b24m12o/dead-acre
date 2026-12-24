@@ -1017,7 +1017,7 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
     (big ? 3 : e.type === 'beetle' ? 0.4 : e.type === 'hopper' || e.type === 'wasp' ? 0.14 : 0.08) *
     (INF(7) && !big ? 0.65 : 1) *
     (S.scav ? 1.3 : 1);
-  const ac2 = big ? ac : ac * 1.25 * ammoNeed() * (GS.wave <= 4 ? 1.25 : GS.wave >= 10 ? 0.8 : 1); // a little more early, before the drops can keep up with a new gun; a little less late, when every calibre is stocked
+  const ac2 = big ? ac : ac * 1.25 * ammoNeed() * (GS.wave <= 4 ? 1.25 : GS.wave >= 10 ? 0.8 : GS.wave >= 6 ? 1.2 : 1); // a little more early, before the drops can keep up with a new gun, and on the crowded nights of Route 9 and the quarry (waves.js crowdK); a little less late, when every calibre is stocked
   const lost = e.cvy && GS.P.ride; // shot from the back of a moving truck: whatever it drops stays on the road behind
   for (let i = 0; i < (lost ? 0 : Math.floor(ac2) + (Math.random() < ac2 % 1 ? 1 : 0)); i++) dropAmmo(e.x, e.y, 1, 90); // fewer drops while you are well stocked
   const hc =

@@ -35,6 +35,7 @@ import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { hsh } from '../render/blocks.js';
 import { carAt, damageCar, firePool, flame, ignite, smoke } from '../world/fire.js';
 import { makeNoise, startAlarm } from '../game/noise.js';
+import { chiefOut } from '../game/hose.js';
 import { radarTile } from '../ui/radar.js';
 export const WCOL = {
   friend: [0.7, 0.62, 0.45],
@@ -71,7 +72,9 @@ export function bossVoice(e, dt) {
   }
   // the Chief never went out: his right shoulder and arm still burn, and what comes off them streams away behind him
   // (where they are: fig3d.js giantFK); the more he's hurt the more of him is alight
-  if (bt === 'chief' && e._burn && Math.random() < dt * (34 + 14 * ph)) {
+  if (bt === 'chief' && chiefOut(e)) {
+    if (Math.random() < dt * 9) smoke(e.x + rand(-24, 24) * GK, e.y - 50 * GK, 1, 40); // (hosed down: he steams)
+  } else if (bt === 'chief' && e._burn && Math.random() < dt * (34 + 14 * ph)) {
     const [bx, by] = e._burn[Math.floor(Math.random() * Math.min(e._burn.length, 2 + ph))];
     flame(bx, by, 1, 3, 1 + 0.15 * ph);
     if (Math.random() < 0.05) smoke(bx, by - 6, 1, 24);
@@ -212,7 +215,8 @@ const BOSS_HINT = {
   roadkill: 'The sign stops bullets · rifles punch through · enough fire knocks it loose · alarms bait it',
   grave:
     'Spade guards the front, a headstone its back till it breaks · smash the lantern on its left hip and it goes blind',
-  chief: 'Fireproof · rifles, not buckshot · air tank on its back · walls won’t stop it · blow Engine 4 beside it',
+  chief:
+    'Fireproof · rifles, not buckshot · air tank on its back · walls won’t stop it · blow Engine 4 beside it · the fire hose puts its fire out',
   pz: 'Shoot it as it breathes in · break line of sight · roll late when it bolts',
 };
 export function bossHint(e) {
@@ -1306,7 +1310,7 @@ export function bossChief(dist, dt, e, lead, ph) {
       fn: () => {
         if (e.dead || GS.state !== 'play') return;
         const [sx, sy] = spawnPoint(380, false);
-        for (let i = 0; i < 2 + ph; i++) {
+        for (let i = 0; i < 4 + ph; i++) {
           const z = makeEnemy('skitter', sx + rand(-20, 20) * GK, sy + rand(-20, 20) * GK);
           z.v = z.hv = 5;
           z.fireproof = true;
@@ -1348,7 +1352,7 @@ export function bossChief(dist, dt, e, lead, ph) {
     return;
   }
   if (e.flares === undefined) e.flares = CHIEF.flares;
-  if (e.tailT <= 0 && dist > 140 * GK && e.flares > 0) {
+  if (e.tailT <= 0 && dist > 140 * GK && e.flares > 0 && !chiefOut(e)) {
     e.tailT = CHIEF.flareEvery[ph];
     const n = Math.min(2, e.flares); // (two at a time, of the four he carries: chief-moves.js chiefRestock for more)
     e.flares -= n;

@@ -16,6 +16,7 @@ import { parkAims, parkShot } from '../game/truckpark.js';
 import { spanRap } from '../game/drawbridge.js';
 import { guardAims, guardShot } from '../game/guardpost.js';
 import { oxyAims, oxyShot } from '../game/oxygen.js';
+import { hoseAims, hoseShot } from '../game/hose.js';
 import { genShot } from '../game/objective-update.js';
 import { truckCans } from '../game/journey.js';
 import { momentAims } from '../game/moments.js';
@@ -210,6 +211,7 @@ export function aimPoint(p, gx, gy) {
   parkAims(look); // the truck stop's chains
   guardAims(look); // the Guard's mines
   oxyAims(look); // St. Mary's oxygen
+  hoseAims(look); // the fire station's hose
   momentAims(look); // the diner's chained door, the school bell
   for (const w of windows || []) if (!w.broke) look(w.x, w.y - 0.6 * TILE, 15, 50); // a lit window: seen over the foot of its wall, so a round fired at it from the side went into the bricks beside it
   for (const c of GS.crates) if (c.landed && !c.open) look(c.x, c.y, 16, 24);
@@ -721,7 +723,7 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
-  if (parkShot(b) || guardShot(b) || oxyShot(b)) {
+  if (parkShot(b) || guardShot(b) || oxyShot(b) || hoseShot(b)) {
     b.life = 0;
     return;
   } // a chain at the truck stop, a mine at Mill River

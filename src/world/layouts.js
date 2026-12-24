@@ -48,6 +48,13 @@ export const POOL = { on: false, x0: 17, x1: 25, y0: 19, y1: 23, cx: 840, cy: 84
 // in its water, m px or more out from the edge (less than none: further in)
 export const inPool = (x, y, m = 0) =>
   POOL.on && x > POOL.x0 * TILE - m && x < POOL.x1 * TILE + m && y > POOL.y0 * TILE - m && y < POOL.y1 * TILE + m;
+// the fire hose at the burnt-out station (game/hose.js): the hydrant it's coupled to, and where its nozzle lies, in px
+export const HOSE = {
+  on: false,
+  hyd: [29.4 * TILE, 34.75 * TILE],
+  tap: [29.4 * TILE + 5, 34.75 * TILE],
+  at: [1352, 1432],
+};
 // Route 9's truck stop (game/truckpark.js): the refrigerated trailers, by the tile of their nose and the six under them, their
 // doors to the south; the log trailers, likewise, dir the way their load goes (1 east); how far off, in tiles, the logs
 // come to rest, and the rows they lie across; and the yard between them, kept clear: [x0, y0, x1, y1]
@@ -722,12 +729,17 @@ export const LAYOUTS = {
     for (let y = POOL.y0 - 1; y <= POOL.y1; y++) for (let x = POOL.x0 - 1; x <= POOL.x1; x++) wet.push([x, y]);
     box(k, 19, 18, 1);
     Object.assign(k.crystals[k.crystals.length - 1], { pool: true, rot: 0 });
-    for (const [x, y] of wet) if (k.free(x, y)) k.set(x, y, 1); // (kept, till everything else has its place: below)
+    // the hose, from the hydrant at the kerb across the station's apron: kept clear too
+    HOSE.on = true;
+    for (let y = 34; y <= 36; y++) for (let x = 28; x <= 35; x++) wet.push([x, y]);
+    const held = wet.filter(([x, y]) => k.free(x, y));
+    for (const [x, y] of held) k.set(x, y, 1); // (kept, till everything else has its place: below)
     PIT.props = [
       { kind: 'ladder', x: POOL.x1 * TILE + 2, y: 20.4 * TILE, a: 0 },
       { kind: 'lounger', x: 17.9 * TILE, y: 23.5 * TILE, a: 0.12 },
       { kind: 'lounger', x: 20.2 * TILE, y: 23.55 * TILE, a: -0.3 },
       { kind: 'lounger', x: 24.1 * TILE, y: 23.5 * TILE, a: 2.7 },
+      { kind: 'hydrant', x: HOSE.hyd[0], y: HOSE.hyd[1], a: 0 },
     ];
     for (let i = 0; i < 8; i++) if (Math.random() < 0.65) car(k, 9 + i * 4, 16, { vert: true, flip: true });
     for (let i = 0; i < 6; i++) if (Math.random() < 0.45) car(k, 10 + i * 6, 21, { vert: true });
@@ -750,7 +762,7 @@ export const LAYOUTS = {
     dressing(k, { boxes: 0, trees: 12, keep: [[POOL.x0 - 3, POOL.y0 - 2, POOL.x1 + 2, POOL.y1 + 3]] });
     highwayLamps(k);
     for (const x of [14, 26, 38]) k.lampAt(x * TILE, 19.5 * TILE, x * TILE, 19.5 * TILE + 40);
-    for (const [x, y] of wet) if (x !== 19 || y !== 18) k.clear(x, y);
+    for (const [x, y] of held) k.clear(x, y);
   },
   // the quarry: a gravel haul road, the yard with its office, shed and machines, and south of it the pit, its
   // rocky rim broken by the ramp the trucks went down. The convoy's trucks are still in it
