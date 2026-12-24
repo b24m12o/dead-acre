@@ -42,8 +42,11 @@ const RIDE = String.raw`(() => {
   if (GS.P.ride !== 'truck') return { err: 'never climbed aboard' };
   // on the roof's gun: his hands on it, and it comes round with him to the aim, turning, not in a frame
   for (let i = 0; i < 90; i++) fr();
-  { const K = T.gun, a0 = K.a; mouse.x = VW - mouse.x; mouse.y = VH - mouse.y; let step = 0, a = K.a; for (let i = 0; i < 40; i++) { fr(); step = Math.max(step, Math.abs(angDiff(a, K.a))); a = K.a; }
-    g.gun = { on: GS.P.hmg === K && K.k === 1, off: Math.abs(angDiff(K.a, GS.P.aimA)), step, turned: Math.abs(angDiff(a0, K.a)) > 0.5 }; }
+  { const K = T.gun, a0 = K.a; mouse.x = VW - mouse.x; mouse.y = VH - mouse.y; let step = 0, a = K.a; for (let i = 0; i < 40; i++) { fr(); fig3dFrame(); drawHero3D(GS.P); queue.length = qRow.length = 0; step = Math.max(step, Math.abs(angDiff(a, K.a))); a = K.a; }
+    g.gun = { on: GS.P.hmg === K && K.k === 1, off: Math.abs(angDiff(K.a, GS.P.aimA)), step, turned: Math.abs(angDiff(a0, K.a)) > 0.5 };
+    // (and neither arm pulled out straight: how far each elbow is open, 180 straight)
+    if (GS.P._r3 !== undefined) { const M = FIG.models.hero, q0 = GS.P._r3 * (NB * 3 + 8) * 4, at = b => { const q = q0 + b * 12, v = M.rest[b], D = DATA; return [0, 4, 8].map(i => D[q + i] * v[0] + D[q + i + 1] * v[1] + D[q + i + 2] * v[2] + D[q + i + 3]); };
+      g.gun.arms = [6, 10].map(b => { const e = at(b + 2), u = at(b + 1).map((v, i) => v - e[i]), w = at(b + 3).map((v, i) => v - e[i]); return Math.round(Math.acos((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / Math.hypot(...u) / Math.hypot(...w)) * 57.3); }); } }
   GS.P.hp = 70; GS.xp = GS.xpNeed * 3; mouse.down = false;
   const o = { minHp: GS.P.hp, maxCl: 0, cards: false, over: false, block: !!T.ride.block, t: 0, g, gap: 0 };
   { const P0 = T.ride.path.pts, P2 = [P0[0]]; for (const q of P0) if (Math.hypot(q[0] - P2[P2.length - 1][0], q[1] - P2[P2.length - 1][1]) >= 100) P2.push(q); let turn = 0; for (let k = 1; k < P2.length - 1; k++) turn += Math.abs(angDiff(Math.atan2(P2[k][1] - P2[k - 1][1], P2[k][0] - P2[k - 1][0]), Math.atan2(P2[k + 1][1] - P2[k][1], P2[k + 1][0] - P2[k][0]))); o.turn = Math.round(turn * 180 / Math.PI); let west = 0, tot = 0; for (let k = 1; k < P2.length; k++) { const dx = P2[k][0] - P2[k - 1][0]; tot += Math.hypot(dx, P2[k][1] - P2[k - 1][1]); west += Math.max(0, -dx); } o.west = Math.round((100 * west) / tot); o.len = Math.round(T.ride.path.len / TILE); o.endX = Math.round(P0[P0.length - 1][0] / TILE); } // the turning, sampled every 100 px: the corners it takes, not the wobble of the smoothing
@@ -70,6 +73,8 @@ const RIDE = String.raw`(() => {
 })()`;
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  for (let i = 0; i < 120 && !(await ev('fig3dOn() && !!FIG.models && !!FIG.models.hero')); i++)
+    await pg.waitForTimeout(500);
   const o = await ev(RIDE);
   await pg.close();
   check(!o.err, o.err);
@@ -93,6 +98,10 @@ export async function run(b) {
   check(
     o.g.block && o.block,
     `the roadblock should stand on the road from arrival and be the one rammed: ${JSON.stringify(o.g)}`
+  );
+  check(
+    o.g.gun.arms && o.g.gun.arms.every(v => v > 60 && v < 150),
+    `on the truck's gun, both his arms should be bent, not pulled out straight: elbows at ${o.g.gun.arms} degrees`
   );
   check(
     o.g.gun.on && o.g.gun.off < 0.02 && o.g.gun.turned && o.g.gun.step < 0.2,

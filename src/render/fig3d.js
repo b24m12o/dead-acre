@@ -1875,8 +1875,9 @@ function crawlHd(e) {
   H.t = t;
   return H.a;
 }
-const RCH = 31,
-  PULL = 14; // (a hand is lifted while still a little ahead of its shoulder: hauled past it, the arm folds)
+const RCH = 30,
+  PULL = 11, // (a hand is lifted while still a little ahead of its shoulder: hauled past it, the arm folds)
+  WIDE = 14; // (and put down well out to its side: with the shoulder come right over the hand, the elbow flipped across it)
 function crawlOf(e, Jp, hd, kh, kw, gz) {
   const t = GS.time,
     C = e._cr && t - e._cr.t < 0.5 && t >= e._cr.t ? e._cr : (e._cr = { t, d: 0, x: e.x, y: e.y, h: [null, null] }),
@@ -1906,24 +1907,25 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
     hands = [0, 1].map(i => {
       const sd = i ? -1 : 1,
         v = (u + i * 0.5) % 1,
-        side = sd * 10 * kw,
+        side = sd * WIDE * kw,
         at = (f, s) => [J[0] + fw[0] * f + rt[0] * s, J[1] + fw[1] * f + rt[1] * s, gz],
         cur = C.h[i];
       if (v < 0.6) {
         // planted where it was put down (the first time, where it would be by now)
         if (!cur || (!cur.on && !cur.hop)) C.h[i] = { on: true, p: at(RCH * kh - v * cyc, side) };
         const H = C.h[i],
-          want = at(RCH * kh - v * cyc, side);
-        // (turned on the spot, or left behind: picked up and put down again where it should be, quickly, not in a
-        // frame)
+          want = at((RCH - 5) * kh, side);
+        // (turned on the spot, or left behind: picked up and put down again out ahead, quickly, not in a frame, and
+        // round its shoulder, not through it)
         if (H.hop) {
           H.hop.u = Math.min(1, H.hop.u + dt / 0.25);
-          const w = H.hop.u * H.hop.u * (3 - 2 * H.hop.u);
+          const w = H.hop.u * H.hop.u * (3 - 2 * H.hop.u),
+            o = Math.sin(H.hop.u * Math.PI) * sd * 6 * kw;
           if (H.hop.u >= 1) C.h[i] = { on: true, p: want };
           else
             return (H.p = [
-              lerp(H.hop.from[0], want[0], w),
-              lerp(H.hop.from[1], want[1], w),
+              lerp(H.hop.from[0], want[0], w) + rt[0] * o,
+              lerp(H.hop.from[1], want[1], w) + rt[1] * o,
               gz + Math.sin(H.hop.u * Math.PI) * 4 * kh,
             ]); // (where it is: lifted for its next reach before it's down, it goes from there)
           return C.h[i].p;
@@ -1934,8 +1936,9 @@ function crawlOf(e, Jp, hd, kh, kw, gz) {
         // (or out of its arm's reach from its shoulder: an arm can't hold a hand down further off than it is long)
         const shF = 14 * kh,
           shS = sd * 7 * kw,
-          far = Math.hypot(rel - shF, lat - shS, (p[2] - J[2]) * 0.5) > 17.5 * kh;
-        if (rel < 0 || rel > RCH * kh * 1.35 || Math.abs(lat - side) > 9 * kw || far)
+          far = Math.hypot(rel - shF, lat - shS, (p[2] - J[2]) * 0.5) > 17.5 * kh,
+          under = Math.hypot(rel - shF, lat - shS) < 3.5 * kh; // (or its shoulder right over it, as it turns)
+        if (rel < 0 || rel > RCH * kh * 1.35 || Math.abs(lat - side) > 9 * kw || far || under)
           C.h[i] = { on: false, hop: { u: 0, from: p }, p };
         return p;
       }
@@ -4185,7 +4188,10 @@ function poseHeroFK(p, D, o) {
       return clamp(S + ((want ? 1 : -1) * dt) / (quick ? 0.25 : 0.42), 0, 1);
     })()),
     // (his chest side-on behind the gun: square again with it away, and from one gun's way to the next's not at a jump)
-    blade0 = H.blade * (1 - lyS(0, 1, slg)),
+    // (and behind a mounted gun he's square to it, leaning into it, both arms bent alike: side-on and upright, the far one
+    // was pulled out straight)
+    hmgK = p.hmg ? lyS(0, 1, p.hmg.k) : 0,
+    blade0 = lerp(H.blade * (1 - lyS(0, 1, slg)), -0.3, hmgK),
     bladeE = (p._bl = (p._bl ?? blade0) + (blade0 - (p._bl ?? blade0)) * Math.min(1, dt * 12)),
     blade = (bladeE + shv * 0.1) * (1 - rl * 0.4),
     C = FK.clips,
@@ -4454,6 +4460,7 @@ function poseHeroFK(p, D, o) {
         0.17 * thF +
         0.07 * clamp(p.rk || 0, 0, 1) +
         0.18 * work +
+        0.4 * hmgK +
         0.62 * pb +
         0.5 * (p.lean || 0) +
         0.1 * (p.bow || 0)) *
@@ -4537,7 +4544,7 @@ function poseHeroFK(p, D, o) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
       const brake = Math.max(0, -acc[0]) * (1 - allK);
-      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.09 * Math.max(0, bl.x)) * Hl;
+      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.09 * Math.max(0, bl.x) + 0.08 * hmgK) * Hl;
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
       if (p.gone) p._lay = { yaw: yawR, x: J[0][0], y: J[0][1] }; // (as they lie: they may get up from it, actors/turned.js)
       if (thF && still) {
@@ -5450,14 +5457,25 @@ function haulArms(e, D, o, MM) {
   for (const b of [7, 11]) {
     const A = handAt(D, o, b), // (shoulder, elbow, wrist)
       E = handAt(D, o, b + 1),
-      H = handAt(D, o, b + 2),
+      H0 = handAt(D, o, b + 2),
+      l1 = len(sub(E, A)),
+      l2 = len(sub(H0, E)),
+      // (its hand kept off its shoulder, out to its side: right by it, which way the arm runs turned about in a frame, and
+      // the elbow with it)
+      hd = e._chd ? e._chd.a : e.a || 0,
+      lat = b === 7 ? [-Math.sin(hd), Math.cos(hd), 0] : [Math.sin(hd), -Math.cos(hd), 0],
+      d0 = sub(H0, A),
+      s0 = dot(d0, lat),
+      room = (l1 + l2) * 0.36,
+      push = Math.max(0, room * (1 - (len(sub(d0, mul(lat, s0))) / room) ** 2) - s0),
+      H = add(H0, mul(lat, push)),
       ax = nrm(sub(H, A)),
-      off = sub(E, A),
-      along = dot(off, ax),
-      out = sub(off, mul(ax, along)),
-      far = len(out);
+      D1 = Math.min(len(sub(H, A)), (l1 + l2) * 0.999),
+      along = push > 0 ? (l1 * l1 - l2 * l2 + D1 * D1) / (2 * D1) : dot(sub(E, A), ax),
+      out = sub(sub(E, A), mul(ax, dot(sub(E, A), ax))),
+      far = push > 0 ? Math.sqrt(Math.max(0, l1 * l1 - along * along)) : len(out);
     let dir = nrm(out),
-      M = E;
+      M = add(A, add(mul(ax, along), mul(dir, far)));
     if (far > 0.01) {
       // which side of the line from shoulder to hand its elbow is on, as a turn from straight up over it (UP) to
       // either side (SD): from where it was toward where it'd be, always over the top and never underneath, and not
@@ -5468,9 +5486,12 @@ function haulArms(e, D, o, MM) {
         const UP = mul(up, 1 / upL),
           SD = cross(ax, UP),
           side = v => Math.atan2(dot(v, SD), dot(v, UP)),
-          to = side(dir),
+          // (the nearer its hand is to its shoulder, the straighter up: which way the line between them runs turns right
+          // round as the one goes by the other, and an elbow out to a side of it went round with it)
+          fold = lyS(0.1, 0.6, D1 / (l1 + l2)),
+          to = side(dir) * fold,
           was = S && S.p[b] ? side(S.p[b]) : to,
-          low = Math.acos(clamp(((e.z || 0) + 2.2 - A[2] - along * ax[2]) / (far * upL), -1, 1)),
+          low = Math.acos(clamp(((e.z || 0) + 2.2 - A[2] - along * ax[2]) / (far * upL), -1, 1)) * fold,
           w = clamp(was + clamp(to - was, -lim, lim), -low, low);
         dir = add(mul(UP, Math.cos(w)), mul(SD, Math.sin(w)));
         M = add(A, add(mul(ax, along), mul(dir, far)));
