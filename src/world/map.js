@@ -174,6 +174,7 @@ export function generateMap() {
   if (LAYOUT === 'main' && D !== 'town') LAYOUT = ''; // (Main Street is the town's: anywhere else it's that district's own map)
   HELIPAD = null;
   GARAGE = null;
+  GS.lying = [];
   GS.pits = []; // (the Gravekeeper's open graves: actors/grave-pits.js)
   GS.doors = []; // (a new map: the last one's doors are gone with it. Left, buildDoors would open their sealed doorways' tiles here, wherever they fall: a hole in a wall)
   RX = D === 'town' ? [12, 30, 47] : [];
@@ -1502,20 +1503,11 @@ function bakeMap() {
         ty = (i / MW) | 0,
         x = (tx + 0.5) * TILE + (hsh(tx * 5, ty) - 0.5) * 8,
         y = (ty + 0.5) * TILE + 4,
-        kind = hsh(tx * 13, ty * 7); // the plot in front of each stone: settled earth, a stone kerb on some, sunken on others
+        kind = hsh(tx * 13, ty * 7); // the plot in front of each stone: settled earth, sunken on some (and a stone kerb round others: render/decor.js drawGrave)
       a.fillStyle = kind < 0.3 ? 'rgba(52,44,32,0.75)' : 'rgba(64,62,44,0.55)';
       rr(a, x - 14, y, 28, 40, 4);
       a.fill();
-      if (kind > 0.6) {
-        a.strokeStyle = 'rgba(150,146,136,0.7)';
-        a.lineWidth = 2.4;
-        rr(a, x - 15, y - 1, 30, 42, 2);
-        a.stroke();
-        a.strokeStyle = 'rgba(30,28,26,0.5)';
-        a.lineWidth = 0.8;
-        rr(a, x - 16, y - 2, 32, 44, 2);
-        a.stroke();
-      } else if (kind < 0.3) {
+      if (kind < 0.3) {
         a.fillStyle = 'rgba(20,16,10,0.35)';
         ell(a, x, y + 21, 9, 14, 0);
         a.fill();
@@ -2140,39 +2132,10 @@ function bakeMap() {
         h.fillStyle = 'rgb(235,30,0)';
         h.fillRect(x - 16, y - 16, 32, 32);
       } else if (t === 8) {
-        const kind = randi(0, 3);
-        a.fillStyle = 'rgba(90,70,48,0.8)';
-        rr(a, x - 9, y - 2, 18, 22, 4);
+        // the earth round its foot (the stone itself stands on it: render/decor.js drawGrave)
+        a.fillStyle = 'rgba(60,48,34,0.55)';
+        ell(a, x, y + 3, 15, 9, 0);
         a.fill();
-        if (kind === 1) {
-          a.fillStyle = '#8c8a84';
-          a.fillRect(x - 3, y - 14, 6, 20);
-          a.fillRect(x - 9, y - 9, 18, 6);
-          a.strokeStyle = '#2a2826';
-          a.lineWidth = 1.6;
-          a.strokeRect(x - 3, y - 14, 6, 20);
-          a.strokeRect(x - 9, y - 9, 18, 6);
-        } else {
-          const w = kind === 2 ? 22 : 18,
-            hh = kind === 2 ? 12 : 9,
-            rot = kind === 3 ? rand(-0.5, 0.5) : rand(-0.08, 0.08);
-          a.save();
-          a.translate(x, y - 8);
-          a.rotate(rot);
-          a.fillStyle = kind === 2 ? '#7a7670' : '#9a968e';
-          rr(a, -w / 2, -hh / 2, w, hh, kind === 0 ? 5 : 2);
-          a.fill();
-          a.strokeStyle = '#2a2826';
-          a.lineWidth = 1.6;
-          a.stroke();
-          a.fillStyle = 'rgba(70,100,56,0.55)';
-          circ(a, rand(-6, 6), rand(-2, 2), 2.5);
-          a.fill();
-          a.restore();
-        }
-        h.fillStyle = 'rgb(220,30,0)';
-        rr(h, x - 10, y - 14, 20, 12, 3);
-        h.fill();
       } else if (t === 9) {
         const horiz = ttype[ty * MW + tx - 1] === 9 || ttype[ty * MW + tx + 1] === 9;
         a.strokeStyle = '#141414';

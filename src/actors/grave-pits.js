@@ -23,6 +23,7 @@ import { bossWarn, interruptBoss } from './bosses.js';
 import { hurtPlayer } from '../game/combat.js';
 import { freeAround, roofed } from '../game/boss-flow.js';
 import { R } from '../render/atlas.js';
+import { stoneAt } from '../render/decor.js';
 import { thr } from '../audio/audio.js';
 
 // n: graves dug; near: how far from you they're dug (px, life size); hold: how long he's stuck in one (by phase);
@@ -85,6 +86,7 @@ export function digPits(cx = GS.P.x, cy = GS.P.y) {
       filled: false,
       held: 0,
     };
+    stoneAt((s.ty - 1) * MW + s.tx).kerb = false; // (dug up with it)
     openTiles(p, true);
     GS.pits.push(p);
   }

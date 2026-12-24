@@ -282,7 +282,7 @@ void main(){
   else if(reg==41) c=vec3(0.6,0.6,0.58);
   else if(reg==44) c=vec3(0.06,0.12,0.55);
   else if(reg==45) c=vec3(0.3,0.17,0.09); // a gun's walnut
-  else if(reg==99){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs)
+  else if(reg==99||reg==98){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs; 98, old stone: graves.mjs)
   else if(reg==17) c=TI.w<-0.5?vec3(0.3,0.1,0.08):SK.rgb*vec3(1.08,0.96,0.7); // raw flesh (on a dog), or swollen, stretched and veined
   vC=c*TI.rgb; vS=shirt; vF=vec3(TI.w,X6.z,float(reg)+0.5); // (its shirt's pattern, its head's style, what this corner is)
   bool hd=aB.x==uHB&&aW.x>0.5; // on the head
@@ -525,6 +525,15 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
   if(R==45){ // oiled walnut, the grain along it
     float g=v3(vec3(p.x*0.22,p.y*2.2,p.z*2.2)), g2=v3(vec3(p.x*0.6,p.y*7.0,p.z*7.0)); c=mix(c*0.55,c*1.75,g); c*=0.86+0.28*g2*fd(5.0,px); c=mix(c,c*1.4+0.04,edge*0.5); sp=0.46; rk=0.28; return; }
   if(R==20||R==35){ c*=0.8+0.4*v3(p*1.2); c=mix(c,c*1.7+0.1,edge*0.5); sp=0.6; rk=0.3; return; }
+  if(R==98){ // old stone (the graves: tools/mesh/graves.mjs): pitted, stained black where the rain runs down it, lichen on it, moss on what faces the sky and at its foot
+    float big=v3(p*0.17+w), n1=v3(p*0.85+w), n2=v3(p*3.1+w), up=smoothstep(0.35,0.85,normalize(vN).z);
+    c*=(0.86+0.34*big+0.24*n1)*(1.0+0.26*(n2-0.5)*fd(3.1,px));
+    c*=1.0-0.4*(1.0-up)*smoothstep(0.52,0.76,v3(vec3((p.x+p.y*0.7)*0.75,2.0,p.z*0.05)+w));
+    c=mix(c,vec3(0.6,0.59,0.42)*(0.7+0.5*n1),0.45*smoothstep(0.66,0.76,v3(p*0.5+w.zxy+5.0)+0.12*(n2-0.5)));
+    c=mix(c,c*1.3+0.05,edge*0.5);
+    float mo=max(0.62*up*smoothstep(0.56,0.86,v3(p*0.3+w.yzx)+0.4*(n1-0.5)),0.75*smoothstep(3.6,0.2,p.z+4.0*(big-0.4)+1.6*(n1-0.5)));
+    c=mix(c,mix(vec3(0.21,0.24,0.12),vec3(0.36,0.38,0.2),n1)*(0.75+0.5*n2),mo);
+    h=((n1-0.5)*0.12+(n2-0.5)*0.1*fd(3.1,px))*(1.0+mo); sp=0.1; rk=0.16; return; }
   if(car==1&&R==99){ // a thing painted corner by corner (what you pick up, the street's own furniture): scuffed, chipped at its edges
     float n1=v3(p*0.8+w), n2=v3(p*2.6+w); c*=0.84+0.2*n1+0.14*n2*fd(2.0,px); c=mix(c,c*1.35+0.04,edge*0.45); h=(n2-0.5)*0.05*fd(2.0,px); sp=0.3; rk=0.24; return; }
   c*=0.8+0.34*fbm(p.yz*0.42+p.x*0.3+seed); c=mix(c,vec3(0.17,0.022,0.018),bl*0.9);
@@ -573,7 +582,8 @@ void main(){
     vec3 g=sign(dt)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*k*smoothstep(0.02,0.4,dot(n,vec3(0.0,0.41,0.912))); // (less where it turns away)
     float gl2=length(g), m2=abs(dt)*1.2; if(gl2>m2) g*=m2/gl2; // (never past the horizon at its edges)
     if(abs(dt)>1e-9) n=normalize(abs(dt)*n-g); nz=max(n.z,0.0); }
-  float sh=(0.4+0.6*pow(nz,1.2))*mix(1.0,vAO,0.8)*(pk?mix(0.8,1.0,smoothstep(0.0,5.0,vW.z)):mix(0.62,1.0,smoothstep(0.0,26.0,vW.z)));
+  // (pale stone holds what light there is on its upright faces too: at night the graves are what you see first)
+  float sh=(int(vF.z)==98?0.66+0.34*nz:0.4+0.6*pow(nz,1.2))*mix(1.0,vAO,0.8)*(pk?mix(0.8,1.0,smoothstep(0.0,5.0,vW.z)):mix(0.62,1.0,smoothstep(0.0,26.0,vW.z)));
   vec3 em=vec3(0.5,0.64,0.82)*pow(1.0-clamp(dot(normalize(vN),vec3(0.0,0.41,0.912)),0.0,1.0),2.2)*rimK+vec3(pk?0.0:vK.y)+vE*vM.w+gE;
   // ...and now and then a shine runs across it, corner to corner (vK.y: where the band is, in its own units), as light
   // catches a lid or a can: what tells you at a glance it's a thing you could take, not more of the street
@@ -4409,7 +4419,7 @@ export function drawStreet3D(name, x, y, a = 0, s = 1, fall = 0, fa = 0, roll = 
   let e = STREET_E.get(id);
   if (!e) {
     if (STREET_E.size > 900) STREET_E.clear(); // (a new town)
-    STREET_E.set(id, (e = { id: 21000 + STREET_E.size }));
+    STREET_E.set(id, (e = { id: 21000 + STREET_E.size, still: true })); // (still: always its full mesh, so it never changes as you walk up)
   }
   e.x = x;
   e.y = y;
@@ -6149,6 +6159,7 @@ export function figFlush() {
         !m &&
         (e === Pl ||
           e.type === 'queen' ||
+          e.still ||
           (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n) || // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
           GS.buddies.includes(e)),
       mn = modelOf(e) || 'zombie',

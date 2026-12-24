@@ -234,7 +234,7 @@ import { mouse } from '../core/input.js';
 import { fragBurst, hitSign, pumpDrop, queenTail, shellBoom, tailHit, toWorld } from './projectiles.js';
 import { BILE, BLOOD } from '../render/draw-enemies.js';
 import { grassIgnite } from '../world/physics.js';
-import { DECOR, decorShot } from '../render/decor.js';
+import { DECOR, decorShot, stoneDown } from '../render/decor.js';
 import { firePool } from '../world/fire.js';
 import { LOUD, makeNoise } from '../game/noise.js';
 import { dynamiteBlast, startFlare } from '../game/gadgets.js';
@@ -888,7 +888,7 @@ export function updateMortar(m, dt, p) {
     sfx.boom2(m.tx, m.ty);
     chips(m.tx, m.ty, 16, [0.62, 0.6, 0.56], 4, 320);
     dust(m.tx, m.ty, 10, 90, 1.4, 1);
-    decal(R['grave' + m.gk], m.tx, m.ty, 1.2, [0.7, 0.7, 0.7, 1], [0, 0, 0], 300);
+    stoneDown(m);
     decal(R.hole, m.tx, m.ty, 1.3, [1, 1, 1, 0.8], [0, 0, 0], 40);
     shake(0.25);
     if (d2(m.tx, m.ty, p.x, p.y) < (60 * GK + p.r * 0.3) ** 2)

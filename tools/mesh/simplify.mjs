@@ -49,7 +49,7 @@ export function simplify({ pos, nrm, ao, reg, col, part, idx }, err) {
         b = t[(k + 1) % 3];
       if (rim[a] && rim[b]) continue;
       let far = reg[a] !== reg[b];
-      if (!far && reg[a] === 99) {
+      if (!far && reg[a] >= 98) {
         const p = rgb(a),
           q = rgb(b);
         far = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 0.2;
@@ -76,7 +76,7 @@ export function simplify({ pos, nrm, ao, reg, col, part, idx }, err) {
     let c = Math.max(0, q);
     const dn = 1 - (nrm[a * 3] * nrm[b * 3] + nrm[a * 3 + 1] * nrm[b * 3 + 1] + nrm[a * 3 + 2] * nrm[b * 3 + 2]);
     c += dn * E2 * 5 + ((ao[a] - ao[b]) * err * 3) ** 2;
-    if (reg[a] === 99) {
+    if (reg[a] >= 98) {
       const p = rgb(a),
         r = rgb(b);
       c += ((p[0] - r[0]) ** 2 + (p[1] - r[1]) ** 2 + (p[2] - r[2]) ** 2) * E2 * 45;

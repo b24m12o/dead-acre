@@ -899,7 +899,7 @@ export function render() {
         fl = 0.85 + Math.random() * 0.3;
       quad(R.glow, hx, hy, 0, 0.32 * fl, 0.32 * fl, 0, 0, 0, 0.8, 0.55, 0.07, 0.04, 0);
       quad(R.glow, hx, hy, 0, 0.12 * fl, 0.12 * fl, 0, 0, 0, 1, 1.6, 1.15, 0.8, 0);
-    } else if (!m.rock) quad(R.glow, m.x, m.y - m.z, 0, 0.6, 0.6, 0, 0, 0, 1, 0.35, 0.7, 0.08, 0);
+    } else if (!m.rock && !m.slab) quad(R.glow, m.x, m.y - m.z, 0, 0.6, 0.6, 0, 0, 0, 1, 0.35, 0.7, 0.08, 0);
   // a shorted electrical box's current: a jagged white-blue line from the box to each of the dead it caught, flickering
   // out in under half a second
   for (const z of GS.arcs) {
