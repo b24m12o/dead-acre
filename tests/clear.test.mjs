@@ -19,7 +19,7 @@ export async function run(b) {
     out.first = line(); for (let k = 0; k < 40 && /One/.test(line()); k++) await sleep(150); out.second = line();
     // the generator: nothing at it, then something, with you far off
     const O = GS.obj; step(5); out.cold = genHot(); out.type = O.type;
-    let far = null; for (let k = 0; k < 400 && !far; k++) { const s = freeSpot(300, 900); if (Math.hypot(s[0] - O.x, s[1] - O.y) > viewW * 0.8) far = s; }
+    let far = [O.x, O.y]; for (let y = 200; y < MH * TILE - 200; y += 50) for (let x = 200; x < MW * TILE - 200; x += 50) if (!blockPt(x, y) && Math.hypot(x - O.x, y - O.y) > Math.hypot(far[0] - O.x, far[1] - O.y)) far = [x, y]; // the far end of the map
     GS.P.x = far[0]; GS.P.y = far[1]; cam.x = GS.P.x - viewW / 2; cam.y = GS.P.y - viewH / 2;
     for (let k = 0; k < 4; k++) { const e = makeEnemy('skitter', O.x + 20, O.y + (k - 2) * 8); e.emerge = 1; }
     step(60); out.hot = genHot(); out.hp = O.hp / O.max; out.told = (GS.streakCur || [''])[0]; out.hud = $('objTxt').className;
