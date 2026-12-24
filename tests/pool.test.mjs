@@ -20,7 +20,7 @@ export async function run(b) {
     let n = 0; for (let y = POOL.y0; y < POOL.y1; y++) for (let x = POOL.x0; x < POOL.x1; x++) if (grid[y * MW + x]) n++;
     out.solid = n; out.box = !!blockPt(B.box.x, B.box.y); out.near = B.near;
     // wading, and what says so over the box
-    go(0.3, at(840, 840)); out.you = [P.wade > 5, poolSlow(P)]; GS.nightLive = true; GS.nightDone = false; out.mark = (poolMark() || {}).label; go(0.3); out.dry = [P.wade, poolSlow(P)]; out.told = !!GS.RUN.told.pool;
+    go(0.3, at(840, 840)); out.you = [P.wade > 5, poolSlow(P)]; GS.nightLive = true; GS.nightDone = false; { const k = crystals.find(q => q.pool); out.mark = [aimedThing(k.x, k.y - 8), poolMark()]; } go(0.3); out.dry = [P.wade, poolSlow(P)]; out.told = !!GS.RUN.told.pool;
     // fire
     GS.firePools.length = 0; firePool(800, 850, 40, 9); firePool(1500, 1000, 40, 9); go(0.1); out.fires = GS.firePools.map(f => Math.round(f.x));
     const lit = mk(860, 840); lit.burn = 9; go(0.2); out.lit = lit.burn;
@@ -45,7 +45,7 @@ export async function run(b) {
   const s = JSON.stringify(o);
   check(o.solid === 0 && o.box && o.near > 0, 'the water is blocked, or the box is not there: ' + s);
   check(o.you[0] && o.you[1] < 1 && o.dry[0] === 0 && o.dry[1] === 1, 'wading: ' + s);
-  check(/SHOOT THE BOX/.test(o.mark) && o.told, 'nothing tells you about it: ' + s);
+  check(o.mark[0] === true && o.mark[1] === null && o.told, 'nothing tells you about it: ' + s);
   check(o.fires.length === 1 && o.fires[0] === 1500 && !(o.lit > 0), 'fire in the water: ' + s);
   check(o.stray === 'up' && o.blackout === 'up' && o.shot === 'fall', 'the box: ' + s);
   check(o.live === 'live' && o.fell >= 1, 'the sign: ' + s);

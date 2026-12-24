@@ -49,8 +49,8 @@ export async function run(b) {
     explode(B.x + 30, B.y, 90, 10, false); go(0.5); out.blast = GS.oxy.filter(o => o.st !== 'up').length;
     // over a save, and in the save itself
     const used = GS.RUN.oxy.length; oxyReset(); out.save = [GS.oxy.length + used, (runData().RUN.oxy || []).length === used];
-    // near one: it says what to do
-    fresh(); B = GS.oxy[0]; put(B.x - 60, B.y + 30); go(0.1); GS.state = 'play'; GS.nightLive = true; GS.nightDone = false; out.label = markerList().map(m => m.label).filter(l => /OXYGEN/.test(l));
+    // near one: the radio has said what it's for, the crosshair knows it, and nothing is written over it
+    fresh(); B = GS.oxy[0]; put(B.x - 60, B.y + 30); go(0.1); GS.state = 'play'; GS.nightLive = true; GS.nightDone = false; GS.RUN.told = {}; go(0.2); out.cue = [aimedThing(B.x, B.y - 6), aimedThing(B.x + 90, B.y + 60), !!GS.RUN.told.oxy]; out.label = markerList().map(m => m.label).filter(l => /OXYGEN/.test(l));
     return JSON.stringify(out);
   })()`)
   );
@@ -71,7 +71,7 @@ export async function run(b) {
   check(!o.stray && !o.theirs, 'a round not meant for it leaves it be');
   check(o.blast >= 1, 'a blast beside them sets them off', o.blast);
   check(o.save[0] === 14 && o.save[1], 'what’s used stays used over a Continue', o.save.join());
-  check(o.label.length === 1, 'near one it says what to do', o.label.join());
+  check(o.label.length === 0 && o.cue.join() === 'true,false,true', 'near one, how you know: ' + JSON.stringify([o.label, o.cue]));
   check(!errs.length, 'no errors', errs.join(' | ').slice(0, 300));
   await pg.close();
 }
