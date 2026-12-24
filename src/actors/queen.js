@@ -42,7 +42,7 @@ import { BILE } from '../render/draw-enemies.js';
 import { NOISE, makeNoise, screamAt } from '../game/noise.js';
 import { arenaPhase, bossName } from '../game/boss-flow.js';
 import { chaseTarget } from '../game/chase.js';
-import { pitStep, tickPit } from './grave-pits.js';
+import { pitStep, tickDelve, tickPit } from './grave-pits.js';
 const REAR_LOCK = 0.2; // a charge: its line is settled this long before it goes
 const FOOT_DUST = [0.42, 0.39, 0.35];
 export function updateQueen(e, dt, ux, uy, dist) {
@@ -66,7 +66,7 @@ export function updateQueen(e, dt, ux, uy, dist) {
       banner(ph === 1 ? `${bossName()} is hurt` : `${bossName()} is frenzied`, '', true); // (no how-to in the fight)
       sfx.roar(e.x, e.y);
       shake(0.4);
-      if (e.st !== 'pit') {
+      if (e.st !== 'pit' && e.st !== 'delve') {
         interruptBoss(e);
         e.st = 'roar';
         e.stT = 1.5;
@@ -420,6 +420,12 @@ export function updateQueen(e, dt, ux, uy, dist) {
     return;
   } // hurt, it steps into a second, wider swing: don't walk back in after the first
   if (e.st === 'sprint') return bossSprint(dt, e, ph);
+  if (e.dv && e.st !== 'delve') {
+    e.dv = null;
+    e.under = false;
+    e.z = 0;
+  } // (broken off some way: never left down there)
+  if (e.st === 'delve') return tickDelve(e, dt); // under the hill (grave-pits.js)
   if (e.st === 'pit') return tickPit(e, dt); // in an open grave (grave-pits.js)
   if (e.st === 'act') {
     e.stT -= dt;

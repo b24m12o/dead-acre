@@ -45,6 +45,14 @@ export async function run(b) {
     // the headstone on his back: it takes your rounds until it breaks, and then his back is the weak side
     { const back = d => { const hp = q.hp; q.recT = q.stunT = 0; q.st = 'move'; hurtEnemy(q, d, false, 0, 0, 0, 'bolt', q.x - Math.cos(q.a) * 20, q.y - Math.sin(q.a) * 20); return hp - q.hp; };
       q.hp = q.maxHp * 0.6; q.slabGone = false; q.slab = undefined; out.slab1 = back(20); let n = 1; while (!q.slabGone && n < 400) { back(20); n++; } out.slabN = n; out.slabStun = q.stunT; out.slab2 = back(20); }
+    // kept off, seeing: he goes under the hill and comes up by a grave near you; nothing hits him down there, and he's open after
+    { q.hp = q.maxHp; q.blindT = 0; q.recT = q.stunT = 0; q.st = 'move'; q.z = 0; let g = null;
+      for (let k = 0; k < 6000 && !g; k++) { const x = rand(300, WW - 300), y = rand(300, WH - 300); if (blockPt(x, y) || !reachPt(x, y)) continue; P.x = x; P.y = y; const h = graveBy({ x: 0, y: 0 }); if (h && Math.hypot(h[0] - x, h[1] - y) > 40) g = h; }
+      const px = P.x, py = P.y; for (let k = 0; k < 6000; k++) { const x = px + rand(-600, 600), y = py + rand(-600, 600); if (Math.hypot(x - px, y - py) > 420 && !blockPt(x, y) && reachPt(x, y)) { q.x = x; q.y = y; break; } }
+      quiet(); q.dvT = 0; q.dvF = 0; let from = null, under = 0, hurt = 0, warned = false, t0 = 0;
+      for (let i = 0; i < 60 * 12; i++) { st(1); q.mortT = q.hkT = q.k2T = q.tailT = q.knT = 99; if (q.st !== 'delve') { q.busyT = Math.min(q.busyT, 0); } P.x = px; P.y = py; if (q.st === 'delve' && !from) from = [q.x, q.y];
+        if (q.under) { under++; const hp = q.hp; hurtEnemy(q, 500, false, 1, 0); hurt += hp - q.hp; if (GS.warns.length) warned = true; } if (from && q.st !== 'delve') { t0 = i; break; } }
+      out.delve = !!from; out.under = +(under / 60).toFixed(1); out.uHurt = hurt; out.warned = warned; out.by = Math.round(Math.hypot(q.x - px, q.y - py)); out.dz = q.z; out.openT = q.recT; const hp = q.hp; hurtEnemy(q, 40, false, 1, 0); out.after = hp - q.hp; }
     return out; })()`);
   await pg.close();
   check(
@@ -52,6 +60,10 @@ export async function run(b) {
     `the headstone should guard his back till it breaks: ${o.slab1} a round, ${o.slabN} rounds, then ${o.slab2} (stun ${o.slabStun})`
   );
   check(!o.err, o.err);
+  check(
+    o.delve && o.under > 0.6 && !o.uHurt && o.warned && o.by < 170 && o.dz === 0 && o.openT > 0.6 && o.after > 0,
+    'kept off, he should go under the hill and come up by you: ' + JSON.stringify(o)
+  );
   check(
     o.pits === 3 && o.solid,
     `three open graves should be dug as its night falls, and not walkable: ${o.pits}, solid ${o.solid}`

@@ -636,7 +636,7 @@ export function update(dt) {
     buddyShoot(s, dt, 1);
     budLook(s, p, dt, spd);
   });
-  // a night never hangs: none of its last few in sight for 8 s, nothing more to come, and they all come round just out
+  // a night never hangs, or peters out: none of its last few in sight for 6 s (3, for the last three), nothing more to come, and they all come round just out
   // of sight of you and come for you (a horde's last ones milling where they gathered, one stuck in a yard)
   if (GS.nightLive && !GS.nightDone && !GS.queue.length && !GS.evac && !GS.RUN.tut && !(GS.boss && !GS.boss.dead)) {
     let n = 0,
@@ -653,7 +653,7 @@ export function update(dt) {
         seen = true;
     }
     GS.blankT = n && n <= 12 && !seen ? (GS.blankT || 0) + dt : 0;
-    if (GS.blankT >= 8) {
+    if (GS.blankT >= (n <= 3 ? 3 : 6)) {
       GS.blankT = 0;
       for (const e of GS.enemies) if (!e.dead && e.type !== 'flower' && !sieging(e)) comeRound(e, 420, 620);
       if (GS.horde && !GS.horde.done) GS.horde.alert = true;

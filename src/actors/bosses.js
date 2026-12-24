@@ -1,4 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+import { delveStart } from './grave-pits.js';
 import { CHIEF, chiefChopWall, chiefTick } from './chief-moves.js';
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
@@ -408,7 +409,7 @@ export function slabHit(e, dmg, hx, hy) {
   e.slabGone = true;
   const bx = e.x - Math.cos(e.a) * 30 * GK,
     by = e.y - Math.sin(e.a) * 30 * GK;
-  if (e.st !== 'pit') {
+  if (e.st !== 'pit' && e.st !== 'delve') {
     interruptBoss(e);
     e.st = 'move';
     e.stunT = Math.max(e.stunT || 0, 1.6);
@@ -1067,6 +1068,7 @@ export function bossRoadkill(dist, dt, e, lead, ph, spMul) {
   return;
 }
 export function bossGrave(dist, dt, e, lead, ph) {
+  if (delveStart(e, dist, dt, ph)) return;
   if ((e.knT = (e.knT ?? 4) - dt) <= 0 && dist > GRAVE.knellR * GK) {
     e.knT = GRAVE.knellEvery[ph] * rand(0.9, 1.1);
     // the knell: kept away from, he rings his spade on a headstone and the graves round you open. The ground cracks

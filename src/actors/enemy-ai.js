@@ -597,7 +597,7 @@ export function updateEnemy(e, dt, p) {
     pool(e.x + rand(-6, 6) * GK, e.y + rand(-6, 6) * GK, rand(0.08, 0.15), bloodOf(e), 25); // a crawler drags a smear behind it
   if (e.hp < e.maxHp * 0.5 && Math.random() < dt * 2.5)
     bleed(e.x, e.y, 12, rand(-1, 1), rand(-1, 1), 1, bloodOf(e), 30, 0.8);
-  if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0)) {
+  if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0) && !e.under) {
     const rr2 = e.r + p.r;
     if (!(e.lunge > 0) && d2(e.x, e.y, p.x, p.y) < (rr2 + 22 * GK) ** 2) e.lunge = 0.42;
     if (d2(e.x, e.y, p.x, p.y) < rr2 * rr2) {

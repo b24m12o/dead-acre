@@ -269,7 +269,7 @@ function legWound(e, slow) {
   e.stag = Math.max(e.stag || 0, 0.45);
 }
 export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
-  if (e.dead) return;
+  if (e.dead || e.under) return; // (under: the Gravekeeper, down in his hill)
   if (hx === undefined || hy === undefined) {
     const kl = Math.hypot(kx, ky) || 1;
     hx = e.x - (kx / kl) * (e.r || 14 * GK);
