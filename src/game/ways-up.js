@@ -33,6 +33,7 @@ export const WAY = {
   far: [170, 640],
   wide: 1050,
 };
+const EARTH = [0.42, 0.33, 0.23]; // (what's thrown up out of a grave: soil, not the street's pale dust)
 const RIM = 36; // the row of rock along the pit's north edge (layouts.js quarry); the ramp goes up through x 28 to 32
 
 // which of the two this night is, if either: a plain night of rushes at one of those places
@@ -112,7 +113,7 @@ export function wayUp(SG, n, runners) {
     if (way === 'rim')
       showStreak('They climb up the wall', 'They come over the edge of the pit · falling stones show you where', true);
     else {
-      showStreak('The graves open', 'A headstone shakes before one comes up · keep moving', true);
+      showStreak('The graves open', 'Shoot or shove a loose headstone, and it falls over the hole', true);
       sfx.bell(GS.P.x, GS.P.y);
     }
   }
@@ -140,7 +141,7 @@ function stones(s, n) {
 }
 function shakeStone(s) {
   (GS.shook = GS.shook || new Map()).set(s.i, GS.time);
-  dust(s.x, s.y, 2, 30, 1, 0.5);
+  dust(s.x, s.y, 2, 30, 1, 0.5, EARTH);
   chips(s.x, s.y, 3, [0.36, 0.28, 0.2], 3, 80);
   sfx.dig(s.x, s.y);
 }
@@ -168,7 +169,7 @@ export function cameUp(e, q) {
     e.emRate = 1.3;
     if (!(GS.burst || (GS.burst = [])).some(b => b.x === q.x && b.y === q.y))
       GS.burst.push({ x: q.x, y: q.y, a: rand(-0.35, 0.35), t: GS.time }); // (it stays open: draw-props.js drawFlatPits)
-    dust(q.x, q.y, 6, 60, 1, 0.8);
+    dust(q.x, q.y, 6, 60, 1, 0.8, EARTH);
     chips(q.x, q.y, 6, [0.42, 0.34, 0.24], 4, 200);
     sfx.dig(q.x, q.y);
   }

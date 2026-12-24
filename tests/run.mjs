@@ -38,6 +38,7 @@ const ALL = [
   'truckpark',
   'quarryshot',
   'restock',
+  'headstones',
   'fuel',
   'shootdown',
   'wreck',

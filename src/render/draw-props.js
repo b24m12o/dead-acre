@@ -964,6 +964,7 @@ export function drawCasters() {
 // a boss's thing left lying in the road: in 3D, on its side (its length along the ground, what stood up from it now
 // standing out sideways), its own size at the boss's scale
 function drawLying(o) {
+  if (o.kerb && !GS.SHMODE) drawStreet3D('gravekerb', o.x, o.y + 26, 0, 1, 0, 0, 0, 0, 'k' + o.id);
   if (o.stone) return drawStreet3D(o.m, o.x, o.y, o.a, o.s, 0.94, o.fa, 0, 0, o.id);
   if (!pick3dOn(o.m)) return;
   const c = Math.cos(o.a),

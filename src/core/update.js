@@ -90,6 +90,7 @@ import { tickJourney } from '../game/journey.js';
 import { leaveStop } from '../game/night-flow.js';
 import { hatchFor, openHatch, tickHatches } from '../world/sewers.js';
 import { cameUp, wayUp } from '../game/ways-up.js';
+import { graveShut, tickStones } from '../game/headstones.js';
 import { makePinned } from '../actors/idle.js';
 import { landShove } from '../game/abilities.js';
 // Bodies shove each other apart, the lighter giving way. A fine grid of its own (cells as wide as two walkers) in flat
@@ -397,6 +398,7 @@ export function update(dt) {
   tickFace(dt); // the quarry's last shot
   tickGuard(dt); // the Guard's post at Mill River
   tickOxygen(dt); // St. Mary's oxygen
+  tickStones(dt); // the hill's headstones, going over
   tickHose(dt); // the fire station's hose
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
@@ -802,6 +804,7 @@ export function update(dt) {
           if (GS.state === 'levelup' || GS.state === 'pause') return GS.later.push({ t: 0.3, fn: rise }); // after the cards
           GS.sewerPend = Math.max(0, GS.sewerPend - 1);
           if (GS.state !== 'play' || !GS.nightLive || GS.nightDone) return;
+          if (graveShut(q.s.i)) return make(0, ...spawnPoint()); // (its stone's over it: out of the dark, like the rest)
           const e = make(0, q.x, q.y);
           cameUp(e, q);
         };

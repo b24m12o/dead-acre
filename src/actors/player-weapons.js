@@ -21,6 +21,7 @@ import { hoseAims, hoseShot } from '../game/hose.js';
 import { genShot } from '../game/objective-update.js';
 import { truckCans } from '../game/journey.js';
 import { momentAims } from '../game/moments.js';
+import { stoneAims, stoneShot } from '../game/headstones.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
 import { tanker } from '../world/fuel.js';
 import { WHT, windows } from '../render/blocks.js';
@@ -215,6 +216,7 @@ export function aimPoint(p, gx, gy) {
   oxyAims(look); // St. Mary's oxygen
   hoseAims(look); // the fire station's hose
   momentAims(look); // the diner's chained door, the school bell
+  stoneAims(look); // a headstone dug loose, on the hill
   for (const w of windows || []) if (!w.broke) look(w.x, w.y - 0.6 * TILE, 15, 50); // a lit window: seen over the foot of its wall, so a round fired at it from the side went into the bricks beside it
   for (const c of GS.crates) if (c.landed && !c.open) look(c.x, c.y, 16, 24);
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
@@ -233,6 +235,7 @@ export function aimedThing(gx, gy) {
   faceAims(look);
   oxyAims(look);
   momentAims(look);
+  stoneAims(look);
   if (!on) for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
   if (!on) for (const c of crystals) if (c.alive && c.pool) look(c.x, c.y, 28 * BOX, 44 * BOX);
   const T = on ? null : tanker();
@@ -749,7 +752,7 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
-  if (parkShot(b) || guardShot(b) || oxyShot(b) || hoseShot(b) || faceShot(b)) {
+  if (parkShot(b) || guardShot(b) || oxyShot(b) || hoseShot(b) || faceShot(b) || stoneShot(b)) {
     b.life = 0;
     return;
   } // a chain at the truck stop, a mine at Mill River

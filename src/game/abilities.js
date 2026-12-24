@@ -19,6 +19,7 @@ import { saveMeta } from '../core/settings.js';
 import { chalDone } from './challenges.js';
 import { mouse, moveInput } from '../core/input.js';
 import { makeNoise } from './noise.js';
+import { stoneShove } from './headstones.js';
 export const AB_DEF = {
   ranger: {
     name: 'Mortar strike',
@@ -359,6 +360,7 @@ export function landShove(due = false) {
       }
     } else if (shoveEnemy(e, dx, dy)) n++;
   }
+  n += stoneShove(P.x, P.y, a);
   sfx.thump(P.x, P.y);
   shake(n ? 0.14 : 0.06);
   for (const k of [-0.6, 0, 0.6])
