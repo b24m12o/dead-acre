@@ -9,6 +9,9 @@
 import { GS } from '../core/gs.js';
 
 const T = 0.2; // how long a jump takes to ease out (or as long as asked: e._ease, set where one pose is swapped for another)
+const QUICK = 12, // the fastest a joint's own turn is carried on into an ease, radians a second
+  STILL = [0, 0, 0],
+  ONE = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 // rotation of a row (its 3×3 without the bone's scale), and the joint the row carries (where rest[b] lands)
 const mTm = (A, B) => {
     // Aᵀ·B
@@ -265,8 +268,12 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
       t,
       nb,
       last: null,
+      back: null,
       spare: null,
       off: null,
+      vel: null,
+      prv: null,
+      pdt: 0,
       t0: 0,
       cur: null,
       J: j0,
@@ -276,7 +283,9 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     };
   const loc = S.spare || new Float64Array(nb * 9);
   localsInto(loc, R, par, nb);
-  S.spare = S.last;
+  // (three turned about: this frame's, the last's and the one before it)
+  S.spare = S.back;
+  S.back = S.last;
   if (fresh) {
     S.last = loc;
     return;
@@ -288,7 +297,8 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     haul = !hero && (e.crawl || e.half) && e.dying === undefined && !(e.cfall > 0), // (dragging itself on, its hands are quick too, and hold where they're put: its arms are fig3d.js's haulArms' to smooth)
     swap = hero && e._sw && !quick, // (changing guns: his hands go where they go, one with each gun)
     load = hero && !quick && e.reload > 0, // (nor is the hand at a reload: out to the pouch and back, the bolt snatched back and let go)
-    own = quick ? (e.throwLite ? 10 : 6) : haul || swap ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
+    club = !hero && e.lunge > 0 && e.type === 'beetle', // (a brute's blow comes over that quick too)
+    own = quick ? (e.throwLite ? 10 : 6) : haul || swap || club ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
     fling = Math.cos(Math.min(3, Math.max(quick && dt > 0 ? 2.5 : 1.1, 66 * dt))); // (the wind-up turns his forearm over in a few frames)
   const ask = e._ease || 0;
@@ -314,22 +324,33 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   if (jump) {
     // from here, what it was showing: each joint's turn from the new one back to where it was (the hips' left be:
     // where the body faces is the game's)
+    // (and how fast each was turning as it was shown, carried on into the ease: from a dead stop each time, a move quick
+    // enough to be taken for a jump some frames running stood still for all of them, then leapt)
+    const older = S.spare,
+      pdt = S.pdt || 0;
     S.off = [];
+    S.vel = [];
     S.own = all ? 99 : own; // (the arms left out of it)
     for (let b = 0; b < nb; b++) {
       const shown = S.cur ? S.cur[b] : at9(S.last, b);
-      S.off[b] =
-        (b || !hero) && !(b && (lost >> b) & 1) && !armOf(b, S.own)
-          ? logR(mm(shown, mTm(at9(loc, b), [1, 0, 0, 0, 1, 0, 0, 0, 1])))
-          : [0, 0, 0];
+      S.off[b] = S.vel[b] = STILL;
+      if (!(b || !hero) || (b && (lost >> b) & 1) || armOf(b, S.own)) continue;
+      S.off[b] = logR(mm(shown, mTm(at9(loc, b), ONE)));
+      const p = S.cur ? S.prv && S.prv[b] : older && at9(older, b);
+      if (!p || !(pdt > 0)) continue;
+      const v = logR(mm(shown, mTm(p, ONE))),
+        k = Math.min(1 / pdt, QUICK / (Math.hypot(v[0], v[1], v[2]) || 1));
+      S.vel[b] = [v[0] * k, v[1] * k, v[2] * k];
     }
     const c = S.cJ || S.J;
     S.offJ = hero ? null : [c[0] - j0[0], c[1] - j0[1], c[2] - j0[2]];
-    S.t0 = t;
+    S.t0 = t - dt; // (on its way already this frame)
     S.T = ask || T;
   }
   S.last = loc;
   S.J = j0;
+  S.prv = S.cur;
+  S.pdt = dt;
   S.cur = S.cJ = null;
   if (!S.off) return;
   // (from here, rare: a jump being eased out)
@@ -338,7 +359,8 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     S.off = null;
     return;
   }
-  const f = (1 - u) * (1 - u) * (1 + 2 * u); // (eased out: smooth at both ends)
+  const f = (1 - u) * (1 - u) * (1 + 2 * u), // (eased out: smooth at both ends)
+    g = (t - S.t0) * (1 - u) * (1 - u); // (and its own way carried on, dying away)
   S.f = f;
   S.dt = dt;
   // the skeleton put back together, hips out: each joint's turn the new one turned back toward the old by f
@@ -353,7 +375,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   for (let b = 0; b < nb; b++)
     cur[b] =
       (b || !hero) && !(armOf(b, S.own) && armOf(b, own))
-        ? mm(expR(S.off[b].map(x => x * f)), at9(loc, b))
+        ? mm(expR(S.off[b].map((x, i) => x * f + S.vel[b][i] * g)), at9(loc, b))
         : at9(loc, b);
   if (S.offJ) S.cJ = [j0[0] + S.offJ[0] * f, j0[1] + S.offJ[1] * f, j0[2] + S.offJ[2] * f];
   const c = S.cJ || j0;

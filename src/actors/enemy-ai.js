@@ -1,13 +1,14 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { thaw } from '../game/truckpark.js';
 import { riverBetween } from '../game/drawbridge.js';
+import { BLOW, SWIPE } from './enemy-shape.js';
 import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
 import { GK, strideLen } from '../core/scale.js';
 import { PILE, pileAt } from '../world/piles.js';
 import { seenFrom } from '../world/lights.js';
 import { GS } from '../core/gs.js';
-import { TAU, angDiff, orNum, clamp, d2, damp, rand, randi } from '../core/util.js';
+import { TAU, angDiff, orNum, clamp, d2, damp, lerp, rand, randi } from '../core/util.js';
 import { saveMeta } from '../core/settings.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
@@ -620,7 +621,29 @@ export function updateEnemy(e, dt, p) {
     bleed(e.x, e.y, 12, rand(-1, 1), rand(-1, 1), 1, bloodOf(e), 30, 0.8);
   if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0) && !e.under) {
     const rr2 = e.r + p.r;
-    if (!(e.lunge > 0) && d2(e.x, e.y, p.x, p.y) < (rr2 + 22 * GK) ** 2) e.lunge = 0.42;
+    // (body to body, not one inside the other: pushed in from behind, or come in too fast to stop, it's eased back out)
+    if (stays(e)) {
+      const dx = e.x - p.x,
+        dy = e.y - p.y,
+        dl = Math.hypot(dx, dy) || 1,
+        inn = rr2 * 0.94 - dl;
+      if (inn > 0) {
+        const k = (inn * damp(14, dt)) / dl;
+        e.x += dx * k;
+        e.y += dy * k;
+      }
+    }
+    // (at arm's reach it swipes, draws back and swipes again, and always as you're open to be hit: one swipe ran into the
+    // next without a stop)
+    if (
+      !(e.lunge > 0) &&
+      d2(e.x, e.y, p.x, p.y) < (rr2 + 22 * GK) ** 2 &&
+      (!(GS.time < e.swipeT) || (p.inv > 0 && p.inv < (e.type === 'beetle' ? 0.32 : 0.2)))
+    ) {
+      e.lunge = e.type === 'beetle' ? BLOW : SWIPE;
+      e.swS = -(e.swS || 1); // (a brute's one arm, then its other)
+      e.swipeT = GS.time + rand(0.65, 0.95);
+    }
     if (d2(e.x, e.y, p.x, p.y) < rr2 * rr2) {
       if (e.st === 'bash') {
         const dx = p.x - e.x,
@@ -631,7 +654,7 @@ export function updateEnemy(e, dt, p) {
         e.st = 'move';
         e.stT = 1.6;
       }
-      hurtPlayer(
+      const hit = hurtPlayer(
         e.dmg *
           (e.st === 'charge' ? 1.5 * bigHit(e) : e.shield ? 1.3 : 1) *
           (e.lost && e.lost[0] && e.lost[1] ? 0.5 : e.lost && (e.lost[0] || e.lost[1]) ? 0.8 : 1),
@@ -640,12 +663,16 @@ export function updateEnemy(e, dt, p) {
         undefined,
         e.type === 'queen' && (e.st === 'move' || e.st === 'roar') // a boss walking into you: a bump, not an attack
       );
-      if (e.type !== 'queen') {
+      const st = stays(e);
+      if (hit && st) e.landT = GS.time;
+      if (e.type !== 'queen' && (hit || !st)) {
+        // (one that stays by you gives a half step at most: thrown back off you, it bobbed in and out like a ball)
         const dx = e.x - p.x,
           dy = e.y - p.y,
-          dl = Math.hypot(dx, dy) || 1;
-        e.kx += (dx / dl) * 300 * GK;
-        e.ky += (dy / dl) * 300 * GK;
+          dl = Math.hypot(dx, dy) || 1,
+          k = (st ? 90 : 300) * GK;
+        e.kx += (dx / dl) * k;
+        e.ky += (dy / dl) * k;
       }
       if ((e.st === 'leap' && e.type !== 'queen') || e.st === 'charge') {
         e.st = 'move';
@@ -656,6 +683,11 @@ export function updateEnemy(e, dt, p) {
   }
 }
 
+// one of the ordinary dead on its feet, or a brute: by you, it stays by you
+const stays = e => (e.type === 'skitter' || e.type === 'beetle') && !e.shield && !e.hr && !e.crawl && !(e.down > 0);
+// how much of its pace it comes on at, dist from you: none at arm's reach, nor for a moment once its blow has landed
+// (your chance to get clear)
+const comeOn = (e, dist, rr) => (GS.time - e.landT < 0.4 ? 0 : clamp((dist - rr * 0.92) / (rr * 0.4), 0, 1));
 // the elite runner's swipe landed: it turns and goes, away from you and off to the side your light isn't on
 function hrOut(e, p) {
   const ax = Math.cos(p.aimA || 0),
@@ -909,6 +941,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
           rate = 9;
           break;
         }
+        let near = 1;
         if (e.st === 'leap') {
           tvx = e.lx * 400 * GK;
           tvy = e.ly * 400 * GK;
@@ -927,7 +960,12 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
             if (Math.random() < 0.5) sfx.groan(e.x, e.y);
           }
         } else {
-          const w = Math.sin(GS.time * (e.run ? 3 : 1.1) + e.id) * (e.run ? 0.3 : 0.45),
+          // (by you it comes straight in and stops at arm's reach: weaving, and too heavy to stop, it went round and round you)
+          const on = stays(e) && aware && e.los && em && !ot && !fd && !lure, // (it's you it's coming for, not a body or a window)
+            rr = e.r + p.r,
+            by = on ? clamp((dist - rr) / (70 * GK), 0, 1) : 1,
+            halt = on ? comeOn(e, dist, rr) : 1,
+            w = Math.sin(GS.time * (e.run ? 3 : 1.1) + e.id) * (e.run ? 0.3 : 0.45) * by,
             c = Math.cos(w),
             s = Math.sin(w),
             lurch = e.run
@@ -935,16 +973,17 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
               : e.limp
                 ? 0.3 + Math.pow(Math.abs(Math.sin((e.stride || 0) * Math.PI)), 2) * 1.45
                 : 0.6 + Math.abs(Math.sin((e.stride || 0) * Math.PI)) * 0.6;
-          tvx = (ux * c - uy * s) * e.sp * lurch;
-          tvy = (ux * s + uy * c) * e.sp * lurch;
+          tvx = (ux * c - uy * s) * e.sp * lurch * halt;
+          tvy = (ux * s + uy * c) * e.sp * lurch * halt;
+          near = by;
           // (not at a body it's going to feed on, or a window: it threw itself clean over it, came back, and did it again)
-          if (em && !fd && e.los && dist < (e.run ? 120 : 64) * GK && e.stT <= 0) {
+          if (em && !fd && e.los && dist < (e.run ? 120 : 64) * GK && dist > rr * 1.25 && e.stT <= 0) {
             e.st = 'crouch';
             e.stT = e.run ? 0.28 : 0.3;
           } /* runners get a readable beat before the lunge too */
           if (Math.random() < dt * 0.06) sfx.groan(e.x, e.y);
         }
-        rate = e.run ? 7 : 3;
+        rate = lerp(10, e.run ? 7 : 3, near);
         break;
       }
       case 'hopper': {
@@ -1134,7 +1173,7 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
           face = Math.atan2(p.y - e.y, p.x - e.x);
           if (e.stT <= 0) {
             e.st = 'charge';
-            e.stT = 0.85;
+            e.stT = 0.9;
             e.lx = Math.cos(face);
             e.ly = Math.sin(face);
             shake(0.1);
@@ -1143,8 +1182,9 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
         } else if (e.st === 'charge') {
           tvx = e.lx * 560 * GK;
           tvy = e.ly * 560 * GK;
-          e.vx = tvx;
-          e.vy = tvy;
+          // (three or four strides' push to get all that weight going, not at full tilt from the first frame)
+          e.vx += (tvx - e.vx) * damp(16, dt);
+          e.vy += (tvy - e.vy) * damp(16, dt);
           face = Math.atan2(e.ly, e.lx);
           if (Math.random() < 0.5) dust(e.x, e.y, 1, 20, 0.6, 0.6);
           if (e.stT <= 0) {
@@ -1158,8 +1198,9 @@ function moveKind(e, dt, p, pd2, allAw, sees, lure, aware, ot, fd, ux, uy, dist,
             e.stT = rand(2, 3);
           }
         } else {
-          tvx = ux * e.sp;
-          tvy = uy * e.sp;
+          const on = aware && e.los && em && !ot && !fd && !lure ? comeOn(e, dist, e.r + p.r) : 1;
+          tvx = ux * e.sp * on;
+          tvy = uy * e.sp * on;
           if (em && e.los && dist < 420 * GK && dist > 100 * GK && e.stT <= 0) {
             e.st = 'rear';
             e.stT = 0.7;
