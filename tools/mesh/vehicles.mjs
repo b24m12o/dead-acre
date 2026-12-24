@@ -8,7 +8,7 @@
 // Regions (fig3d.js colours them): 30 its paint (each car its own), 31 glass, 32 black trim, grille and bumpers,
 // 33 tyres, 34 headlamps, 35 tail lamps (and a light bar's red), 36 white panels (a police car's doors and roof),
 // 37 a pickup's bed liner, 38 aluminium (a tank, the wheels), 39 a fuel truck's red, 40 burnt-out metal,
-// 41 a box truck's grey box, 44 a light bar's blue.
+// 41 a box truck's grey box, 44 a light bar's blue, 57 olive paint, 58 steel plate, 59 plate in red primer.
 import { REGION } from './humanoid.mjs';
 
 const BONES = [
@@ -333,6 +333,87 @@ int extraReg(vec3 p, vec3 n){ if(tank(p)<0.4&&p.z>11.6) return abs(p.z-21.5)<1.1
     }
   ),
 };
+// the truck you leave by (journey.js: c.rig): the box truck, made ready for the dead by whoever drives it. A ram of welded
+// plate on its nose, a V to throw them aside, with sharpened bars along it; steel bars over the windscreen and the side
+// windows; plate bolted over its cab, along its flanks down over the wheels, and wherever its box was torn; a rack of
+// lamps. On its roof the track the gun's turntable runs in (tools/mesh/truckgun.mjs), and lashed down ahead of that a
+// spare wheel, two crates of belts, a rolled tarpaulin and a coil of cable. The ladder, the filler necks and the doors
+// are where the plain one has them. NOSE: how far the ram stands out ahead of the bumper (journey.js)
+// Regions of its own: 57 olive paint, 58 bare steel plate, 59 plate in red primer
+const RIG_GLSL = `const float LADY=${f(LADY)};
+vec3 gCol;
+float box0(vec3 p){ float d=sbx(p,vec3(-14.5,0.0,34.0),vec3(46.5,21.6,20.5),1.0);
+  d+=0.3*smoothstep(0.75,1.0,abs(fract((p.x+61.0)/6.4)*2.0-1.0))*step(abs(p.y),20.6)*step(53.5,p.z);
+  return d+0.25*exp(-pow(p.y,2.0)/0.12)*step(p.x,-60.0); }
+float bolts(vec3 p, vec3 c, vec2 h, float r){ vec2 q=abs(abs(p.xz-c.xz)-h); return length(vec3(q,p.y-c.y))-r; } /* one at each corner of a plate on its side */
+// the ram: two plates meeting at a prow, leaning back as they go up, a cutting edge along the foot, and struts behind
+vec2 ramN(){ return normalize(vec2(23.0,10.0)); }
+float ram(vec3 p){ vec2 q=vec2(p.x+(p.z-2.0)*0.22,abs(p.y)); vec2 n=ramN(); float a=dot(q-vec2(72.5,0.0),n), b=dot(q-vec2(72.5,0.0),vec2(-n.y,n.x));
+  float d=max(max(abs(a)-0.75,abs(p.z-9.0)-7.4),max(-b-0.4,b-25.6)); d=min(d,max(max(abs(a-0.7)-0.9,abs(p.z-3.0)-1.4),max(-b-0.4,b-25.6)));
+  d=min(d,max(max(abs(a+0.6)-1.0,abs(p.z-15.6)-1.0),max(-b-0.4,b-25.6)));
+  vec3 s=vec3(p.x,abs(p.y),p.z); d=min(d,sdCap(s,vec3(60.0,9.0,7.0),vec3(66.0,9.0,8.0),1.5,1.5)); return min(d,sdCap(s,vec3(58.0,18.6,8.0),vec3(63.4,19.6,8.0),1.5,1.5)); }
+float spikes(vec3 p){ float d=1e3; vec3 q=vec3(p.x,abs(p.y),p.z); vec2 n=ramN(); for(int i=0;i<4;i++){ float b=3.0+float(i)*6.4; vec2 o=vec2(72.5-2.0,0.0)+vec2(-n.y,n.x)*b; d=min(d,sdCap(q,vec3(o,11.6),vec3(o+n*6.2,12.4),0.95,0.2)); } return d; }
+// the cage over the windscreen, standing a hand off the glass, on its rake
+float cage(vec3 p){ vec2 q=p.xz-vec2(56.5,20.0); float a=dot(q,vec2(0.9627,0.2707))-1.6, b=dot(q,vec2(-0.2707,0.9627)); float ay=abs(p.y);
+  float fr=max(max(abs(a)-0.6,abs(b-8.0)-9.4),ay-18.2); float hole=max(abs(b-8.0)-6.6,ay-16.4); float bar=min(abs(fract(p.y/4.7+0.5)-0.5)*4.7-0.75,abs(b-8.0)-0.7);
+  float d=max(fr,-max(hole,-bar)); return min(d,sbx(vec3(p.x,ay,p.z),vec3(55.0,17.6,19.4),vec3(2.4,0.9,1.0),0.3)); }
+float cabPlate(vec3 p){ float d=sbx(p,vec3(42.8,0.0,36.5),vec3(7.6,14.6,0.7),0.3); vec2 q=abs(abs(p.xy-vec2(42.8,0.0))-vec2(6.2,12.8)); d=min(d,length(vec3(q,p.z-37.3))-0.75); return min(d,sbx(p,vec3(51.4,0.0,37.9),vec3(0.8,15.0,0.6),0.2)); }
+float lampY(float y){ return abs(abs(y)-8.2)-4.0; } /* four, two either side */
+float lamps(vec3 p){ vec3 q=vec3(p.x-50.4,lampY(p.y),p.z-40.4); return max(length(q.yz)-2.7,abs(q.x-0.9)-2.0)-0.2; }
+float skirt(vec3 p){ float ay=abs(p.y), x=p.x; float y0=22.5+0.35*step(abs(fract((x+60.0)/9.5)-0.5),0.07); float a=max(abs(x+41.0)-19.0,abs(p.z-11.0)-7.6), b=max(abs(x-13.0)-15.0,abs(p.z-11.0)-7.6);
+  float d=max(min(a,b),abs(ay-y0)-0.6); return min(d,max(max(abs(ay-21.8)-1.2,abs(p.z-17.6)-0.8),min(abs(x+41.0)-19.0,abs(x-13.0)-15.0))); }
+float patch1(vec3 p){ float s=p.y; float d=1e3; vec3 q=vec3(p.x,abs(p.y),p.z); // bolted over where the box was torn: not the same on its two sides
+  if(s>0.0){ d=min(d,sbx(q,vec3(17.0,21.8,36.0),vec3(10.0,0.8,9.0),0.2)); d=min(d,bolts(q,vec3(17.0,22.6,36.0),vec2(8.4,7.4),0.8)); d=min(d,sbx(q,vec3(-44.0,21.8,33.0),vec3(11.0,0.8,7.0),0.2)); d=min(d,bolts(q,vec3(-44.0,22.6,33.0),vec2(9.4,5.4),0.8)); }
+  else { d=min(d,sbx(q,vec3(10.0,21.8,34.0),vec3(13.0,0.8,7.6),0.2)); d=min(d,bolts(q,vec3(10.0,22.6,34.0),vec2(11.4,6.0),0.8)); d=min(d,sbx(q,vec3(-38.0,21.8,38.0),vec3(9.0,0.8,9.0),0.2)); d=min(d,bolts(q,vec3(-38.0,22.6,38.0),vec2(7.4,7.4),0.8)); }
+  return d; }
+float patch2(vec3 p){ float d=1e3; vec3 q=vec3(p.x,abs(p.y),p.z); if(p.y>0.0){ d=sbx(q,vec3(-14.0,21.7,40.0),vec3(12.0,0.8,8.0),0.2); d=min(d,bolts(q,vec3(-14.0,22.5,40.0),vec2(10.4,6.4),0.8)); }
+  else { d=sbx(q,vec3(-15.0,21.7,30.0),vec3(10.0,0.8,8.0),0.2); d=min(d,bolts(q,vec3(-15.0,22.5,30.0),vec2(8.4,6.4),0.8)); }
+  return min(d,sbx(p,vec3(-61.0,-11.0,33.0),vec3(0.7,7.4,10.0),0.2)); } // and one on a back door, by the ladder
+float track(vec3 p){ float r=length(p.xy-vec2(-30.0,0.0)); float d=max(abs(r-18.6)-1.1,abs(p.z-54.8)-0.8); float a=atan(p.y,p.x+30.0)*2.5465; vec2 c=vec2((fract(a)-0.5)*18.6/2.5465,r-19.4); return min(d,sbx(vec3(c,p.z),vec3(0.0,0.0,54.8),vec3(1.7,1.5,0.7),0.2)); } // the turntable's track, on sixteen feet
+float hub(vec3 p){ vec3 q=p-vec3(20.0,-10.5,57.2); float r=length(q.xy); return min(max(r-4.3,abs(q.z+0.3)-0.8),max(r-1.6,abs(q.z)-1.4)); }
+float wheel(vec3 p){ vec3 q=p-vec3(20.0,-10.5,57.2); vec2 w=vec2(length(q.xy)-5.3,q.z); return min(hub(p),length(max(abs(w)-vec2(0.7,1.5),0.0))-1.0); }
+float crates(vec3 p){ float d=sbx(p,vec3(19.0,9.6,57.4),vec3(8.4,3.7,3.0),0.3); vec3 q=p-vec3(5.4,10.6,57.4); q.xy=vec2(0.985*q.x+0.174*q.y,-0.174*q.x+0.985*q.y); return min(d,sbx(q,vec3(0.0),vec3(3.7,7.6,3.0),0.3)); }
+float straps(vec3 p){ float d=max(crates(p)-0.35,min(abs(abs(p.x-19.0)-4.6)-0.6,max(abs(abs(p.y-10.6)-3.6)-0.6,p.x-11.0))); return max(d,54.0-p.z); }
+float tarp(vec3 p){ float d=sdCap(p,vec3(28.4,-15.0,57.0),vec3(28.4,14.0,57.0),2.5,2.6); return d-0.25*fbm(p.yz*0.5); }
+float ties(vec3 p){ return max(length(p.xz-vec2(28.4,57.0))-3.1,abs(abs(p.y)-8.0)-0.6); }
+float coil(vec3 p){ vec3 q=p-vec3(5.5,-11.0,55.6); float r=length(q.xy); return min(length(vec2(r-4.6,q.z))-1.0,min(length(vec2(r-4.0,q.z-1.4))-1.0,length(vec2(r-3.1,q.z-0.1))-0.9)); }
+float cargo(vec3 p){ return min(min(min(wheel(p),crates(p)),min(straps(p),tarp(p))),min(ties(p),coil(p))); }
+float steel(vec3 p){ return min(min(min(ram(p),spikes(p)),min(cage(p),cabPlate(p))),min(min(skirt(p),patch1(p)),track(p))); }
+float plain(vec3 p){ float d=1e3;
+  ${rails(-6.0, 52.0, 12.0)}
+  d=min(d,sbx(p,vec3(61.0,0.0,6.2),vec3(1.5,19.0,2.4),0.8)); d=min(d,sbx(p,vec3(-62.0,0.0,6.4),vec3(1.6,19.0,1.6),0.6));
+  { vec3 q=vec3(p.x+12.0,abs(p.y),p.z); d=min(d,sbx(q,vec3(0.0,19.6,8.4),vec3(8.0,4.6,4.2),1.6)); d=min(d,sdCap(q,vec3(0.0,23.3,12.0),vec3(0.0,23.6,15.4),1.15,1.35)); }
+  for(int s=-1;s<=1;s+=2) d=min(d,sbx(p,vec3(-62.6,LADY+float(s)*5.0,31.0),vec3(0.55,0.55,23.0),0.3));
+  { float z=clamp(floor((p.z-12.0)/6.0+0.5),0.0,6.0)*6.0+12.0; vec2 q=vec2(p.x+62.6,p.z-z); d=min(d,max(length(q)-0.5,abs(p.y-LADY)-5.0)); }
+  return d; }
+float extra(vec3 p){ return min(min(box0(p),plain(p)),min(min(steel(p),patch2(p)),min(lamps(p),cargo(p)))); }
+int extraReg(vec3 p, vec3 n){ float m=extra(p)+0.06; gCol=vec3(0.1);
+  if(lamps(p)<=m) return n.x>0.5&&length(vec2(lampY(p.y),p.z-40.4))<2.3?34:32;
+  if(cargo(p)<=m){ float g=fbm(p.xy*0.5+p.z*0.4);
+    if(straps(p)<=m||ties(p)<=m){ gCol=hx(0x26241f); return 99; }
+    if(wheel(p)<=m) return hub(p)<=m?38:33;
+    if(crates(p)<=m){ gCol=mix(hx(0x7d8354),hx(0x5f6540),g); return 99; }
+    if(tarp(p)<=m){ gCol=mix(hx(0x8c8264),hx(0x6b634b),g); return 99; }
+    gCol=mix(hx(0x4c4a46),hx(0x2c2b29),g); return 99; }
+  if(patch2(p)<=m) return 59;
+  if(steel(p)<=m) return 58;
+  if(p.x<-61.9&&p.z>8.5&&abs(p.y-LADY)<6.0) return 38;
+  if(abs(p.x+12.0)<8.6&&abs(p.y)>14.8&&p.z<12.75) return 38;
+  if(abs(p.x+12.0)<2.2&&abs(p.y)>21.75&&p.z<17.5) return 32;
+  if(p.z<13.6) return 32; if(n.x<-0.5&&p.z<16.5&&abs(p.y)>17.0) return 35;
+  return p.x>60.0?32:57; }`;
+const RIG_DOORS = cabDoors(false)
+  .replace('float doors(vec3 p){', 'float doors0(vec3 p){')
+  .replace('int doorReg(vec3 p, vec3 n){', 'int doorReg(vec3 p, vec3 n){ if(bars(p)<doors0(p)+0.05) return 58;') // prettier-ignore
+  .replace(
+    'float doorHole',
+    `float bars(vec3 p){ vec3 q=vec3(p.x-DX,abs(p.y)-(W-0.7),p.z-27.2); float d=max(max(abs(q.x)-8.2,abs(q.z)-6.6),abs(q.y)-0.55);
+  float hole=max(abs(q.x)-6.9,abs(q.z)-5.2), bar=min(abs(fract(q.x/4.6+0.5)-0.5)*4.6-0.7,1e3); d=max(d,-max(hole,-bar)); // bars over its window
+  return min(d,max(max(abs(q.x)-7.6,abs(p.z-12.6)-5.0),abs(abs(p.y)-W-0.2)-0.5)); } // and a plate on its panel
+float doors(vec3 p){ return min(doors0(p),bars(p)); }
+float doorHole`
+  );
+TRUCKS.v_rig = vehicle({ ...CAB, AX: [46.0, -28.0, -40.0], PAINT: 30 }, { glsl: RIG_GLSL, doors: RIG_DOORS });
 // Engine 4, the Fire Chief's (boss-flow.js engineIn): the box truck's cab with a fire engine behind it, its body red
 // with roll-up aluminium lockers down both sides and a white band under them, a ladder racked along its roof, a red
 // light bar on the cab and a chrome bumper. Its two cab doors are pieces of their own on bones of their own, hinged at
@@ -430,6 +511,17 @@ export const VEHICLES = {
         [63, 26, 57],
       ],
       1.05
+    ),
+    BONES: DOOR_BONES,
+  },
+  v_rig: {
+    ...model(
+      TRUCKS.v_rig,
+      [
+        [-65, -26, -0.5],
+        [80, 26, 62],
+      ],
+      0.95
     ),
     BONES: DOOR_BONES,
   },

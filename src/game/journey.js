@@ -15,7 +15,7 @@ import { GARAGE, MH, MW, ROAD, RY, TILE, WH, WW, cars, fires, grid, isWall, lamp
 import { breakTile } from '../world/physics.js';
 import { GUN_HEAT } from './evac-ride.js';
 import { ZOOM, addLight, viewH, viewW } from '../render/sprites.js';
-import { CLING } from './truck-dims.js';
+import { CLING, RIG_NOSE } from './truck-dims.js';
 import { atCab, cabHold, cabSpeedK, cabStart, tickCab } from './cab.js';
 import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
@@ -38,7 +38,8 @@ import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
 import { carTop, pourU } from '../render/fig3d.js';
-import { GUN_U, LADDER, PICK, climbAt, gunSpot } from '../render/ladder.js';
+import { GUN_U, LADDER, climbAt } from '../render/ladder.js';
+import { gunTurn, holdOf, setTruckGun, truckGunShot } from './truckgun.js';
 
 export const journeyOn = () => !!(GS.RUN && GS.RUN.journey && !GS.RUN.hm && !GS.RUN.practice);
 export const stopNow = () => (GS.RUN && Number.isInteger(GS.RUN.stop) ? GS.RUN.stop : stopAt(GS.wave + 1));
@@ -198,6 +199,7 @@ export function callTruck(now = false) {
   }
   GS.truck = Object.assign(t, {
     truck: true,
+    rig: true, // (made ready for the dead: its model, fig3d.js vehOf)
     hp: 1,
     max: 1,
     lights: true,
@@ -226,6 +228,7 @@ function garageTruck() {
     drive: false,
     parked: false,
     truck: true,
+    rig: true,
     hp: 1,
     max: 1,
     lights: false,
@@ -782,7 +785,7 @@ function stepAside(T, o, dt) {
     u = (o.x - T.x) * c + (o.y - T.y) * s,
     v = -(o.x - T.x) * s + (o.y - T.y) * c,
     hv = TW_ / 2 + o.r + 5;
-  if (u < TL / 2 - 12 || u > TL / 2 + 34 || Math.abs(v) >= hv || o.down > 0) return;
+  if (u < TL / 2 - 12 || u > TL / 2 + RIG_NOSE + 30 || Math.abs(v) >= hv || o.down > 0) return;
   const ok = sd => !blockPt(T.x + u * c - sd * hv * s, T.y + u * s + sd * hv * c),
     near = v < 0 ? -1 : 1,
     sd = ok(near) || !ok(-near) ? near : -near,
@@ -828,7 +831,7 @@ function keepOff(T, P) {
     ry = P.y - T.y,
     u = rx * c + ry * s,
     v = -rx * s + ry * c,
-    hu = TL / 2 + P.r * 0.6,
+    hu = TL / 2 + (u > 0 ? RIG_NOSE : 0) + P.r * 0.6,
     hv = TW_ / 2 + P.r * 0.6;
   if (Math.abs(u) < hu && Math.abs(v) < hv) {
     let nu = u,
@@ -867,6 +870,7 @@ export function jumpDown(T) {
   if (!at) at = [T.x - c * (TL / 2 + 26), T.y - s * (TL / 2 + 26)];
   for (const z of GS.enemies) z.cling = null;
   P.ride = false;
+  P.hmg = null;
   P.x = at[0];
   P.y = at[1];
   P.vx = P.vy = 0;
@@ -880,7 +884,7 @@ export function jumpDown(T) {
 // one frame of climbing aboard; true when he's at the gun and it can go
 function climbTick(T, P, dt) {
   // climbing on: round to the ladder up its back doors, up it and over onto the roof (render/ladder.js has where all of
-  // him is, moment by moment; fig3d.js poses him by it: P._lad), along the roof, and the truck's gun up off it
+  // him is, moment by moment; fig3d.js poses him by it: P._lad), along the roof, and onto the truck's gun (truckgun.js)
   const C = T.climb,
     L = LADDER,
     c = Math.cos(T.a),
@@ -935,8 +939,8 @@ function climbTick(T, P, dt) {
       else noise(0.05, 0.05, 800 + A.feet[on][2] * 7, 300, 'bandpass');
     C.toe = A.toe;
   } else {
-    // up: along the roof to the truck's gun, and it up off the roof into his hands (his own away: fig3d.js), and round
-    // with it to where you aim
+    // up: along the roof onto the floor the truck's gun turns on, his hands to its grips (his own gun away: fig3d.js),
+    // and round with it to where you aim
     const [tx, ty] = at(...climbAt(L.time).hip),
       [gx, gy] = at(GUN_U, 0),
       a = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x),
@@ -950,9 +954,10 @@ function climbTick(T, P, dt) {
     P._onGun = clamp((tU - L.time - L.walk) / L.gun, 0, 1);
     C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * (P._onGun < 0.6 ? 0 : damp(9, dt)); // (looking where he's going, then round to the aim)
     P.aimA = P.bodyA = C.aim;
-    if (P._onGun >= 0.45 && !C.gun) {
+    setTruckGun(T, P, holdOf(P._onGun), 0);
+    if (P._onGun >= 0.5 && !C.gun) {
       C.gun = true;
-      sfx.ammo(); // (its belt, as he picks it up)
+      sfx.pump(); // (he racks it)
     }
     if (P._onGun >= 1) {
       // and it sets off once everyone's in the cab and its doors are shut (whoever can't get there is hauled in)
@@ -969,14 +974,6 @@ function climbTick(T, P, dt) {
   C.face += angDiff(C.face, to) * damp(10, dt);
   P.aimA = P.bodyA = C.face;
   return false;
-}
-// the truck's gun, while nobody has it: lying up on the roof by where you stand to it, on its bipod (draw-props.js
-// draws it there, and he picks it up from there: fig3d.js)
-export function roofGun() {
-  const T = GS.truck,
-    P = GS.P;
-  if (!T || T.gone || !P || P.ride === 'truck' || P._onGun >= PICK || (P._climbZ > 0 && !T.climb)) return null;
-  return gunSpot(T);
 }
 function tickTruck(dt) {
   const T = GS.truck,
@@ -1066,7 +1063,7 @@ function tickTruck(dt) {
   else if (T.parked || T.crank > 0 || T.drive) stragglers(T, dt);
 }
 
-// ---- the ride: the truck drives on across the map and out, and you're on the gun in the back ----
+// ---- the ride: the truck drives on across the map and out, and you're on the gun on its roof ----
 const N8 = [
   [1, 0],
   [-1, 0],
@@ -1078,7 +1075,7 @@ const N8 = [
   [-1, -1],
 ]; // across open ground it can go on the slant, not in steps
 const SMASH = new Set([2, 8, 9]); // rubble, headstones, fences: what the truck goes through
-const BUMP = 16; // from a wreck's middle to its flank, side-on across the road, less the bumper's overhang
+const BUMP = 26; // from a wreck's middle to its flank, side-on across the road, and the ram's prow in between the two
 const RIDE_V = 175; // a working truck's pace through wrecked streets: quicker than you can run, slow enough to be caught on the corners
 // the drive out: the cheapest way from where the truck stands to the far edge, down the middle of the streets where
 // there are any (the truck is wider than a tile, so it keeps off the wrecks and the walls), then rounded off so it
@@ -1343,7 +1340,7 @@ function outOfBox(T, o, pad) {
     ry = o.y - T.y,
     u = rx * c + ry * s,
     v = -rx * s + ry * c,
-    hu = TL / 2 + pad,
+    hu = TL / 2 + (u > 0 ? RIG_NOSE : 0) + pad,
     hv = TW_ / 2 + pad;
   if (Math.abs(u) >= hu || Math.abs(v) >= hv) return false;
   let nu = u,
@@ -1722,7 +1719,7 @@ function tickRide(dt, onLeave) {
         sn = Math.sin(T.a),
         u = (x - T.x) * c + (y - T.y) * sn,
         w = -(x - T.x) * sn + (y - T.y) * c;
-      return Math.abs(u) < TL / 2 + 4 && Math.abs(w) < TW_ / 2 + 3;
+      return Math.abs(u) < TL / 2 + (u > 0 ? RIG_NOSE : 4) && Math.abs(w) < TW_ / 2 + 3;
     };
     const fold = (x, y) => {
       sparks(x, y - 20, [1, 0.88, 0.55], 10, 260);
@@ -1779,10 +1776,15 @@ function tickRide(dt, onLeave) {
   P.hp = Math.max(P.hp, 1);
   // (just up on it, he swings round to where you aim: it doesn't fire yet; then it's on your aim exactly)
   r.on = (r.on || 0) + dt;
-  P.aimA +=
-    angDiff(P.aimA, Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x)) *
-    (r.on < 1 ? damp(9, dt) + (1 - damp(9, dt)) * r.on ** 4 : 1);
+  P.aimA = gunTurn(
+    P.aimA,
+    P.aimA +
+      angDiff(P.aimA, Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x)) *
+        (r.on < 1 ? damp(9, dt) + (1 - damp(9, dt)) * r.on ** 4 : 1),
+    dt
+  );
   P.bodyA += angDiff(P.bodyA, P.aimA) * damp(10, dt);
+  setTruckGun(T, P, 1, dt);
   mountedGun(r, P, dt);
   if (GS.xp >= GS.xpNeed && !r.lvTold) {
     r.lvTold = true;
@@ -1920,8 +1922,9 @@ export function rollOut(dt) {
   T.y += Math.sin(T.a) * v * dt;
   P.x = T.x - Math.cos(T.a) * 30;
   P.y = T.y - Math.sin(T.a) * 30;
+  setTruckGun(T, P, 1, dt);
 }
-// the gun in the truck bed: where you aim, while you hold it, until it overheats
+// the gun on the truck's roof: where you aim, while you hold it, until it overheats
 function mountedGun(r, P, dt) {
   r.cd -= dt;
   if (r.over > 0) {
@@ -1940,7 +1943,7 @@ function mountedGun(r, P, dt) {
     s = Math.sin(P.aimA),
     sp = 0.03 + r.heat * 0.09,
     a = P.aimA + rand(-sp, sp),
-    M = muzzleOf(P, { muzzle: 36 }, c, s); // (up on the bed, at the gun's muzzle as posed: its tracer drawn from there)
+    M = muzzleOf(P, { muzzle: 36 }, c, s); // (up there, at the gun's muzzle as posed: its tracer drawn from there)
   GS.pbullets.push({
     x: P.x + c * 12,
     y: P.y + s * 12,
@@ -1958,7 +1961,7 @@ function mountedGun(r, P, dt) {
     bounce: 0,
     hits: [],
   });
-  // the flash at the gun's muzzle, up on the truck's bed where you stand, not down on the road
+  // the flash at the gun's muzzle, up on the truck where you stand, not down on the road
   GS.flashes.push({
     x: M.x,
     y: M.y,
@@ -1969,7 +1972,7 @@ function mountedGun(r, P, dt) {
     reg: R.mf_rifle,
     fs: 1,
   });
-  P.recoil = 4;
+  truckGunShot(GS.truck, P);
   if (!playS('lmg', 0.36, 0.92, 0, 0.4)) noise(0.06, 0.12, 2200, 500, 'bandpass');
   if (r.heat >= 1) {
     r.over = GUN_HEAT.lock;
@@ -1982,6 +1985,7 @@ function mountedGun(r, P, dt) {
 export function tickJourney(dt, onLeave) {
   if (!GS.P || !GS.RUN || !GS.RUN.journey) return;
   if (GS.blockade === null || GS.blockade === undefined) planBlockade(); // once a place is laid out
+  if (GS.truck && !GS.truck.gone && !GS.P.ride) setTruckGun(GS.truck, null, 0, dt); // (nobody on it)
   if (riding()) tickRide(dt, onLeave);
   else if (truckLive()) tickTruck(dt);
   else if (roadOutLive()) tickRoadOut(dt, onLeave);

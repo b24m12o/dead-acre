@@ -54,7 +54,8 @@ import {
 } from './decor.js';
 import { HATCHES } from '../world/sewers.js';
 import { liveBlock, wreckPose } from '../world/nav.js';
-import { fuelRow, roofGun, truckCans } from '../game/journey.js';
+import { drawTruckGun } from '../game/truckgun.js';
+import { fuelRow, truckCans } from '../game/journey.js';
 const DQ = [];
 const MOON_CAP = 90; // past this many zombies on screen, the furthest throw a simple shadow
 const FL_CAP = 48; // zombies whose shadows the flashlight throws, nearest first: each costs three smeared copies of the body
@@ -433,11 +434,8 @@ function drawGen0() {
 }
 // you, climbing the truck (fig3d.js)
 const drawClimber = p => drawOnTruck(drawRanger, p);
-// the truck's gun, lying on its roof till you take it (journey.js)
-const ROOFGUN = { id: 8990 };
-function drawRoofGun(S) {
-  drawPick3D(ROOFGUN, 'lmg', pickTurn(S.a, 0, 0), S.x, S.y, S.z, FIG.figk, FIG.figk, 1, 99);
-}
+// one of the dead, hanging off its side
+const drawClinger = e => drawOnTruck(drawEnemy, e);
 // someone getting into the truck: inside its cab, it's drawn over them
 const cabKey = o => (o.getIn && o.getIn.under ? Math.min(o.y, carKey(GS.truck) - 0.5) : o.y);
 // a can standing by the truck, full or empty, or on its way down to there off his back (journey.js: fuelRow)
@@ -509,7 +507,10 @@ export function drawCasters() {
   if (GS.truck && !GS.truck.gone && (!GS.NOHERO || GS.SHMODE === 1))
     for (const o of GS.truck.getting || []) if (!o.driver) push(cabKey(o), drawRanger, o); // your people, getting into it
   for (const q of fuelRow()) push(q.y, drawRowCan, q); // the cans set down beside it
-  if (GS.truck && !GS.truck.gone && vis(GS.truck.x, GS.truck.y, 200)) push(carKey(GS.truck), drawCar, GS.truck); // the convoy truck come for you
+  if (GS.truck && !GS.truck.gone && vis(GS.truck.x, GS.truck.y, 200)) {
+    push(carKey(GS.truck), drawCar, GS.truck); // the convoy truck come for you
+    push(carKey(GS.truck) + 0.005, drawTruckGun, GS.truck); // and the gun on it (truckgun.js)
+  }
   for (const w of GS.wrecks) if (!w.car && vis(w.x, w.y)) push(w.y + 20, drawWreck, w);
   for (const d of GS.decor) if (vis(d.x, d.y, d.fixed ? 240 : 130)) push(decorKey(d), drawDecor, d);
   for (const L of lamps) if (vis(L.bx, L.by)) push(L.by, drawLampPole, L);
@@ -573,14 +574,15 @@ export function drawCasters() {
         for (let i = MOON_CAP; i < M.length; i++) if (!M[i].big && !M[i].dying) M[i]._lod = true;
       }
     } // the moon's shadows: in a big crowd, the ones further off cast a soft blob, not every limb
-    for (const e of L) push(e.y + (e.type === 'queen' ? 240 : 0), drawEnemy, e); // bosses tower over the cars and clutter they wade through
+    for (const e of L)
+      if (e.cling && GS.truck && !GS.truck.gone)
+        push(carKey(GS.truck) + 0.003, drawClinger, e); // with the truck they hang off: on its near side too
+      else push(e.y + (e.type === 'queen' ? 240 : 0), drawEnemy, e); // bosses tower over the cars and clutter they wade through
   }
   if (GS.P && onTruck(GS.P) && !GS.NOHERO)
     push(carKey(GS.truck) + 0.01, drawClimber, GS.P); // up its ladder and along its roof (walking round to it, he's where he stands: behind the truck when it's between you and him)
   else if (GS.P && (GS.state !== 'over' || GS.P.down > 0) && !GS.NOHERO && !GS.P.ride) push(GS.P.y, drawRanger, GS.P);
-  else if (GS.P && GS.P.ride === 'truck' && GS.truck && !GS.NOHERO) push(carKey(GS.truck) + 1, drawRanger, GS.P); // standing in the truck bed, on the gun // aboard the chopper, you're up in its door; dead, you lie where you fell
-  const roof = roofGun();
-  if (roof && vis(roof.x, roof.y, 200)) push(carKey(GS.truck) + 0.02, drawRoofGun, roof);
+  else if (GS.P && GS.P.ride === 'truck' && GS.truck && !GS.NOHERO) push(carKey(GS.truck) + 0.02, drawClimber, GS.P); // up on the truck, on its gun // aboard the chopper, you're up in its door; dead, you lie where you fell
   for (const s of rideCiv()) push(s.y, drawRanger, s);
   if (GS.obj && GS.obj.type === 'gen' && GS.obj.hp > 0) push(GS.obj.y, drawGen, null);
   if (GS.obj && GS.obj.type === 'siege') {
