@@ -50,7 +50,7 @@ export async function run(b) {
     !o.miss.length && o.n >= 70,
     `every line should have a clip in its hero's voice: ${o.n} lines, missing ${o.miss.slice(0, 4).join(' | ')}`
   );
-  check(o.kinds, 'each of the three should have at least two lines of every kind (one, of what's only ever said once)');
+  check(o.kinds, 'each of the three should have at least two lines of every kind (one, of lines only ever said once)');
   check(
     o.said.ranger && o.said.breacher && o.said.grenadier,
     `each of the three should say their own line, shown over their head: ${JSON.stringify(o.said)}`
