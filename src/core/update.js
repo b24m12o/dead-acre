@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { cineTick } from '../game/cine.js';
 import { GK, gaitOfSpeed } from '../core/scale.js';
 import { DAWN_IDLE, dawnBusy } from '../game/night-flow.js';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead stay: bodies that have lain their time, and the blood round them, are painted into the ground picture
 // instead of fading out, and the ground away from them is left exactly as it was. Bodies in a heap slow a walker
 // wading through them, and still do once they are part of the ground.

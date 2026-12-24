@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { edgeLights, horseLamps } from '../world/edge.js';
 import { GROUND, drawTree } from './ground.js';
 import { GS } from '../core/gs.js';

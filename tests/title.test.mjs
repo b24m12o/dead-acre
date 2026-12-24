@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The title screen: no hero to pick, no list of keys. Behind it, the Soldier holds the crossroads and drops the dead
 // as they come in, and none of it counts (no kills in your stats, nothing to pick up); Channel 9 types out what the
 // convoy is saying; a few seconds in, the title theme comes up, and it goes when a run starts.

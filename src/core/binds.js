@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Key bindings. Each action sits on a physical key (its code, so it works on any keyboard layout); the player can move
 // any of them in Settings › Controls. Input turns a bound key into the action's own letter, so the rest of the game
 // never needs to know what was rebound. The keys in FIXED (Esc, P, Enter, M, N, 1–9, arrows) can't be taken.

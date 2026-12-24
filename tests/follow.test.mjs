@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Your people follow you through a gap the map's tiles call shut. The quarry's roadblock: two wrecks across the
 // road, solid on the map by whole tiles, though there's room to squeeze past a wreck's end as drawn. Squeeze through
 // and your people come after you the way you went (your footsteps), not back the way you came and the long way round

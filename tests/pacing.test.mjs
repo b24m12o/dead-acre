@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How often a frame is drawn: in play, the cap set in Settings (60 by default, or 30, or the screen's own); the menu
 // behind its panel at 30; a still screen (paused) at 20. A capped frame rate never pulls the resolution down.
 import { openGame, check } from './lib/harness.mjs';

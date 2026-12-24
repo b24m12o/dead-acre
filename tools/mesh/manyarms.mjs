@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Patient Zero, changed (its last form): what began as one man and has been growing since. Down on six long arms like a
 // spider, its belly near the ground, its own legs withered and dragged behind; its back split open along the spine, the
 // ribs standing out of it and three more arms reaching up between them; the ward's gown in rags over its hips. For

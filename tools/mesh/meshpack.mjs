@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Packs the 3D models for the download (src/render/meshpack.js unpacks them, byte for byte). First each model's triangles
 // are put in the order a graphics card likes best (each new one reusing the corners just worked out: the same picture
 // for about half the work per corner), and its corners in the order the triangles first ask for them.

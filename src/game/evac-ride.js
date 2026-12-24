@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ride out. Once you're aboard, the chopper doesn't just cut to the end screen: it lifts off the landing zone and
 // flies low over the town and off the far edge of the map, and you're in the side door on the gun. You can't be hurt
 // and you can't lose here; it's the last stretch, earned. Hold click to fire where you aim; the gun heats as it fires

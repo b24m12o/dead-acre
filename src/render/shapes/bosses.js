@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The giant bosses as 3D shapes: bodies, heads and shoulder caps. Each group is SDF code (map: the shape, alb: its colours) that tools/bake renders into
 // the pictures the game ships; dist leaves the code out (see tools/lib/source.mjs).
 import { bakeGroup, bakePart } from '../bake.js';

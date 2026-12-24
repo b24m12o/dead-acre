@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Balance simulation, apart from the game: the test bot plays whole campaigns with random cards, random heroes and
 // random ways, and each run is written as one line of JSON. When the bot is eaten it gets back up at full health and
 // plays on, so every night of every run is measured; the death is written down (which night, what got it).

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { spanProps } from '../game/drawbridge.js';
 import { poolProps } from '../game/pool.js';
 import { doorFrames, doorSet, drawWall } from './masonry.js';
@@ -22,7 +22,7 @@ import { carKey, drawCar, drawWreck } from './cars.js';
 import { decorKey, drawDecor, drawGrave, drawLampPole, drawPole, drawProp, drawTrunk, propShadow } from './decor.js';
 import { HATCHES } from '../world/sewers.js';
 import { liveBlock, wreckPose } from '../world/nav.js';
-import { truckCans } from '../game/journey.js';
+import { fuelRow, truckCans } from '../game/journey.js';
 const DQ = [];
 const MOON_CAP = 90; // past this many zombies on screen, the furthest throw a simple shadow
 const FL_CAP = 48; // zombies whose shadows the flashlight throws, nearest first: each costs three smeared copies of the body
@@ -367,6 +367,13 @@ function drawGen0() {
   }
   lamp(GS.obj.x + 13, GS.obj.y - 10);
 }
+// someone getting into the truck: inside its cab, it's drawn over them
+const cabKey = o => (o.getIn && o.getIn.under ? Math.min(o.y, carKey(GS.truck) - 0.5) : o.y);
+// a can standing by the truck, full or empty, or on its way down to there off his back (journey.js: fuelRow)
+function drawRowCan(q) {
+  const s = FIG.figk;
+  drawPick3D(q, 'jerry', pickTurn(q.yaw, 0, 0), q.x, q.y, q.z, s, s, 1, 99);
+}
 function drawCan(c) {
   // a jerrycan of fuel lying on its side on the road, in 3D (its X up), a shine running over it now and then
   if (!c.reg && pick3dOn('jerry')) {
@@ -427,7 +434,10 @@ export function drawCasters() {
   for (const c of cars) if (vis(c.x, c.y)) push(carKey(c), drawCar, c); // (one blown up: its burnt-out shell)
   for (const c of GS.vehIn || []) if (vis(c.x, c.y, 300)) push(carKey(c), drawCar, c); // (one still driving in: the Fire Chief's engine)
   if (GS.truck && GS.truck.driver && !GS.truck.driver.in && GS.truck.garage && GS.truck.garage.open && !GS.NOHERO)
-    push(GS.truck.driver.y, drawRanger, GS.truck.driver); // the driver, by his cab, once the door is up
+    push(cabKey(GS.truck.driver), drawRanger, GS.truck.driver); // the driver, by his cab, once the door is up
+  if (GS.truck && !GS.truck.gone && (!GS.NOHERO || GS.SHMODE === 1))
+    for (const o of GS.truck.getting || []) if (!o.driver) push(cabKey(o), drawRanger, o); // your people, getting into it
+  for (const q of fuelRow()) push(q.y, drawRowCan, q); // the cans set down beside it
   if (GS.truck && !GS.truck.gone && vis(GS.truck.x, GS.truck.y, 200)) push(carKey(GS.truck), drawCar, GS.truck); // the convoy truck come for you
   for (const w of GS.wrecks) if (!w.car && vis(w.x, w.y)) push(w.y + 20, drawWreck, w);
   for (const d of GS.decor) if (vis(d.x, d.y, d.fixed ? 240 : 130)) push(decorKey(d), drawDecor, d);

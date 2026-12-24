@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A night always ends: the last of the dead that can't reach you come round nearer, whatever they were doing. Here,
 // one that was going for the siege house after the siege is over (it used to wander the map for good, and the
 // lurkers playing dead waited on it), one stuck where it can't get out, and one just behind a wall from you.

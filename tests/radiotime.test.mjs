@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The radio talks about now. A boss's warning is said the moment its night starts, over whatever was on, and before
 // the boss is in; what the dawn still had to say isn't said into the fight (a story line keeps for the next dawn).
 import { openGame, check } from './lib/harness.mjs';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How the 3D models travel (assets/mesh.*.bin): the same numbers the graphics card gets, set out so they pack small.
 // Each model's corners one property at a time (all the x, then all the y...), each as its difference from the corner
 // before, low bytes apart from high ones; its triangles as how far back each corner was last seen. Nothing is rounded or

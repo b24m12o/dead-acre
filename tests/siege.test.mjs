@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The siege night's boards: the dead that reach a boarded window stop there and pound on it, it gives in the end
 // and they climb through; you nail a battered board back by standing still beside it; you can't walk through one.
 import { openGame, check } from './lib/harness.mjs';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A roof stops a throw. From inside a roofed house a mine or a grenade only leaves by the doorway: aimed
 // at the wall it drops at the wall's foot inside. Over a house it merely passes, and over the walls of a roofless
 // ruin, it still flies.

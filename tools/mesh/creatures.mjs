@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead that aren't people-shaped, as 3D shapes for tools/mesh/build.mjs: the dog and the egg sac.
 // x forward, y to its right, z up, on the ground at z = 0. Regions as in humanoid.mjs (0 its hide, 1 darker fur,
 // 12 eyes, 13 the mouth, 17 raw flesh).

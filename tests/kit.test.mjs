@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // No Armory and no starting loadouts: your kit opens from the setup screen. The E ability is one of six, picked as a
 // chip with a line saying what it does: the flashbang yours from the start, the rest opened by challenges (the mortar
 // strike last, five bosses down). Perks are bought with scrap there and switched on or off. A run takes the picked

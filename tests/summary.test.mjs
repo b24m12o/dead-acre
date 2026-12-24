@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run summary on both end screens: the ways you took on the road map, your gear, who was lost, the numbers,
 // on two pages (the run; the numbers), each on screen in a 1132 × 692 window without scrolling, at one scale; and the copied text carries the nights and the kills.
 import { openGame, check } from './lib/harness.mjs';

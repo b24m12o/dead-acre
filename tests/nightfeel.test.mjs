@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ordinary night's pressure. Backing off with nothing near (the director's cruising), the next lot comes up out
 // of sight where you're heading, not anywhere round you; standing, or with the fight on you, it's anywhere as before.
 // And on the ride, only one of the dead hanging on near where you stand can claw at you: the rest hang on along the

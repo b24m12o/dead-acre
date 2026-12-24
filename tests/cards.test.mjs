@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The level-up cards: fewer, and each worth more. A run ends around level 16. A card for one gun (Tight Choke, a gun's
 // combo) is only offered for the gun in your hands or the one you've fired most of late, never for one riding in the
 // wheel. Fast Hands' third rank is the speed loader; Double Tap makes the first shot from a fresh magazine two, any gun;

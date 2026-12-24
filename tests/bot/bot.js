@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A bot that plays the game for the campaign test: moves, aims, dodges boss attacks, uses the ability.
 var pad = (window.__pad = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false }); // the bots think in stick terms; __kmApply turns that into keys and the mouse (the game itself is keyboard and mouse only)
 var __kmApply = (window.__kmApply = () => {

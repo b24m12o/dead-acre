@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, orNum, clamp, lerp, rand } from '../core/util.js';
 import { RIM, figTilt, lineQ, quad, scaled, setH, setRim } from './sprites.js';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // More recorded motion, from the Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu:
 // free for research and commercial projects; BVH conversion by B. Hahne, cgspeed.com, with no restrictions added),
 // for what Quaternius' library lacks: the dead's own walks (a zombie's shamble), a limp, a hurt leg, a drunk's
@@ -359,7 +359,7 @@ for (const [key, file, a0, a1, mir, once] of CLIPS) {
 }
 writeFileSync(
   new URL(STROKES ? '../../src/render/motion-strokes.js' : '../../src/render/motion-cmu.js', import.meta.url),
-  `/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+  `/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Written by tools/anim/cmu.mjs from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). The data used in
 // this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 // As motion.js's FK: each clip's frames (the 22 bones' turns, against FK's rest, quaternions), root (the hips about

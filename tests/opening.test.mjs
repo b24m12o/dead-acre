@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The first ten minutes: a new player has one of the dead in sight within seconds, is taught by fighting (the four
 // lines of the training, reloading when the gun runs low), and goes straight on into a first night with a crowd in it.
 // The first cards come up on that night; the second night is a small horde, with a kit to meet it. Someone who knows

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The setup screen's county map: drawn from the stops (a stop added redraws it), the pin on your furthest night, the
 // bosses named once you've got that far, and no writing on it over other writing.
 import { openGame, check } from './lib/harness.mjs';

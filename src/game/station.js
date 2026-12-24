@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Route 9 gas station: once a pump blows, the tanks under the forecourt catch. A few seconds of hissing and fire
 // at the other pumps, then the whole station goes up: the biggest blast in the game, the canopy gone, the forecourt
 // burning, the lamps round it flattened. Lure them onto the forecourt first and it takes the lot. It happens once

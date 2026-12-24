@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What the first patient's way to County left behind (src/world/clues.js puts it there): the ambulance's stretcher, its
 // straps undone and its sheet dragged half off. In the street's own units (20 to a metre), z up, its head to +x.
 import { HEAD, of } from './street.mjs';

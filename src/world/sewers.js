@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Sewer hatches: a few manhole lids out in the asphalt of every street. Now and then, on a night, one of the
 // dead's packs comes up out of the sewer instead of out of the dark: the lid scrapes aside where you can see it and
 // they drag themselves out one after another, the ones the water took the legs off. Each hatch is used at most

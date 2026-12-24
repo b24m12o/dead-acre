@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Every place has a road out of it at each end (world/edge.js): no wall across it, a checkpoint with a gap wide enough
 // for the truck, the road painted on past it. The truck leaves through the gap and the barricades go with it; on foot
 // they're pulled aside. And nothing stands across the way in or out

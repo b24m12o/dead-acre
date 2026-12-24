@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The eight people you can meet, two for each job, the same ones run after run: who they were, what they wear, which
 // voice is theirs and what they say in their own words (what's not here they say in the words everyone uses:
 // audio/bark-lines.js). One lost is gone for that run. tools/voices/barks.py reads this file and records every line in

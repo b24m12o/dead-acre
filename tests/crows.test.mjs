@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Crows give you away. Walk up on a flock on the ground and it goes up; the dead that haven't noticed you and are
 // near enough to hear it come to where it went up (and a ring shows on the radar); one further off doesn't.
 import { openGame, check } from './lib/harness.mjs';

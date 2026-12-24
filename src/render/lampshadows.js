@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The shadows street lamps throw. Whoever stands under a lamp casts their own shape away from it: each part of the
 // figure thrown as far as its height carries it, so the shadow has shoulders and thins to the head. A shadow is the
 // absence of that lamp's light and nothing more: it is taken out of the lamps' light only (render.js draws the lamps,

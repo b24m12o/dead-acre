@@ -1,8 +1,8 @@
-# Dead Acre
+# The First Dead
 
-A night-by-night top-down survival shooter. Hold out for fifteen nights, keep your people alive,
+A top-down 3D zombie survival shooter, played night by night. Hold out for fifteen nights, keep your people alive,
 listen to Channel 9, and make the evac. The campaign takes you down the road: eight stops from Main Street
-in Dead Acre to the County Hospital, walking on to some and riding the back of a convoy truck to others,
+to the County Hospital, walking on to some and riding the back of a convoy truck to others,
 with five bosses on the way. Horde Mode is fought on any of those places you have reached.
 
 Desktop, keyboard and mouse. WebGL2.
@@ -22,10 +22,9 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 ## Play
 
-- **On your computer:** run the build (below), then open `build/dead-acre.html` in a browser. It is the whole
+- **On your computer:** run the build (below), then open `build/the-first-dead.html` in a browser. It is the whole
   game in one file, with every asset inside it.
-- **GitHub Pages** (optional): turn on Pages for the `main` branch, root folder, and open the site. It plays
-  `dist/game.js`, which loads its art, voices and sounds from `assets/`.
+- **From a web server:** `index.html` plays `dist/game.js`, which loads its art, voices and sounds from `assets/`.
 
 ## Layout
 
@@ -34,7 +33,7 @@ src/
   index.js      the start: imports every part, then runs each part's init() in order
   core/         errors, utilities, settings, profile, input, the update loop, startup,
                 the asset pack (assets.js); gs.js holds GS, the shared game state
-  render/       WebGL, sprites, lighting, the painted atlas, the 3D bake (characters, cars, props), drawing
+  render/       WebGL, sprites, lighting, the painted atlas, the live 3D figures, the 3D bake, drawing
     paint/      the painted atlas, one file per area (survivors, the town, props, people, gore...)
     shapes/     the 3D shapes the shipped pictures are built from (infected, bosses, cars, props...)
   world/        the map, navigation, physics, wear, fire, weather, sight lines
@@ -46,7 +45,7 @@ src/
   head.html     the page head (title, meta)
 css/style.css   styles (fonts in assets/fonts)
 assets/         3D pictures, voices, recorded sounds, the band's instruments (pack.json lists them), fonts
-tools/          the build, fingerprint, and the scripts that make the assets
+tools/          the build, fingerprint, and the scripts that make the assets (see tools/README.md)
 tests/          the tests and the bot that plays the campaign test
 dist/           built files: game.js and style.css (do not edit; run the build)
 index.html      a page that plays dist/game.js
@@ -65,7 +64,7 @@ npm install
 npm run build
 ```
 
-This writes `dist/game.js`, `dist/style.css`, `index.html`, and `build/dead-acre.html`
+This writes `dist/game.js`, `dist/style.css`, `index.html`, and `build/the-first-dead.html`
 (everything in one file, assets embedded).
 
 The heavy asset files have their content's hash in their names, so the game loads each one from the
@@ -90,11 +89,12 @@ node tools/sim/report.mjs /tmp/sim/base.jsonl
 ```sh
 npm run format      # Prettier
 npm run lint        # ESLint
-npm test            # startup from one script tag, every radio line voiced, every boss (about 2 minutes)
-npm run test:campaign   # a bot plays all fifteen nights (about 30 minutes)
+npm test            # every test but the campaign ones (about 40 minutes)
+node tests/run.mjs title hud   # just the tests you name
+npm run test:campaign   # a bot plays all fifteen nights, and its variants (30 minutes or more)
 npm run fingerprint # a hash of the bundled program: unchanged by formatting or comments
 ```
 
-GitHub runs formatting, lint, the build (dist/ must match it) and the quick tests on every push.
+GitHub runs formatting, lint, the build (dist/ must match it) and `npm test` on every push.
 
 The build bundles `src/` with esbuild, starting at `src/index.js`. Keep each file's copyright line at the top.

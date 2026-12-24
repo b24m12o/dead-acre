@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Fewer triangles for a rigid thing (a gun, a car, a lamp post), the same look: a surface cut on a grid has as many on
 // a flat side as round a bolt. Corners are drawn together, each onto a neighbour, the cheapest first, for as long as
 // the shape stays within `err` of what it was (its own units), what it is and its colour stay put, and nothing folds

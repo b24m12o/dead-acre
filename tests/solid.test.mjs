@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The street's fixed things are solid (world/physics.js): walking straight at a hydrant, a mailbox, a bench, a traffic
 // light's pole, a stop sign's pole or a street lamp's, you're kept off it; the light things (a trash can, a cone) you
 // shove along instead.

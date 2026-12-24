@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The long one (about 30 minutes): the bot plays the campaign's fifteen nights, unkillable, walking out of each
 // place on foot or to its truck, and must make the evac. It catches anything that stalls a night, breaks the evac, or throws during a whole run.
 import { readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What you can see from where you stand, drawn on the graphics card: every wall tile in view throws a shadow away
 // from you, out past the edge of the screen, into a small mask. The mask's red channel dims what is out of sight (the
 // line-of-sight option; far off it never goes fully dark), its green channel stops the flashlight: the beam lights the

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Daniel's way to County, left on the ground for whoever looks (the radio tells it later: audio/radio.js, DANIEL):
 //  - the quarry road: his blue estate against a tree, its bonnet and windscreen blooded; on the road where the deer lay,
 //    a pool of it, and out of the pool the deer's own prints, up and walking, along the road and down the ramp into the

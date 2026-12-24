@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What the ground is made of. The town is painted into one picture (world/map.js: its colours, its lanes, its stains,
 // the dead who stay where they fell), at a pixel and a half to the unit: soft, next to people drawn in 3D at the
 // screen's own sharpness. Here that picture is laid over real surfaces drawn at full sharpness: dead grass and bare
@@ -197,7 +197,7 @@ export async function groundPrep() {
     P = program(FS_VS, FS());
     GROUND.on = true;
   } catch (e) {
-    console.warn('Dead Acre: no ground surfaces this time, the painted ground stands in', e);
+    console.warn('The First Dead: no ground surfaces this time, the painted ground stands in', e);
   }
 }
 // which surface each tile is, and where the heaps are: once the place is laid out (world/map.js bakeMap)

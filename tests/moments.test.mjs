@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The first three places' own moments (game/moments.js): the diner's crowd held till noise, fire or the last surge lets
 // them out, never more than the night had; the school bell rung and stopped by a round, pulling them to the yard; the
 // canopy's light drawing only the ones who haven't found you, and the breaker box putting it out.

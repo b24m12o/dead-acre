@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # packs every generated Channel 9 clip into the game's VOX table: [id, exact words, seconds, mp3, speaker]
 import sys, os, json, base64, subprocess
 sys.path.insert(0, '/tmp/claude-0/tts'); from clips_all import CLIPS

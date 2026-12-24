@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* eslint-disable no-undef */ // runs inside the test build, where the game's own names are in scope
 // PROTOTYPE, not part of the game: the Abomination drawn live in 3D from its own shapes (shapes/bosses.js), posed by a
 // skeleton, written into the same buffers as the game's pictures (colour, glow, normals) so the street's own lights,

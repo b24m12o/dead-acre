@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Each of the three does something the others can't. The Soldier braces: half a second standing still and every
 // shot hits harder and goes through one more, gone the moment he moves. The Deputy's shove comes back sooner and
 // hits three times as hard. A roll reloads the Gunslinger's revolver and SMG (from what he carries), and no other gun.

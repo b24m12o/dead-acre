@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The things to pick up as real objects (fig3d.js draws them, tools/mesh/pickups.mjs makes them): each thrown out of
 // what dropped it, turning over once in the air, bouncing and settling at a slant of its own on the street; a shine
 // running over it now and then; lifted and turning as it comes to you. Without the 3D meshes the pictures draw

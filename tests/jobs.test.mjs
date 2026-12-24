@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The convoy's jobs: on its own two dawns (Hale, the relay) there's no menu, the radio gives you the night and it's
 // set; on the other job dawns you pick: hold the generator, rescue someone, or lie low. No fuel run.
 import { openGame, check } from './lib/harness.mjs';

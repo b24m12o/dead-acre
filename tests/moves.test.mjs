@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How they carry themselves: you stand (posed) before you've taken a step; stopping, your feet come in under you; a
 // roll keeps you and your pack above the street; a flashbang leaves the hand that throws it, after the wind-up. A
 // crawler's elbows stay out of the ground. The giants put their backs into a blow, and what they swing stays in

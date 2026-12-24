@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* global window, document */ // parts of this run inside the browser
 // Builds the 3D figures' meshes from their shapes (tools/mesh/*.mjs): each shape is measured on a fine 3D grid in a
 // browser's GPU, the grid's surface becomes triangles (surface nets), each corner is settled onto the true surface and

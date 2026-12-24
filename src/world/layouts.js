@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The campaign's own places (route.js). Main Street, the gas station and Hollow Hill are their districts' maps as
 // they always were; these five are laid out here, on the same ground, walls, cars and props as their district so
 // they belong to it, but each is its own place: St. Mary's clinic and the school behind it, the Starlite Motel and

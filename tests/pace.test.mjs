@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The night's pace: the dead come in just out of sight (not from the far side of the map), the last few hanging back
 // out of sight come round, and no two runs open the same way (the first nights' trouble drawn at random, Hale on
 // either night at the gas station).

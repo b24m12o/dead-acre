@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ruined houses are built (render/masonry.js): every tile of their walls has its picture, a wall's thickness and
 // not a tile's, tall enough to stand behind; doorways have frames where there are doors; a wall blown out is gone and
 // the ones beside it stand; the sheet fits the card; the same place is built the same twice. The ones with their roofs on

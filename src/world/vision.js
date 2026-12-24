@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { isBarrier } from './edge.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The crowd's moan follows how many of the dead are up and near you: none for a handful, nearly full for eighty,
 // never more than seven groans at once, gone a few seconds after they are. Each special infected has its own tell
 // within earshot and none from far off. Mute silences it all.

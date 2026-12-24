@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead feed. Each place has a few of the town's own lying dead; one of the walking dead that hasn't noticed you,
 // coming by one, goes down on its knees at it and stays there, facing it. Head down, it doesn't see you standing in
 // plain sight where it would on its feet; a shot, and it's up off its knees and coming.

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Every stop on the road, laid out a few times over: from where you walk in, everything a night can ask you to
 // reach must be reachable on foot (the jobs' cans, cases, the survivor, the generator, the black box's piles, the
 // siege house's people), and so must every spot the dead can be spawned at, the road out and the landing zone, and

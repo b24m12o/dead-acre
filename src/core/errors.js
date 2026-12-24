@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GS } from './gs.js';
 
 export let fatalStopped, fatalShown;
@@ -80,7 +80,7 @@ export function init() {
     }
   });
   addEventListener('unhandledrejection', e => {
-    console.warn('Dead Acre: async failure', e && e.reason);
+    console.warn('The First Dead: async failure', e && e.reason);
     if (!GS.booted) {
       const l = document.getElementById('loading');
       if (l) l.hidden = true;

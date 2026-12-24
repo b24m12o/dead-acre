@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The buildings that still have their roofs, built the way the ruins are (masonry.js: boxes, set out once, drawn once
 // into a sheet). What each one is decides how it looks: brick and clapboard houses under shingles, the clinic and the
 // hospital rendered and flat-roofed, with their strips of windows, the school brick, the Starlite one long roof over its

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Lamp light stops at walls. For every street lamp, how far its light gets in each direction before it meets a
 // wall: one row of a small texture per lamp, 256 directions round it. The light shader (gl.js) looks its pixel's
 // direction up in the lamp's row and leaves the ground behind the wall dark, for as far as a wall that high shades

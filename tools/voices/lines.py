@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # every line Channel 9 can say -> (id, speaker R/H, exact text). Story lines keep their speaker; everyday lines get both voices
 import json, re, hashlib
 A = json.load(open('/tmp/claude-0/tts/all_lines.json'))

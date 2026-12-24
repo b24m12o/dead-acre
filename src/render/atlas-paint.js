@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Paints every picture in the atlas, area by area (src/render/paint/). The order matters: it is the order the
 // regions are packed in, and the order the random details are drawn in
 import { paintBasics } from './paint/basics.js';
