@@ -17,8 +17,8 @@ import { asRunner } from '../actors/enemies.js';
 import { chips, dust } from '../render/effects.js';
 
 // lead: the warning (s); gap: between one and the next over the same stretch of edge; rim, grave: how many of the packs
-// come that way (the graves: in the rush before the last, and in the last); run: how many of those out of the graves come
-// up running; each: how many get up from one, one after another; again: how long (s) before more come out of the same
+// come that way (the graves: in the rush before the last, and in the last); run: how many of those come up
+// running; each: how many get up from one, one after another; again: how long (s) before more come out of the same
 // one; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the graves may
 // be when too few are left closer (they're dug at random: some nights none is near)
 export const WAY = {
@@ -26,7 +26,7 @@ export const WAY = {
   gap: 0.3,
   rim: 0.85,
   grave: [0.7, 0.8],
-  run: 0.45,
+  run: { rim: 0.4, grave: 0.45 },
   each: 3,
   again: 2.4,
   near: 260,
@@ -159,7 +159,7 @@ export function cameUp(e, q) {
   e.aw = 9;
   e.hunt = true;
   e.a = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
-  if (q.way === 'grave' && !e.run && !e.elite && !e.shield && Math.random() < WAY.run) asRunner(e);
+  if (!e.run && !e.elite && !e.shield && Math.random() < WAY.run[q.way]) asRunner(e);
   if (q.way === 'rim') {
     e.emRate = 1.5; // hauling itself over
     dust(e.x, e.y, 3, 40, 1, 0.8);

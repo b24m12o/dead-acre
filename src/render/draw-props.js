@@ -2,6 +2,7 @@
 import { spanProps } from '../game/drawbridge.js';
 import { poolProps } from '../game/pool.js';
 import { parkProps } from '../game/truckpark.js';
+import { faceProps } from '../game/quarryshot.js';
 import { guardProps } from '../game/guardpost.js';
 import { oxyProps } from '../game/oxygen.js';
 import { hoseProps } from '../game/hose.js';
@@ -596,6 +597,7 @@ export function drawCasters() {
   for (const o of GS.lying || []) if (vis(o.x, o.y)) push(o.y, drawLying, o); // what a boss left lying (Patient Zero's IV pole)
   spanProps(push); // Mill River's gates, and the bridge itself as it goes up
   poolProps(push); // the Starlite's sign, over the pool or in it
+  faceProps(push, vis); // the quarry's blasting box, its charges, and the rock they bring down
   parkProps(push, vis); // the truck stop's trailers and logs
   guardProps(push, vis); // the Guard's gun and mines at Mill River
   oxyProps(push, vis); // St. Mary's oxygen

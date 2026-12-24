@@ -50,6 +50,18 @@ export const POOL = { on: false, x0: 17, x1: 25, y0: 19, y1: 23, cx: 840, cy: 84
 export const inPool = (x, y, m = 0) =>
   POOL.on && x > POOL.x0 * TILE - m && x < POOL.x1 * TILE + m && y > POOL.y0 * TILE - m && y < POOL.y1 * TILE + m;
 // the fire hose at the burnt-out station (game/hose.js): the hydrant it's coupled to, and where its nozzle lies, in px
+// the quarry's last shot (game/quarryshot.js), in px: the middle of the haul ramp at the rim, the blasting box in the yard,
+// and the charges in the wall's step to each side of it, the next to go first; how high the step is
+export const SHOT = {
+  on: false,
+  x: 30.5 * TILE,
+  y: 36.5 * TILE,
+  box: [25.1 * TILE, 32.9 * TILE],
+  caps: [-1, 1].flatMap(s =>
+    [0, 1, 2].map(i => [(30.5 + s * (2.95 + i * 0.62)) * TILE, 36.5 * TILE + 11 + (i % 2) * 1.5])
+  ),
+  z: 12,
+};
 export const HOSE = {
   on: false,
   hyd: [29.4 * TILE, 34.75 * TILE],
@@ -845,6 +857,10 @@ export const LAYOUTS = {
       fire(k, x, y);
     k.bigRuin();
     dressing(k, { rubble: 4, fires: 2, boxes: 0, trees: 10 });
+    // the ramp, and round the blasting box, kept clear: rock's coming down on the one, and you stand at the other
+    SHOT.on = true;
+    for (let y = 32; y <= 38; y++)
+      for (let x = y < 35 ? 23 : 28; x <= 32; x++) if (!PIT.tiles.has(at(x, y))) k.clear(x, y);
     for (const [x, y] of [
       [12, 27.6],
       [30, 27.6],
@@ -1071,6 +1087,10 @@ export function paintLayout(a, h, L) {
   }
   if (!L) return;
   a.save();
+  if (SHOT.on)
+    ['BLASTING', 'KEEP OFF'].forEach((t, j) =>
+      spray(a, 1, SHOT.x, SHOT.y - (4.1 - j * 0.66) * TILE, t, rand(-0.03, 0.03), '#d9822b', 27)
+    ); // at the top of the ramp, by the men who loaded it
   if (POST.on) {
     // the Guard's post: the earth dug over and put back where each mine is, and trodden bare round the gun and the tents
     const bare = (x, y, rx, ry, c) => {

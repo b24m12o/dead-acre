@@ -12,6 +12,7 @@ import { momentLights } from '../game/moments.js';
 import { spanLights } from '../game/drawbridge.js';
 import { poolLights } from '../game/pool.js';
 import { parkLights } from '../game/truckpark.js';
+import { faceLights } from '../game/quarryshot.js';
 import { guardLights } from '../game/guardpost.js';
 import { oxyLights } from '../game/oxygen.js';
 
@@ -36,6 +37,7 @@ export function placeLights() {
   spanLights();
   poolLights();
   parkLights();
+  faceLights();
   guardLights();
   oxyLights();
   const id = placeId();

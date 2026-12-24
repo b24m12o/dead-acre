@@ -19,6 +19,7 @@ import { momentsReset } from './moments.js';
 import { spanReset } from './drawbridge.js';
 import { poolReset } from './pool.js';
 import { parkReset } from './truckpark.js';
+import { faceReset } from './quarryshot.js';
 import { guardReset } from './guardpost.js';
 import { oxyReset } from './oxygen.js';
 import { hoseReset } from './hose.js';
@@ -132,6 +133,7 @@ export function newRun(forMenu = false) {
   parkReset(); // Route 9's truck stop: its trailers and its loads of logs (truckpark.js)
   guardReset(); // the Guard's gun, belts and mines at Mill River (guardpost.js)
   oxyReset(); // St. Mary's oxygen bottles (oxygen.js)
+  faceReset(); // the quarry's last shot (quarryshot.js)
   hoseReset(); // the fire station's hose (hose.js)
   momentsReset(); // the diner, the school bell, the canopy's lights (moments.js)
   resetSpecials();

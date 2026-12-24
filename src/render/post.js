@@ -77,7 +77,7 @@ void main(){
   vec3 raw=texture(uScene,uv).rgb;
   vec3 detail=vec3(0.0);
   if(uSharpen>0.001){ vec3 blur4=(texture(uScene,uv+vec2(uTexel.x,0.0)).rgb+texture(uScene,uv-vec2(uTexel.x,0.0)).rgb+texture(uScene,uv+vec2(0.0,uTexel.y)).rgb+texture(uScene,uv-vec2(0.0,uTexel.y)).rgb)*0.25; detail=clamp(raw-blur4,vec3(-0.18),vec3(0.18)); }
-  vec3 c; c.r=texture(uScene,uv+cd*uChroma).r; c.g=raw.g; c.b=texture(uScene,uv-cd*uChroma).b;
+  vec3 c=raw; if(uChroma>0.0){ c.r=texture(uScene,uv+cd*uChroma).r; c.b=texture(uScene,uv-cd*uChroma).b; }
   c+=detail*uSharpen;
   // Warm the emissive halo very slightly; the scene itself keeps its natural lamp/fire colours.
   vec3 bloom=texture(uBloom,uv).rgb; float bloomLum=dot(bloom,vec3(0.299,0.587,0.114));

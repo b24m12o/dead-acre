@@ -24,6 +24,7 @@ import { PICKUPS } from './pickups.mjs';
 import { STREET } from './street.mjs';
 import { packMeshes, readMeshes } from './meshpack.mjs';
 import { QUARRY } from './quarry.mjs';
+import { BLAST } from './blast.mjs';
 import { STORY } from './story.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { MOTEL } from './motel.mjs';
@@ -58,6 +59,7 @@ const MODELS = Object.fromEntries(
     ...PICKUPS,
     ...STREET,
     ...QUARRY,
+    ...BLAST,
     ...STORY,
     ...BRIDGE,
     ...MOTEL,

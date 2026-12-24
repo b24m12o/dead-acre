@@ -14,6 +14,7 @@ import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
 import { tickFuel } from '../world/fuel.js';
 import { tickPark } from '../game/truckpark.js';
+import { rockSlow, tickFace } from '../game/quarryshot.js';
 import { tickOxygen } from '../game/oxygen.js';
 import { hoseFire, hoseSlow, onHose, tickHose } from '../game/hose.js';
 import { gunAim, gunFire, gunStep, onGun, tickGuard } from '../game/guardpost.js';
@@ -247,6 +248,7 @@ export function update(dt) {
         (1 - 0.38 * (p.spore || 0)) *
         pileSlow(p.x, p.y, true) *
         poolSlow(p) *
+        rockSlow(p) *
         hoseSlow(p) *
         (p.gun === 'lmg' && !S.evo.walkfire && GS.time - (p.lastShotT || -9) < 0.22 ? 0.6 : 1) *
         (boonOn('adren') ? BOON.speed : 1),
@@ -392,6 +394,7 @@ export function update(dt) {
   tickPool(dt); // the motel's pool
   tickFuel(dt); // the fuel tanker
   tickPark(dt); // the gas station's truck stop
+  tickFace(dt); // the quarry's last shot
   tickGuard(dt); // the Guard's post at Mill River
   tickOxygen(dt); // St. Mary's oxygen
   tickHose(dt); // the fire station's hose

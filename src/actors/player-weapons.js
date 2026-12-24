@@ -13,6 +13,7 @@ import { ZOOM } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { FIG, gunModel } from '../render/fig3d.js';
 import { parkAims, parkShot } from '../game/truckpark.js';
+import { faceAims, faceShot } from '../game/quarryshot.js';
 import { spanRap } from '../game/drawbridge.js';
 import { guardAims, guardShot } from '../game/guardpost.js';
 import { oxyAims, oxyShot } from '../game/oxygen.js';
@@ -229,6 +230,7 @@ export function aimedThing(gx, gy) {
   };
   parkAims(look);
   guardAims(look);
+  faceAims(look);
   oxyAims(look);
   momentAims(look);
   if (!on) for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
@@ -747,7 +749,7 @@ export function updatePBullet(b, dt) {
       break;
     }
   if (used) return;
-  if (parkShot(b) || guardShot(b) || oxyShot(b) || hoseShot(b)) {
+  if (parkShot(b) || guardShot(b) || oxyShot(b) || hoseShot(b) || faceShot(b)) {
     b.life = 0;
     return;
   } // a chain at the truck stop, a mine at Mill River
