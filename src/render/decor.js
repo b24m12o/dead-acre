@@ -9,7 +9,7 @@ import { R } from './atlas.js';
 import { MAS, drawRoof } from './masonry.js';
 import { stoneShake } from '../game/ways-up.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
-import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, ttype } from '../world/map.js';
+import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, lamps, ttype } from '../world/map.js';
 import { PIT, inPool, onSpanT } from '../world/layouts.js';
 import { spanOpen, tenderGlow } from '../game/drawbridge.js';
 import { query } from '../world/nav.js';
@@ -301,13 +301,33 @@ export function genDecor() {
         [0, -1],
       ].some(([a, b]) => inHouse(tx + a, ty + b) && !grid[(ty + b) * MW + tx + a]); // against a wall outside, never in a doorway
   if (D === 'town') {
-    put('hydrant', 14, side, { fn: () => ({ a: 0 }) });
-    put('mailbox', 6, side, { fn: () => ({ a: 0 }) });
+    // what's bolted down keeps clear of the poles on the pavement (the street lamps, and the lights and stop signs on the
+    // corners, below) and off the doorsteps: a bench beside a stop sign made a pocket the dead walked into and stood in,
+    // since the paths know nothing of either, and one across a shop's doorway shut it
+    const poles = lamps.map(L => [L.bx, L.by]);
+    for (const rx of RX)
+      for (const ry of RY)
+        for (const [dx, dy] of [
+          [-2.4, -2.4],
+          [2.4, 2.4],
+          [2.4, -2.4],
+        ])
+          poles.push([(rx + 0.5 + dx) * TILE, (ry + 0.5 + dy) * TILE]);
+    const doorway = (tx, ty) => inHouse(tx, ty) && !grid[ty * MW + tx],
+      fixed = (tx, ty, i) =>
+        side(tx, ty, i) &&
+        !poles.some(([x, y]) => d2((tx + 0.5) * TILE, (ty + 0.5) * TILE, x, y) < 50 ** 2) &&
+        !doorway(tx, ty - 1) &&
+        !doorway(tx, ty + 1) &&
+        !doorway(tx - 1, ty) &&
+        !doorway(tx + 1, ty);
+    put('hydrant', 14, fixed, { fn: () => ({ a: 0 }) });
+    put('mailbox', 6, fixed, { fn: () => ({ a: 0 }) });
     put('trash', 12, (tx, ty, i) => side(tx, ty, i) || nearHouse(tx, ty, i));
-    put('news', 4, side, { fn: () => ({ a: 0 }) });
+    put('news', 4, fixed, { fn: () => ({ a: 0 }) });
     put('cone', 18, road, { gap: 1 });
     put('cart', 6, (tx, ty, i) => road(tx, ty, i) || lot(tx, ty, i));
-    put('bench', 5, side, { fn: () => ({ a: 0 }) });
+    put('bench', 5, fixed, { fn: () => ({ a: 0 }) });
     put('tire', 5, lot);
     for (let j = 0; j < 5; j++) {
       const s = spot(dumpOK, 4);

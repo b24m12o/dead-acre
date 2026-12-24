@@ -26,14 +26,18 @@ export async function run(b) {
     out.reach = T.cans.every(c => reachPt(c.x, c.y)) && reachPt(...door);
     // a can lying near you, one of them brings it in
     { const c = T.cans[0]; [P.x, P.y] = spotNear(c, 130, 150); near(); fr(240); out.fetched = c.got; out.youWent = Math.round(Math.hypot(P.x - c.x, P.y - c.y)); }
-    for (const c of T.cans) c.got = true; T.fuel = T.cans.length;
+    for (const c of T.cans) c.got = true; T.fuel = T.cans.length; P.cans = 2; R.cans = T.cans.length - 2;
     // you at the garage door: one pours, the others hold the door, and you can still shoot
     P.x = door[0] - 6; P.y = door[1] + 4; near(); fr(150);
+    let w0 = 0; while (!(T.pourer && T.pourer.pour) && w0++ < 300) fr(); // (the cans to take first, from you and from Ruiz)
     const at = s => [Math.round(s.x - door[0]), Math.round(s.y - door[1])];
     out.jobs = GS.buddies.map(s => s.task && s.task.k + (s.task.there ? '' : '?')).sort(); out.pourer = T.pourer && T.pourer.nm; out.can = !!(T.pourer && T.pourer.pour); out.you = !!P.pour;
     const door2 = GS.buddies.filter(s => s.task && s.task.k === 'post'); out.posts = door2.map(at);
     out.facing = door2.every(s => Math.sin(s.task.face) >= -0.01);
-    let k = 0; while (T.dry && k++ < 900) fr(); out.fuelled = !T.dry; out.took = k + 150;
+    out.you2 = P.cans || 0;
+    let k = 0; out.set = 0; while (T.dry && k++ < 900) { fr(); if (T.row && !out.set) { out.set = T.row.cans.length; out.after = [P, ...GS.buddies].reduce((n, s) => n + (s.cans || 0), 0); } } out.fuelled = !T.dry; out.took = k + 150 + w0; out.n = T.cans.length;
+    // the height he stands at on the ride: the roof's, all along it, not what's under it
+    { const c = { veh3d: 'v_truck' }; out.roof = 1e9; for (let u = -56; u <= 0; u += 4) for (let v = -16; v <= 16; v += 4) out.roof = Math.min(out.roof, carTop(c, u, v)); }
     // and it comes out past you, not with you on its nose
     k = 0; while (!T.parked && k++ < 900) fr(); { const c = Math.cos(T.a), s = Math.sin(T.a); out.nose = Math.abs(-(P.x - T.x) * s + (P.y - T.y) * c) > 24; }
     // climbing up the back: they get in the cab
@@ -60,6 +64,11 @@ export async function run(b) {
     `outside it, facing out, clear of the truck's way (${JSON.stringify(o.posts)})`
   );
   check(o.fuelled && o.took < 700, `the tank is full in ${(o.took / 60).toFixed(1)} s`);
+  check(
+    o.you2 === 0 && o.set === o.n && o.after === 0,
+    `the pourer takes the cans from you and the others, and sets all ${o.n} down (${o.set})`
+  );
+  check(o.roof > 50, `the truck's roof is one height all along (${o.roof.toFixed(1)} at its lowest)`);
   check(o.nose, 'the truck comes out past you, not with you on its nose');
   check(
     o.left <= 1 && o.aboard === 3 && !o.stale,

@@ -149,7 +149,7 @@ export function budPerk(s, dt, pd) {
         if (shoveEnemy(e, dx, dy)) n++;
       }
       if (n && LV.grit) {
-        s.hp = Math.min(s.max, s.hp + 6 * LV.grit * n);
+        s.hp = Math.max(s.hp, Math.min(budCap(s), s.hp + 6 * LV.grit * n));
         if (GS.P && GS.P.hp > 0) GS.P.hp = Math.min(S.maxHp, GS.P.hp + 2 * LV.grit * n);
       }
       sfx.thump(s.x, s.y);
@@ -159,8 +159,8 @@ export function budPerk(s, dt, pd) {
   if (s.tr === 'medic') {
     if (pd < 180 * GK && GS.P.hp > 0 && GS.P.hp < S.maxHp) GS.P.hp = Math.min(S.maxHp, GS.P.hp + 2 * dt);
     for (const b of GS.buddies)
-      if (b !== s && !(b.down > 0) && b.hp < b.max && d2(b.x, b.y, s.x, s.y) < (180 * GK) ** 2)
-        b.hp = Math.min(b.max, b.hp + 3 * dt);
+      if (b !== s && !(b.down > 0) && b.hp < budCap(b, true) && d2(b.x, b.y, s.x, s.y) < (180 * GK) ** 2)
+        b.hp = Math.min(budCap(b, true), b.hp + 3 * dt);
   }
   if (s.tr === 'scav' && GS.nightLive && !GS.nightDone && !GS.evac) {
     s.scT = (s.scT ?? 22) - dt;
@@ -410,6 +410,9 @@ export function budLook(s, p, dt, spd) {
   }
   s.aim += angDiff(s.aim, s.gaze) * damp(rate, dt);
 }
+// how much of their health they can get back: half, hurt in the cab on the way here (game/cab.js), until the next dawn;
+// with a medic seeing to them, three quarters
+export const budCap = (s, med = false) => s.max * (s.wound ? (med ? 0.75 : 0.5) : 1);
 export function buddyHurt(s, p, dt) {
   s.inv = Math.max(0, (s.inv || 0) - dt);
   s.hurt = Math.max(0, (s.hurt || 0) - dt);
@@ -433,12 +436,12 @@ export function buddyHurt(s, p, dt) {
         }
       });
     if (crowd >= 3) bark(s, 'panic'); // three of them on top of you is no time to be calm
-    if (!near && s.hp < s.max && thr('bq' + (s.id || (s.id = GS.nid++)), 250)) {
+    if (!near && s.hp < budCap(s) && thr('bq' + (s.id || (s.id = GS.nid++)), 250)) {
       let q = true;
       query(s.x, s.y, 300 * GK, e => {
         if (!e.dead && e.emerge >= 1 && e.dmg > 0) q = false;
       });
-      if (q) s.hp = Math.min(s.max, s.hp + 1);
+      if (q) s.hp = Math.min(budCap(s), s.hp + 1);
     } // patches up when nothing is close (about 4 a second)
     if (s.hp <= 0) {
       s.hp = 0;

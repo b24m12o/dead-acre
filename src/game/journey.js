@@ -16,6 +16,7 @@ import { breakTile } from '../world/physics.js';
 import { GUN_HEAT } from './evac-ride.js';
 import { ZOOM, addLight, viewH, viewW } from '../render/sprites.js';
 import { CLING } from './truck-dims.js';
+import { atCab, cabHold, cabSpeedK, cabStart, tickCab } from './cab.js';
 import { R } from '../render/atlas.js';
 import { noise, playS, thr, tone } from '../audio/audio.js';
 import { sfx } from '../audio/sfx.js';
@@ -32,7 +33,7 @@ import { mouse } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
-import { blockPt, flow, query, reachPt, solidPt } from '../world/nav.js';
+import { blockPt, flow, los, query, reachPt, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -50,9 +51,10 @@ export const nextStop = () => STOPS[Math.min(STOPS.length - 1, stopNow() + 1)];
 
 // the ladder up the box truck's back doors (its mesh: tools/mesh/vehicles.mjs): where it is on the truck, how far back
 // you stand from it, the roof's height, and how long the climb takes and the step over the top
-const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.85, walk: 0.6, wait: 4 };
-// (walk: along the roof to where the gun is, GUN_U; wait: how long, at most, he waits up there for the last of your people)
-const GUN_U = -30;
+const LADDER = { u: -62.6, v: 11, off: 9, top: 48, roof: 54.5, up: 1.7, over: 0.85, walk: 0.8, gun: 0.4, wait: 4 };
+// (walk: along the roof to where the gun is, GUN_U; gun: to take it up; wait: how long, at most, he waits up there for the last of your people)
+const GUN_U = -30,
+  STEP_UP = 1.6; // (how he gathers pace over the top: its speed at the end is the walk's at its start)
 // the cab: its doorways' middle along it, how far out you stand to get in, how far in the seats are, its floor's height;
 // and the filler necks, one on each flank, up from the tanks slung under the box (tools/mesh/vehicles.mjs)
 const CAB = { u: 43, out: 32, in: 6, floor: 9 },
@@ -342,6 +344,10 @@ function setDown(T, W) {
     s = Math.sin(T.a),
     sd = flank(T, W),
     N = T.cans.length,
+    // (each from the back it's on, if they're standing by)
+    had = [W, GS.P, ...GS.buddies]
+      .filter((o, i, L) => L.indexOf(o) === i && o.cans > 0 && o._back && d2(o.x, o.y, W.x, W.y) < 130 ** 2)
+      .flatMap(o => Array.from({ length: o.cans }, (_, i) => o._back.can(i, o.cans))),
     at = (u, v) => [T.x + u * c - v * sd * s, T.y + u * s + v * sd * c],
     B = W._back;
   T.row = {
@@ -353,30 +359,78 @@ function setDown(T, W) {
       full: at(FILLER.u + 11 + (i % 2), 29.5 + 4.6 * i),
       out: at(FILLER.u - 11 - ((i * 2) % 3), 29.5 + 4.6 * (N - 1 - i)),
       turn: [0.25, -0.35, 0.12][i % 3],
-      from: i === 0 && W._can ? W._can.c.slice() : B ? B.can(i, N) : [W.x, W.y, 20],
+      from: had[i] || (B ? B.can(i, N) : [W.x, W.y, 20]),
     })),
   };
   for (const o of [GS.P, ...GS.buddies]) o.cans = 0;
+  T.pass = null;
 }
 // the cans by the truck, for drawing (draw-props.js): where each is, how high and how it's turned. The one in his
 // hands is drawn with him
 export function fuelRow() {
   const T = GS.truck,
-    W = T && !T.gone && T.row;
-  if (!W) return [];
+    W = T && !T.gone && T.row,
+    out = T && !T.gone && T.pass ? T.pass.filter(q => q.x !== undefined) : [];
+  if (!W) return out;
   const e = smooth(clamp(W.t / UNLOAD, 0, 1)),
     n = T.dry ? T.poured || 0 : W.cans.length;
-  return W.cans
-    .filter((_, i) => !(i === n && W.held))
-    .map(q => {
-      const i = W.cans.indexOf(q),
-        [x, y] = i < n ? q.out : q.full;
-      q.x = lerp(q.from[0], x, i < n ? 1 : e);
-      q.y = lerp(q.from[1], y, i < n ? 1 : e);
-      q.z = i < n ? 0 : q.from[2] * (1 - e); // (its foot, up off the ground)
-      q.yaw = W.a + (i < n ? q.turn : 0);
-      return q;
-    });
+  W.cans.forEach((q, i) => {
+    if (i === n && W.held) return;
+    const done = i < n,
+      [x, y] = done ? q.out : q.full;
+    q.x = lerp(q.from[0], x, done ? 1 : e);
+    q.y = lerp(q.from[1], y, done ? 1 : e);
+    q.z = done ? 0 : q.from[2] * (1 - e); // (its foot, up off the ground)
+    q.yaw = W.a + (done ? q.turn : 0);
+    out.push(q);
+  });
+  return out;
+}
+// a can on its way onto someone's back: up off the ground, or over from whoever had it
+const PASS = 0.35;
+function passCan(T, from, yaw, o) {
+  (T.pass = T.pass || []).push({ from, yaw0: yaw, o, t: 0 });
+}
+function passTick(T, dt) {
+  if (!T.pass || !T.pass.length) return;
+  for (const q of T.pass) {
+    const o = q.o,
+      n = (o.cans || 0) + 1;
+    q.t += dt / PASS;
+    const e = smooth(Math.min(1, q.t)),
+      to = o._back ? o._back.can(n - 1, n) : [o.x, o.y, 20];
+    q.x = lerp(q.from[0], to[0], e);
+    q.y = lerp(q.from[1], to[1], e);
+    q.z = lerp(q.from[2], to[2], e) + Math.sin(Math.PI * e) * 5;
+    q.yaw = q.yaw0 + angDiff(q.yaw0, o.bodyA || 0) * e;
+    if (q.t >= 1) o.cans = n;
+  }
+  T.pass = T.pass.filter(q => q.t < 1);
+}
+// one of your people off to pour the fuel gets the cans first, from whoever has them on their back (actors/posts.js
+// takes them there): who has some, and a can handed over, one at a time
+export function canHolder(s) {
+  const T = GS.truck;
+  if (!T || T.row || s.noCans > GS.time) return null;
+  let best = null;
+  for (const o of [GS.P, ...GS.buddies])
+    if (
+      o !== s &&
+      o.cans > 0 &&
+      !(o.down > 0) &&
+      d2(o.x, o.y, s.x, s.y) < (best ? d2(best.x, best.y, s.x, s.y) : 320 ** 2) &&
+      los(o.x, o.y, s.x, s.y)
+    )
+      best = o;
+  return best;
+}
+export function handOver(o, s, dt) {
+  const T = GS.truck;
+  if ((s.takeT = (s.takeT || 0) - dt) > 0) return;
+  s.takeT = PASS * 0.8;
+  o.cans--;
+  passCan(T, o._back ? o._back.can(o.cans, o.cans + 1) : [o.x, o.y, 20], o.bodyA || 0, s);
+  noise(0.05, 0.05, 1100, 400, 'bandpass'); // the clank of it
 }
 // a can picked up, by you or by one of your people (by)
 export function takeCan(c, by = null) {
@@ -384,7 +438,7 @@ export function takeCan(c, by = null) {
   if (!T || !T.dry || c.got) return;
   c.got = true;
   T.fuel++;
-  (by || GS.P).cans = ((by || GS.P).cans || 0) + 1; // (on his back, till it's poured)
+  passCan(T, [c.x, c.y, 0], c._yaw || 0, by || GS.P); // (onto his back, till it's poured)
   sfx.ammo();
   if (T.fuel < T.cans.length) fuelKnot(T, 480, 760, Infinity); // (the clank of it carries: a knot of them comes to see)
   floatText(
@@ -403,6 +457,7 @@ const hands = () => GS.buddies.some(b => !(b.down > 0)); // (anyone with you to 
 // standing at its side; he starts it and pulls it out, and you climb in the back
 function fuelRun(T, P, dt) {
   const G = T.garage;
+  passTick(T, dt);
   for (const c of T.cans) {
     c.t += dt;
     if (!c.got && P.hp > 0 && d2(c.x, c.y, P.x, P.y) < (38 * GK) ** 2) takeCan(c);
@@ -416,7 +471,7 @@ function fuelRun(T, P, dt) {
         'The door goes up',
         T.fuel >= T.cans.length
           ? hands()
-            ? 'There it is, tank dry · your people pour it in, you hold the door'
+            ? 'There it is, tank dry · your people pour it in while you hold the door, or do it yourself'
             : 'There it is, tank dry · pour the fuel in at its side'
           : `There it is, tank dry · find ${T.cans.length - T.fuel} more can${T.cans.length - T.fuel > 1 ? 's' : ''} of fuel and bring them to it`,
         true
@@ -433,14 +488,10 @@ function fuelRun(T, P, dt) {
     W = near ? P : H,
     [cx, cy] = capOf(T, W || P);
   T.pourer = H;
+  // (who's on their way to do it, for the line at the top: ui/hud.js)
+  T.pourBy = near ? null : GS.buddies.find(b => b.task && b.task.k === 'pour' && !(b.down > 0)) || null;
   T.poured = T.poured || 0;
   if (!near) P.pour = null;
-  // the one who's off to pour them has them all: one in his hands, the rest on his back
-  const C = !T.row && GS.buddies.find(b => b.task && b.task.k === 'pour');
-  if (C) {
-    for (const o of [P, ...GS.buddies]) o.cans = 0;
-    C.cans = T.cans.length - (C.pour ? 1 : 0);
-  }
   if (T.row) T.row.held = false;
   if (!W)
     T.fill = 0; // (stepped away: the can he was on is put back down)
@@ -536,7 +587,13 @@ export function truckWork() {
           sd = T.row ? T.row.sd : v < 0 ? -1 : 1;
         [this.x, this.y] = capOf(T, o);
         this.face = T.a - (sd * Math.PI) / 2;
-        return u > TL / 2 - 6 ? [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)] : [];
+        if (u <= TL / 2 - 6) return [];
+        const D = T.driver,
+          [du, dv] = D && !D.in ? uv(D) : [0, -sd * 40],
+          by = dv * sd > 0; // (the driver standing there: round him, along the wall)
+        return by
+          ? [at(TL / 2 + 16, sd * 44), at(du + 14, sd * 66), at(du - 18, sd * 64)]
+          : [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)];
       },
     }; // (in past the truck's nose, down the side they're nearer, to its filler)
     [pour.x, pour.y] = capOf(T, P);
@@ -814,7 +871,8 @@ function climbTick(T, P, dt) {
     }
   } else if (o < 1) {
     // over the top: hands on the roof's edge, a step up off the top rung and onto it
-    const e = smooth(o),
+    // (gathering pace as he comes over, and straight on into the walk: no stop at the edge)
+    const e = o ** STEP_UP,
       dz = lerp(L.top, L.roof, smooth(Math.min(1, o / 0.8))); // (up on the lead leg as it straightens)
     P._lad = {
       dz,
@@ -829,22 +887,31 @@ function climbTick(T, P, dt) {
     P.x = lerp(lx, tx, e);
     P.y = lerp(ly, ty, e);
     P._climbZ = dz / carTop0(T);
+    if (o > 0.6) {
+      const v = (STEP_UP * o ** (STEP_UP - 1)) / L.over;
+      P._climbV = [(tx - lx) * v, (ty - ly) * v];
+    }
   } else {
     // up: along the roof to the gun, turning to where you aim
     const [gx, gy] = at(GUN_U, 0),
       a = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x);
     P._lad = null;
-    P.x = lerp(tx, gx, r);
-    P.y = lerp(ty, gy, r);
-    P._climbV = r < 1 ? [(gx - tx) / L.walk, (gy - ty) / L.walk] : null;
+    const e = 1 - (1 - r) ** 2, // (slowing to a stand at the gun)
+      v = (2 * (1 - r)) / L.walk;
+    P.x = lerp(tx, gx, e);
+    P.y = lerp(ty, gy, e);
+    P._climbV = r < 1 ? [(gx - tx) * v, (gy - ty) * v] : null;
     P._climbZ = L.roof / carTop0(T);
-    C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * damp(8, dt);
+    C.aim = (C.aim ?? T.a) + angDiff(C.aim ?? T.a, a) * (r < 1 ? 0 : damp(9, dt)); // (looking where he's going, then round to the aim)
     P.aimA = P.bodyA = C.aim;
-    if (r >= 1) {
+    // there: his own gun away and the truck's machine gun up, and his torch goes out with it (render.js)
+    P._onGun = clamp((tU - L.up - L.over - L.walk) / L.gun, 0, 1);
+    P.swap = r < 1 ? 0 : 0.3 * (1 - P._onGun);
+    if (P._onGun >= 1) {
       // and it sets off once everyone's in the cab and its doors are shut (whoever can't get there is hauled in)
       const all = T.ride || (!GS.buddies.some(b => !(b.down > 0)) && !T.getting.length && !T.door[0] && !T.door[1]);
       if (all || tU - L.up - L.over - L.walk > L.wait) {
-        P._climbZ = 0;
+        P._climbZ = P._onGun = 0;
         P._climbV = null;
         P.busy = false;
         return true;
@@ -862,7 +929,10 @@ function tickTruck(dt) {
   if (T.dry) fuelRun(T, P, dt);
   else if (T.crank > 0) {
     T.crank -= dt;
-    if (T.driver && !T.driver.in) T.crank = Math.max(T.crank, 0.05); // (not before he's in his seat)
+    if (T.driver && !T.driver.in) {
+      T.crank = Math.max(T.crank, 0.05); // (not before he's in his seat)
+      if (!T.driver.getIn) getIn(T, T.driver, -1);
+    }
     if (T.crank <= 0) {
       noise(0.5, 0.06, 220, 70, 'lowpass');
       shake(0.12);
@@ -1256,7 +1326,7 @@ function startRide(T) {
   T.parked = false;
   T.climb = null;
   for (const o of (T.getting || []).slice()) seated(T, o);
-  T.door = null;
+  cabStart(T); // (its doors shut, and nothing at them yet: cab.js)
   T.bud = (T.inCab || []).concat(GS.buddies); // your people are in the cab
   T.inCab = null;
   GS.buddies = [];
@@ -1482,7 +1552,7 @@ function tickRide(dt, onLeave) {
       RIDE_V *
       clamp(1.15 - turn * 0.85, 0.42, 1) *
       (r.s > r.path.len - 200 ? 0.6 : 1) *
-      (GS.RUN.chase ? chaseSpeedK(T) : 1) * // (chased: slower as it's hurt, stopped if it's wrecked)
+      (GS.RUN.chase ? chaseSpeedK(T) : cabSpeedK(T)) * // (chased: slower as it's hurt, stopped if it's wrecked)
       (P.ride ? 1 : 0); // (and it waits for you to get back on)
   r.v = r.v ?? 0;
   r.v += (vw - r.v) * damp(vw < r.v ? 3 : 0.9, dt);
@@ -1527,9 +1597,9 @@ function tickRide(dt, onLeave) {
       // truck just went (it stopped you on foot short of the gap)
       const [fx, fy] = along(r.path, r.s + TL / 2);
       query(fx, fy, 70 * GK, z => {
-        if (!z.dead && z.dying === undefined && z.type !== 'queen')
+        if (!z.dead && z.dying === undefined && z.type !== 'queen' && !z.cling)
           hurtEnemy(z, 400, false, Math.cos(T.a), Math.sin(T.a), 3, 'truck');
-      }); // whatever stood between the bumper and the wrecks
+      }); // whatever stood between the bumper and the wrecks (not one hanging off the side)
       if (!B.hp) {
         floatText(B.cars[0].x, B.cars[0].y - 40, 'Through', '#ffd08a', 18);
         honk(0.8);
@@ -1569,7 +1639,7 @@ function tickRide(dt, onLeave) {
     const fx = T.x + Math.cos(T.a) * (TL / 2 - 6),
       fy = T.y + Math.sin(T.a) * (TL / 2 - 6);
     query(fx, fy, 46 * GK, z => {
-      if (z.dead || z.dying !== undefined || z.type === 'queen' || (z.ramT || 0) > GS.time) return;
+      if (z.dead || z.dying !== undefined || z.type === 'queen' || z.cling || (z.ramT || 0) > GS.time) return;
       if (d2(z.x, z.y, fx, fy) > (46 * GK) ** 2) return;
       z.ramT = GS.time + 0.5;
       hurtEnemy(z, 160 + 10 * GS.wave, false, Math.cos(T.a), Math.sin(T.a), 3.2, 'truck');
@@ -1628,6 +1698,7 @@ function tickRide(dt, onLeave) {
       P.inv = Math.max(P.inv, 0.2);
       if (climbTick(T, P, dt)) {
         T.climb = null;
+        r.on = 0;
         P.ride = 'truck';
         P.inv = 1e9;
         P.vx = P.vy = 0;
@@ -1652,7 +1723,11 @@ function tickRide(dt, onLeave) {
   P.vy = Math.sin(T.a) * v;
   P.inv = 1e9;
   P.hp = Math.max(P.hp, 1);
-  P.aimA = Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x);
+  // (just up on it, he swings round to where you aim: it doesn't fire yet; then it's on your aim exactly)
+  r.on = (r.on || 0) + dt;
+  P.aimA +=
+    angDiff(P.aimA, Math.atan2(cam.y + mouse.y / ZOOM - P.y, cam.x + mouse.x / ZOOM - P.x)) *
+    (r.on < 1 ? damp(9, dt) + (1 - damp(9, dt)) * r.on ** 4 : 1);
   P.bodyA += angDiff(P.bodyA, P.aimA) * damp(10, dt);
   mountedGun(r, P, dt);
   if (GS.xp >= GS.xpNeed && !r.lvTold) {
@@ -1703,6 +1778,7 @@ function tickRide(dt, onLeave) {
   }
   // they can climb at it, not into it: the ones that reach it grab on and claw at you until you shoot them off,
   // or the truck picks up speed and shakes them loose
+  tickCab(T, dt);
   let cl = 0;
   for (const z of GS.enemies) if (z.cling && !z.dead) cl++;
   query(T.x, T.y, TL / 2 + 40, z => {
@@ -1737,6 +1813,8 @@ function tickRide(dt, onLeave) {
       continue;
     }
     g.t += dt;
+    atCab(T, z, dt); // (along to the cab, and at its door)
+    if (!z.cling) continue; // (kicked off it)
     const c = Math.cos(T.a),
       sn = Math.sin(T.a),
       u = g.u - back;
@@ -1745,7 +1823,7 @@ function tickRide(dt, onLeave) {
     z.y = T.y + u * sn + g.w * c + wob * sn;
     z.vx = P.vx;
     z.vy = P.vy;
-    z.a = Math.atan2(P.y - z.y, P.x - z.x);
+    z.a = g.cab ? T.a - (Math.sign(g.w) * Math.PI) / 2 : Math.atan2(P.y - z.y, P.x - z.x);
     if ((g.hitT -= dt) <= 0 && Math.hypot(z.x - P.x, z.y - P.y) < CLING.reach + z.r) {
       // (only one with a hold near where you stand can reach you: the rest hang on along the side, there to be shot)
       g.hitT = rand(0.9, 1.3);
@@ -1760,7 +1838,7 @@ function tickRide(dt, onLeave) {
         floatText(P.x, P.y - 40, 'Hold on', '#ff8a5a', 14);
       } // it can bleed you, but a ride never ends you: you get there on whatever you have left
     }
-    if (v > 70 && g.t > 2.2 && Math.random() < dt * 0.9) {
+    if (v > 70 && g.t > 2.2 && !cabHold(z) && Math.random() < dt * 0.9) {
       z.cling = null;
       hurtEnemy(z, 30, false, -Math.sin(T.a) * Math.sign(g.w || 1), Math.cos(T.a) * Math.sign(g.w || 1), 2.5, 'truck');
     } // shaken loose at speed

@@ -17,15 +17,18 @@ import { asRunner } from '../actors/enemies.js';
 import { chips, dust } from '../render/effects.js';
 
 // lead: the warning (s); gap: between one and the next over the same stretch of edge; rim, grave: how many of the packs
-// come that way (the graves: in the rush before the last, and in the last); run: how many of
-// those out of the graves come up running; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the
-// graves may be when too few are left closer (they're dug at random: some nights none is near)
+// come that way (the graves: in the rush before the last, and in the last); run: how many of those out of the graves come
+// up running; each: how many get up from one, one after another; again: how long (s) before more come out of the same
+// one; near, far: how far from you (the rim: at least; the graves: between), life size; wide: how far out the graves may
+// be when too few are left closer (they're dug at random: some nights none is near)
 export const WAY = {
   lead: 1.15,
   gap: 0.3,
   rim: 0.85,
-  grave: [0.5, 0.8],
+  grave: [0.7, 0.8],
   run: 0.45,
+  each: 3,
+  again: 2.4,
   near: 260,
   far: [170, 640],
   wide: 1050,
@@ -58,12 +61,13 @@ export function rimSpots() {
     b = out.find(q => a && Math.abs(q.x - a.x) > 3 * TILE);
   return a ? [a, b || a] : null;
 }
-// the graves a pack gets up from: n of them, round you on every side, each used once
+// the graves a pack gets up from: n of them, round you on every side; ones not opened yet first, then, once it has had
+// time to empty (WAY.again), more out of the same hole
 export function graveSpots(n, reach = WAY.far[1]) {
   const P = GS.P,
     lo = WAY.far[0] * GK,
     hi = reach * GK,
-    used = (GS.RUN.risen = GS.RUN.risen || new Set()),
+    used = (GS.risen = GS.risen || new Map()),
     all = [];
   for (let ty = Math.max(3, Math.floor((P.y - hi) / TILE)); ty <= Math.min(MH - 4, Math.floor((P.y + hi) / TILE)); ty++)
     for (
@@ -72,15 +76,15 @@ export function graveSpots(n, reach = WAY.far[1]) {
       tx++
     ) {
       const i = ty * MW + tx;
-      if (ttype[i] !== 8 || used.has(i)) continue;
+      if (ttype[i] !== 8 || GS.time - (used.get(i) ?? -99) < WAY.again) continue;
       const x = (tx + 0.5) * TILE,
         y = (ty + 1) * TILE + 6,
         d = Math.sqrt(d2(x, y, P.x, P.y));
       if (d < lo || d > hi || !free(x, y)) continue;
-      all.push({ i, x, y, d: d + rand(0, 90), side: Math.floor(((Math.atan2(y - P.y, x - P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4 }); // prettier-ignore
+      all.push({ i, x, y, d: d + rand(0, 90) + (used.has(i) ? 120 : 0), side: Math.floor(((Math.atan2(y - P.y, x - P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4 }); // prettier-ignore
     }
   if (all.length < Math.min(5, n) && reach < WAY.wide) return graveSpots(n, WAY.wide);
-  if (all.length < Math.min(3, n)) return null;
+  if (all.length < Math.min(2, n)) return null;
   // the nearest of each side in turn, so they're round you and not in one row
   all.sort((a, b) => a.d - b.d);
   const out = [],
@@ -91,7 +95,7 @@ export function graveSpots(n, reach = WAY.far[1]) {
     took[all[k].side]++;
     out.push(all.splice(k, 1)[0]);
   }
-  for (const q of out) used.add(q.i);
+  for (const q of out) used.set(q.i, GS.time);
   return out;
 }
 // a pack of n walkers' way up tonight, or null: they come out of the dark like the rest. Gives where each comes up and
@@ -101,7 +105,7 @@ export function wayUp(SG, n, runners) {
     last = way && SG.i >= SG.cuts.length;
   if (!way || SG.i < 1 || (runners && !last)) return null;
   if (Math.random() > (way === 'rim' ? WAY.rim : WAY.grave[last ? 1 : 0])) return null;
-  const at = way === 'rim' ? rimSpots() : graveSpots(n);
+  const at = way === 'rim' ? rimSpots() : graveSpots(Math.ceil(n / WAY.each));
   if (!at) return null;
   if (SG.told !== way) {
     SG.told = way;
