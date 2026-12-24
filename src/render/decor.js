@@ -20,23 +20,74 @@ import { chips, decal, part, sparks } from './effects.js';
 import { propShot } from '../world/physics.js';
 import { WST, WSTN, hsh, windows } from './blocks.js';
 import { O_SIZES, O_TURNS, RF_SIZES } from './bake.js';
-export function drawGrave(i) {
+// the same stone each time it's looked at: which of the eight, its size, where it stands on its plot, how it leans
+const STONES = { on: null, at: new Map() };
+export function stoneAt(i) {
+  if (STONES.on !== houses) {
+    STONES.on = houses; // (another place)
+    STONES.at.clear();
+  }
+  let g = STONES.at.get(i);
+  if (g) return g;
   const tx = i % MW,
     ty = (i / MW) | 0,
     h = hsh(tx, ty),
     k = Math.floor(h * 8) % 8,
-    sc = 1.2 + hsh(ty * 7, tx * 3) * 0.4,
-    ox = (hsh(tx * 5, ty) - 0.5) * 8,
+    r = hsh(ty * 7, tx * 3),
+    lean = hsh(tx, ty * 11) - 0.5;
+  g = {
+    k,
+    sc: 1.2 + r * 0.4, // (its picture's)
+    x: (tx + 0.5) * TILE + (hsh(tx * 5, ty) - 0.5) * 8,
+    y: (ty + 0.5) * TILE,
+    tilt: lean * 0.18,
+    // in 3D: turned a little on its plot (a cross, some of them, with its back to you), and sunk over a few degrees
+    // as the ground under it gave (lx, ly: which way, 1 lying flat), the cracked ones furthest
+    s: 0.94 + r * 0.16,
+    a: (hsh(tx * 3, ty * 5) - 0.5) * 0.3 + ((k === 1 || k === 5) && r > 0.6 ? Math.PI : 0),
+    // (they lie back a little too, so their faces and what's cut in them show from up there)
+    lx: (hsh(tx * 9, ty * 2) - 0.5) * 0.09 * (k === 3 ? 1.8 : k === 6 ? 0.3 : 1),
+    ly: -(k === 6 || k === 7 ? 0.03 : 0.07 + 0.06 * Math.abs(lean) * 2),
+    kerb: hsh(tx * 13, ty * 7) > 0.6 && LAYOUT !== 'hospital', // a stone kerb round its plot
+    id: 'g' + i,
+  };
+  STONES.at.set(i, g);
+  return g;
+}
+export const STONE_K = [0.85, 0.7, 0.75, 0.85, 0.55, 0.7, 0.9, 0.85]; // how big each is, thrown (an obelisk whole would fill the path)
+export const graves3D = () => pick3dOn('st_grave0');
+export function drawGrave(i) {
+  const g = stoneAt(i),
     sh = stoneShake(i), // (something under it: game/ways-up.js)
-    x = (tx + 0.5) * TILE + ox + sh * 0.5,
-    y = (ty + 0.5) * TILE,
-    tilt = (hsh(tx, ty * 11) - 0.5) * 0.18 + sh * 0.035; // no two rows alike: size, offset and lean vary
+    x = g.x + sh * 0.5,
+    y = g.y;
+  if (graves3D()) {
+    // (shaken, it rocks from side to side on its foot)
+    const lx = g.lx + sh * 0.022,
+      ly = g.ly;
+    if (g.kerb && !GS.SHMODE) drawStreet3D('gravekerb', g.x, g.y + 26, 0, 1, 0, 0, 0, 0, 'k' + i);
+    drawStreet3D('grave' + g.k, x, y, g.a, g.s, Math.hypot(lx, ly), Math.atan2(ly, lx), 0, 0, g.id);
+    return;
+  }
+  const sc = g.sc,
+    tilt = g.tilt + sh * 0.035; // no two rows alike: size, offset and lean vary
   if (GS.SHMODE) {
     setH(18 * sc);
     quad(R.pixel, x, y - 6, 0, 5 * sc, 1.6, 1, 1, 1, 1, 0, 0, 0, 0);
     return;
   }
-  quad(R['grave' + k], x, y - 18 * sc, tilt, sc, sc, 0.92, 0.92, 0.92, 1, 0, 0, 0, 0);
+  quad(R['grave' + g.k], x, y - 18 * sc, tilt, sc, sc, 0.92, 0.92, 0.92, 1, 0, 0, 0, 0);
+}
+// one that was thrown comes down: it lies there on its back, half in the earth it broke (the last dozen of them)
+export function stoneDown(m) {
+  if (!graves3D()) return decal(R['grave' + m.gk], m.tx, m.ty, 1.2, [0.7, 0.7, 0.7, 1], [0, 0, 0], 300);
+  const L = (GS.lying = GS.lying || []),
+    fa = Math.atan2(m.ty - m.y0, m.tx - m.x0),
+    s = STONE_K[m.gk],
+    half = (m.gk === 6 ? 6 : 18) * s;
+  L.push({ stone: true, m: 'grave' + m.gk, x: m.tx - Math.cos(fa) * half, y: m.ty - Math.sin(fa) * half, a: fa + Math.PI / 2, fa, s, id: 'd' + Math.round(GS.time * 60) }); // prettier-ignore
+  const st = L.filter(o => o.stone);
+  if (st.length > 12) L.splice(L.indexOf(st[0]), 1);
 }
 export function drawPole(x, y, h, w, col = 0.16) {
   if (GS.SHMODE) {

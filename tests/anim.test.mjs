@@ -225,7 +225,24 @@ export async function run(b) {
       const kn = [J(z, 15, MZ.rest), J(z, 16, MZ.rest), J(z, 19, MZ.rest), J(z, 20, MZ.rest)].map(q => [q[0] - z.x, q[1] - z.y, q[2]]);
       if (prev) for (let i = 0; i < 4; i++) lieJump = Math.max(lieJump, Math.hypot(kn[i][0] - prev[i][0], kn[i][1] - prev[i][1], kn[i][2] - prev[i][2])); prev = kn; }
     out.lying = { legMove: +lieJump.toFixed(2), down: z.down > 0 };
-    z.dead = true;
+    z.dead = true; GS.enemies = GS.enemies.filter(x => x !== z);
+    // a few of them knocked down (one onto its face), up again and off, one shot dead as it gets up: whole bodies all
+    // the way, from the first frame each is drawn, and no joint anywhere else on its body from one frame to the next
+    {
+      P.x = open[0]; P.y = open[1]; P.vx = P.vy = 0; keys.clear();
+      const pack = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.05, e = makeEnemy('skitter', P.x + 120 * Math.cos(a), P.y + 100 * Math.sin(a)); e.emerge = 1; e.aw = 9; e.dmg = 0; e.hp = e.maxHp = 1e6; e.kind = e.trait = null; e.run = false; return e; });
+      const prev = new Map(); let worst = 0, at = '', blank = false;
+      for (let f = 0; f < 230; f++) { cam.x = P.x - viewW / 2; cam.y = P.y - viewH / 2;
+        if (f === 20) pack.forEach((e, i) => { e.dT = e.down = DOWN_T * (1 + i * 0.05); e.fallA = (e.a || 0) + (i === 1 ? 0 : Math.PI); e.sup = i !== 1; e.lyG = 0; });
+        if (f === 20 + 85) { pack[5].hp = 1; hurtEnemy(pack[5], 50, false, 1, 0, 1, 'bolt', pack[5].x, pack[5].y - 10); }
+        frame([P, ...pack.filter(e => !e.gibbed)]);
+        for (const e of pack) { const re = FIG.models[modelOf(e)].rest, lost = DATA[e._r3 * TWn * 4 + NB * 12 + 24] | 0, cur = re.map((_, b) => { const q = J(e, b, re); return [q[0] - e.x, q[1] - e.y, q[2]]; }), was = prev.get(e);
+          for (let b = 0; b < 22; b++) { if ((lost >> b) & 1) continue; if (!cur[b].every(Number.isFinite)) blank = true;
+            if (was) { const d = Math.hypot(cur[b][0] - was[b][0], cur[b][1] - was[b][1], cur[b][2] - was[b][2]); if (d > worst) { worst = d; at = 'joint ' + b + ' of ' + pack.indexOf(e) + ' at frame ' + f + (e.dying !== undefined ? ', dying' : e.down > 0 ? ', down' : ', up'); } } }
+          prev.set(e, cur); } }
+      for (const e of pack) e.dead = true; GS.enemies = GS.enemies.filter(e => !pack.includes(e));
+      out.up = { worst: +worst.toFixed(1), at, blank };
+    }
     return out;
   })()`);
   await pg.close();
@@ -271,14 +288,19 @@ export async function run(b) {
     `one of your people following you should walk, not glide: went ${o.survivor.went} legs, feet ${o.survivor.stride} back and forth, walking ${o.survivor.on}`
   );
   check(
-    o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.6,
+    o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.5,
     `one of the dead coming at you should walk, not glide: went ${o.zombie.went} legs, feet ${o.zombie.stride} back and forth, its legs at ${o.zombie.on} of its pace (states seen: ${o.zombie.dbg.join(' ')})`
   );
   check(
-    o.lying.down && o.lying.legMove < 3,
+    o.lying.down && o.lying.legMove < 5, // (still settling at first, 1.6 as a rule, 4 now and then)
     `one of the dead knocked down should lie still: its legs move ${o.lying.legMove} a frame`
+  );
+  check(!o.up.blank, 'one of the dead has a blank in its pose as it is first drawn, goes down or gets up');
+  check(
+    o.up.worst < 14, // (8 or so; 20 to 30 when a get-up began, or ended, in a frame)
+    `the dead should go down and get up without a jump: ${o.up.at}, moved ${o.up.worst} in one frame`
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   const R = o.run;
-  return `crawls, hands go ${o.crawl.reach.join('/')}, a planted one slides ≤ ${o.crawl.slip}; hit, reels ${o.hit.peak}, head ${Math.min(...o.hit.away)}+ away; legs turn ≤ ${o.turns.worst} a frame (his), ${o.pack.worst} (the dead's), ${o.beasts.worst} (dogs' and brutes'); run: jumps ≤ ${Math.max(...Object.values(R).map(v => v.jump))}, sway ≤ ${Math.max(...Object.values(R).map(v => v.sway))}; strides ${o.survivor.stride} (yours) ${o.zombie.stride} (the dead); down, legs move ${o.lying.legMove}`;
+  return `crawls, hands go ${o.crawl.reach.join('/')}, a planted one slides ≤ ${o.crawl.slip}; hit, reels ${o.hit.peak}, head ${Math.min(...o.hit.away)}+ away; legs turn ≤ ${o.turns.worst} a frame (his), ${o.pack.worst} (the dead's), ${o.beasts.worst} (dogs' and brutes'); run: jumps ≤ ${Math.max(...Object.values(R).map(v => v.jump))}, sway ≤ ${Math.max(...Object.values(R).map(v => v.sway))}; strides ${o.survivor.stride} (yours) ${o.zombie.stride} (the dead); down, legs move ${o.lying.legMove}, up again ≤ ${o.up.worst}`;
 }

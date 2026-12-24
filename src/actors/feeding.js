@@ -138,6 +138,7 @@ export function feedTick(e, dt) {
       a,
       st: 'go',
       t: 0,
+      d: 1e9,
       dur: FEED.eat[0] + Math.random() * (FEED.eat[1] - FEED.eat[0]),
     };
   }
@@ -145,13 +146,27 @@ export function feedTick(e, dt) {
   if (f.st === 'go') {
     const d = Math.hypot(f.x - e.x, f.y - e.y);
     if (f.t > 12) return stopFeed(e), null; // (it can't get to it)
-    if (d < 4) {
+    // (there; or as near as it'll come: walked past it by a step or two, it went round and round the body)
+    if (d < 4 || (d < 13 && d > f.d)) {
       f.st = 'eat';
       f.t = 0;
-    } else return [f.x, f.y];
+    } else {
+      f.d = d;
+      return [f.x, f.y];
+    }
   }
   // feeding: held at its body, its head down at it, now and then a wet tearing; the blood under it spreading
   e.feedA = f.a;
+  // (going down, its last step brings it in to the body)
+  if (f.t < 1) {
+    const g = Math.min(1, dt * 5),
+      x = e.x + (f.x - e.x) * g,
+      y = e.y + (f.y - e.y) * g;
+    if (!blockPt(x, y)) {
+      e.x = x;
+      e.y = y;
+    }
+  }
   f.b.eaten = (f.b.eaten || 0) + dt;
   if (!f.b.pooled && f.t > 2) {
     f.b.pooled = true;

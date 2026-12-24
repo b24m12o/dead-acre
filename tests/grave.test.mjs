@@ -2,12 +2,14 @@
 // The Gravekeeper's own fight (actors/grave-pits.js): open graves dug as his night falls, out of sight. Seeing, he goes
 // round them; blind (the lantern smashed) he walks at the gunfire and into one, is hit harder down there, keeps to
 // it through a turn of the fight, and hauls himself out; the grave caves in behind him. Kept off, he hunts you under the
-// hill; led across an open grave, he breaks out into it.
+// hill; led across an open grave, he breaks out into it. The stones on the hill are all there in 3D, stand where they
+// block, and the one he throws stays where it lands.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'grave: the open graves, round them seeing, into one blind';
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
+  for (let i = 0; i < 200 && !(await ev('fig3dOn() && !!FIG.models')); i++) await pg.waitForTimeout(250);
   const o = await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; GS.meta.bossSeen = { grave: 1 }; begin(); GS.RUN.district = 'cemetery'; newRun(); GS.state = 'play'; __god(); GS.RUN.tut = null;
     const P = GS.P, st = n => { for (let i = 0; i < n; i++) { if (GS.state === 'levelup') { GS.luOpenT = 0; choose(0); } if (GS.state === 'cine') cineSkip(); update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); P.hp = S.maxHp; if (GS.boss) { GS.queue = []; for (const e of GS.enemies) if (e !== GS.boss) e.dead = true; } } };
@@ -15,6 +17,11 @@ export async function run(b) {
     GS.wave = 12; GS.queue = []; GS.enemies.length = 0; GS.interT = 99; startWave();
     out.pits = GS.pits.length;
     out.solid = GS.pits.every(p => p.tiles.every(i => grid[i] === 1 && ttype[i] === 11));
+    // the stones: each kind has its mesh and its shadow's, no kerb is left round a plot dug open
+    out.stones = [0, 1, 2, 3, 4, 5, 6, 7, 'kerb'].filter(k => FIG.models['st_grave' + k] && FIG.models['st_grave' + k + '@1']).length;
+    out.kerbs = GS.pits.filter(p => stoneAt(p.tiles[0] - MW).kerb).length;
+    { const i = ttype.findIndex(t => t === 8); P.x = ((i % MW) + 0.5) * TILE; P.y = (((i / MW) | 0) + 1.6) * TILE; updateCamera(9); out.blocks = grid[i]; render(); out.gl = gl.getError(); }
+    { const L = GS.lying.length; stoneDown({ gk: 1, tx: P.x + 60, ty: P.y, x0: P.x - 60, y0: P.y }); render(); out.lies = GS.lying.length - L; out.gl2 = gl.getError(); }
     for (let i = 0; i < 1500 && (!GS.boss || GS.state === 'cine'); i++) st(1);
     const q = GS.boss; if (!q || q.btype !== 'grave') return { err: 'no Gravekeeper: ' + (q && q.btype) };
     for (let i = 0; i < 600 && (q.emerge < 1 || q.st !== 'move'); i++) st(1);
@@ -67,6 +74,10 @@ export async function run(b) {
     `the headstone should guard his back till it breaks: ${o.slab1} a round, ${o.slabN} rounds, then ${o.slab2} (stun ${o.slabStun})`
   );
   check(!o.err, o.err);
+  check(o.stones === 9, `all eight stones and the kerb should have their meshes: ${o.stones}`);
+  check(o.kerbs === 0, `no kerb should be left round an open grave: ${o.kerbs}`);
+  check(o.blocks === 1 && !o.gl && !o.gl2, `a stone should block, and draw cleanly: ${o.blocks}, ${o.gl}, ${o.gl2}`);
+  check(o.lies === 1, `a thrown stone should lie where it came down: ${o.lies}`);
   check(
     o.hunt.went &&
       o.hunt.under > 0.6 &&

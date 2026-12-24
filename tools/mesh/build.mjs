@@ -27,6 +27,7 @@ import { STORY } from './story.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { MOTEL } from './motel.mjs';
 import { HANDS } from './hands.mjs';
+import { GRAVES } from './graves.mjs';
 import { simplify } from './simplify.mjs';
 
 const arg = (k, d) => {
@@ -53,6 +54,7 @@ const MODELS = Object.fromEntries(
     ...BRIDGE,
     ...MOTEL,
     ...HANDS,
+    ...GRAVES,
     ...(globalThis.__EXTRA || {}),
   })
     .flatMap(([n, M]) => [[n, M], ...Object.entries(M.kits || {}).map(([k, K]) => [n + '+' + k, K])])
@@ -412,7 +414,7 @@ try {
         full = idx.length / 3;
       if (M.RIGID && !M.REMAP) {
         // (all of a piece: its flat sides need no more than a few triangles)
-        const L = simplify({ pos, nrm, ao, reg, col, part, idx }, RES * 0.09);
+        const L = simplify({ pos, nrm, ao, reg, col, part, idx }, (M.ERR || 0.09) * RES); // (ERR: how far off its shape it may be, in grid steps)
         ({ pos, nrm, ao, reg, col, part } = L);
         u = u.constructor.from(L.keep, i => u[i]);
         net.idx = L.idx;
@@ -448,7 +450,7 @@ try {
         [
           b64f(pos),
           b64f(nrm),
-          b64f(reg.map((r, i) => (r === 99 ? 1000 + col[i] : r))),
+          b64f(reg.map((r, i) => (r >= 98 ? 1000 + col[i] : r))),
           b64f(new Float32Array(net.idx.buffer)),
           [view(0, 0.1), view(Math.PI / 2, 0.1), view(Math.PI, 0.1), view(0, 1.5), view(0.7, 0.7)],
           [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
@@ -464,7 +466,7 @@ try {
 if (!process.argv.includes('--preview-only')) {
   // the file: a JSON header (each model's bones and where its corners and triangles are), then the data
   // each corner, 16 bytes: position (3 × int16, /256), normal (2 × int8, octahedral), bones (2 × uint8), the first's
-  // weight, region, along (u), crease (ao), its own colour (region 99: RGB 5-6-5)
+  // weight, region, along (u), crease (ao), its own colour (regions 98 and 99: RGB 5-6-5)
   const pk = JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8')),
     models = {};
   // (--merge: the pack's other models as they are)

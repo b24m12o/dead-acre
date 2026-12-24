@@ -3,11 +3,12 @@
 // changes (a lunge starts, a stagger ends, a gun is swapped, a reload begins) the new pose can be a long way from the
 // last. When a joint turns further in a frame than it ever does in motion, the jump is taken out and given back over a fifth of
 // a second: each joint's turn (against its parent) held where it was and eased into the new one, the skeleton put
-// back together from the hips out, so every bone keeps its length. The hero is watched in his arms only (his trunk
-// turns with the aim at once, as it should), and his gun stays in his hand while they ease.
+// back together from the hips out, so every bone keeps its length. The hero is watched in his arms and legs only (his trunk
+// turns with the aim at once, as it should), and his gun stays in his hand while they ease. The dead are watched
+// whole: where their hips are on them and which way they're turned as well as their joints.
 import { GS } from '../core/gs.js';
 
-const T = 0.2; // how long a jump takes to ease out
+const T = 0.2; // how long a jump takes to ease out (or as long as asked: e._ease, set where one pose is swapped for another)
 // rotation of a row (its 3×3 without the bone's scale), and the joint the row carries (where rest[b] lands)
 const mTm = (A, B) => {
     // Aᵀ·B
@@ -32,7 +33,6 @@ const mTm = (A, B) => {
     M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
     M[2] * v[0] + M[5] * v[1] + M[8] * v[2],
   ];
-// the angle of a turn
 const RS = [],
   rotInto = (O, D, q, k) => {
     O[0] = D[q] / k[0];
@@ -51,20 +51,49 @@ const RS = [],
       for (let j = 0; j < 3; j++) O[i * 3 + j] = A[i] * B[j] + A[3 + i] * B[3 + j] + A[6 + i] * B[6 + j];
     return O;
   };
-const angleOf = R => Math.acos(Math.max(-1, Math.min(1, (R[0] + R[4] + R[8] - 1) / 2)));
-// a turn as an axis times its angle, and back
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  nrm = a => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+// the least turn taking a onto b
+export function rotTo(a, b) {
+  a = nrm(a);
+  b = nrm(b);
+  const v = cross(a, b),
+    c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (c < -0.9999) return [1, 0, 0, 0, -1, 0, 0, 0, -1];
+  const k = 1 / (1 + c);
+  return [
+    v[0] * v[0] * k + c,
+    v[0] * v[1] * k - v[2],
+    v[0] * v[2] * k + v[1],
+    v[1] * v[0] * k + v[2],
+    v[1] * v[1] * k + c,
+    v[1] * v[2] * k - v[0],
+    v[2] * v[0] * k - v[1],
+    v[2] * v[1] * k + v[0],
+    v[2] * v[2] * k + c,
+  ];
+}
+// a turn as an axis times its angle, and back (by way of its quaternion, from its longest part: sound at a half turn)
 function logR(R) {
-  const a = angleOf(R);
-  if (a < 1e-5) return [0, 0, 0];
-  const s = a / (2 * Math.sin(a));
-  if (a > Math.PI - 1e-3) {
-    // (a half turn: its axis from the diagonal)
-    const x = Math.sqrt(Math.max(0, (R[0] + 1) / 2)),
-      y = Math.sqrt(Math.max(0, (R[4] + 1) / 2)) * (R[1] < 0 ? -1 : 1),
-      z = Math.sqrt(Math.max(0, (R[8] + 1) / 2)) * (R[2] < 0 ? -1 : 1);
-    return [x * a, y * a, z * a];
-  }
-  return [(R[7] - R[5]) * s, (R[2] - R[6]) * s, (R[3] - R[1]) * s];
+  const q = [R[0] + R[4] + R[8], R[0] - R[4] - R[8], R[4] - R[0] - R[8], R[8] - R[0] - R[4]];
+  let m = 0;
+  for (let i = 1; i < 4; i++) if (q[i] > q[m]) m = i;
+  const p = Math.sqrt(Math.max(1e-12, 1 + q[m])),
+    a = R[7] - R[5],
+    b = R[2] - R[6],
+    c = R[3] - R[1],
+    d = R[1] + R[3],
+    e = R[2] + R[6],
+    f = R[5] + R[7],
+    pp = p * p,
+    [w, x, y, z] = m === 0 ? [pp, a, b, c] : m === 1 ? [a, pp, d, e] : m === 2 ? [b, d, pp, f] : [c, e, f, pp],
+    l = Math.hypot(x, y, z);
+  if (l < 1e-6 * p) return [0, 0, 0];
+  const t = (2 * Math.atan2(l, Math.abs(w)) * (w < 0 ? -1 : 1)) / l;
+  return [x * t, y * t, z * t];
 }
 function expR(v) {
   const a = Math.hypot(v[0], v[1], v[2]);
@@ -88,24 +117,124 @@ function expR(v) {
   ];
 }
 
-// figure e's rows in D (at o) eased out of a jump. MM: its model (rest joints, bones' parents); hero: watch only the
-// arms (and keep his gun in his hand)
-export function inert(e, D, o, MM, hero, lost = 0) {
+// whether bone b is of an arm from bone own on (a throw's)
+const armOf = (b, own) => b >= own && b < 14;
+// where the hips' joint is, by its row
+const hipsAt = (D, q, r) => {
+  const p = rowJ(D, q, r[0]);
+  return [D[q + 3] + p[0], D[q + 7] + p[1], D[q + 11] + p[2]];
+};
+// the skeleton put back together from the hips out: each joint's turn against its parent (loc), the hips' joint at J0,
+// the bones' scale k; written over the rows in D (at o), but for the bones it has lost. Rw, J: each bone's turn and
+// joint, out
+function build(D, o, MM, k, loc, J0, Rw, J, lost = 0) {
+  const r = MM.rest,
+    par = MM.par;
+  for (let b = 0; b < loc.length; b++) {
+    const q = o + b * 12;
+    Rw[b] = b ? mm(Rw[par[b]], loc[b]) : loc[b];
+    if (b === 0) J[0] = J0;
+    else {
+      const p = par[b],
+        d = mv(Rw[p], [(r[b][0] - r[p][0]) * k[0], (r[b][1] - r[p][1]) * k[1], (r[b][2] - r[p][2]) * k[2]]);
+      J[b] = [J[p][0] + d[0], J[p][1] + d[1], J[p][2] + d[2]];
+    }
+    if ((lost >> b) & 1) continue;
+    // the row: the turn scaled as the bone is, and placed so rest[b] lands on its joint
+    const M = Rw[b],
+      j0 = mv(M, [k[0] * r[b][0], k[1] * r[b][1], k[2] * r[b][2]]);
+    for (let i = 0; i < 3; i++) {
+      D[q + i * 4] = M[i * 3] * k[0];
+      D[q + i * 4 + 1] = M[i * 3 + 1] * k[1];
+      D[q + i * 4 + 2] = M[i * 3 + 2] * k[2];
+      D[q + i * 4 + 3] = J[b][i] - j0[i];
+    }
+  }
+}
+// the pose in A (at a) taken the part w of the way to the one in B (at b), into O (at o): joint by joint, each turned
+// between its two turns, so no bone is squashed on the way (as mixing the rows themselves would). n: only its first n bones
+export function blendPose(A, a, B, b, w, O, o, MM, n = MM.rest.length) {
+  const r = MM.rest,
+    kOf = (D, q) => {
+      const x = Math.hypot(D[q], D[q + 4], D[q + 8]);
+      return [x, x, Math.hypot(D[q + 2], D[q + 6], D[q + 10])];
+    },
+    ka = kOf(A, a),
+    kb = kOf(B, b),
+    ja = hipsAt(A, a, r),
+    jb = hipsAt(B, b, r),
+    Ra = [],
+    Rb = [],
+    loc = [];
+  for (let i = 0; i < n; i++) {
+    Ra[i] = rotInto([], A, a + i * 12, ka);
+    Rb[i] = rotInto([], B, b + i * 12, kb);
+    const la = i ? mTm(Ra[MM.par[i]], Ra[i]) : Ra[0],
+      lb = i ? mTm(Rb[MM.par[i]], Rb[i]) : Rb[0],
+      v = logR(mTm(la, lb));
+    loc[i] = mm(la, expR([v[0] * w, v[1] * w, v[2] * w]));
+  }
+  build(
+    O,
+    o,
+    MM,
+    ka,
+    loc,
+    [0, 1, 2].map(i => ja[i] + (jb[i] - ja[i]) * w),
+    [],
+    []
+  );
+}
+
+// a bone lying along d (d0, unturned), its turn last frame was, and its turn now is, near enough but for how it's twisted
+// about its own length: that brought round from the one to the other by lim at most
+export function twistOn(was, is, d0, d, lim) {
+  const C = mm(rotTo(mv(was, d0), d), was),
+    ax = nrm(d),
+    a = Math.abs(d0[0]) > Math.abs(d0[2]) ? cross(d0, [0, 0, 1]) : cross(d0, [1, 0, 0]), // (a direction across it)
+    u = mv(C, a),
+    v = mv(is, a),
+    x = cross(u, v),
+    t = Math.atan2(x[0] * ax[0] + x[1] * ax[1] + x[2] * ax[2], u[0] * v[0] + u[1] * v[1] + u[2] * v[2]),
+    w = Math.max(-lim, Math.min(lim, t));
+  return mm(expR([ax[0] * w, ax[1] * w, ax[2] * w]), C);
+}
+
+// figure e's rows in D (at o) eased out of a jump. MM: its model (rest joints, bones' parents); hero: watch only his
+// arms and legs (and keep his gun in his hand); lost: the bones it has lost, a bit each; loose: however quick, no jump
+export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
   const r = MM.rest,
     nb = r.length,
     par = MM.par,
-    k = [Math.hypot(D[o], D[o + 4], D[o + 8]), 0, Math.hypot(D[o + 2], D[o + 6], D[o + 10])];
+    h = o + (lost & 1 ? 12 : 0), // (cut in half, its hips are gone: the waist stands for them)
+    k = [Math.hypot(D[h], D[h + 4], D[h + 8]), 0, Math.hypot(D[h + 2], D[h + 6], D[h + 10])];
   k[1] = k[0];
   if (!(k[0] > 0) || !(k[2] > 0)) return;
   // this frame's turns: each bone's against its parent (the hips' against the world)
   // (each bone's turn into scratch, and its turn from its parent's into this body's spare buffer: nothing made anew
   // a frame while it's only being watched for a jump, as nearly all of the time)
   const R = RS;
-  for (let b = 0; b < nb; b++) R[b] = rotInto(R[b] || (R[b] = new Float64Array(9)), D, o + b * 12, k);
+  for (let b = 0; b < nb; b++) R[b] = rotInto(R[b] || (R[b] = new Float64Array(9)), D, b ? o + b * 12 : h, k);
   let S = e._in;
   const t = GS.time,
-    fresh = !S || t - S.t > 0.1 || t < S.t || S.nb !== nb;
-  if (fresh) S = e._in = { t, nb, last: null, spare: null, off: null, t0: 0 };
+    fresh = !S || t - S.t > 0.1 || t < S.t || S.nb !== nb,
+    j0 = hipsAt(D, h, r);
+  j0[0] -= e.x;
+  j0[1] -= e.y;
+  if (fresh)
+    S = e._in = {
+      t,
+      nb,
+      last: null,
+      spare: null,
+      off: null,
+      t0: 0,
+      cur: null,
+      J: j0,
+      cJ: null,
+      offJ: null,
+      free: null,
+    };
   const loc = S.spare || (S.spare = Array.from({ length: nb }, () => new Float64Array(9)));
   loc[0].set(R[0]);
   for (let b = 1; b < nb; b++) mTmInto(loc[b], R[par[b]], R[b]);
@@ -116,41 +245,56 @@ export function inert(e, D, o, MM, hero, lost = 0) {
   }
   const dt = t - S.t;
   S.t = t;
-  if (dt <= 0) {
-    S.spare = loc;
-    return;
-  }
   // (a throwing arm is meant to be that quick: it's left to its path, whatever the rest eases out)
   const quick = hero && t - (e.throwT ?? -9) < (e.throwLite ? 0.34 : 0.6),
-    own = quick ? (e.throwLite ? 10 : 6) : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
-    lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt));
-  let jump = false;
-  for (let b = 0; b < nb && !jump; b++) {
-    if (hero && !(b >= 6 && b <= Math.min(13, own - 1))) continue;
-    if ((lost >> b) & 1) continue; // (a part it has lost isn't posed: whatever its row does is no jump of the body's)
+    haul = !hero && (e.crawl || e.half) && e.dying === undefined && !(e.cfall > 0), // (dragging itself on, its hands are quick too, and hold where they're put: its arms are fig3d.js's haulArms' to smooth)
+    own = quick ? (e.throwLite ? 10 : 6) : haul ? 6 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
+    lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
+    fling = Math.cos(Math.min(3, Math.max(1.1, 66 * dt)));
+  const ask = e._ease || 0;
+  e._ease = 0;
+  let jump =
+      ask > 0 ||
+      (!hero && !loose && Math.hypot(j0[0] - S.J[0], j0[1] - S.J[1], j0[2] - S.J[2]) > Math.max(5, 300 * dt)),
+    all = false; // (a jump no throw makes, a reload begun halfway through one, say: his arms are eased whatever they're at)
+  for (let b = 0; b < nb && !jump && !loose; b++) {
+    if (hero && b < 6) continue;
+    if (b && (lost >> b) & 1) continue; // (a part it has lost isn't posed: whatever its row does is no jump of the body's)
     // (the turn between last frame's and this one's, by its trace: cos of its angle)
     const A = S.last[b],
       B = loc[b];
     let tr = 0;
     for (let i = 0; i < 9; i++) tr += A[i] * B[i];
-    if ((tr - 1) / 2 < lim) jump = true;
+    const c = (tr - 1) / 2;
+    if (haul && armOf(b, own)) continue;
+    if (c < (armOf(b, own) ? fling : lim)) {
+      jump = true;
+      all = armOf(b, own);
+    }
   }
   if (jump) {
     // from here, what it was showing: each joint's turn from the new one back to where it was (the hips' left be:
     // where the body faces is the game's)
     S.off = [];
+    S.own = all ? 99 : own; // (the arms left out of it)
     for (let b = 0; b < nb; b++) {
       const shown = S.cur ? S.cur[b] : S.last[b];
       S.off[b] =
-        b && !((lost >> b) & 1) && !(b >= own) ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1]))) : [0, 0, 0];
+        (b || !hero) && !(b && (lost >> b) & 1) && !armOf(b, S.own)
+          ? logR(mm(shown, mTm(loc[b], [1, 0, 0, 0, 1, 0, 0, 0, 1])))
+          : [0, 0, 0];
     }
+    const c = S.cJ || S.J;
+    S.offJ = hero ? null : [c[0] - j0[0], c[1] - j0[1], c[2] - j0[2]];
     S.t0 = t;
+    S.T = ask || T;
   }
   S.last = loc;
-  S.cur = null;
+  S.J = j0;
+  S.cur = S.cJ = null;
   if (!S.off) return;
   // (from here, rare: a jump being eased out)
-  const u = (t - S.t0) / T;
+  const u = (t - S.t0) / S.T;
   if (u >= 1) {
     S.off = null;
     return;
@@ -161,41 +305,18 @@ export function inert(e, D, o, MM, hero, lost = 0) {
     J = [],
     cur = [],
     gb = hero && e._gunL ? 13 : 9, // (the hand the gun's in: his left while he throws)
-    hand = hero ? { R: R[gb], J: null } : null;
-  for (let b = 0; b < nb; b++) {
-    const q = o + b * 12,
-      L = b && !(b >= own) ? mm(expR(S.off[b].map(x => x * f)), loc[b]) : loc[b];
-    cur[b] = L;
-    Rw[b] = b ? mm(Rw[par[b]], L) : L;
-    if (b === 0)
-      J[0] = [D[q + 3] + rowJ(D, q, r[0])[0], D[q + 7] + rowJ(D, q, r[0])[1], D[q + 11] + rowJ(D, q, r[0])[2]];
-    else {
-      const d = mv(Rw[par[b]], [
-        (r[b][0] - r[par[b]][0]) * k[0],
-        (r[b][1] - r[par[b]][1]) * k[1],
-        (r[b][2] - r[par[b]][2]) * k[2],
-      ]);
-      J[b] = [J[par[b]][0] + d[0], J[par[b]][1] + d[1], J[par[b]][2] + d[2]];
-    }
-    if (hero && b === gb)
-      hand.J = [D[q + 3] + rowJ(D, q, r[gb])[0], D[q + 7] + rowJ(D, q, r[gb])[1], D[q + 11] + rowJ(D, q, r[gb])[2]];
-    // the row: the turn scaled as the bone is, and placed so rest[b] lands on its joint
-    const M = Rw[b],
-      j0 = [
-        M[0] * k[0] * r[b][0] + M[1] * k[1] * r[b][1] + M[2] * k[2] * r[b][2],
-        M[3] * k[0] * r[b][0] + M[4] * k[1] * r[b][1] + M[5] * k[2] * r[b][2],
-        M[6] * k[0] * r[b][0] + M[7] * k[1] * r[b][1] + M[8] * k[2] * r[b][2],
-      ];
-    for (let i = 0; i < 3; i++) {
-      D[q + i * 4] = M[i * 3] * k[0];
-      D[q + i * 4 + 1] = M[i * 3 + 1] * k[1];
-      D[q + i * 4 + 2] = M[i * 3 + 2] * k[2];
-      D[q + i * 4 + 3] = J[b][i] - j0[i];
-    }
-  }
+    g0 = hero ? rowJ(D, o + gb * 12, r[gb]) : null,
+    hand = hero
+      ? { R: R[gb], J: [D[o + gb * 12 + 3] + g0[0], D[o + gb * 12 + 7] + g0[1], D[o + gb * 12 + 11] + g0[2]] }
+      : null;
+  for (let b = 0; b < nb; b++)
+    cur[b] = (b || !hero) && !(armOf(b, S.own) && armOf(b, own)) ? mm(expR(S.off[b].map(x => x * f)), loc[b]) : loc[b];
+  if (S.offJ) S.cJ = [j0[0] + S.offJ[0] * f, j0[1] + S.offJ[1] * f, j0[2] + S.offJ[2] * f];
+  const c = S.cJ || j0;
+  build(D, o, MM, k, cur, [e.x + c[0], e.y + c[1], c[2]], Rw, J, lost);
   S.cur = cur;
   // the gun with the hand it's in
-  if (hero && e._grip && e._gunR && hand.J) {
+  if (hero && e._grip && e._gunR) {
     const g = mTv(hand.R, [e._grip[0] - hand.J[0], e._grip[1] - hand.J[1], e._grip[2] - hand.J[2]]),
       gR = mTm(hand.R, e._gunR),
       p = mv(Rw[gb], g);

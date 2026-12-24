@@ -9,7 +9,9 @@
 import { GS } from '../core/gs.js';
 import { PER_M } from '../core/scale.js';
 import { blockPt } from '../world/nav.js';
-import { supOK } from './draw-bodies.js';
+import { DOWN_T, downReal, supOK } from './draw-bodies.js';
+import { rotTo, twistOn } from './inertia.js';
+import { FK } from './motion.js';
 
 // the weights: each bone's joint (the 22, fig3d.js's skeleton), then the ends of the head, the hands and the toes
 const NP = 27,
@@ -114,32 +116,12 @@ const turnFrames = (d0, s0, d, s) => {
     F0 = frame(d0, s0);
   return mm(F, [F0[0], F0[3], F0[6], F0[1], F0[4], F0[7], F0[2], F0[5], F0[8]]);
 };
-// the least turn taking a onto b
-function rotTo(a, b) {
-  a = nrm(a);
-  b = nrm(b);
-  const v = cross(a, b),
-    c = dot(a, b);
-  if (c < -0.9999) return [1, 0, 0, 0, -1, 0, 0, 0, -1];
-  const k = 1 / (1 + c);
-  return [
-    v[0] * v[0] * k + c,
-    v[0] * v[1] * k - v[2],
-    v[0] * v[2] * k + v[1],
-    v[1] * v[0] * k + v[2],
-    v[1] * v[1] * k + c,
-    v[1] * v[2] * k - v[0],
-    v[2] * v[0] * k - v[1],
-    v[2] * v[1] * k + v[0],
-    v[2] * v[2] * k + c,
-  ];
-}
 const row = (D, q) => [D[q], D[q + 1], D[q + 2], D[q + 4], D[q + 5], D[q + 6], D[q + 8], D[q + 9], D[q + 10]],
   rowT = (D, q) => [D[q + 3], D[q + 7], D[q + 11]];
 
 // the body, as it stood when it died (the figure's rows in D, at o): its weights, how long its links are, and how it
 // starts to go over
-function start(e, D, o, MM, knock) {
+function start(e, D, o, MM, knock, again) {
   // from the pose it was seen in last, mid-stride, not the straight stance its own dying pose begins from
   const lv = e._lv;
   if (lv && GS.time - lv.t < 0.2) {
@@ -150,11 +132,14 @@ function start(e, D, o, MM, knock) {
     }
   }
   const r = MM.rest,
-    P = new Float32Array(NP * 3);
+    P = new Float32Array(NP * 3),
+    k = scaleOf(D, o),
+    tw = []; // (each bone's turn: its twist is carried on from here, pose())
   for (let b = 0; b < 22; b++) {
     const M = row(D, o + b * 12),
       t = rowT(D, o + b * 12),
       p = mv(M, r[b]);
+    tw[b] = M.map((x, i) => x / k[i % 3]);
     P.set([p[0] + t[0], p[1] + t[1], p[2] + t[2]], b * 3);
     if (END[b] >= 22) {
       const q = mv(M, MM.ends[b]);
@@ -229,8 +214,10 @@ function start(e, D, o, MM, knock) {
   }
   const Q = new Float32Array(NP * 3),
     h0 = 1 / 60;
-  for (let i = 0; i < NP * 3; i++) Q[i] = P[i] - V[i] * h0;
-  return { P, Q, len, leg, t: GS.time, t0: GS.time, still: 0, frozen: null, h0, MM, damp: 0.998 };
+  // (killed half up off the ground: the nearer it was to lying, the less there is to throw over)
+  const up = again ? Math.max(0.15, Math.min(1, (P[17] - P[2]) / (len[0] + len[1] + len[2] + len[3] + len[4]))) : 1;
+  for (let i = 0; i < NP * 3; i++) Q[i] = P[i] - V[i] * up * h0;
+  return { P, Q, len, leg, t: GS.time, t0: GS.time, still: 0, frozen: null, h0, MM, damp: 0.998, tw, twT: GS.time };
 }
 
 // a knee bends forward, toward the toes: one found bent the wrong way is brought back to straight (moved, not
@@ -322,14 +309,18 @@ function step(R, h, floor) {
 
 // the body's pose for this frame, written over the figure's rows in D (at o). False: it isn't one to fall this way
 // (it was already on the ground, or first seen after it had fallen), and the figure's own pose stands. Knocked down
-// before it died, the body it already is carries on
+// before it died, the body it already is carries on; or, if it was getting up by then (or
+// its pose being eased into another: inertia.js), falls afresh as it was seen last
 export function ragPose(e, D, o, MM) {
   if (e._rg === undefined)
-    e._rg = e._rk
-      ? e._rk
-      : e.dying < 0.12 && !(e.down > 0) && !e.crawl && !e.half && !(e.z > 2)
-        ? start(e, D, o, MM)
-        : null;
+    e._rg =
+      e._rk && !e._rk.left && !(e._in && e._in.off)
+        ? e._rk
+        : e._rk && !e.crawl && !e.half
+          ? start(e, D, o, MM, false, true)
+          : e.dying < 0.12 && !(e.down > 0) && !e.crawl && !e.half && !(e.z > 2)
+            ? start(e, D, o, MM)
+            : null;
   if (!e._rg) return false;
   const R = e._rg,
     C = R.kept,
@@ -340,8 +331,8 @@ export function ragPose(e, D, o, MM) {
     return true;
   }
   advance(e, R);
-  pose(R.P, D, o, MM, k);
-  if (R.frozen) R.kept = { m: D.slice(o, o + 22 * 12), MM, x: e.x, y: e.y, fa: e.fallA, k0: k[0], k2: k[2] };
+  pose(R, D, o, MM, k);
+  if (R.set) R.kept = { m: D.slice(o, o + 22 * 12), MM, x: e.x, y: e.y, fa: e.fallA, k0: k[0], k2: k[2] };
   return true;
 }
 // knocked down: the fallen body's pose, into out (at oo), the figure's own (in D at o) its scale and, the moment it
@@ -351,7 +342,7 @@ export function ragKnock(e, D, o, MM, out, oo) {
     e._rk = e.down > 0 && !e.crawl && !e.half && !e.lurk && !(e.z > 2) ? start(e, D, o, MM, true) : null;
   if (!e._rk) return false;
   advance(e, e._rk);
-  pose(e._rk.P, out, oo, MM, scaleOf(D, o));
+  pose(e._rk, out, oo, MM, scaleOf(D, o));
   return true;
 }
 const scaleOf = (D, o) => {
@@ -378,6 +369,9 @@ function advance(e, R) {
       }
       R.still = mx < 0.5 * PER_M ? R.still + h : 0;
     }
+    // (time to get up, and still coming to rest: how it lies settled now, for good. Told later, it would turn over
+    // halfway up)
+    if (!R.laid && e.down > 0 && e.dying === undefined && downReal(e) >= DOWN_T - FK.clips.getup.dur) laid(e, R);
     const age = GS.time - R.t0;
     R.damp = age > 0.7 ? 0.85 : 0.998; // (down a moment, what swing it has left dies away)
     if ((age > 0.8 && R.still > 0.15) || age > 2) {
@@ -389,9 +383,9 @@ function advance(e, R) {
         L[i * 3 + 1] = R.P[i * 3 + 1] - R.P[1];
         L[i * 3 + 2] = R.P[i * 3 + 2];
       }
-      e.fallA = Math.atan2(R.P[5 * 3 + 1] - R.P[1], R.P[5 * 3] - R.P[0]);
-      if (e.down > 0 && e.dying === undefined) e.sup = faceUp(R.P, R.MM) && supOK(e);
-      R.frozen = { L, fa: e.fallA };
+      if (!R.laid) laid(e, R);
+      // (and how far it still is from where the game has it, made up from here on, not in a frame)
+      R.frozen = { L, fa: e.fallA, ox: R.P[0] - e.x, oy: R.P[1] - e.y, t: GS.time };
       R.Q = null;
     }
   }
@@ -400,15 +394,24 @@ function advance(e, R) {
     const { L, fa } = R.frozen,
       a = (e.fallA ?? fa) - fa,
       c = Math.cos(a),
-      s = Math.sin(a);
+      s = Math.sin(a),
+      g = Math.exp((R.frozen.t - GS.time) * 10);
+    R.set = g < 0.01; // (there: ragPose may keep it)
+    const X = e.x + R.frozen.ox * g * (R.set ? 0 : 1),
+      Y = e.y + R.frozen.oy * g * (R.set ? 0 : 1);
     for (let i = 0; i < NP; i++) {
       const x = L[i * 3],
         y = L[i * 3 + 1];
-      R.P[i * 3] = e.x + c * x - s * y;
-      R.P[i * 3 + 1] = e.y + s * x + c * y;
+      R.P[i * 3] = X + c * x - s * y;
+      R.P[i * 3 + 1] = Y + s * x + c * y;
       R.P[i * 3 + 2] = L[i * 3 + 2];
     }
   }
+}
+function laid(e, R) {
+  R.laid = true;
+  e.fallA = Math.atan2(R.P[5 * 3 + 1] - R.P[1], R.P[5 * 3] - R.P[0]);
+  if (e.down > 0 && e.dying === undefined) e.sup = faceUp(R.P, R.MM) && supOK(e);
 }
 // whether it lies face up: its chest's front (the rest's forward, +x, turned as the chest lies) facing the sky
 function faceUp(P, MM) {
@@ -419,9 +422,14 @@ function faceUp(P, MM) {
 }
 
 // each bone turned to lie between its weights: the hips and the chest by two directions each (along and across),
-// the clavicles along and up the spine, every limb bone swung from its parent's turn
-function pose(P, D, o, MM, k) {
-  const r = MM.rest,
+// the clavicles along and up the spine, every limb bone swung from its parent's turn. How a limb bone is twisted about
+// its own length two weights can't say, nor a neck always: it's carried on from the frame before, and eased round to
+// how its parent has it (where that tells: a limb folded right back on its parent could be twisted any way, and would
+// flip in a frame)
+function pose(R, D, o, MM, k) {
+  const P = R.P,
+    ease = Math.min(0.1, Math.max(0, GS.time - R.twT)) * 7,
+    r = MM.rest,
     at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]],
     rs = v => [v[0] * k[0], v[1] * k[1], v[2] * k[2]],
     restOf = i => (i < 22 ? r[i] : MM.ends[END.indexOf(i)]),
@@ -429,14 +437,25 @@ function pose(P, D, o, MM, k) {
   for (let b = 0; b < 22; b++) {
     const d = sub(at(END[b]), at(b)),
       d0 = rs(sub(restOf(END[b]), r[b]));
-    let T;
+    let T,
+      tell = 1;
     if (b <= 1) T = turnFrames(d0, rs(sub(r[18], r[14])), d, sub(at(18), at(14)));
-    else if (b === 6 || b === 10) T = turnFrames(d0, rs(sub(r[4], r[3])), d, sub(at(4), at(3)));
-    else if (b <= 5) T = turnFrames(d0, rs(sub(r[11], r[7])), d, sub(at(11), at(7)));
-    else {
-      const Rp = Rb[PAR[b]];
-      T = mm(rotTo(mv(Rp, d0), d), Rp);
+    else if (b <= 6 || b === 10) {
+      const [i, j] = b === 6 || b === 10 ? [3, 4] : [7, 11],
+        s = sub(at(j), at(i));
+      T = turnFrames(d0, rs(sub(r[j], r[i])), d, s);
+      // (a neck bent over along the shoulders' line: that line no longer tells which way it faces)
+      if (b >= 4) tell = 2 * Math.max(0, Math.min(1, (Math.hypot(...cross(nrm(d), nrm(s))) - 0.25) / 0.4));
+    } else {
+      const Rp = Rb[PAR[b]],
+        dp = mv(Rp, d0);
+      T = mm(rotTo(dp, d), Rp);
+      tell = Math.max(0, Math.min(1, (dot(nrm(dp), nrm(d)) + 0.8) / 0.8));
     }
+    if (b >= 4) {
+      T = twistOn(R.tw[b], T, d0, d, ease * tell);
+    }
+    R.tw[b] = T;
     Rb[b] = T;
     const M = [
         T[0] * k[0],
@@ -459,4 +478,5 @@ function pose(P, D, o, MM, k) {
       D[q + i * 4 + 3] = J[i] - j0[i];
     }
   }
+  R.twT = GS.time;
 }
