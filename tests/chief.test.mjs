@@ -1,6 +1,6 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Fire Chief's own fight (actors/chief-moves.js): a house is no hiding place from it, it takes the wall down and
-// comes through; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it
+// comes through; kept off, it burns a line of fire down each side of you and comes between them; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it
 // down. It always comes in Engine 4, out of its cab's open door.
 import { openGame, check } from './lib/harness.mjs';
 
@@ -43,6 +43,28 @@ export async function run(b) {
     for (; t < 60 * 20 && walls() === w0 && !inside(); t++) { st(1); for (const e of GS.enemies) if (e !== q && !e.dead) e.dead = true; }
     out.broke = w0 - walls(); out.breakT = +(t / 60).toFixed(1); out.door = out.broke === 0 && inside(); // (or in at the door: it doesn't stop for a door)
     out.at = [Math.round(q.x / TILE), Math.round(q.y / TILE), H.x, H.y, H.w, H.h, q.st, !!q.br, Math.round(GS.P.x / TILE), Math.round(GS.P.y / TILE)].join(',');
+    // kept off in the open: a line of fire down each side of you, and it comes between them
+    {
+      let ok = null;
+      for (let k = 0; k < 20000 && !ok; k++) {
+        const x = rand(10, MW - 10) * TILE, y = rand(10, MH - 10) * TILE, a = rand(0, TAU), c = Math.cos(a), s = Math.sin(a);
+        ok = [x, y, c, s];
+        for (let d = 0; d <= 760 * GK && ok; d += 12) for (const v of [-165, 0, 165]) if (!freeAround(x + c * d - s * v * GK, y + s * d + c * v * GK, 26)) { ok = null; break; }
+      }
+      if (!ok) return { err: 'no open street' };
+      const [x, y, c, s] = ok, P = GS.P;
+      GS.firePools.length = 0; q.x = x; q.y = y; q.st = 'move'; q.busyT = q.recT = q.stunT = 0; q.br = null; q.hp = q.maxHp; q.lnT = 0;
+      P.x = x + c * 600 * GK; P.y = y + s * 600 * GK; P.vx = P.vy = 0; q.los = true;
+      const px = P.x, py = P.y; let lined = false, near = 1e9, L = 0, R = 0;
+      for (let i = 0; i < 60 * 9 && !(lined && q.st === 'move' && near < 260); i++) {
+        q.mortT = q.extT = q.tailT = 99; if (!lined) q.rushT = 99;
+        st(1); P.x = px; P.y = py; if (q.act === 'line' && q.st === 'act') lined = true;
+        for (const e of GS.enemies) if (e !== q) e.dead = true;
+        near = Math.min(near, Math.hypot(q.x - px, q.y - py) / GK);
+        for (const f of GS.firePools) if (f.line && !f.seen) { f.seen = 1; const v = -(f.x - x) * s + (f.y - y) * c, u = (f.x - x) * c + (f.y - y) * s; if (u > 400 * GK) v < -60 * GK ? L++ : v > 60 * GK ? R++ : 0; }
+      }
+      out.line = lined; out.lineL = L; out.lineR = R; out.lineNear = Math.round(near); GS.firePools.length = 0;
+    }
     // its first turn: the engine burns, the blaze creeps
     q.hp = q.maxHp * 0.6; st(60 * 12);
     const T = engineOf();
@@ -60,6 +82,10 @@ export async function run(b) {
   check(
     o.broke >= 1 || o.door, // (one block is a way in for him too: where his swing lands on the end of a wall)
     `hidden in a house, it should take the wall down: ${o.broke} wall blocks down in ${o.breakT} s (it at, the house, you: ${o.at})`
+  );
+  check(
+    o.line && o.lineL >= 3 && o.lineR >= 3 && o.lineNear < 260,
+    `kept off, it should burn a line down each side of you and come to you between them: ${o.line}, ${o.lineL} and ${o.lineR} patches, as near as ${o.lineNear}`
   );
   check(
     o.burns && o.blaze >= 3,

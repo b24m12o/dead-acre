@@ -62,7 +62,7 @@ export async function run(b) {
       for (let i = 0; i < 1500 && (!GS.boss || GS.state === 'cine'); i++) st(1);
       const q = GS.boss; if (!q || q.btype !== 'chief') return JSON.stringify({ err: 'no Chief' });
       const T = engineOf(); if (!T) return JSON.stringify({ err: 'no engine' });
-      const P = GS.P, quiet = () => { q.rushT = q.mortT = q.summonT = q.extT = 99; q.br = null; q.brLook = 99; };
+      const P = GS.P, quiet = () => { q.rushT = q.mortT = q.summonT = q.extT = q.lnT = 99; q.br = null; q.brLook = 99; };
       const far = () => { const a = Math.atan2(P.y - q.y, P.x - q.x); if (Math.hypot(P.x - q.x, P.y - q.y) < 380 * GK || Math.hypot(P.x - q.x, P.y - q.y) > 520 * GK) { P.x = q.x + Math.cos(a) * 450 * GK; P.y = q.y + Math.sin(a) * 450 * GK; } };
       const seen = new Set(); let thrown = 0;
       const count = () => { for (const m of GS.mortars) if (m.flare && m.chief && !seen.has(m)) { seen.add(m); thrown++; } };

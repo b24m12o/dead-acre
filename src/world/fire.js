@@ -450,7 +450,7 @@ export function updateFire(dt) {
   for (const fp of GS.firePools) {
     fp.life -= dt;
     const k = Math.min(1, fp.life / 1.5);
-    const area = (fp.r * fp.r) / 2500,
+    const area = ((fp.r * fp.r) / 2500) * (fp.line ? 3 : 1), // (a line of it stands up as a wall, not a row of embers)
       onS = Math.abs(fp.x - cam.x - viewW / 2) < viewW && Math.abs(fp.y - cam.y - viewH / 2) < viewH;
     if (onS && Math.random() < dt * 34 * area * k) {
       const a = rand(0, TAU),

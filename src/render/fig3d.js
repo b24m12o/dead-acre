@@ -4896,7 +4896,7 @@ function giantPose(e, t) {
     claw = clamp(e.claw || 0, 0, 1),
     heave = Math.sin(t * 7);
   if (e.stunT > 0) return [0.42, 0.12 * Math.sin(t * 2.6), 0.16 * Math.sin(t * 1.9), 0.16, 0, 45];
-  if (st === 'chop' || st === 'gslam')
+  if (st === 'chop' || st === 'gslam' || act === 'line')
     return e.stT > (st === 'chop' ? 0.15 : 0.12)
       ? [-0.36, 0.3, 0.06, 0.05, -0.12, 110] // back on his heels, turned from it, all of him stretched up under it
       : [0.85, -0.12, 0, 0.24, 0.17, 520]; // and down through it: hips dropped, his back bent over the blow
