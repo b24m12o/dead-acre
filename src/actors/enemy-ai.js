@@ -4,7 +4,7 @@ import { riverBetween } from '../game/drawbridge.js';
 import { BLOW, SWIPE } from './enemy-shape.js';
 import { shutDoorAcross } from '../game/doors.js';
 import { heroSay } from '../audio/barks.js';
-import { GK, strideLen } from '../core/scale.js';
+import { GK, bodyParts, strideLen } from '../core/scale.js';
 import { PILE, pileAt } from '../world/piles.js';
 import { seenFrom } from '../world/lights.js';
 import { GS } from '../core/gs.js';
@@ -621,6 +621,7 @@ export function updateEnemy(e, dt, p) {
     pool(e.x + rand(-6, 6) * GK, e.y + rand(-6, 6) * GK, rand(0.08, 0.15), bloodOf(e), 25); // a crawler drags a smear behind it
   if (e.hp < e.maxHp * 0.5 && Math.random() < dt * 2.5)
     bleed(e.x, e.y, 12, rand(-1, 1), rand(-1, 1), 1, bloodOf(e), 30, 0.8);
+  if (e.type === 'queen' && em && !(e.z > 12) && !e.under) for (const o of [p, ...GS.buddies]) offBoss(e, o, dt);
   if (em && e.type !== 'flower' && e.dmg > 0 && e.z < 12 && !(e.down > 0) && !e.under) {
     const rr2 = e.r + p.r;
     // (body to body, not one inside the other: pushed in from behind, or come in too fast to stop, it's eased back out)
@@ -692,6 +693,33 @@ export function updateEnemy(e, dt, p) {
 
 // one of the ordinary dead on its feet, or a brute: by you, it stays by you
 const stays = e => (e.type === 'skitter' || e.type === 'beetle') && !e.shield && !e.hr && !e.crawl && !(e.down > 0);
+// a boss is solid: walked into, it stops you (you slide off round it), and walking into you it moves you out of its way.
+// You could stand inside it. Its body, not all that can be struck of it: at arm's length of that it hurts you already.
+// Rolling takes you past it, between its legs: a roll that ends in it, you're eased out
+const SOLID = 0.6;
+function offBoss(e, o, dt) {
+  if (o.dashT > 0 || o.ride || o.held || o.down || o.hp <= 0) return;
+  let on = false;
+  for (const [x, y, r] of bodyParts(e)) {
+    const dx = o.x - x,
+      dy = o.y - y,
+      d = Math.hypot(dx, dy),
+      inn = r * SOLID + o.r - d;
+    if (!(inn > 0) || d < 0.01) continue;
+    const ux = dx / d,
+      uy = dy / d,
+      k = inn * damp(16, dt),
+      into = (o.vx || 0) * ux + (o.vy || 0) * uy;
+    o.x += ux * k;
+    o.y += uy * k;
+    if (into < 0) {
+      o.vx -= ux * into;
+      o.vy -= uy * into;
+    } // (no running on the spot against it)
+    on = true;
+  }
+  if (on) collide(o); // (nor through a wall behind you)
+}
 // how much of its pace it comes on at, dist from you: none at arm's reach, nor for a moment once its blow has landed
 // (your chance to get clear)
 const comeOn = (e, dist, rr) => (GS.time - e.landT < 0.4 ? 0 : clamp((dist - rr * 0.92) / (rr * 0.4), 0, 1));

@@ -2,10 +2,11 @@
 // The dead up against you. A walker, a runner or a brute that has reached you stays there and strikes, again and again:
 // it doesn't run through you, circle you or bounce off you like a ball. A brute's blow is one you can see, a great arm up
 // over its head and down. And held at a door they beat on it, the door jolting with each blow, not shaking by itself.
+// A boss is as solid: run at one and you slide off round it, never stood inside it; a roll still takes you past it.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name =
-  'close in: the dead that reach you stay and strike; a brute swings its arm over; doors are beaten on';
+  'close in: the dead that reach you stay and strike; a brute swings its arm over; doors are beaten on; a boss is solid';
 export async function run(b) {
   const { pg, errs, ev } = await openGame(b, { noFrames: true });
   for (let i = 0; i < 120 && !(await ev('fig3dOn() && !!FIG.models && !!FIG.models.hero')); i++)
@@ -59,6 +60,20 @@ export async function run(b) {
       for (let f = 0; f < 120; f++) { step(e); most = Math.min(most, (e.x - P.x) / (e.r + P.r)); }
       out.charge = Math.min(out.charge, +most.toFixed(2));
     }
+    // you, running straight at each boss, and rolling at it
+    out.boss = {};
+    for (const bt of ['chief', 'roadkill', 'abom', 'grave', 'pz']) {
+      const e = put('queen', at[0], at[1], { btype: bt, giant: true, legs: null }), R = { near: 9 };
+      GS.boss = e;
+      const go = () => { e.x = at[0]; e.y = at[1]; e.vx = e.vy = 0; e.st = 'move'; e.stT = e.busyT = 9; GS.subN = 1; GS.subI = 0; update(1 / 60); P.hp = S.maxHp; P.inv = 9; if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } };
+      P.x = at[0] + 70; P.y = at[1] + 3; P.vx = P.vy = P.kx = P.ky = P.dashT = 0; keys.clear(); keys.add('a');
+      for (let f = 0; f < 150; f++) { go(); R.near = Math.min(R.near, Math.hypot(P.x - e.x, P.y - e.y) / P.r); }
+      P.x = at[0] + 45; P.y = at[1] + 3; P.vx = P.vy = 0; P.dashCd = 0; tryDash();
+      for (let f = 0; f < 14; f++) go();
+      R.past = Math.round(at[0] - P.x); R.near = +R.near.toFixed(1);
+      keys.clear(); out.boss[bt] = R;
+    }
+    GS.boss = null;
     // at a door
     const wallAt = (x, y) => !!grid[Math.floor(y / TILE) * MW + Math.floor(x / TILE)];
     const d = GS.doors.find(d => d.w === 1 && [60, 100].every(k => !wallAt(d.x - d.nx * k, d.y - d.ny * k) && !wallAt(d.x + d.nx * k, d.y + d.ny * k)));
@@ -90,6 +105,10 @@ export async function run(b) {
     `a brute's arm should come up over it and down: ${JSON.stringify(o.by.brute)}`
   );
   check(o.charge > 0.75, `a brute's charge should stop against you, not go through: ${o.charge} of touching`);
+  for (const [k, v] of Object.entries(o.boss)) {
+    check(v.near > 2.8, `${k}: running at it should stop you against it, not put you inside: ${JSON.stringify(v)}`);
+    check(v.past > 8, `${k}: a roll should still take you past it: ${JSON.stringify(v)}`);
+  }
   check(o.door, 'the motel should have a door to try');
   check(
     o.door.blows >= 4 && Math.abs(o.door.jolts - o.door.blows) <= 1,
@@ -99,6 +118,10 @@ export async function run(b) {
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return Object.entries(o.by)
     .map(([k, v]) => `${k} ${v.near} to ${v.far} of touching, ${v.blows} blows`)
-    .concat(`a charge stops at ${o.charge}`, `${o.door.jolts} on the door`)
+    .concat(
+      `a charge stops at ${o.charge}`,
+      `a boss at ${Math.min(...Object.values(o.boss).map(v => v.near))} of you`,
+      `${o.door.jolts} on the door`
+    )
     .join('; ');
 }
