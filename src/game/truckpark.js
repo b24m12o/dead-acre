@@ -33,6 +33,7 @@ import { thr } from '../audio/audio.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { hurtEnemy, hurtPlayer, tripOver } from './combat.js';
+import { freshWave, outOfView } from './restock.js';
 import { bossNight } from './waves.js';
 
 export const COLD = {
@@ -79,6 +80,59 @@ const cold = c => (c.st === 'cold' ? 1 : c.st === 'dry' ? clamp(c.t / COLD.warn,
 const seen = c => c.x > cam.x + 60 && c.x < cam.x + viewW - 60 && c.y - 4 > cam.y && c.y + 60 < cam.y + viewH; // (its doors in view)
 const lie = k => k.x + k.dir * TILE; // (a load's edge, on the yard's side)
 
+// one of the refrigerated trailers: dry, the night its motor dies; open, if it's been opened already
+function trailer(i, dry, open) {
+  const [tx, ty] = PARK.cold[i];
+  return {
+    i,
+    x: (tx + 0.5) * TILE,
+    y: (ty + 6) * TILE + 2, // its doors
+    st: open ? 'open' : 'cold',
+    t: 0,
+    hp: COLD.chain,
+    open: open ? 1 : 0,
+    mist: rand(0, 1),
+    bang: rand(1, 4),
+    dry,
+    wet: open ? 1 : 0, // the frost off it, run out over the ground
+    spill: 0, // the cold that came out with them, lying on the ground: 1 as the doors open, gone as they thaw
+  };
+}
+// one of the log trailers, its load still chained on
+function load(i) {
+  const [tx, ty, dir] = PARK.logs[i],
+    x = (tx + 0.5) * TILE,
+    y = (ty + 3) * TILE;
+  return {
+    i,
+    dir,
+    x,
+    y,
+    st: 'up',
+    t: 0,
+    hp: LOGS.chain,
+    was: new Map(), // the ground under its heaps, as it was
+    logs: STACK.map(([u, z], k) => ({
+      id: 20400 + i * 9 + k,
+      still: true,
+      m: 'st_log' + ((k + i) % 2),
+      k,
+      x: x + dir * u,
+      y: y + rand(-3, 3),
+      z,
+      vx: 0,
+      vz: 0,
+      roll: rand(0, TAU),
+      ax: Math.PI / 2 + rand(-0.012, 0.012),
+      wait: 0.04 + k * 0.13,
+      on: true, // still on the trailer
+      to: (tx + 0.5 + dir * PARK.rest[2 - ((k / 3) | 0)]) * TILE + [-7.6, 7.6, 0][k % 3],
+      top: k % 3 === 2, // the last of three comes to rest on the other two
+      hit: null,
+      done: false,
+    })),
+  };
+}
 // a new map (run.js). What was opened or let go earlier in the run stays so (a Continue)
 export function parkReset() {
   GS.park = null;
@@ -87,49 +141,9 @@ export function parkReset() {
     dry = was.dry || (Math.random() < 0.5 ? [0, 1, 0, 1] : [1, 0, 1, 0]); // (which of the two nights each motor lasts)
   GS.park = {
     night: 0, // how many nights you've been here already
-    cold: PARK.cold.map(([tx, ty], i) => ({
-      i,
-      x: (tx + 0.5) * TILE,
-      y: (ty + 6) * TILE + 2, // its doors
-      st: was.cold[i] ? 'open' : 'cold',
-      t: 0,
-      hp: COLD.chain,
-      open: was.cold[i] ? 1 : 0,
-      mist: rand(0, 1),
-      bang: rand(1, 4),
-      dry: dry[i],
-      wet: was.cold[i] ? 1 : 0, // the frost off it, run out over the ground
-      spill: 0, // the cold that came out with them, lying on the ground: 1 as the doors open, gone as they thaw
-    })),
-    logs: PARK.logs.map(([tx, ty, dir], i) => {
-      const L = {
-        i,
-        dir,
-        x: (tx + 0.5) * TILE,
-        y: (ty + 3) * TILE,
-        st: 'up',
-        t: 0,
-        hp: LOGS.chain,
-        logs: STACK.map(([u, z], k) => ({
-          id: 20400 + i * 9 + k,
-          still: true,
-          m: 'st_log' + ((k + i) % 2),
-          k,
-          x: (tx + 0.5) * TILE + dir * u,
-          y: (ty + 3) * TILE + rand(-3, 3),
-          z,
-          vx: 0,
-          vz: 0,
-          roll: rand(0, TAU),
-          ax: Math.PI / 2 + rand(-0.012, 0.012),
-          wait: 0.04 + k * 0.13,
-          on: true, // still on the trailer
-          to: (tx + 0.5 + dir * PARK.rest[2 - ((k / 3) | 0)]) * TILE + [-7.6, 7.6, 0][k % 3],
-          top: k % 3 === 2, // the last of three comes to rest on the other two
-          hit: null,
-          done: false,
-        })),
-      };
+    cold: PARK.cold.map((_, i) => trailer(i, dry[i], was.cold[i])),
+    logs: PARK.logs.map((_, i) => {
+      const L = load(i);
       if (was.logs[i]) {
         L.st = 'done';
         for (const o of L.logs) settle(L, o);
@@ -163,6 +177,7 @@ export function parkNight() {
   const R0 = GS.RUN.park;
   if (R0.from === undefined) R0.from = GS.wave; // (the first night here)
   K.night = GS.wave - R0.from;
+  if (freshWave()) K.again = true;
   if (bossNight(GS.wave) || GS.horde || GS.RUN.sig === 'horde')
     GS.later.push({ t: COLD.late, fn: () => live() && runDry() });
 }
@@ -440,11 +455,39 @@ function settle(L, o) {
   // the heap lies where it is: solid from now on, though you can see over it
   const tx = Math.floor((o.to - [-7.6, 7.6, 0][o.k % 3]) / TILE);
   for (let ty = PARK.rows[0]; ty <= PARK.rows[1]; ty++) {
-    grid[ty * MW + tx] = 1;
-    ttype[ty * MW + tx] = 14;
-    radarTile(ty * MW + tx);
+    const at = ty * MW + tx;
+    if (!L.was.has(at)) L.was.set(at, [grid[at], ttype[at]]);
+    grid[at] = 1;
+    ttype[at] = 14;
+    radarTile(at);
   }
   GS.flowTile = -1;
+}
+// Horde Mode (restock.js): new loads on the two trailers and the heaps cleared away, and the cold ones filled and chained
+// again, each once it's out of view
+function restock(K) {
+  let left = 0;
+  K.logs.forEach((L, i) => {
+    if (L.st === 'up') return;
+    left++;
+    const far = L.x + L.dir * PARK.rest[2] * TILE;
+    if (L.st !== 'done' || !outOfView(Math.min(L.x, far), L.y - 160, Math.max(L.x, far), L.y + 160)) return;
+    for (const [at, [g, t]] of L.was) {
+      grid[at] = g;
+      ttype[at] = t;
+      radarTile(at);
+    }
+    GS.flowTile = -1;
+    K.logs[i] = load(i);
+  });
+  K.cold.forEach((c, i) => {
+    if (c.st === 'cold') return;
+    left++;
+    if (c.st === 'open' && c.open >= 1 && outOfView(c.x, c.y - 240, c.x, c.y + 60))
+      K.cold[i] = trailer(i, K.night + (i % 2)); // (two of the motors last a wave longer, as ever)
+  });
+  K.again = left > 0;
+  keep(K.cold.map(c => c.dry));
 }
 function sweep(L, o) {
   const v = Math.abs(o.vx);
@@ -551,6 +594,7 @@ export function tickPark(dt) {
   const K = GS.park,
     P = GS.P;
   if (!K || !P) return;
+  if (K.again) restock(K);
   const T = (GS.RUN.told = GS.RUN.told || {});
   for (const c of K.cold) {
     const d = Math.hypot(P.x - c.x, P.y - c.y);

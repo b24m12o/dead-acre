@@ -2,6 +2,7 @@
 import { spanMark } from '../game/drawbridge.js';
 import { poolMark } from '../game/pool.js';
 import { parkMarks } from '../game/truckpark.js';
+import { faceMark } from '../game/quarryshot.js';
 import { guardMarks } from '../game/guardpost.js';
 import { hoseMarks } from '../game/hose.js';
 import { momentMarks } from '../game/moments.js';
@@ -296,6 +297,8 @@ export function markerList() {
   if (sm) m.push(sm); // Mill River's drawbridge
   const pm = poolMark();
   if (pm) m.push(pm); // the Starlite's pool
+  const fm = faceMark();
+  if (fm) m.push(fm); // the quarry's blasting box
   m.push(...parkMarks()); // the truck stop
   m.push(...guardMarks()); // the Guard's post at Mill River
   m.push(...hoseMarks()); // the fire station's hose

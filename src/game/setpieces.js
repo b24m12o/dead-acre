@@ -1,7 +1,8 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What each place on the road does that no other does. The maps alone made every stop play the same; these are the
 // moments that belong to one place:
-//  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js)
+//  - the quarry: the dead come up out of the pit by the haul ramp, and later over its edge (ways-up.js); and
+//    the last shot its crew drilled, to bring down on them there (quarryshot.js)
 //  - Mill River bridge: a horde comes along Route 9 from both ends, and the bridge is the only way over
 //  - the Starlite Motel: the Fire Chief walks out of the burnt fire station across the road; the pool, and the neon sign
 //    that comes down in it (pool.js)
@@ -22,6 +23,7 @@ import { parkNight } from './truckpark.js';
 import { guardNight } from './guardpost.js';
 import { oxyNight } from './oxygen.js';
 import { hoseReset } from './hose.js';
+import { faceNight } from './quarryshot.js';
 
 const inView = (x, y, m = 60) => x > cam.x - m && x < cam.x + viewW + m && y > cam.y - m && y < cam.y + viewH + m;
 // where a boss comes from at a place that has a door for it (tiles)
@@ -38,7 +40,7 @@ export function placeStage(bt) {
 // minute's walk, so only some set out from down there: the rest are already on the ramp or at its foot, as near as they
 // can be without being seen to appear. How many come that way, and how many of those from the floor: with most of them
 // on that one long walk the night came at you in ones and twos, and was the easiest of the second half
-export const PIT_WAY = [0.45, 0.12];
+export const PIT_WAY = [0.55, 0.12];
 export function pitSpot(minD) {
   if (LAYOUT !== 'quarry' || !GS.nightLive || GS.nightDone || Math.random() > PIT_WAY[0]) return null;
   const deep = Math.random() < PIT_WAY[1];
@@ -68,7 +70,8 @@ export function placeNight() {
   guardNight();
   oxyNight();
   hoseReset();
-  if (LAYOUT === 'quarry' && !bossNight(w))
+  faceNight();
+  if (LAYOUT === 'quarry' && !bossNight(w) && !(GS.RUN.hm && w > 1))
     GS.later.push({
       t: 3.2,
       fn: () => GS.state === 'play' && showStreak('They come out of the pit', 'Most of them come up the ramp', true),

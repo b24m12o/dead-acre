@@ -147,6 +147,38 @@ export const sfx = {
     if (!thr('hiss', 120)) return;
     noise(0.8, 0.11, 6500, 2200, 'highpass', 0, spat(x, y));
   },
+  // the quarry's blasting box: the handle ratcheting up, and rammed home, the crack of its spark
+  plungerUp(x, y) {
+    const b = spat(x, y);
+    for (let i = 0; i < 9; i++) {
+      noise(0.018, 0.07, 2600 + i * 120, 1700, 'bandpass', i * 0.085, b);
+      tone(620 + i * 26, 0.03, 'square', 0.012, 0.9, i * 0.085, 0, b);
+    }
+  },
+  plunger(x, y) {
+    const b = spat(x, y);
+    noise(0.12, 0.22, 900, 240, 'bandpass', 0, b);
+    tone(118, 0.16, 'sine', 0.2, 0.6, 0.02, 0, b);
+    noise(0.05, 0.16, 7000, 3500, 'highpass', 0.05, b);
+  },
+  // rock let go by a blast deep in it: a dull double thud you feel, the crack of it, then tons of stone coming down and
+  // settling, piece after piece
+  rockfall(x, y) {
+    const b = spat(x, y);
+    for (const t of [0, 0.07]) {
+      tone(58, 0.9, 'sine', 0.42, 0.42, t, 0, b);
+      noise(0.5, 0.34, 420, 70, 'lowpass', t, b);
+      noise(0.07, 0.26, 3400, 1100, 'bandpass', t, b);
+    }
+    noise(1.9, 0.34, 620, 130, 'lowpass', 0.22, b);
+    noise(1.2, 0.12, 1700, 500, 'bandpass', 0.26, b);
+    for (let i = 0; i < 16; i++) {
+      const t = 0.3 + i * 0.085 + rand(0, 0.09) + i * i * 0.004,
+        k = 1 - i / 18;
+      noise(0.05, 0.16 * k, rand(500, 1300), 260, 'bandpass', t, b);
+      tone(rand(70, 130), 0.1, 'sine', 0.14 * k, 0.6, t, 0, b);
+    }
+  },
   // the drawbridge: its horn (two flat notes, a ship's), the motors taking its weight, and tons of steel letting go or
   // coming home
   spanHorn(x, y) {

@@ -23,6 +23,7 @@ import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { hurtEnemy, hurtPlayer, tripOver } from './combat.js';
 import { LOUD, makeNoise } from './noise.js';
+import { freshWave, outOfView } from './restock.js';
 
 export const JET = {
   h: 27, // how tall one is
@@ -46,16 +47,30 @@ export function oxyReset() {
   GS.oxy = null;
   if (!OXY.on) return;
   const gone = new Set((GS.RUN && GS.RUN.oxy) || []);
-  GS.oxy = OXY.at
-    .map(([x, y, z], i) => ({ i, x, y, z, st: 'up', a: 0, v: 0, w: 0, t: 0, lit: 0, hit: new Map(), you: false }))
-    .filter(o => !gone.has(o.i) && !blockPt(o.x, o.y));
+  GS.oxy = OXY.at.map((_, i) => bottle(i)).filter(o => !gone.has(o.i) && !blockPt(o.x, o.y));
 }
+const bottle = i => {
+  const [x, y, z] = OXY.at[i];
+  return { i, x, y, z, st: 'up', a: 0, v: 0, w: 0, t: 0, lit: 0, hit: new Map(), you: false };
+};
 // tonight (setpieces.js): in Horde Mode, where every night is the same place, they're brought in again now and then
 export function oxyNight() {
-  if (GS.oxy && GS.RUN.hm && GS.wave > 1 && GS.wave % 3 === 1) {
-    GS.RUN.oxy = [];
-    oxyReset();
-  }
+  if (GS.oxy && freshWave()) GS.oxy.again = true;
+}
+// each where it stood, once neither that nor the empty one is in view (restock.js)
+function restock() {
+  const left = (GS.RUN.oxy || []).filter(i => {
+    const [x, y] = OXY.at[i],
+      k = GS.oxy.findIndex(o => o.i === i),
+      o = GS.oxy[k];
+    if (blockPt(x, y)) return false;
+    if (!outOfView(x, y) || (o && (o.st === 'jet' || !outOfView(o.x, o.y)))) return true;
+    if (o) GS.oxy.splice(k, 1);
+    GS.oxy.push(bottle(i));
+    return false;
+  });
+  GS.RUN.oxy = left;
+  GS.oxy.again = left.length > 0;
 }
 
 // ---- set off ----
@@ -245,6 +260,7 @@ function round(x, y, r) {
 }
 export function tickOxygen(dt) {
   if (!GS.oxy) return;
+  if (GS.oxy.again) restock();
   const P = GS.P;
   let near = 1e9;
   for (const o of GS.oxy) {

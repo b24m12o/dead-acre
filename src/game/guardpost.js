@@ -28,6 +28,7 @@ import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { explode, hurtPlayer } from './combat.js';
 import { LOUD, makeNoise } from './noise.js';
+import { freshWave, outOfView } from './restock.js';
 
 export const HMG = {
   belt: 80,
@@ -90,6 +91,7 @@ export function guardNight() {
   if (!K) return;
   for (const b of K.belts) b.on = true;
   if (!K.rounds && !K.carry) K.rounds = HMG.belt;
+  if (freshWave()) K.again = true;
   keep();
 }
 // where the relay's generator is, here (objectives.js)
@@ -294,8 +296,15 @@ export function tickGuard(dt) {
 // ---- the mines ----
 function tickMines(K, P, dt) {
   const on = live();
+  let gone = 0;
   for (const m of K.mines) {
-    if (m.st === 'gone') continue;
+    if (m.st === 'gone') {
+      if (!K.again) continue;
+      if (outOfView(m.x, m.y))
+        m.st = 'set'; // (Horde Mode: laid again, restock.js)
+      else gone++;
+      continue;
+    }
     if (m.st === 'lit') {
       if ((m.t -= dt) <= 0) blow(K, m);
       continue;
@@ -317,6 +326,10 @@ function tickMines(K, P, dt) {
         )
           light(m, MINES.fuse[0]);
       });
+  }
+  if (K.again && !gone) {
+    K.again = false;
+    keep();
   }
 }
 function light(m, t) {
