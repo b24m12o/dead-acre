@@ -116,7 +116,7 @@ export async function run(b) {
     for (let i = 0; i < 5; i++) makeLurker(P.x + 60 * GK + i * 40, P.y + 170 * GK);
     for (const f of GS.flares) f.alarm = 0; // the clock from the step before is done
     const L3 = makeSpecial('blind', P.x + 330 * GK, P.y); L3.emerge = 1; L3.hnT = NOISE.t;
-    fr(300);
+    for (let i = 0; i < 300 && P.hp >= S.maxHp; i++) fr(1); // (till it has you: left at it, it could kill you, and the next step stood still)
     out.lastBlind = P.hp < S.maxHp || Math.hypot(L3.x - P.x, L3.y - P.y) < 110 * GK;
     out.lastAt = Math.round(Math.hypot(L3.x - P.x, L3.y - P.y));
     // 8. a riot cop at the generator leans on it like the rest: the shove is kept for you

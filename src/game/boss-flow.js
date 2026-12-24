@@ -522,6 +522,7 @@ const SUB = {
 };
 // a few steps out into the open (t seconds at sp px/s), then (if roar) it stands and roars. dark: how unlit it starts
 // (0 black, 1 lit), coming into the light over lit seconds
+// (cine.door: on its way out of a doorway narrower than it is, straight, nothing shoves it: enemy-ai.js)
 function walkOut(e, ang, t, sp, roar, fn, dark = 1, lit = 0.8, turn = false) {
   if (!e) return e;
   e.cine = { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t, roar, fn, turn };
@@ -1325,7 +1326,9 @@ const ENTRANCE = {
       tR,
       () => {
         dust(x, y + TILE * 0.6, 10, 70, 1.2, 1);
-        return walkOut(bossArrive(x, y, true), Math.PI / 2, tW, 55, 1.3, null, 0, 1.4, true); // out of the dark of the crypt
+        const e = walkOut(bossArrive(x, y, true), Math.PI / 2, tW, 55, 1.3, null, 0, 1.4, true); // out of the dark of the crypt
+        if (e) e.cine.door = true;
+        return e;
       },
     ]);
     stage(bt, x, y + GRAVE_OUT * 0.75, steps, tR + 0.6, tR + tW + 2);

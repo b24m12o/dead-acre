@@ -23,7 +23,7 @@ import { FK, MOTION } from './motion.js';
 import { FKC } from './motion-cmu.js';
 import { POLE, giantMove } from './boss-moves.js';
 import { flinch } from './flinch.js';
-import { blendPose, inert, twistOn } from './inertia.js';
+import { blendPose, easeLegs, inert, twistOn } from './inertia.js';
 import { ragKnock, ragLie, ragPose } from './ragdoll.js';
 import { BLOW, SWIPE } from '../actors/enemy-shape.js';
 import { FEED, feeding } from '../actors/feeding.js';
@@ -2264,7 +2264,7 @@ function poseBeast(e, D, o) {
     going = Math.min(1, (sp + (turn / Math.max(dt, 1e-3)) * 9) / 14),
     fall = dead ? Math.min(1, e.dying / 0.7) : 0,
     fl = fall * fall * (3 - 2 * fall);
-  if (!dead) B.u += (sp * dt + turn * 16 * s1) / L;
+  if (!dead) B.u += (sp * dt) / L + Math.min((turn * 16 * s1) / L, dt * 1.7); // (turning on the spot it steps round, no quicker than legs that size could)
   B.yaw = yaw;
   B.w = (B.w ?? 0) + (going - (B.w ?? 0)) * Math.min(1, dt * 9);
   const w = B.w,
@@ -5296,7 +5296,7 @@ function poseZombie22(e, D, o) {
   if (e._gfk) giantFK(e, D, o, MM);
   // on its feet and going about, its legs walk as the recording does (its hips and all above them as its own pose has
   // them: the lurch, the hunch, the reach)
-  if (
+  const legs =
     e.dying === undefined &&
     !(e.down > 0) &&
     !e.crawl &&
@@ -5307,9 +5307,8 @@ function poseZombie22(e, D, o) {
     e.type !== 'hopper' &&
     !(e.z > 2) &&
     !e.cling &&
-    !(m14 & LEGS14)
-  )
-    fkLegs(e, D, o, MM);
+    !(m14 & LEGS14);
+  if (legs) fkLegs(e, D, o, MM);
   // killed: it falls as a body does (ragdoll.js), from the pose it died in
   else if (e.dying !== undefined && !e.giant) ragPose(e, D, o, MM);
   // knocked down: likewise, and up again
@@ -5318,6 +5317,7 @@ function poseZombie22(e, D, o) {
   // on its knees at a body, feeding; or getting up off them (actors/feeding.js)
   if ((e.feed || e._fkS) && e.dying === undefined && !(e.down > 0) && !(m14 & LEGS14)) kneelPose(e, D, o, MM);
   else e._fkS = undefined;
+  if (e._gfk) easeLegs(e, D, o, MM, legs);
   // on its feet: each hit knocks it back as the recorded hits do (flinch.js)
   if (e.dying === undefined && !(e.down > 0) && !e.crawl && !e.half && !(e.emerge < 1) && !(e.z > 2) && !e.cling)
     flinch(e, D, o, MM);
@@ -5969,8 +5969,16 @@ function giantFK(e, D, o, MM) {
     S.from = S.id === null ? null : { q: S.q.slice(), rt: S.rt.slice(), a: { ...S.a } };
     S.id = M.id;
     S.t0 = t;
+    // (and the further his arms have to go to it, the longer it takes: a great arm isn't across him in a couple of frames)
+    let far = 0;
+    for (const b of [7, 8, 11, 12]) {
+      let d = 0;
+      for (let j = 0; j < 4; j++) d += GQ[b * 4 + j] * S.q[b * 4 + j];
+      far = Math.max(far, 2 * Math.acos(Math.min(1, Math.abs(d))));
+    }
+    S.fade = Math.max(M.fade || 0.2, Math.min(0.36, far / 7));
   }
-  const w0 = S.from ? clamp((t - S.t0) / (M.fade || 0.2), 0, 1) : 1,
+  const w0 = S.from ? clamp((t - S.t0) / S.fade, 0, 1) : 1,
     w = w0 * w0 * (3 - 2 * w0);
   if (w < 1) {
     for (let b = 0; b < 14; b++) fkMix(GQ, S.from.q, b, 1 - w);
@@ -6182,8 +6190,10 @@ function giantFK(e, D, o, MM) {
     }
     const po = S.po || (S.po = [0, 0, 0]),
       want = toL(sub(at, hr)),
-      pk = 1 - Math.exp(-(len(want) > len(po) ? 42 : 10) * dt); // (out round himself quickly, and back in at leisure)
-    for (let i = 0; i < 3; i++) po[i] += (want[i] - po[i]) * pk;
+      way = sub(want, po),
+      // (out round himself quickly, and back in at leisure; and passing him on the other side, over to it, not in a frame)
+      pk = Math.min(1 - Math.exp(-(len(want) > len(po) ? 42 : 10) * dt), (260 * k[0] * dt) / (len(way) || 1));
+    for (let i = 0; i < 3; i++) po[i] += way[i] * pk;
     if (len(po) > 0.05) {
       reach(7, 1, add(J[9], toW(po)), nrm(sub(J[8], mul(add(J[7], J[9]), 0.5))));
       fist(9, Gr);
@@ -6198,13 +6208,38 @@ function giantFK(e, D, o, MM) {
         fist(13, Gl);
         reach(11, -1, lerp3(J[13], sub(at, sub(hole(13, Gl), J[13])), two), pole);
         fist(13, Gl);
-        const d = mul(sub(hole(13, Gl), at), two * two);
-        if (two < 0.5 || len(d) < 0.25) continue;
+        const d = mul(sub(hole(13, Gl), at), clamp((two - 0.4) / 0.6, 0, 1) ** 2); // (more as his left takes hold of it)
+        if (len(d) < 0.25) continue;
         reach(7, 1, add(J[9], mul(d, 0.8)), nrm(sub(J[8], mul(add(J[7], J[9]), 0.5))));
         fist(9, Gr);
         hr = hole(9, Gr);
       }
     }
+  }
+  // his elbows, about the line from shoulder to hand: carried round at a speed a big man's could be, never flicked over
+  // to the other side in a frame (whatever has moved the hand; the hand stays where it is)
+  for (const ub of [7, 11]) {
+    const sh = J[ub],
+      ax = nrm(sub(J[ub + 2], sh)),
+      out = sub(J[ub + 1], sh),
+      flat = v => sub(v, mul(ax, dot(v, ax))),
+      now = flat(out),
+      K = S.el || (S.el = {});
+    if (len(now) < 1) continue; // (straight: there's no side to it)
+    const p = K[ub] && flat(toW(K[ub]));
+    if (p && len(p) > 0.2) {
+      const a = nrm(p),
+        b = nrm(now),
+        th = Math.atan2(dot(cross(a, b), ax), dot(a, b)),
+        most = 14 * dt;
+      if (Math.abs(th) > most) {
+        const T = rotA(ax, clamp(th, -most, most) - th);
+        R[ub] = mm(T, R[ub]);
+        R[ub + 1] = mm(T, R[ub + 1]);
+        J[ub + 1] = add(sh, mv(T, out));
+      }
+    }
+    K[ub] = toL(nrm(flat(sub(J[ub + 1], sh))));
   }
   for (let b = 0; b < 14; b++) bone(D, o, b, mul3(R[b], k), J[b], r[b]);
   // where it all is, for what hangs off him
@@ -6368,7 +6403,8 @@ export function drawGiant3D(e) {
       A.sp = angDiff(0, s0) * Math.exp(-9 * A.dt);
     }
     const base = A.yaw - s0;
-    A.yaw = base + angDiff(base, to) * (1 - Math.exp(-kq * A.dt)) + A.sp;
+    const most = (G.beast ? 5.5 : 10) * A.dt; // (a ton of it, or a man half as big again as you: he can't be round in a few frames)
+    A.yaw = base + clamp(angDiff(base, to) * (1 - Math.exp(-kq * A.dt)), -most, most) + A.sp;
     if (e.st === 'act') e._actT = GS.time;
     else if (e.st !== 'move') e._actT = undefined;
   } else A.dt = 0;

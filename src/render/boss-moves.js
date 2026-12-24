@@ -368,7 +368,7 @@ export function giantMove(e, t, key, fkT) {
       t,
       still: null,
       arms: null,
-      fade: 0.22,
+      fade: st === 'roar' ? 0.55 : 0.22, // (his arms thrown wide to roar: at leisure, there's no blow in it)
       lean: 1,
       tw: 1,
       aw: 0.6,
