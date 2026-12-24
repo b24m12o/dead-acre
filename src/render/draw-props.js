@@ -22,6 +22,7 @@ import {
   drawHero3D,
   drawPick3D,
   drawStreet3D,
+  drawOver,
   figFlush,
   figHold,
   onTruck,
@@ -576,7 +577,7 @@ export function drawCasters() {
     const mob = GS.enemies.some(front) || GS.buddies.some(front);
     if (GS.enemies.some(over) || GS.corpses.some(over) || mob) {
       GS.xray = 0.5;
-      drawRanger(P);
+      drawOver(drawRanger, P);
       GS.xray = 0;
       GS.gA = 1;
       if (mob) youRing(P, 0.55);

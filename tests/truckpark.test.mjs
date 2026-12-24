@@ -19,6 +19,8 @@ export async function run(b) {
     const mk = (x, y, t = 'skitter') => { const e = makeEnemy(t, x, y); e.emerge = 1; e.aw = 0; return e; };
     fresh(6); parkNight();
     const K = GS.park; out.has = [K.cold.length, K.logs.length];
+    // the night's job, here: both spots clear and within reach, on foot, and whoever waits there in sight as you come up
+    GS.flowTile = -1; buildFlow(1000, 2060); out.jobs = ['gen', 'rescue'].map(j => { const q2 = parkSpot(j); return !!q2 && flow[Math.floor(q2[1] / TILE) * MW + Math.floor(q2[0] / TILE)] < 65535 && los(q2[0], q2[1] + 100, q2[0], q2[1]); });
     // a round fired at a chain, through the real aim and the real gun
     const c = K.cold[1]; at(c.x + 30, c.y + 130)(); let shots = 0;
     const [ax, ay] = aimPoint(GS.P, c.x, c.y - 12);
@@ -55,6 +57,7 @@ export async function run(b) {
   await pg.close();
   const s = JSON.stringify(o);
   check(o.has[0] === 4 && o.has[1] === 2, 'not all there: ' + s);
+  check(o.jobs.every(Boolean), 'the jobs: ' + s);
   check(o.st === 'open' && o.shots >= 2 && o.aim < 12, 'the chain on the doors: ' + s);
   check(o.n === 7 && o.kept === 67 && o.cold === 7 && o.floor, 'who falls out: ' + s);
   check(o.pace[0] < 0.45 && o.pace[1] > 0.9 && o.thawed === 0, 'the cold on them: ' + s);

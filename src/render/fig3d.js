@@ -6063,6 +6063,14 @@ export function drawOnTruck(draw, p) {
   figFlush();
   CLR = true;
 }
+// someone drawn once more over whatever stands in front of them (you, faintly, through a mob: draw-props.js)
+export function drawOver(draw, p) {
+  figFlush();
+  CLR = true;
+  draw(p);
+  figFlush();
+  CLR = true;
+}
 export function is3D(e) {
   if (e.__std || e.c3d || !fig3dOn()) return false; // (a giant goes his own way: drawGiant3D)
   const m = modelOf(e);
