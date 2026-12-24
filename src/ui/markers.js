@@ -4,6 +4,7 @@ import { poolMark } from '../game/pool.js';
 import { parkMarks } from '../game/truckpark.js';
 import { guardMarks } from '../game/guardpost.js';
 import { oxyMarks } from '../game/oxygen.js';
+import { hoseMarks } from '../game/hose.js';
 import { momentMarks } from '../game/moments.js';
 import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
@@ -299,6 +300,7 @@ export function markerList() {
   m.push(...parkMarks()); // the truck stop
   m.push(...guardMarks()); // the Guard's post at Mill River
   m.push(...oxyMarks()); // St. Mary's oxygen
+  m.push(...hoseMarks()); // the fire station's hose
   m.push(...momentMarks()); // the diner, the school bell, the gas station's lights
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'gen') {
