@@ -4,7 +4,7 @@ import { BOX, CRATE, GK } from '../core/scale.js';
 import { boonDrop, gearK } from './boons.js';
 import { remainsFull } from '../render/remains.js';
 import { stationCatch } from './station.js';
-import { dinerBlast } from './moments.js';
+import { dinerBlast, dinerDoor } from './moments.js';
 import { boxCut } from '../world/lights.js';
 import { GS } from '../core/gs.js';
 import { $ } from '../core/errors.js';
@@ -1235,6 +1235,7 @@ export function impact(x, y, b) {
     t = tx >= 0 && ty >= 0 && tx < MW && ty < MH ? ttype[ty * MW + tx] : 1,
     back = Math.atan2(-b.vy, -b.vx);
   if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && isBlock(t)) wallHit(ty * MW + tx, x, y);
+  if (dinerDoor(tx, ty, x, y, b)) return; // the diner's chained door
   // and what it sounds like where it went in: sheet steel, a wooden post, brick (it was silent, a car the gun's own
   // dry click)
   sfx.impact(x, y, t === 6 || t === 9 || t === 4 ? 'metal' : t === 3 ? 'wood' : 'wall');

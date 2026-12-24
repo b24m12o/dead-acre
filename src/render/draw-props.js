@@ -339,6 +339,38 @@ function drawDoor(b) {
     if (!b.broken)
       quad(R.pixel, x0 + c * (len - 6), y0 + sn * (len - 6) - H * 0.45, 0, 0.6, 0.6, 0.7, 0.64, 0.46, thin, 0, 0, 0, 0); // the handle
   }
+  if (b.chained && !b.broken && !GS.SHMODE) drawChain(b.x + sx, b.y + sy, b.chainT);
+}
+// the chain through the handles of a door shut from outside (the diner's: game/moments.js), looped twice and hung with a
+// padlock; it jumps when a round hits it
+function drawChain(x, y, t0) {
+  const j = Math.max(0, 1 - (GS.time - (t0 ?? -9)) * 2.6),
+    rat = j * Math.sin(GS.time * 55) * 1.3,
+    hy = y - DOOR_H * 0.45,
+    W = 9.5; // (from the middle to where it goes round each handle)
+  for (const [sag, up, k] of [
+    [2.2, -1.6, 0.78],
+    [5.2, 0.6, 1],
+  ]) {
+    const n = 11;
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1)) * 2 - 1,
+        px = x + u * W + rat * 0.3,
+        py = hy + up + sag * (1 - u * u) + rat * (1 - Math.abs(u)),
+        a = Math.atan2(-2 * sag * u, W);
+      quad(R.limb, px + 0.4, py + 0.9, a, 0.13, 0.17, 0.02, 0.02, 0.02, 0.7, 0, 0, 0, 0); // (its shadow on the wood)
+      if (i % 2) quad(R.limb, px, py, a, 0.13, 0.17, 0.5 * k, 0.51 * k, 0.53 * k, 1, 0, 0, 0, 0);
+      else quad(R.pixel, px, py, a, 0.62, 0.24, 0.66 * k, 0.67 * k, 0.69 * k, 1, 0, 0, 0, 0); // (every other link edge on)
+    }
+  }
+  const px = x + rat * 0.6,
+    py = hy + 8.4 + rat * 0.5;
+  lineQ(px - 1.2, py - 1, px - 1.2, py - 3, 0.7, 0.62, 0.63, 0.65, 1, 0, 0, 0, 0, R.pixel);
+  lineQ(px + 1.2, py - 1, px + 1.2, py - 3, 0.7, 0.62, 0.63, 0.65, 1, 0, 0, 0, 0, R.pixel);
+  lineQ(px - 1.2, py - 3, px + 1.2, py - 3, 0.7, 0.62, 0.63, 0.65, 1, 0, 0, 0, 0, R.pixel);
+  quad(R.pixel, px + 0.4, py + 1.3, 0, 1.15, 1, 0.05, 0.04, 0.03, 0.7, 0, 0, 0, 0);
+  quad(R.pixel, px, py + 0.8, 0, 1.1, 0.95, 0.62, 0.48, 0.2, 1, 0, 0, 0, 0); // the padlock, brass
+  quad(R.pixel, px, py + 1, 0, 0.18, 0.36, 0.06, 0.05, 0.03, 1, 0, 0, 0, 0);
 }
 const UPRIGHT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 function drawShutter(b) {

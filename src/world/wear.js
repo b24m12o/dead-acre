@@ -12,6 +12,7 @@ import { lampK } from '../render/draw-player.js';
 import { WHT, WINAT, WST, WSTN, WVAR, WVN, isBlock } from '../render/blocks.js';
 import { startFlare } from '../game/gadgets.js';
 import { bellHit } from '../game/moments.js';
+import { MAS } from '../render/masonry.js';
 import { sfx } from '../audio/sfx.js';
 import { LAMPV } from '../render/decor.js';
 import { flame, hotSpots } from './fire.js';
@@ -46,7 +47,7 @@ export function wallHit(i, x, y) {
   if (front) {
     bellHit(i, x);
     const v = WVN[st] ? WVN[st][WVAR[i]] : '';
-    if (v === 'win' && Math.abs(x - cx) < 14) breakWindow(i);
+    if (v === 'win' && Math.abs(x - cx) < Math.max(14, MAS.win.get(i)?.hw || 0)) breakWindow(i); // (a shop's pane is wider)
   }
 }
 // a window's glass gone: shards out over the pavement, the crash of it; and a shop's alarm bell, sometimes, ringing out

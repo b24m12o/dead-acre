@@ -276,9 +276,16 @@ function litSash(x, y, w, d) {
     quad(R.pixel, x, y, 0, hw / 2, hh / 2, 0.05, 0.045, 0.04, 1, 0.95 * g, 0.52 * g, 0.17 * g, g ? 0.35 : 0);
   }
   if (big) {
-    if (v && w.crowd)
-      drawCrowd(x, y, w, hw, hh); // (the diner: moments.js)
-    else if (v) {
+    if (v && w.crowd) {
+      // (the diner: moments.js) its lamps up under the ceiling, the backs of its booths along the bottom; then them; then
+      // what their hands have left on the inside of the glass
+      quad(R.pixel, x, y - hh * 0.72, 0, hw / 2, hh * 0.14, 0, 0, 0, 0, 0.3, 0.2, 0.09, 0);
+      quad(R.pixel, x, y + hh * 0.8, 0, hw / 2, hh * 0.1, 0.05, 0.02, 0.015, 0.8, 0, 0, 0, 0);
+      drawCrowd(x, y, w, hw, hh);
+      const h = (w.i * 13) % 7;
+      quad(R.smear, x - 9 + h * 2.4, y + 1.5, 1.35 + h * 0.08, 0.2, 0.3, 0.2, 0.02, 0.015, 0.85, 0, 0, 0, 0);
+      quad(R.smear, x + 8 - h * 1.7, y - 1, 1.7 - h * 0.06, 0.15, 0.24, 0.2, 0.02, 0.015, 0.7, 0, 0, 0, 0);
+    } else if (v) {
       // what stands inside against the light: shelves in a shop, a blind part way down in a ward
       if (d.w === 'shop')
         for (const [a, b, c] of [
