@@ -43,7 +43,7 @@ export async function run(b) {
     place('gas', 6); parkNight(); const K = GS.park, T = K.cold[1]; T.hp = 30;
     out.door = fire(T.x + 17, T.y + 6); out.doorHp = T.hp; out.chain = fire(T.x, T.y + 6); out.chainHp = T.hp;
     const L = K.logs[0], hp0 = L.hp; { const x = L.x + L.dir * 28, y = L.y + 12, q = { x: x + L.dir * 90, y, sx: x + L.dir * 90, sy: y, h0: 9, h1: 9, h: 9, pl: true, D: 90, ax: x, ay: y, vx: -L.dir * 1200, vy: 0, life: 1, dmg: 12, pierce: 0, bounce: 0, hits: [] };
-      GS.texts.length = 0; for (let k = 0; k < 40 && q.life > 0; k++) updatePBullet(q, 1 / 60); out.logs = { hit: q.life <= 0, same: L.hp === hp0 }; }
+      GS.texts.length = 0; for (let k = 0; k < 40 && q.life > 0; k++) updatePBullet(q, 1 / 60); out.logs = { hit: q.life <= 0, up: L.st === K.logs[1].st && L.hp > hp0 * 0.6 && L.hp < hp0 }; }
     // a tip steps aside for news, and comes back after it
     hideCallouts(); $('ticker').classList.remove('show'); await sleep(450); GS.state = 'play'; ticker('A tip that can wait its turn.'); ticker('News', 'now'); out.news = $('ticker').textContent; for (let k = 0; k < 40 && !/tip/.test($('ticker').textContent); k++) await sleep(150); out.tip = $('ticker').textContent;
     // a machine that can hardly keep up: a line still goes by the clock (it stayed for ages)
@@ -67,7 +67,7 @@ export async function run(b) {
     `the trailer's doors beside the chain should take some of it: ${s}`
   );
   check(o.chain.hit && o.chainHp < o.doorHp - 10, `and the chain itself all of it: ${s}`);
-  check(o.logs.hit && o.logs.same, `the logs stop a round, and stay up: ${s}`);
+  check(o.logs.hit && o.logs.up, `the logs stop a round, a little of it goes to their chain, and they stay up: ${s}`);
   check(
     o.box.hit && /Stand beside it/.test(o.box.said) && o.boxIdle === 'down',
     `the bridge's box says how it works: ${s}`

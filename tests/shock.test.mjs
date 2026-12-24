@@ -16,7 +16,7 @@ export async function run(b) {
     GS.nightLive = false; GS.interT = 999; GS.P.x = 200; GS.P.y = 200; run(0.1);
     const R0 = 120, Rg = R0 * GK, boom = (x, y) => explode(x, y, R0, 60, false);
     // windows
-    const W = windows.filter(w => !w.broke && WHT[w.i] && !blockPt(w.x, w.y + 40));
+    const W = windows.filter(w => !w.broke && WHT[w.i] && !blockPt(w.x, w.y + 40) && !(GS.diner && GS.diner.wins.includes(w))); // (the diner’s all go at once: diner.test.mjs)
     const far = W[0]; boom(far.x, far.y + Rg * SHOCK.glass + 30); run(0.4); out.far = !!far.broke;
     const back = W.find(w => w !== far && !w.broke); boom(back.x, back.y - 90); run(0.4); out.back = !!back.broke;
     const near = W.find(w => w !== far && w !== back && !w.broke); boom(near.x, near.y + 40); out.nearAtOnce = !!near.broke; run(0.4); out.near = !!near.broke;
@@ -31,7 +31,7 @@ export async function run(b) {
     if (D.length > 1) { D[1].locked = true; for (const d of D.slice(0, 2)) boom(d.x + d.nx * 30, d.y + d.ny * 30); out.door = !!D[0].broken; out.locked = !!D[1].broken; D[1].locked = false; }
     // a car's alarm
     const C = cars.find(c => !c.dead && !c.burnt && !c.police && !c.tanker && !c.truck && !c.alarmUsed && !c.shocked);
-    C.hasAlarm = true; const hp = C.hp; let a = 0; for (; a < 6.28 && blockPt(C.x + Math.cos(a) * 125, C.y + Math.sin(a) * 125); a += 0.3);
+    for (const c of cars) c.hasAlarm = c === C; const hp = C.hp; let a = 0; for (; a < 6.28 && blockPt(C.x + Math.cos(a) * 125, C.y + Math.sin(a) * 125); a += 0.3);
     boom(C.x + Math.cos(a) * 125, C.y + Math.sin(a) * 125); run(0.5); out.alarm = C.alarm > 0; out.hurt = hp - C.hp;
     // a hydrant
     const H = GS.decor.find(d => d.kind === 'hydrant'); if (H) { boom(H.x + 20, H.y); out.jet = H.jet > 0; }

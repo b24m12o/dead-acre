@@ -71,7 +71,10 @@ export async function run(b) {
   check(!o.stray && !o.theirs, 'a round not meant for it leaves it be');
   check(o.blast >= 1, 'a blast beside them sets them off', o.blast);
   check(o.save[0] === 14 && o.save[1], 'what’s used stays used over a Continue', o.save.join());
-  check(o.label.length === 0 && o.cue.join() === 'true,false,true', 'near one, how you know: ' + JSON.stringify([o.label, o.cue]));
+  check(
+    o.label.length === 0 && o.cue.join() === 'true,false,true',
+    'near one, how you know: ' + JSON.stringify([o.label, o.cue])
+  );
   check(!errs.length, 'no errors', errs.join(' | ').slice(0, 300));
   await pg.close();
 }

@@ -1822,12 +1822,7 @@ function poseZombie(e, D, o) {
   D.set([rime(sk[0], 0.86, 1.1), rime(sk[1], 0.86, 1.22), rime(sk[2], 0.86, 1.32), bald ? 0 : 1], q + 4);
   D.set([rime(shc[0], tc[0], 1), rime(shc[1], tc[1], 1.12), rime(shc[2], tc[2], 1.24), slv], q + 8);
   D.set(
-    [
-      rime(pa[0], 1, 0.86),
-      rime(pa[1], 1, 0.97),
-      rime(pa[2], 1, 1.1),
-      LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1,
-    ],
+    [rime(pa[0], 1, 0.86), rime(pa[1], 1, 0.97), rime(pa[2], 1, 1.1), LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1],
     q + 12
   );
   D.set([rime(ha[0], 1, 1.1), rime(ha[1], 1, 1.2), rime(ha[2], 1, 1.3), hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
