@@ -167,11 +167,12 @@ export function nightCleared() {
   GS.RUN.lvHold = Math.max(GS.RUN.lvHold || 0, GS.time + 2); // the night's cards (held through the fight) come up a beat after it's cleared
   {
     const up = GS.buddies.filter(b => !(b.down > 0));
-    if (!up.length || Math.random() < 0.4) GS.later.push({ t: 1.2, fn: () => heroSay('clear') }); // alone, or first to say it
+    const lost = GS.RUN.lostW === GS.wave; // (one of you died tonight: nobody has a quip about it)
+    if (!lost && (!up.length || Math.random() < 0.4)) GS.later.push({ t: 1.2, fn: () => heroSay('clear') }); // alone, or first to say it
     if (up.length) {
       const a = pick(up),
         b = pick(up);
-      GS.later.push({ t: 1.4, fn: () => bark(a, 'clear') });
+      if (!lost) GS.later.push({ t: 1.4, fn: () => bark(a, 'clear') });
       dawnTalk(b); // and after it, something about the night it was
     }
   } // your people say it first, and then someone has something to say about it
@@ -451,6 +452,8 @@ function arrive(note = '') {
       },
     });
   } // the crate of the thing that chased the truck, and any gun with it: the convoy drops them here
+  // the night before was the ride here (chase.js), so its dawn is this one: what the radio has to say about it is said now
+  if (STOPS[stopNow() - 1]?.chase) storyDawn(GS.wave);
   storyArrive(stopNow());
   planDawn();
   saveRun(); // the new place is the checkpoint now
