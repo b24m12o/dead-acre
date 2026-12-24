@@ -23,6 +23,7 @@ import { drawPick3D, drawStreet3D, figFlush, pickTurn } from '../render/fig3d.js
 import { bleed, chips, dust, floatText, part, shake, sparks } from '../render/effects.js';
 import { radarTile } from '../ui/radar.js';
 import { sfx } from '../audio/sfx.js';
+import { thr } from '../audio/audio.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { showStreak } from '../ui/callouts.js';
 import { makeEnemy } from '../actors/enemies.js';
@@ -165,8 +166,8 @@ function runDry() {
   }
   if (n.length)
     showStreak(
-      'The motors have run dry',
-      `${n.length === 1 ? 'A white trailer is' : 'Two white trailers are'} coming open at the truck stop · they are warm`,
+      `${n.length === 1 ? 'A white trailer is' : 'Two white trailers are'} opening`,
+      'The cooling stopped · fast zombies come out at the truck stop',
       true
     );
 }
@@ -178,24 +179,49 @@ export function parkShot(b) {
   const K = GS.park;
   if (!K || b.small) return false; // (small: one of your people's, who leave the chains to you)
   for (const L of K.logs)
-    if (L.st === 'up')
+    if (L.st === 'up') {
       for (const [x, y] of binders(L))
         if (Math.abs(b.x - x) < 9 && Math.abs(b.y - y) < 14) {
           strike(L, b, x, y, 34);
           return true;
         }
+      // the logs themselves: they take it, and creak against the chain that holds them
+      const u = (b.x - L.x) * L.dir;
+      if (u > 12 && u < 36 && Math.abs(b.y - L.y) < LOGS.half) {
+        chips(b.x, b.y - 14, 4, [0.45, 0.33, 0.2], 3, 200);
+        sfx.impact(b.x, b.y, 'wood');
+        L.shook = GS.time;
+        if (live()) hint(b.x, b.y - 40);
+        return true;
+      }
+    }
   for (const c of K.cold)
-    if ((c.st === 'cold' || c.st === 'dry') && Math.abs(b.x - c.x) < 10 && b.y < c.y + 16 && b.y > c.y - 8) {
-      strike(c, b, c.x, c.y + 4, 42);
-      return true;
+    if ((c.st === 'cold' || c.st === 'dry') && b.y < c.y + 16 && b.y > c.y - 8) {
+      const u = Math.abs(b.x - c.x);
+      if (u < 10) {
+        strike(c, b, c.x, c.y + 4, 42);
+        return true;
+      }
+      // the doors either side of the chain: it takes half of it, they jolt, and what's in there answers
+      if (u < 25) {
+        c.hitT = GS.time;
+        c.bang = Math.min(c.bang, 0.25);
+        sfx.impact(b.x, b.y, 'metal');
+        strike(c, b, b.x, c.y + 4, 42, 0.5);
+        if (c.st !== 'open') hint(c.x, c.y - 40);
+        return true;
+      }
     }
   return false;
 }
-function strike(o, b, x, y, h) {
+function hint(x, y) {
+  if (thr('parkHint', 2500)) floatText(x, y, 'Shoot the chain', '#ffd08a', 14);
+}
+function strike(o, b, x, y, h, k = 1) {
   sparks(x, y - h * TILT, [1, 0.8, 0.45], 5, 240, Math.atan2(-b.vy, -b.vx), 1);
   sfx.ting();
   if (!live()) return;
-  o.hp -= b.dmg;
+  o.hp -= b.dmg * k;
   if (o.hp > 0) return;
   if (o.logs) letGo(o);
   else openUp(o, true);
@@ -235,8 +261,8 @@ function openUp(c, cold) {
   for (let k = 0; k < 9; k++) GS.later.push({ t: 0.1 + k * 0.16, fn: () => mist(c, 3, 1) });
   sfx.groan(c.x, c.y);
   showStreak(
-    warm ? 'The trailer is open' : 'Out of the cold',
-    warm ? 'They are out, and they are warm' : 'Stiff with frost · put them down before they thaw',
+    warm ? 'The trailer is open' : 'They are frozen',
+    warm ? 'These are not frozen · they are fast' : 'Kill them now, while they are slow',
     warm
   );
 }
@@ -437,7 +463,7 @@ function tickLogs(L, dt) {
   }
   if (!left) {
     L.st = 'done';
-    if (L.killed > 2) floatText(L.x + L.dir * 180, L.y - 60, `${L.killed} under the logs`, '#ffcf7a', 18);
+    if (L.killed > 2) floatText(L.x + L.dir * 180, L.y - 60, `${L.killed} killed by the logs`, '#ffcf7a', 18);
   }
 }
 
@@ -504,9 +530,10 @@ export function parkMarks() {
     }
   };
   for (const L of K.logs)
-    if (L.st === 'up') for (const [x, y] of binders(L)) near(x, y - 12, 'SHOOT THE CHAIN · LOGS', '#ffb35c');
+    if (L.st === 'up')
+      for (const [x, y] of binders(L)) near(x, y - 12, 'SHOOT THE CHAIN · DROP THE LOGS ON THEM', '#ffb35c');
   for (const c of K.cold) {
-    if (c.st === 'cold') near(c.x, c.y - 14, 'SHOOT THE CHAIN · FROZEN', '#a8d8ff');
+    if (c.st === 'cold') near(c.x, c.y - 14, 'SHOOT THE CHAIN · THEY COME OUT FROZEN', '#a8d8ff');
     else if (c.st === 'dry') near(c.x, c.y - 14, `OPENING · ${Math.max(1, Math.ceil(c.t))}`, '#ff7a5a');
   }
   return best ? [best] : [];

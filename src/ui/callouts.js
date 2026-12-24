@@ -120,6 +120,7 @@ export function ticker(t, sub) {
   if (low) return;
   if (line.low) return lineShow(e);
   if (lineQ.some(q => q.t === t && q.sub === sub)) return;
+  if (sub && line.t === t) return lineShow(e); // (the newest word on the same thing, such as what your shot just did to it)
   lineQ.push(e);
   if (lineQ.length > 4) {
     const i = lineQ.findIndex(q => !q.keep);

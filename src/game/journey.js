@@ -143,7 +143,7 @@ export function markRoadOut() {
   const e = edgeSpot(1),
     sp = e || freeSpot(500, 800);
   GS.roadOut = { x: sp[0], y: sp[1], t: 0, east: !!e };
-  showStreak('The road out', `${nextStop().name} is up the road · walk east to the marker`, true);
+  showStreak('Time to leave', `Walk east along the road to ${nextStop().name} · follow the marker`, true);
 }
 export function roadOutLive() {
   return !!(GS.roadOut && !GS.roadOut.gone);
@@ -250,8 +250,8 @@ function garageTruck() {
   } // whoever is holed up in there with it: by the cab door, out of sight until the roller door goes up
   for (const o of [GS.P, ...GS.buddies]) o.cans = 0; // (who has how many of them on his back: fig3d.js)
   showStreak(
-    'A truck, and no fuel',
-    `Someone is holed up in the garage with a box truck and a dry tank · get to the garage, and find ${GS.truck.cans.length} cans of fuel`,
+    'Get the truck running',
+    `A driver is in the garage with a truck, but it has no fuel · go to the garage · find ${GS.truck.cans.length} cans of fuel`,
     true,
     () => GS.truck && GS.truck.dry && !GS.truck.garage.open // once you're at the door, it's old news
   );
@@ -322,6 +322,14 @@ function openGarage(G) {
   for (const i of G.door) breakTile(i, true);
   for (let k = 0; k < 7; k++) noise(0.11, 0.035, 2600 - k * 120, 1500, 'bandpass', k * 0.13); // the shutter rattling up its runners
   noise(0.25, 0.05, 400, 120, 'lowpass', 0.95); // and banging home at the top
+}
+// a round into the door while it's down (combat.js impact): it rings, and whoever is in there tells you what to do
+export function garageRap(i) {
+  const T = GS.truck,
+    G = T && !T.gone && T.dry && T.garage;
+  if (!G || G.open || !G.door.includes(i)) return false;
+  if (T.driver && thr('garageRap', 6000)) npcSay(T.driver, 'Pdriver', DRIVER.lines.hey[0], 0.25);
+  return true;
 }
 // the tank's filler, by the truck's side in the garage (the side you're on): where you pour the cans in
 const flank = (T, o) => (T.row ? T.row.sd : -(o.x - T.x) * Math.sin(T.a) + (o.y - T.y) * Math.cos(T.a) < 0 ? -1 : 1); // (the side the cans were set down on, once they are)
@@ -456,7 +464,11 @@ export function takeCan(c, by = null) {
     by ? 14 : 16
   );
   if (T.fuel >= T.cans.length)
-    showStreak('That should do it', T.garage.open ? 'Pour it into the truck' : 'Take it to the garage', true);
+    showStreak(
+      'You have all the fuel',
+      T.garage.open ? 'Take it to the truck in the garage' : 'Take it to the garage',
+      true
+    );
 }
 const hands = () => GS.buddies.some(b => !(b.down > 0)); // (anyone with you to pour while you hold the door)
 // the fuel run, in the order it would go: get to the garage and he lets you in (the door goes up, there's the truck,
@@ -475,12 +487,12 @@ function fuelRun(T, P, dt) {
       openGarage(G);
       driverSay(T, T.fuel >= T.cans.length ? 'doorFull' : 'door');
       showStreak(
-        'The door goes up',
+        'The garage is open',
         T.fuel >= T.cans.length
           ? hands()
-            ? 'There it is, tank dry · your people pour it in while you hold the door, or do it yourself'
-            : 'There it is, tank dry · pour the fuel in at its side'
-          : `There it is, tank dry · find ${T.cans.length - T.fuel} more can${T.cans.length - T.fuel > 1 ? 's' : ''} of fuel and bring them to it`,
+            ? 'Your people fill the tank · keep the dead away from them, or fill it yourself'
+            : 'Stand still beside the truck to fill the tank'
+          : `The truck has no fuel · find ${T.cans.length - T.fuel} more can${T.cans.length - T.fuel > 1 ? 's' : ''} and bring ${T.cans.length - T.fuel > 1 ? 'them' : 'it'} here`,
         true
       );
     } // you're at the door: he lets you in
@@ -598,7 +610,7 @@ function fuelRun(T, P, dt) {
     T.fill = 0;
     T.pourer = null;
     if (W) W.pour = W._climbV = null;
-    floatText(cx, cy - 40, 'Fuelled', '#8ef0b8', 16);
+    floatText(cx, cy - 40, 'The tank is full', '#8ef0b8', 16);
     T.crank = 1.5;
     T.lights = true;
     if (T.driver && !T.driver.in) {
@@ -1006,8 +1018,8 @@ function tickTruck(dt) {
   if (T.parked && !T.honked) {
     T.honked = true;
     honk();
-    if (T.garage) showStreak('The truck is running', `${nextStop().name} is next · climb in the back`, true);
-    else showStreak('The truck is here', `${nextStop().name} is next · walk to it to climb aboard`, true);
+    if (T.garage) showStreak('The truck is running', `${nextStop().name} is next · get in at the back`, true);
+    else showStreak('The truck is here', `${nextStop().name} is next · walk to the back of it to get in`, true);
   }
   keepOff(T, P);
   if (T.parked && T.climb) {
@@ -1376,11 +1388,7 @@ function startRide(T) {
   const chase = startChase(T); // (the place's last night is the ride: chase.js)
   GS.streakQ = GS.streakQ.filter(q => !/^The truck|truck is running|truck is here/i.test(q[0]));
   if (GS.streakCur && /truck/i.test(GS.streakCur[0])) GS.streakT = 0; // "the truck is here" is done with; other news waits
-  showStreak(
-    'On the gun',
-    'Hold click to fire where you aim · the bar under your sights is its heat: fire in bursts',
-    true
-  );
+  showStreak('On the gun', 'Hold click to fire · the bar shows how hot the gun is · if it gets too hot it stops', true);
   // the dead already shambling about on the road ahead, out of sight: there when the truck comes round the corner
   const r = T.ride;
   if (BL) {
@@ -1603,7 +1611,7 @@ function tickRide(dt, onLeave) {
     if (!B.on) {
       B.on = true;
       honk(1);
-      showStreak('Roadblock', 'Hold them off while he rams through', true);
+      showStreak('Roadblock', 'The truck has to push through · keep the dead off it', true);
       r.rush = (26 + 3 * Math.min(6, GS.wave >> 1)) * (GS.RUN.chase ? 0.25 : 1); // they heard the horn (chased, a
       // few: the thing at the bumper is the fight; a full rush left 140 dead round the truck for when you jump down)
     }
@@ -1742,7 +1750,7 @@ function tickRide(dt, onLeave) {
         P.vx = P.vy = 0;
         sfx.ammo();
         honk(0.6);
-        showStreak('On the gun', 'On to the bridge', true);
+        showStreak('Back on the gun', 'The truck drives on to the bridge', true);
       }
     } else if (!T.stall && !(GS.boss && !GS.boss.dead && GS.RUN.chase && GS.RUN.chase.came)) {
       r.board = atBack(T, P) && P.hp > 0 && !(P.dashT > 0) && !P.held ? (r.board || 0) + dt : 0;
@@ -1781,8 +1789,8 @@ function tickRide(dt, onLeave) {
     r.surgeT = rand(9, 13);
     r.surge = 3;
     showStreak(
-      pick(['Off the side streets', 'Both sides', 'Here they come']),
-      'Keep the gun on them · in bursts',
+      pick(['From the side streets', 'From both sides', 'Here they come']),
+      'Shoot them before they reach the truck',
       true
     );
   }
@@ -1838,7 +1846,7 @@ function tickRide(dt, onLeave) {
       cl++;
       if (cl >= 3 && GS.time - (r.climbTold ?? -99) > 8) {
         r.climbTold = GS.time;
-        floatText(P.x, P.y - 60, 'They\u2019re climbing on', '#ff8a5a', 16);
+        floatText(P.x, P.y - 60, 'They\u2019re climbing on · shoot them', '#ff8a5a', 16);
         shake(0.2);
       } // the truck lurching under their weight
     }
@@ -1887,7 +1895,7 @@ function tickRide(dt, onLeave) {
     r.out = true; // (the truck and you in it stay to the end of the fade, rolling on out of the place: rollOut)
     GS.buddies = T.bud || [];
     const k = GS.kills - r.kills0;
-    if (k) floatText(P.x, P.y - 50, `${k} from the back of the truck`, '#ffd08a', 15);
+    if (k) floatText(P.x, P.y - 50, `${k} killed from the truck`, '#ffd08a', 15);
     onLeave('truck');
   }
 }
@@ -1958,7 +1966,7 @@ function mountedGun(r, P, dt) {
   if (r.heat >= 1) {
     r.over = GUN_HEAT.lock;
     noise(0.6, 0.08, 6000, 3000, 'highpass');
-    floatText(P.x, P.y - 60, 'Overheated', '#ff8a5a', 15);
+    floatText(P.x, P.y - 60, 'Too hot · wait a moment', '#ff8a5a', 15);
   } // the barrel glows and the gun locks up a moment
 }
 
@@ -1975,20 +1983,41 @@ export function wayOut() {
   const T = GS.truck;
   if (T && !T.gone && T.ride && !GS.P.ride && !T.stall && !(GS.boss && !GS.boss.dead)) {
     const [x, y] = rearOf(T, GS.P);
-    return { x, y, label: 'CLIMB IN', short: 'TRUCK', board: (T.ride.board || 0) / BOARD };
+    return {
+      x,
+      y,
+      label: 'CLIMB IN',
+      on: 'STAND HERE · GET IN THE TRUCK',
+      short: 'TRUCK',
+      board: (T.ride.board || 0) / BOARD,
+    };
   } // off it in the chase, and it's going again: back on at the back
   if (T && !T.gone && !T.ride && T.parked) {
     const [x, y] = rearOf(T, GS.P);
-    return { x, y, label: 'CLIMB IN', short: 'TRUCK', board: T.climb ? 1 : T.board / BOARD };
+    return {
+      x,
+      y,
+      label: 'CLIMB IN',
+      on: 'STAND HERE · GET IN THE TRUCK',
+      short: 'TRUCK',
+      board: T.climb ? 1 : T.board / BOARD,
+    };
   }
   if (T && !T.gone && T.dry) {
     if (!T.garage.open) {
       const [x, y] = doorSpot(T.garage);
-      return { x, y, label: 'GARAGE', short: 'GAR', board: 0 };
+      return { x, y, label: 'GARAGE', on: 'GARAGE · WALK TO THE DOOR', short: 'GAR', board: 0 };
     } // first the garage: the door goes up when you get there
     if (T.fuel >= T.cans.length) {
       const [x, y] = capOf(T, GS.P);
-      return { x, y, label: 'POUR FUEL', short: 'TRUCK', board: ((T.poured || 0) + T.fill / POUR) / T.cans.length };
+      return {
+        x,
+        y,
+        label: 'POUR FUEL',
+        on: 'STAND HERE · FILL THE TANK',
+        short: 'TRUCK',
+        board: ((T.poured || 0) + T.fill / POUR) / T.cans.length,
+      };
     } // then the tank, at the truck's side
     let best = null,
       bd = 1e18;
@@ -1999,7 +2028,7 @@ export function wayOut() {
       }
     if (best) return { x: best.x, y: best.y, label: 'FUEL', short: 'FUEL', board: 0, can: true };
   } // the nearest can, then the garage door to pour them in at
-  if (roadOutLive()) return { x: GS.roadOut.x, y: GS.roadOut.y, label: 'ROAD OUT', board: 0 };
+  if (roadOutLive()) return { x: GS.roadOut.x, y: GS.roadOut.y, label: 'ROAD OUT', on: 'WALK HERE TO LEAVE', board: 0 };
   return null;
 }
 // every can still out there, for the markers and the drawing

@@ -424,7 +424,7 @@ export function slabHit(e, dmg, hx, hy) {
   sfx.crunch(bx, by);
   sfx.boom(bx, by, 0.7);
   sfx.grunt(e.x, e.y);
-  showStreak('Headstone broken', 'Nothing covers its back now');
+  showStreak('The stone is broken', 'Shoot him in the back now');
 }
 export function tankHit(e, dmg, hx, hy) {
   e.tank -= dmg;
@@ -456,7 +456,7 @@ function ruptureTank(e) {
     GS.P.vx += Math.cos(a) * 520 * GK;
     GS.P.vy += Math.sin(a) * 520 * GK;
   }
-  showStreak('Air pack ruptured', 'Its armour is done. Pour it on');
+  showStreak('The air tank blew up', 'His armour is gone · shoot now');
 }
 // the Abomination's reach: it leaps for you from as far off as you can see it (leapR), and from past where its bile
 // fan and its tail reach (volleyR) it lobs bile sacs that come down on you and burn there (lobR, lobEvery, lobN by
@@ -741,7 +741,7 @@ export function bossRoadkillChase(dt, e, ph) {
       sfx.signClang(e.x, e.y);
       if (!C.toldBait) {
         C.toldBait = true;
-        showStreak('It went for the alarm', 'A screaming car pulls it off the truck · shoot one as you pass');
+        showStreak('It runs at the car alarm', 'Car alarms pull it away from the truck · shoot cars as you pass');
       }
       return;
     }
@@ -1086,7 +1086,7 @@ export function bossGrave(dist, dt, e, lead, ph) {
           sparks(e.x + Math.cos(e.face) * 60 * GK, e.y + Math.sin(e.face) * 60 * GK, [1, 0.9, 0.7], 6, 160);
           if (!GS.RUN.knellTold) {
             GS.RUN.knellTold = true;
-            showStreak('He rings for the dead', 'Keep away from him and the graves round you open');
+            showStreak('He rings the bell', 'The graves near you open · stay close to him and they don’t');
           }
           for (const g of G) {
             bossWarn({ x: g.x, y: g.y, r: 44, dur: GRAVE.knellLead, k: 'dead' });
@@ -1828,7 +1828,7 @@ export function bossSprint(dt, e, ph) {
     sfx.crunch(e.x, e.y);
     sfx.boom2(e.x, e.y);
     chips(e.x + Math.cos(e.sa) * 40, e.y + Math.sin(e.sa) * 40, 12, null, 4, 300);
-    showStreak('It hit the wall', 'Its back is open');
+    showStreak('It hit the wall', 'Shoot it in the back now');
     return;
   } // run it into a wall or a car and it reels
   if (Math.abs(angDiff(e.sa, want)) > 1.6 && Math.hypot(GS.P.x - e.x, GS.P.y - e.y) < 300 * GK) {
@@ -1841,8 +1841,8 @@ export function bossSprint(dt, e, ph) {
     sfx.grunt(e.x, e.y, true);
     if (!e.overranOnce) {
       e.overranOnce = true;
-      showStreak('It overran you', 'Its back is open');
-    } else floatText(e.x, e.y - 110, 'Overran', '#ffcf3a', 15);
+      showStreak('It ran past you', 'Shoot it in the back now');
+    } else floatText(e.x, e.y - 110, 'It ran past you', '#ffcf3a', 15);
     return;
   }
   if (e.stT <= 0) {

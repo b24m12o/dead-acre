@@ -18,6 +18,7 @@ import { R } from '../render/atlas.js';
 import { drawStreet3D, figFlush } from '../render/fig3d.js';
 import { flashLight, floatText, part, ring, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
+import { thr } from '../audio/audio.js';
 import { radio, RADIO } from '../audio/radio.js';
 import { showStreak } from '../ui/callouts.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
@@ -58,6 +59,8 @@ export const poolLive = () => !!(GS.pool && GS.pool.st === 'live');
 // a round in the box, or a blast beside it (combat.js hitCrystal)
 export function poolBox(c, dmg) {
   const B = GS.pool;
+  if (B && live() && (dark() || B.rest > 0) && thr('poolOff', 1500))
+    floatText(c.x, c.y - 34, dark() ? 'No power tonight' : `No power yet · ${Math.ceil(B.rest)} s`, '#cfd6d9', 14); // (why nothing happens)
   if (!B || !live() || dark() || B.rest > 0 || B.st === 'fall' || B.st === 'live') return;
   c.hp -= dmg;
   if (c.hp > 0) return;
@@ -75,7 +78,7 @@ function current(B) {
   B.t = B.beatT = 0;
   B.hit = new Set(); // (the bosses it has had already this time)
   sfx.poolLive(POOL.cx, POOL.cy, WATER.live);
-  showStreak('The pool is live', 'Everything in the water gets it · keep out', true);
+  showStreak('Electric water', 'It kills what stands in the pool · stay out', true);
 }
 function steam(x, y, n = 6) {
   sfx.hiss(x, y);
@@ -249,10 +252,10 @@ export function poolMark() {
   if (!B || !live() || dark() || B.st === 'fall') return null;
   const m = { x: B.box.x, y: B.box.y - 14, col: '#9fd0ff', low: true };
   if (B.st === 'live')
-    return { ...m, x: POOL.cx, y: POOL.cy, col: '#ff9a4a', label: `LIVE · ${Math.ceil(WATER.live - B.t)}` };
-  if (B.rest > 0) return B.near < 300 ? { ...m, col: '#c8c2b4', label: `BREAKER · ${Math.ceil(B.rest)}` } : null;
+    return { ...m, x: POOL.cx, y: POOL.cy, col: '#ff9a4a', label: `STAY OUT · ${Math.ceil(WATER.live - B.t)} S` };
+  if (B.rest > 0) return B.near < 300 ? { ...m, col: '#c8c2b4', label: `POWER BACK IN ${Math.ceil(B.rest)} S` } : null;
   const big = (GS.boss && !GS.boss.dead) || (GS.horde && GS.horde.spawned && !GS.horde.done);
-  return B.near < (big ? 560 : 340) ? { ...m, label: B.fell ? 'SHOOT THE BOX · LIVE WATER' : 'SHOOT THE BOX' } : null;
+  return B.near < (big ? 560 : 340) ? { ...m, label: 'SHOOT THE BOX WHEN THEY ARE IN THE WATER' } : null;
 }
 
 // ---- the sign ----

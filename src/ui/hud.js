@@ -194,7 +194,7 @@ function gunPanel() {
     g2.classList.toggle('riding', !!T);
     $('gauge').classList.toggle('riding', !!T);
     if (T) {
-      setT('gunName', T.over > 0 ? 'Overheated' : heli ? 'Door gun' : 'Truck gun');
+      setT('gunName', T.over > 0 ? 'Too hot' : heli ? 'Door gun' : 'Truck gun');
       $('gunName').classList.toggle('rl', T.over > 0);
       if (hc.gunAmmo !== 'ride') {
         hc.gunAmmo = 'ride';
@@ -215,7 +215,7 @@ function gunPanel() {
       ? 'Reloading…'
       : G.name +
           (GS.P.gun === 'rifle' && (standing(GS.P) || S.evo.marks) && GS.time - (GS.P.lastShotT || -9) < 1.2
-            ? ' · braced'
+            ? ' · steady aim'
             : GS.P.gun === 'lmg' && GS.time - (GS.P.lastShotT || -9) < 0.22
               ? ' · slowed'
               : '')
@@ -336,29 +336,29 @@ export function updateHud() {
       ? 'Get ready'
       : GS.evac && !GS.evac.leave
         ? GS.evac.ride
-          ? 'The ride out'
-          : 'Get to the chopper'
+          ? 'Flying home'
+          : 'Go to the helicopter'
         : GS.RUN.jobPend && GS.nightDone
           ? 'The convoy is calling…'
           : GS.P && GS.P.ride === 'truck'
-            ? 'On the gun · hold click to fire'
+            ? 'You are on the gun · hold click to fire'
             : GS.RUN.moveOut && GS.nightDone
               ? GS.RUN.moveOut === 'foot'
                 ? GS.roadOut
-                  ? 'Walk to the road out'
+                  ? 'Walk to the marker on the road'
                   : 'Time to move on'
                 : GS.truck && GS.truck.parked && !GS.truck.gone
-                  ? 'Get to the truck'
+                  ? 'Get in at the back of the truck'
                   : GS.truck && GS.truck.dry && !GS.truck.gone
                     ? !GS.truck.garage.open
-                      ? `Get to the garage · fuel ${GS.truck.fuel} / ${GS.truck.cans.length}`
+                      ? `Go to the garage · fuel ${GS.truck.fuel} / ${GS.truck.cans.length}`
                       : GS.truck.fuel < GS.truck.cans.length
                         ? `Find fuel for the truck · ${GS.truck.fuel} / ${GS.truck.cans.length}`
                         : GS.truck.pourer
-                          ? `${GS.truck.pourer.nm} is pouring · hold the door`
+                          ? `${GS.truck.pourer.nm} is filling the tank · keep the dead away`
                           : GS.truck.pourBy
-                            ? `${GS.truck.pourBy.nm} takes the fuel in · hold the door, or pour it yourself`
-                            : 'Pour the fuel in at the truck'
+                            ? `${GS.truck.pourBy.nm} goes to fill the tank · keep the dead away`
+                            : 'Stand by the truck to fill the tank'
                     : GS.truck && GS.truck.garage && !GS.truck.gone
                       ? 'The truck is starting'
                       : !GS.truck && GARAGE && !GARAGE.open
@@ -371,7 +371,7 @@ export function updateHud() {
                     ? `Listen to the radio · ${ENTER()} starts night ${GS.wave + 1}`
                     : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive
-                  ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to call it now`
+                  ? `Horde in ${Math.ceil(GS.horde.startT)} s · ${ENTER()} to start it now`
                   : quiet
                     ? 'Quiet for now'
                     : GS.RUN.tut

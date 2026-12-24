@@ -65,9 +65,7 @@ export function placeNight() {
   if (LAYOUT === 'quarry' && !bossNight(w))
     GS.later.push({
       t: 3.2,
-      fn: () =>
-        GS.state === 'play' &&
-        showStreak('Out of the pit', 'They are climbing out of the quarry · most of them come up the haul ramp', true),
+      fn: () => GS.state === 'play' && showStreak('They come out of the pit', 'Most of them come up the ramp', true),
     });
   if (LAYOUT === 'hospital' && lastNight(w)) wardsEmpty();
 }
@@ -110,8 +108,6 @@ function wardsEmpty() {
     });
   GS.later.push({
     t: 3.6, // (once he's out: his scene starts at 2.2 and holds everything else still, this too)
-    fn: () =>
-      GS.state === 'play' &&
-      showStreak('The wards are emptying', 'Everything still inside County Hospital is coming out', true),
+    fn: () => GS.state === 'play' && showStreak('The hospital doors open', 'All the dead inside are coming out', true),
   });
 }

@@ -73,8 +73,8 @@ export async function run(b) {
     o.each.every(q => q.replace('door ', '') === 'true/true') && o.each.some(q => q.startsWith('door')),
     `not every board can be nailed back: ${o.each}`
   );
-  check(o.gap[0] === 'Clear the gap first' && !o.gap[1], `one of them in the gap: ${o.gap}`);
-  check(o.wait[0] !== 'Clear the gap first' && o.wait[1], `one of them waiting outside: ${o.wait}`);
+  check(o.gap[0] === 'Kill the one in the gap first' && !o.gap[1], `one of them in the gap: ${o.gap}`);
+  check(o.wait[0] !== 'Kill the one in the gap first' && o.wait[1], `one of them waiting outside: ${o.wait}`);
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return `held 4 s (−${Math.round(o.pounded)} hp), gave, nailed back, no walking through`;
 }

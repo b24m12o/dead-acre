@@ -74,8 +74,8 @@ export const RADIO = {
     bell: 'That is the school bell, nine. It rings on a timer, and the dead walk to the sound. Shoot the bell to stop it. Shoot it again and it calls them back.',
     canopy:
       'The lights are back on at the gas station, nine. The dead walk to the light and stand by the pumps. Get far away, then shoot a pump. The power box by the shop turns the lights off.',
-    cold: 'Those white trailers were for the dead, nine. Somebody loaded them the first week, before we knew they get up. Open one while it runs cold and they come out stiff. When the motors run dry, they come out warm.',
-    pool: 'Our trucks drew their water from that pool, nine. That old sign over it is still live. Shoot out the box and it comes down in the water. Do not be in there with them.',
+    cold: 'Those white trailers are full of the dead, nine. Shoot the chain off now, and they come out frozen and slow. Wait, and the cooling stops. Then they come out fast.',
+    pool: 'That old sign over the pool still has power, nine. Get the dead into the water, then shoot the box under the sign. It falls in and kills them all. Do not stand in the water.',
   },
   // which of the lines above (night) still fit: 'Doc' is Hale, so not while she's missing, on your team or dead; and
   // Hawk, on his own while the convoy is off the air (nights 11 and 12), doesn't speak for it
@@ -106,7 +106,7 @@ export const RADIO = {
     siege: 'We lost everyone in that house. Nothing more you could have done.',
   },
   placeHawk: {
-    span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
+    span: 'Nine, that bridge can open. Stand at the box on the little house, and the middle goes up. Everything on it falls in the river.',
   }, // (his, on the nights he has the channel)
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',
@@ -135,11 +135,11 @@ export const RADIO = {
     "The school buses got out of St. Mary's that first morning, nine. Every one of them. Hold on to that.",
     'Half the county was told to make for St. Mary’s. The other half was told to stay home. Nobody knows who got it right.',
   ],
-  evac: 'Bird is inbound. Pop smoke, hold the landing zone and do not stop shooting.',
-  evacGun: 'Nine, the door gunner is hot. Stay close to the smoke and he will cover you.',
+  evac: 'The helicopter is on its way, nine. Stay by the landing zone and keep shooting.',
+  evacGun: 'Nine, the gunner can see you. Stay close to the smoke and he will help you.',
   evacDown: 'Coming in to land. Keep that landing zone clear!',
-  evacHot: 'LZ is hot, I cannot put down in that. Going around. Clear it for me!',
-  evacHot2: 'Still hot down there. One more lap, then I land on whatever is in it.',
+  evacHot: 'Too many of them down there, I cannot land. I will come round again. Clear it for me!',
+  evacHot2: 'Still too many. One more time round, then I land on top of them.',
   inPharm:
     'Nine, before you head out. Our driver is diabetic, and he is out of insulin. The pharmacy on Main keeps it in the stockroom, behind an electric shutter, and the power in there is out. The pharmacist had the keys to everything. Look for the white coat.',
   inFuse: 'That is a blown breaker. It needs a new fuse. Stores keep the spares in the manager office.',

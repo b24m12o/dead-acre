@@ -23,7 +23,7 @@ export const KITS = {
   slugs: {
     gun: 'shotgun',
     name: 'Slug Rounds',
-    desc: 'One solid lead slug instead of buckshot: hits as hard as the whole load at any range and goes through two bodies.',
+    desc: 'One big bullet instead of many small ones: full damage at any range, and it goes through two bodies.',
     m: { slug: 1 },
   },
   tube: {
@@ -65,7 +65,7 @@ export const KITS = {
   greentip: {
     gun: 'rifle',
     name: 'Green-Tip Rounds',
-    desc: 'Steel-tipped 5.56: through one more body, +10% damage.',
+    desc: 'Shots go through one more body, +10% damage.',
     m: { pierce: 1, dmg: 1.1 },
   },
   hscope: { gun: 'hunter', name: 'Hunting Scope', desc: '+25% critical chance.', m: { crit: 0.25 } },
@@ -85,14 +85,14 @@ export const KITS = {
   bipod: {
     gun: 'lmg',
     name: 'Bipod',
-    desc: 'Stand still and it braces: 60% less spread and 15% faster fire.',
+    desc: 'Stand still for 60% less spread and 15% faster fire.',
     m: { brace: 1 },
   },
   belt: { gun: 'lmg', name: '200-Round Belt', desc: 'Twice the belt before you reload.', m: { magAdd: 100 } },
   hedp: {
     gun: 'launcher',
     name: 'HEDP Grenades',
-    desc: 'High-explosive dual-purpose rounds: a 30% wider blast.',
+    desc: 'The blast is 30% wider.',
     m: { blast: 1.3 },
   },
   bando: {
@@ -195,7 +195,7 @@ export function kitPicks(ids, after) {
     return {
       id: 'kit_' + id,
       kit: id,
-      cat: GUNS[k.gun].name + ' · kit',
+      cat: GUNS[k.gun].name + ' · part',
       name: k.name,
       desc: k.desc,
       max: 1,

@@ -266,7 +266,7 @@ export function openJobs() {
   $('rerollBtn').hidden = true;
   updateHint();
   $('luEye').textContent = `Channel 9 · night ${GS.wave + 1}`;
-  $('luTitle').textContent = 'The convoy has work';
+  $('luTitle').textContent = 'Pick a job for tonight';
   hideCallouts();
   GS.state = 'levelup';
   levelUpOpened();

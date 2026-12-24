@@ -68,7 +68,7 @@ const BOSS_RADIO = {
   roadkill: {
     pre: 'Truckers on nine call it Roadkill. It goes for anything that makes noise. Car alarms drive it crazy.',
     p1: 'It tore a road sign out of the ground. Watch the throw.',
-    p2: 'Every wreck it hits sets the next one off. Make the alarms work for you.',
+    p2: 'Car alarms pull it away from you. Shoot a car, and let it run into the wrecks.',
     kill: 'Route 9 just went quiet. First time in weeks.',
     dawn: 'Dawn on Route 9. Nothing out there chasing alarms anymore.',
   },
@@ -1464,7 +1464,7 @@ export function arenaPhase(e, ph, skip) {
       T.burnK = CHIEF.engineBurn;
       flashLight(T.x, T.y, 320, [1.6, 0.7, 0.3], 0.35);
       sfx.flareLight(T.x, T.y);
-      floatText(T.x, T.y - 50, 'Engine 4 is burning', '#ffb070', 15);
+      floatText(T.x, T.y - 50, 'His fire truck is burning', '#ffb070', 15);
     } // his engine catches: it burns for half a minute, the blaze spreads off it, and then it goes up
     const n = ph === 1 ? 3 : 5;
     for (let k = 0, i = 0; k < n && i < 40; i++) {
@@ -1542,7 +1542,7 @@ function danielRests(e) {
           if (!z.dead) n++;
           z.rout = rand(4.5, 6.5);
         }
-      if (n) showStreak('They let you go', 'Whatever held them together was his');
+      if (n) showStreak('They stop', 'Without him the dead leave you alone');
     };
   GS.later.push({
     t: 2.5,
@@ -1646,7 +1646,7 @@ export function bossDown(e, alone) {
       z.lure = null;
       n++;
     }
-  if (n && !rests) GS.later.push({ t: 2.3, fn: () => showStreak('They scatter', 'The horde breaks without it') });
+  if (n && !rests) GS.later.push({ t: 2.3, fn: () => showStreak('They run away', 'The rest have no leader now') });
   if (GS.horde && !GS.horde.done && !GS.horde.finale && !GS.enemies.some(z => z.type === 'queen' && !z.dead && z !== e))
     endHorde(); // the horde it raised dies with it: what is left of it scatters, and whatever had not risen yet never does
   GS.later.push({

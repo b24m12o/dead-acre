@@ -6,7 +6,7 @@ export const HEROES = {
     name: 'Soldier',
     weapon: 'rifles',
     spec: 'rifle',
-    desc: 'Guardsman cut off from the convoy. Every rifle hits 20% harder. Braced: stand still half a second and every shot hits 20% harder and goes through one more.',
+    desc: 'Guardsman cut off from the convoy. Every rifle hits 20% harder. Steady aim: stand still for half a second, and every shot hits 20% harder and goes through one more zombie.',
     hp: 100,
     speed: 260,
     cost: 0,

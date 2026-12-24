@@ -190,8 +190,8 @@ export function tickSiege(dt) {
     GS.queue.push(...Array(Math.round(GS.queue.length * 0.35) + 6).fill('skitter')); // the hammering carries: more of them come
     sfx.dig(P.x, P.y);
     showStreak(
-      'Door barred',
-      'Hold the house till dawn · shoot over the walls · stand still by a battered board to nail it back',
+      'The door is shut',
+      'Keep them out till dawn · you can shoot over the walls · stand still by a broken board to fix it',
       true
     );
   } // you're in: they bar the door behind you, and nobody leaves till dawn
@@ -201,7 +201,7 @@ export function tickSiege(dt) {
     if (o.nextRush <= 0 && GS.queue.length) {
       o.nextRush = 20;
       o.rushT = 4;
-      floatText(o.cx, o.cy - 60, 'More of them', '#ff9a6a', 14);
+      floatText(o.cx, o.cy - 60, 'More are coming', '#ff9a6a', 14);
       sfx.groan(o.cx + rand(-300, 300), o.cy + rand(-300, 300));
     } // every so often they come in a rush, not one at a time
     // the end of the night: when it's down to its last few, everything left out there comes at the house at once, a
@@ -213,7 +213,7 @@ export function tickSiege(dt) {
         o.finale = true;
         GS.queue.push(...Array(14 + 2 * Math.min(8, GS.wave)).fill('skitter'));
         o.rushT = 8;
-        showStreak('The rest of them', 'Everything left out there is coming for the house · hold it', true);
+        showStreak('The last attack', 'All that are left come at once · keep them out', true);
         for (let k = 0; k < 3; k++) sfx.groan(o.cx + rand(-360, 360), o.cy + rand(-360, 360));
         shake(0.15);
       }
@@ -255,8 +255,8 @@ export function tickSiege(dt) {
     onBreak: b => {
       if (!o.brokeSaid) {
         o.brokeSaid = true;
-        showStreak('A board gave way', 'Stand still beside it to nail it back up · or shoot what climbs through', true);
-      } else floatText(b.x, b.y - 30, 'Board down', '#ff9a6a', 13);
+        showStreak('A board is broken', 'Stand still beside it to fix it · shoot what climbs in', true);
+      } else floatText(b.x, b.y - 30, 'Board broken', '#ff9a6a', 13);
     },
   }); // the dead pound on them, and you nail them back (boards.js)
   // inside: the ones that get onto the floor go for the survivors, and it takes them a few seconds each
@@ -272,7 +272,7 @@ export function tickSiege(dt) {
       e.sgIn = true;
       if (!o.inSaid) {
         o.inSaid = true;
-        showStreak('They’re inside', 'Get in there and kill it before it reaches them', true);
+        showStreak('One got in', 'Kill it before it reaches the survivors', true);
       }
     }
     for (const s of o.civ) {
@@ -364,11 +364,11 @@ export function siegePrompt() {
   return {
     b,
     jam,
-    label: jam ? 'Clear the gap first' : b.fix > 0 ? 'Nailing it back up' : 'Stand still to board it up',
+    label: jam ? 'Kill the one in the gap first' : b.fix > 0 ? 'Fixing the board' : 'Stand still to fix the board',
     f: b.fix > 0 ? b.hp / b.max : 0,
   };
 }
 export const siegeText = o =>
   o.sealed
-    ? `Hold the house · ${o.inside} inside · ${o.bars.filter(b => !b.broken).length} / ${o.bars.length} boarded`
-    : `Get inside the house · ${o.inside} survivors waiting`;
+    ? `Hold the house · ${o.inside} inside · ${o.bars.filter(b => !b.broken).length} / ${o.bars.length} boards hold`
+    : `Get inside the house · ${o.inside} survivors wait for you`;

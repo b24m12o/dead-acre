@@ -232,7 +232,7 @@ export function markerList() {
       x: GS.evac.x,
       y: GS.evac.y,
       col: n >= HOT.n ? '#ff7a5a' : n ? '#ffd27a' : '#8ef0a0',
-      label: hold > 0 ? 'GETTING IN' : n ? `EVAC · ${n} IN THE RING` : 'EVAC',
+      label: hold > 0 ? 'GETTING IN' : n ? `HELICOPTER · ${n} DEAD IN THE RING` : 'HELICOPTER LANDS HERE',
       f: hold,
     }); // coming in, how many of the dead are in the landing zone: the pilot won't set down with HOT.n
   }
@@ -256,14 +256,15 @@ export function markerList() {
     m.push({ x: GS.RUN.sg.horde.x, y: GS.RUN.sg.horde.y, col: '#ff8a6a', label: 'HORDE' });
   {
     const W = wayOut();
-    for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL', low: true }); // every can still out there
+    for (const c of truckCans()) m.push({ x: c.x, y: c.y, col: '#ffb070', label: 'FUEL CAN', low: true }); // every can still out there
     const by = GS.truck && GS.truck.dry && GS.truck.pourer; // (one of yours at it)
     if (W && !W.can && !W.hide && !(GS.truck && GS.truck.climb))
       m.push({
         x: W.x,
         y: W.y,
         col: '#d8e4a8',
-        label: W.label === 'POUR FUEL' && by ? `${by.nm.toUpperCase()} · POURING` : W.label,
+        on: by ? null : W.on,
+        label: W.label === 'POUR FUEL' && by ? `${by.nm.toUpperCase()} · FILLING THE TANK` : W.label,
         f: W.label === 'POUR FUEL' ? W.board : 0,
         seg: W.label === 'POUR FUEL' ? GS.truck.cans.length : 1,
       });
