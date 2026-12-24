@@ -11,7 +11,7 @@ export async function run(b) {
   const o = JSON.parse(
     await ev(`(() => {
     initAudio(); GS.meta.tutDone = true; begin(false); GS.RUN.tut = null;
-    const wait = () => { const t = performance.now(); while (performance.now() - t < 650); };
+    const wait = () => { GS.luOpenT = 0; };
     GS.RUN.stop = 0; GS.wave = 2; leaveStop('foot'); travelStep(); wait();
     const out = {}, quiet = () => { GS.enemies.length = 0; };
     const fr = () => { if (GS.state === 'levelup') { GS.state = 'play'; $('levelup').hidden = true; } update(1 / 60); tickWorld(1 / 60); updateCamera(1 / 60); };
