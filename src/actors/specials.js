@@ -17,7 +17,7 @@ import { GK } from '../core/scale.js';
 import { GS } from '../core/gs.js';
 import { TAU, angDiff, d2, rand } from '../core/util.js';
 import { MH, MW, TILE, grid } from '../world/map.js';
-import { collide, dijk, flow, los, steer } from '../world/nav.js';
+import { collide, dijk, flow, los, steer, walkLine } from '../world/nav.js';
 import { NOISE } from '../game/noise.js';
 import { sfx } from '../audio/sfx.js';
 import { part, shake } from '../render/effects.js';
@@ -313,8 +313,10 @@ function flowTo(x, y, t) {
   const seeds = [],
     cx = Math.floor(x / TILE),
     cy = Math.floor(y / TILE);
-  for (let j = -1; j <= 1; j++)
-    for (let i = -1; i <= 1; i++) {
+  // (to the spot itself where it's open ground, on its own side of a fence; else as near to it as there is any)
+  const r = cx >= 0 && cy >= 0 && cx < MW && cy < MH && !grid[cy * MW + cx] ? 0 : 1;
+  for (let j = -r; j <= r; j++)
+    for (let i = -r; i <= r; i++) {
       const tx = cx + i,
         ty = cy + j;
       if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !grid[ty * MW + tx]) seeds.push(ty * MW + tx);
@@ -383,11 +385,23 @@ function blindTick(e, dt, p) {
   }
   const ks = kin(e, dt);
   if (e.hot > 0 && e.hx !== undefined) {
-    const direct = !(GS.time < (e.bLosT || 0))
-        ? ((e.bLosT = GS.time + 0.3), (e.bLos = los(e.x, e.y, e.hx, e.hy)))
-        : e.bLos,
-      [ux, uy, dist] = direct ? steer(e, e.hx, e.hy, null, true) : steer(e, e.hx, e.hy, flowTo(e.hx, e.hy, e.hT));
-    if (dist > 26 * GK) {
+    if (!(GS.time < (e.bLosT || 0))) {
+      // held up at the very spot, by a bench it stands behind, say: that's as near as it gets (it ran at it on and on)
+      if (e.bRun && Math.hypot(e.x - e.bx, e.y - e.by) < e.sp * ks * 0.3 * 0.3) e.bHeld = e.hT;
+      e.bx = e.x;
+      e.by = e.y;
+      e.bRun = false;
+      e.bLosT = GS.time + 0.3;
+      e.bLos = los(e.x, e.y, e.hx, e.hy) && walkLine(e.x, e.y, e.hx, e.hy);
+    }
+    const direct = e.bLos,
+      way = direct ? null : flowTo(e.hx, e.hy, e.hT),
+      [ux, uy, dist] = steer(e, e.hx, e.hy, way, direct),
+      near =
+        (e.bHeld === e.hT && dist < 64 * GK) ||
+        (way && way[Math.floor(e.y / TILE) * MW + Math.floor(e.x / TILE)] === 0); // (as near as it can get to it)
+    if (dist > 26 * GK && !near) {
+      e.bRun = true;
       e.vx = ux * e.sp * ks;
       e.vy = uy * e.sp * ks;
       e.a = Math.atan2(uy, ux);
