@@ -11,7 +11,7 @@ import { S } from '../game/state.js';
 import { blockPt, collide, firstSolid, los, query } from '../world/nav.js';
 import { budLook, buddyShoot } from './backups.js';
 import { giveHabits } from './habits.js';
-import { boardCab, takeCan, truckWork } from '../game/journey.js';
+import { boardCab, canHolder, handOver, takeCan, truckWork } from '../game/journey.js';
 
 const HELP = 70 * GK, // how near you must be to someone down to help them up (backups.js buddyHurt)
   MEDIC = 420 * GK, // how far off the medic goes to someone down
@@ -142,15 +142,22 @@ export function doTask(s, p, dt) {
   const T = s.task;
   ease(s, T, dt);
   if (!T) return false;
-  const last = T.i >= T.way.length - 1,
-    [gx, gy] = T.way[T.i],
+  // (off to pour the fuel: by way of whoever has the cans, to take them)
+  const H = T.k === 'pour' && !T.there ? canHolder(s) : null,
+    ha = H ? Math.atan2(s.y - H.y, s.x - H.x) : 0,
+    last = !H && T.i >= T.way.length - 1,
+    [gx, gy] = H ? [H.x + Math.cos(ha) * 30, H.y + Math.sin(ha) * 30] : T.way[T.i],
     dx = gx - s.x,
     dy = gy - s.y,
     dd = Math.hypot(dx, dy),
     hands = T.k === 'pour' || T.k === 'help' || T.k === 'tend' || T.k === 'rummage' || T.k === 'vigil', // (both hands on it: the gun waits)
     pressed = hands && close(s, 130 * GK); // one of the dead right there: the gun comes first
   T.there = last && (dd < (T.k === 'board' ? 12 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
-  if (!last && dd < 14) {
+  if (H && dd < 12) {
+    handOver(H, s, dt);
+    T.best = 1e9;
+    T.t = 0;
+  } else if (!last && dd < 14) {
     T.i++;
     T.best = 1e9;
     T.t = 0;
@@ -164,7 +171,7 @@ export function doTask(s, p, dt) {
     s.noTask = GS.time + 5;
     return false;
   }
-  const v = T.there || pressed ? 0 : Math.min(S.speed * (T.hab ? 0.62 : 1.15), last ? dd * 6 + 12 : 1e9), // (in no hurry, when it's quiet)
+  const v = T.there || pressed ? 0 : Math.min(S.speed * (T.hab ? 0.62 : 1.15), last ? dd * 6 + 12 : H ? dd * 6 : 1e9), // (in no hurry, when it's quiet)
     acc = damp(9, dt),
     ox = s.x,
     oy = s.y;
@@ -200,9 +207,9 @@ export function doTask(s, p, dt) {
     return true;
   }
   if (hands && !pressed) {
-    // both hands on the job: the can carried in front of them on the way, tipped up at the filler (journey.js fuelRun)
-    const a = T.there || dd < 16 ? T.face : s.moveA;
-    if (T.k === 'pour' && !T.there) s.pour = { a, k: 0, carry: true };
+    // both hands on the job: the cans on their back on the way, tipped up one by one at the filler (journey.js fuelRun)
+    const a = H && dd < 40 ? ha + Math.PI : T.there || (last && dd < 16) ? T.face : s.moveA;
+    if (T.k === 'pour' && !T.there) s.pour = null;
     s.tgt = null;
     s.aim += angDiff(s.aim, a) * damp(9, dt);
     s.aimA = s.aim;
