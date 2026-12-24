@@ -278,6 +278,23 @@ export const sfx = {
       tone(300, 0.07, 'triangle', 0.08, 0.7, 0.34);
     }
   },
+  // an oxygen bottle (game/oxygen.js): its valve gone, and what's in it coming out, for that long; and steel off a wall
+  oxyJet(x, y, len) {
+    const b = spat(x, y);
+    noise(0.05, 0.4, 3000, 900, 'bandpass', 0, b);
+    tone(2400, 0.09, 'square', 0.05, 0.5, 0, 0, b);
+    noise(len, 0.24, 5200, 1700, 'highpass', 0.02, b);
+    noise(len * 0.9, 0.2, 900, 420, 'bandpass', 0.02, b);
+  },
+  oxyClang(x, y, k = 1) {
+    if (!thr('oxyClang', 70)) return;
+    const b = spat(x, y),
+      f = rand(0.92, 1.08);
+    tone(430 * f, 0.5, 'triangle', 0.13 * k, 0.99, 0, 0, b);
+    tone(1130 * f, 0.36, 'sine', 0.07 * k, 0.995, 0, 0, b);
+    tone(2210 * f, 0.2, 'sine', 0.035 * k, 1, 0, 0, b);
+    noise(0.03, 0.18 * k, 3800, 1600, 'bandpass', 0, b);
+  },
   // a foot on a mine
   mineClick(x, y) {
     if (!thr('mineClick', 60)) return;

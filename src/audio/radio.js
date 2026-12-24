@@ -72,6 +72,7 @@ export const RADIO = {
     diner:
       'Nine, see that diner on your street? The dead are locked inside. Shoot the car out front till it blows, and stand well back. The fire will get them all.',
     bell: 'That is the school bell, nine. It rings on a timer, and the dead walk to the sound. Shoot the bell to stop it. Shoot it again and it calls them back.',
+    oxy: 'That clinic kept its oxygen in steel bottles, nine. The green ones. Shoot one and it takes off like a rocket. Mind which way it points.',
     canopy:
       'The lights are back on at the gas station, nine. The dead walk to the light and stand by the pumps. Get far away, then shoot a pump. The power box by the shop turns the lights off.',
     cold: 'Those white trailers were for the dead, nine. Somebody loaded them the first week, before we knew they get up. Open one while it runs cold and they come out stiff. When the motors run dry, they come out warm.',

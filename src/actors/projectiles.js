@@ -6,6 +6,7 @@ import { TAU, clamp, d2, rand, randi } from '../core/util.js';
 import { R } from '../render/atlas.js';
 import { parkBlast } from '../game/truckpark.js';
 import { guardBlast } from '../game/guardpost.js';
+import { oxyBlast } from '../game/oxygen.js';
 import { cars, crystals } from '../world/map.js';
 import { damageCar } from '../world/fire.js';
 import { blastWorld } from '../world/physics.js';
@@ -63,6 +64,7 @@ export function shellBoom(x, y, R0, dmg, main) {
     }
   parkBlast(x, y, Rg);
   guardBlast(x, y, Rg);
+  oxyBlast(x, y, Rg);
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 16 * GK) ** 2) hitCrystal(c, dmg, c.x - x, c.y - y);
   // a shell does to the street what any blast does: cars it lands by take the hit (and may go up, with a car's own

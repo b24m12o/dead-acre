@@ -34,9 +34,9 @@ export const crowdK = w =>
       ? 1
       : w < 3
         ? 1.25
-        : w < 5
+        : w === 4
           ? 1.5
-          : 1.8;
+          : 1.8; // (the third as many as the later ones: St. Mary's has bottles to put through them, game/oxygen.js)
 export function buildWave(w) {
   const q = [];
   let n = Math.round((9 + Math.min(w, 8) * 5 + Math.max(0, w - 8) * 3) * (bossNight(w) ? 1 : 1.25)); // a boss's night keeps its count: the boss is the wall

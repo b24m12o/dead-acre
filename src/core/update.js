@@ -13,6 +13,7 @@ import { tickMoments } from '../game/moments.js';
 import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
 import { tickPark } from '../game/truckpark.js';
+import { tickOxygen } from '../game/oxygen.js';
 import { gunAim, gunFire, gunStep, onGun, tickGuard } from '../game/guardpost.js';
 import { tickStation } from '../game/station.js';
 import { saveMeta } from './settings.js';
@@ -387,6 +388,7 @@ export function update(dt) {
   tickPool(dt); // the motel's pool
   tickPark(dt); // the gas station's truck stop
   tickGuard(dt); // the Guard's post at Mill River
+  tickOxygen(dt); // St. Mary's oxygen
   tickStation(dt); // the gas station's tanks, once a pump has blown
   tickHatches(dt);
   tickSpores(dt);

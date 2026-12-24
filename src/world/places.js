@@ -13,6 +13,7 @@ import { spanLights } from '../game/drawbridge.js';
 import { poolLights } from '../game/pool.js';
 import { parkLights } from '../game/truckpark.js';
 import { guardLights } from '../game/guardpost.js';
+import { oxyLights } from '../game/oxygen.js';
 
 // what the place does to the moon (sun) and to the sky's fill: red, green, blue, times these
 export const PLACE_LOOK = {
@@ -36,6 +37,7 @@ export function placeLights() {
   poolLights();
   parkLights();
   guardLights();
+  oxyLights();
   const id = placeId();
   if (!id) return;
   const dark = GS.ev === 'blackout',

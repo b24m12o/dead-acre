@@ -63,6 +63,73 @@ export const PARK = {
   yard: [12, 44, 34, 51],
   jobs: { gen: [23, 48], rescue: [35, 40] },
 };
+// what's inside St. Mary's (tools/mesh/ward.mjs): the ward's beds, along its two long walls, the aisle between them
+// clear to fight in; the front desk, its back to the wall, with a lantern on it; and the seats you waited on. Each as
+// solid as a car, and as low: you shoot over it
+export const WARD = { lamp: [31.12 * TILE, 17.67 * TILE] };
+function ward(k) {
+  const put = (kind, tx, ty, a, tiles, dx = 0, dy = 0) => {
+    PIT.props.push({ kind, x: tx * TILE + dx, y: ty * TILE + dy, a });
+    for (const [x, y] of tiles) k.set(x, y, 11);
+  };
+  for (const [x, y, v, j] of [
+    [34, 10, 0, 0],
+    [34, 12, 1, 0.05],
+    [34, 14, 0, -0.03],
+    [34, 16, 1, 0],
+    [41, 9, 1, 0],
+    [41, 12, 0, 0.04],
+    [41, 14, 1, -0.06],
+    [41, 16, 0, 0],
+    [41, 19, 1, 0.09],
+  ])
+    put('wbed' + v, x + 0.5, y + 0.5, (x > 40 ? Math.PI : 0) + j, [[x, y]]);
+  put('wdesk', 31, 17.5, 0, [
+    [30, 17],
+    [31, 17],
+  ]);
+  for (const [x, y, a] of [
+    [23, 16, 0],
+    [24, 16, 0],
+    [24, 20, Math.PI],
+    [25, 20, Math.PI],
+  ])
+    put('wseats', x + 0.5, y + 0.5, a, [[x, y]], 0, a ? 6 : -6);
+}
+// St. Mary's oxygen (game/oxygen.js): where each bottle stands, in px, and how high (on a trolley); the trolleys; and the spots a
+// night's job is done at, in squares
+export const OXY = { on: false, at: [], carts: [], jobs: { gen: [31.5, 25.5], rescue: [37.5, 18.5] } };
+function oxygen(k) {
+  const keep = [];
+  OXY.on = true;
+  OXY.at = [];
+  OXY.carts = [];
+  for (const [tx, ty, a] of [
+    [26.4, 26.3, 0.12],
+    [45.4, 25.5, -0.2],
+    [50.4, 33.5, 0.08],
+  ]) {
+    const x = tx * TILE,
+      y = ty * TILE,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    PIT.props.push({ kind: 'oxytr', x, y, a });
+    OXY.carts.push([x, y]);
+    for (const [u, v] of [
+      [-4.6, -4],
+      [4.6, -4],
+      [-4.6, 4],
+      [4.6, 4],
+    ])
+      OXY.at.push([x + u * c - v * s, y + u * s + v * c, 2.8]);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) keep.push([Math.floor(tx) + i, Math.floor(ty) + j]); // (room to walk round it)
+  }
+  OXY.at.push([34.35 * TILE, 13.55 * TILE, 0], [41.6 * TILE, 11.5 * TILE, 0]); // by the beds
+  for (const [x, y] of Object.values(OXY.jobs)) keep.push([Math.floor(x), Math.floor(y)]);
+  const held = keep.filter(([x, y]) => k.free(x, y));
+  for (const [x, y] of held) k.set(x, y, 1);
+  return () => held.forEach(([x, y]) => k.clear(x, y));
+}
 // what the Guard left at Mill River (game/guardpost.js), in px but for walls (squares of the map): the heavy gun and the way
 // it was left pointing, the sandbags round it, the spots its belts lie, the strips of mines ([x0, y0, x1, y1] and where
 // each one's sign is) and every mine in them, where the relay's generator is, and the lanterns
@@ -588,7 +655,7 @@ export const LAYOUTS = {
         [2, 4, 1],
       ],
     }); // the ward
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) k.set(36 + j * 3, 11 + i * 4, 2); // beds and cabinets knocked about the ward
+    ward(k);
     for (const x of [24, 27, 30, 37, 40])
       if (Math.random() < 0.65) car(k, x, 23, { vert: true, flip: Math.random() < 0.5 });
     car(k, 43, 23, { vert: true, truck: true, amb: true, col: '#e6e4dc', burnt: false }); // the ambulance, still where it was left
@@ -615,6 +682,7 @@ export const LAYOUTS = {
     fence(k, 54, 48, 8, false);
     fence(k, 20, 55, 35, true, [[16, 18]]);
     paint(28, 49, 40, 53, 3); // the basketball court
+    const oxyDone = oxygen(k); // the clinic's oxygen, and where the jobs are
     k.bigRuin();
     homes(k, 4, 3, 3, 13, 56);
     homes(k, 2, 45, 3, 56, 20);
@@ -623,6 +691,7 @@ export const LAYOUTS = {
     streetLamps(k, RX, RY);
     k.lampAt(34 * TILE, 24.5 * TILE, 34 * TILE, 24.5 * TILE + 40); // between the bays
     k.lampAt(48.5 * TILE, 47.5 * TILE, 48.5 * TILE, 47.5 * TILE + 40); // beside the school gate, not in it
+    oxyDone();
   },
   // the Starlite Motel: a row of rooms with the office at the end, their car park and the pool, on Route 9; across the
   // highway the fire station, burnt out, its engines still inside
