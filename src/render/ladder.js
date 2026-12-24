@@ -13,10 +13,10 @@ export const LADDER = {
   roof: 54.5,
   time: 2.7, // from the foot of it to his first step on the roof
   walk: 0.9, // along the roof to the gun
-  gun: 0.95, // to take it up
+  gun: 0.95, // to take hold of it, and round with it to where you aim
   wait: 4, // how long, at most, he waits up there for the last of your people
 };
-export const PICK = 0.45; // how far through taking up the truck's gun he has hold of it
+export const PICK = 0.45; // how far through that his hands are on it
 const U = LADDER.u,
   V = LADDER.v,
   T0 = 3, // (the moments below are out of this)
@@ -152,13 +152,5 @@ export function climbAt(sec) {
     walk: ease(2.4, 2.9, t),
   };
 }
-// where on the roof you stand to the truck's gun, along it; and while nobody has it, where it lies up there, on its
-// bipod: its grip, and the way it points
+// where on the roof the truck's gun is, along it: the middle of the floor it turns on, where you stand (game/truckgun.js)
 export const GUN_U = -30;
-export function gunSpot(T) {
-  const c = Math.cos(T.a),
-    s = Math.sin(T.a),
-    u = GUN_U + 11,
-    v = 3.5;
-  return { x: T.x + u * c - v * s, y: T.y + u * s + v * c, z: LADDER.roof + 3, a: T.a - 0.12 };
-}
