@@ -20,7 +20,7 @@ import { FK, MOTION } from './motion.js';
 import { FKC } from './motion-cmu.js';
 import { POLE, giantMove } from './boss-moves.js';
 import { flinch } from './flinch.js';
-import { inert } from './inertia.js';
+import { blendPose, inert, twistOn } from './inertia.js';
 import { ragKnock, ragPose } from './ragdoll.js';
 import { FEED, feeding } from '../actors/feeding.js';
 // a 3D figure's heights against a pictured one's (whose shadows the lamps and the torch were tuned on): about 0.3
@@ -670,20 +670,25 @@ function rowOf(e) {
   e._f3 = frame;
   e._r3 = rowN++;
   POSE(e, DATA, e._r3 * TW * 4);
-  // (a jump in its pose since last frame eased out: inertia.js)
-  const MM = e.__MM;
-  if (
-    MM &&
-    e.dying === undefined &&
-    !(e.down > 0) &&
-    !e.gone &&
-    !e.crawl &&
-    !e.half &&
-    !e.ride &&
-    !(e.hp <= 0 && e === GS.P) &&
-    !e._gfk
-  )
-    inert(e, DATA, e._r3 * TW * 4, MM, e === GS.P || !!e.npc, DATA[e._r3 * TW * 4 + NB * 12 + 24] | 0);
+  // (a jump in its pose since last frame eased out: inertia.js; one of the dead's going down, getting up or dragging
+  // itself, its hips' as well. A body falling dead is ragdoll.js's, from the pose shown last; one that dies some other
+  // way, a crawler say, is eased into it)
+  const MM = e.__MM,
+    o = e._r3 * TW * 4,
+    man = e === GS.P || !!e.npc;
+  if (!MM || e.gone || e.ride) return e._r3;
+  const dead = e.dying !== undefined,
+    low = e.down > 0 || e.crawl || e.half || dead;
+  if (!(dead && (e._rg || e.dying > 2)) && !(man && (low || e.hp <= 0)) && !e._gfk)
+    inert(e, DATA, o, MM, man, DATA[o + NB * 12 + 24] | 0, e.down > 0 && e._rk && !e._rk.left); // (falling, knocked down, it's a body's own weight that moves it)
+  // (how it stood or lay, as shown, kept: killed or knocked down, that's what falls)
+  if (!man && !dead && !e.crawl && !e.half && MM.rest.length === 22) {
+    const L = e._lv || (e._lv = { m: new Float32Array(22 * 12), x: 0, y: 0, t: 0 });
+    for (let i = 0; i < 22 * 12; i++) L.m[i] = DATA[o + i];
+    L.x = e.x;
+    L.y = e.y;
+    L.t = GS.time;
+  }
   return e._r3;
 }
 
@@ -3357,15 +3362,17 @@ function heroLooks(p, D, o, id) {
 const kneeTo = (knee, mid, yaw, Hl) => add(sub(knee, mid), [Math.cos(yaw) * 0.1 * Hl, Math.sin(yaw) * 0.1 * Hl, 0]);
 // a foot let go of (or its hold eased): what it was held off the recording by (rx, ry) settles out as a stiff
 // spring does, from rest, so it doesn't set off at a jump; mostly gone in a sixth of a second
+// (a foot's own state, whole from the start: one first posed with no time gone by had blanks for legs that frame)
+const footAt = () => ({ on: false, x: 0, y: 0, px: 0, py: 0, pw: 0, rx: 0, ry: 0, vx: 0, vy: 0 });
 function settle(L, dt) {
   const w = 26;
   for (let left = dt; left > 1e-4; ) {
     const h = Math.min(left, 1 / 120);
     left -= h;
-    L.vx = (L.vx || 0) + (-w * w * (L.rx || 0) - 2 * w * (L.vx || 0)) * h;
-    L.vy = (L.vy || 0) + (-w * w * (L.ry || 0) - 2 * w * (L.vy || 0)) * h;
-    L.rx = (L.rx || 0) + L.vx * h;
-    L.ry = (L.ry || 0) + L.vy * h;
+    L.vx += (-w * w * L.rx - 2 * w * L.vx) * h;
+    L.vy += (-w * w * L.ry - 2 * w * L.vy) * h;
+    L.rx += L.vx * h;
+    L.ry += L.vy * h;
   }
 }
 // ---------- recorded motion, every bone (motion.js's FK), on the hero's fuller skeleton (tools/mesh/fk22.mjs) ----------
@@ -3899,7 +3906,7 @@ function poseHeroFK(p, D, o) {
   // the feet: each held where it was put down while the recording has it on the ground (no sliding, the body may
   // turn and change pace over it), the leg reaching to it; let go as it lifts
   {
-    const lk = p._flk || (p._flk = [{ on: false }, { on: false }]);
+    const lk = p._flk || (p._flk = [footAt(), footAt()]);
     for (const [i, ti] of [
       [0, 14],
       [1, 18],
@@ -4512,6 +4519,7 @@ function poseZombie22(e, D, o) {
     for (let b = 0; b < 22; b++) if ((m14 >> X22[b]) & 1) m22 |= 1 << b;
     D[q] = m22;
   }
+  if ((e.crawl || e.half) && e.dying === undefined) haulArms(e, D, o, MM);
   // the men among the bosses: from the hips up as recordings of men at work have them
   const gk = e.c3d && e.dying === undefined && GIANT3D[giantKey(e)];
   e._gfk = !!(gk && gk.prop && e._ax);
@@ -4536,17 +4544,7 @@ function poseZombie22(e, D, o) {
   else if (e.dying !== undefined && !e.giant) ragPose(e, D, o, MM);
   // knocked down: likewise, and up again
   else if (e.down > 0 && !e.giant && !(m14 & LEGS14)) knockPose(e, D, o, MM);
-  if (e.dying === undefined && !(e.down > 0)) {
-    e._rk = undefined;
-    // (how it stood, kept: killed or knocked down, that's what falls)
-    if (!e.crawl && !e.half) {
-      const L = e._lv || (e._lv = { m: new Float32Array(22 * 12), x: 0, y: 0, t: 0 });
-      for (let i = 0; i < 22 * 12; i++) L.m[i] = D[o + i];
-      L.x = e.x;
-      L.y = e.y;
-      L.t = GS.time;
-    }
-  }
+  if (e.dying === undefined && !(e.down > 0)) e._rk = undefined;
   // on its knees at a body, feeding; or getting up off them (actors/feeding.js)
   if ((e.feed || e._fkS) && e.dying === undefined && !(e.down > 0) && !(m14 & LEGS14)) kneelPose(e, D, o, MM);
   else e._fkS = undefined;
@@ -4555,6 +4553,56 @@ function poseZombie22(e, D, o) {
     flinch(e, D, o, MM);
   else e.hitAcc = 0;
 }
+// one dragging itself along: its arms go from out ahead of it to back by its shoulders, past where which side an elbow
+// folds to, or which way round an arm lies, can be told from its body, and flipped over there in a frame. Both carried
+// on from the frame before and brought round, its shoulders and hands left where they are
+function haulArms(e, D, o, MM) {
+  const t = GS.time,
+    S = e._hau && t - e._hau.t < 0.1 ? e._hau : null,
+    r = (REST = MM.rest),
+    N = { t, R: [], p: [] },
+    lim = S ? Math.max(0, t - S.t) * 8 : 0,
+    k = [Math.hypot(D[o + 24], D[o + 28], D[o + 32]), Math.hypot(D[o + 26], D[o + 30], D[o + 34])], // (its chest's build: its hips may be gone)
+    turnOf = b => [0, 1, 2, 4, 5, 6, 8, 9, 10].map((i, n) => D[o + b * 12 + i] / k[n % 3 === 2 ? 1 : 0]);
+  e._hau = N;
+  if (!(k[0] > 0)) return;
+  for (const b of [7, 11]) {
+    const A = handAt(D, o, b), // (shoulder, elbow, wrist)
+      E = handAt(D, o, b + 1),
+      H = handAt(D, o, b + 2),
+      ax = nrm(sub(H, A)),
+      off = sub(E, A),
+      along = dot(off, ax),
+      out = sub(off, mul(ax, along)),
+      far = len(out);
+    let dir = nrm(out),
+      M = E;
+    if (S && S.p[b] && far > 0.01) {
+      // the side its elbow was on, turned about the line from shoulder to hand toward the side it'd be on
+      const was = nrm(sub(S.p[b], mul(ax, dot(S.p[b], ax)))),
+        a = Math.atan2(dot(cross(was, dir), ax), dot(was, dir)),
+        w = clamp(a, -lim, lim);
+      if (w !== a) {
+        dir = nrm(add(mul(was, Math.cos(w)), mul(cross(ax, was), Math.sin(w))));
+        M = add(A, add(mul(ax, along), mul(dir, far)));
+      }
+    }
+    N.p[b] = [...dir];
+    for (const [c, from, to] of [
+      [b, A, M],
+      [b + 1, M, H],
+    ]) {
+      const T0 = turnOf(c),
+        d0 = [...sc3(sub(r[c + 1], r[c]), k)],
+        d = sub(to, from),
+        T1 = mm(rotTo(mv(T0, d0), d), T0),
+        T = S && S.R[c] ? twistOn(S.R[c], T1, d0, d, lim) : T1;
+      N.R[c] = [...T];
+      // (the hand goes with the forearm, stiffly)
+      for (const q of c === b ? [c] : [c, c + 1]) bone(D, o, q, mul3(T, k), from, r[c]);
+    }
+  }
+}
 // a zombie knocked off its feet: down as a body goes down (ragdoll.js), and lying as it fell; then, on its back, up
 // again as Quaternius' recorded get-up has it (its last moment met by its own standing pose), or on its face, the
 // hands it plants (its own pose) taking it from there
@@ -4562,23 +4610,21 @@ const KB = new Float32Array(22 * 12),
   KC = new Float32Array(22 * 12);
 function knockPose(e, D, o, MM) {
   if (!ragKnock(e, D, o, MM, KB, 0)) return;
-  const n = 22 * 12,
-    tr = downReal(e),
-    el = downEl(e),
+  const el = downEl(e),
     GU = FK.clips.getup,
-    ct = tr - (DOWN_T - GU.dur), // (its get-up timed to finish as the game stands it up)
-    mix = (S, w) => {
-      if (w > 0) for (let i = 0; i < n; i++) D[o + i] += (S[i] - D[o + i]) * w;
-    };
-  if (e.sup && supOK(e) && ct > 0) {
+    ct = downReal(e) - (DOWN_T - GU.dur); // (its get-up timed to finish as the game stands it up)
+  const rec = e.sup && supOK(e) && ct > 0;
+  if (!rec && el < 0.55) return void D.set(KB, o); // (lying as it fell)
+  if (rec) {
     getupRows(e, D, o, MM, GU, ct);
-    // (lying as it fell, eased into the recording's first moment; and at its last, into its own standing pose,
-    // already in D)
-    const wR = 1 - lyS2(0, 0.3, ct),
-      wE = lyS2(GU.dur - 0.2, GU.dur, ct);
-    for (let i = 0; i < n; i++) KC[i] += (KB[i] - KC[i]) * wR;
-    mix(KC, 1 - wE);
-  } else mix(KB, 1 - lyS2(0.55, 0.75, el));
+    const wE = lyS2(GU.dur - 0.2, GU.dur, ct); // (at its last, into its own standing pose, already in D)
+    if (wE > 0) blendPose(KC, 0, D, o, wE, D, o, MM);
+    else D.set(KC, o);
+  }
+  // it begins to get up: eased out of how it lay into that (inertia.js). From here on, killed or knocked over again, it
+  // falls from however far up it is
+  if (!e._rk.left) e._ease = 0.35;
+  e._rk.left = true;
 }
 const lyS2 = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
@@ -4665,8 +4711,8 @@ function kneelPose(e, D, o, MM) {
     }
     bone(KC, 0, b, mul3(R[b], k), J[b], r[b]);
   }
-  const n = 22 * 12;
-  for (let i = 0; i < n; i++) D[o + i] += (KC[i] - D[o + i]) * w;
+  if (w >= 1) D.set(KC, o);
+  else blendPose(D, o, KC, 0, w, D, o, MM);
   // its feet stay where they knelt: the walking legs' holds let go
   if (e._flk) for (const L of e._flk) L.on = false;
 }
@@ -4841,8 +4887,8 @@ function fkLegs(e, D, o, MM) {
           [Rf, wr] = limb(ZROW, 0, ub, ub + 1, R[3], J[ub], tg, mv(Ry, [-0.2, sd * 0.7, -0.7]), k, [R[ub], R[ub + 1]]);
         bone(ZROW, 0, ub + 2, mul3(slerpR(Rf, R[ub + 2], 0.35), k), wr, r[ub + 2]);
       }
-    for (let b = 0; b < 14; b++)
-      for (let j = 0; j < 12; j++) D[o + b * 12 + j] += (ZROW[b * 12 + j] - D[o + b * 12 + j]) * zk;
+    if (zk > 0.995) for (let i = 0; i < 14 * 12; i++) D[o + i] = ZROW[i];
+    else blendPose(D, o, ZROW, 0, zk, D, o, MM, 14);
     R0 = [D[o], D[o + 1], D[o + 2], D[o + 4], D[o + 5], D[o + 6], D[o + 8], D[o + 9], D[o + 10]];
     t0 = [D[o + 3], D[o + 7], D[o + 11]];
     // its head, for the eyes the flashlight catches (as poseZombie keeps it)
@@ -4884,7 +4930,7 @@ function fkLegs(e, D, o, MM) {
   }
   // the feet held where they were put down
   const stK = ZL ? (Z.st ?? MOTION.shamble.st) : (1 - wJ) * MOTION.walk.st + wJ * MOTION.jog.st,
-    lk = e._flk || (e._flk = [{ on: false }, { on: false }]),
+    lk = e._flk || (e._flk = [footAt(), footAt()]),
     Rp = Rz(yaw);
   for (const [i, ti] of [
     [0, 14],

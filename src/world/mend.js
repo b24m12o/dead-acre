@@ -22,7 +22,7 @@ function mend(o, what) {
   for (const k of MOVES) if (bad(o[k])) o[k] = 0;
   for (const k of TURNS) if (bad(o[k])) o[k] = 0;
   if (Number.isFinite(o.x + o.y)) return true;
-  if (o.okX === undefined) return false; // (never had a place)
+  if (!Number.isFinite(o.okX)) return false; // (never had a place)
   o.x = o.okX;
   o.y = o.okY;
   return true;
