@@ -2,6 +2,7 @@
 import { spanMark } from '../game/drawbridge.js';
 import { poolMark } from '../game/pool.js';
 import { parkMarks } from '../game/truckpark.js';
+import { momentMarks } from '../game/moments.js';
 import { GK } from '../core/scale.js';
 import { BOONS, boonDrops } from '../game/boons.js';
 import { placeLights } from '../world/places.js';
@@ -277,6 +278,7 @@ export function markerList() {
   const pm = poolMark();
   if (pm) m.push(pm); // the Starlite's pool
   m.push(...parkMarks()); // the truck stop
+  m.push(...momentMarks()); // the diner, the school bell, the gas station's lights
   if (GS.obj && !GS.obj.done) {
     if (GS.obj.type === 'gen') m.push({ x: GS.obj.x, y: GS.obj.y, col: '#ffe08a', label: 'GENERATOR' });
     if (GS.obj.type === 'siege' && !GS.obj.sealed) {

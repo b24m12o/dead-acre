@@ -189,7 +189,7 @@ const rowBuf = () => {
 const VS = shadow => `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aN; layout(location=2) in uvec2 aB; layout(location=3) in vec4 aW; layout(location=4) in float aRow; layout(location=5) in uint aC;
-uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp; uniform int uLive;
+uniform highp sampler2D uBones; uniform uint uHB; uniform float uTilt; uniform vec4 uCam; uniform int uMode; uniform vec2 uSun; uniform vec4 uLight; uniform vec4 uKt; uniform vec3 uKp; uniform int uLive; uniform vec2 uSide;
 out vec3 vC; out vec3 vN; out vec3 vO; out vec3 vW; out float vAO; out float vS; out vec4 vM; flat out vec4 vK; flat out vec3 vF; flat out vec3 vE; flat out vec3 vH; flat out vec3 vSk;
 vec4 T(int x, int r){ return texelFetch(uBones,ivec2(x,r),0); }
 const vec3 HAT[16]=vec3[16](vec3(0.55,0.1,0.08),vec3(0.8,0.78,0.72),vec3(0.1,0.12,0.2),vec3(0.06,0.06,0.07),vec3(0.86,0.7,0.1),vec3(0.86,0.38,0.07),vec3(0.82,0.82,0.78),vec3(0.2,0.32,0.2),
@@ -218,7 +218,7 @@ void main(){
   vec4 E=T(${NB * 3},r); // its eye (x, y), how solid it is, the flare of a hit
   vK=vec4(E.z,E.w,T(${NB * 3 + 7},r).w,T(${NB * 3 + 6},r).w);
   vec2 g; float shf=0.0;
-  if(uMode==0){ g=W.xy-vec2(0.0,W.z*uTilt); } // seen from a camera tilted toward the top of the screen: each unit of height a little way up it
+  if(uMode==0){ g=vec2(W.x,uSide.x>0.0?mix(uSide.y,W.y,uSide.x):W.y)-vec2(0.0,W.z*uTilt); } // seen from a camera tilted toward the top of the screen: each unit of height a little way up it
   else if(uMode==1){ g=W.xy+uSun*max(W.z,0.0); } // the moon's shadow
   else { vec2 d=W.xy-uLight.xy; float l=max(length(d),1.0); // a lamp's (uMode 2) or your flashlight's (3), thrown away from it
     float hz=max(W.z,0.0), off=uMode==2?min(uLight.w,hz*l/max(34.0,uLight.z-hz)):min(hz*${SH3}*(0.55+l/${(150 * GK).toFixed(2)}),hz*${SH3}+${(30 * GK).toFixed(2)}); /* the torch's: as long as the pictured figures' (sprites.js), never a ghost down the beam */
@@ -551,7 +551,7 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
 }`;
 const FS = shadow => `#version 300 es
 precision highp float; precision highp int;
-uniform float uShA; uniform int uInk; uniform vec4 uHole; uniform float uTl;
+uniform float uShA; uniform int uInk; uniform vec4 uHole; uniform float uTl; uniform vec4 uBack;
 in vec3 vC; in vec3 vN; in vec3 vO; in vec3 vW; in float vAO; in float vS; in vec4 vM; flat in vec4 vK; flat in vec3 vF; flat in vec3 vE; flat in vec3 vH; flat in vec3 vSk;
 uniform vec4 uB; uniform vec4 uHC; uniform int uKit; uniform int uLive;
 ${shadow ? 'layout(location=0) out vec4 o0;' : 'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;'}
@@ -567,6 +567,7 @@ void main(){
     shadow
       ? 'o0=vec4(uShA*a*(1.0-0.7*smoothstep(0.2,1.0,vS)));' // (a lamp's shadow pales as it runs out from the figure: the lamp's head isn't a point, and a long one is mostly penumbra. Hard to its tip, every body in a crowd under a lamp threw a long dark spoke, and the street between them came up as bands of light)
       : `if(uInk==1){ float s=a*uShA; o0=vec4(0.0,0.0,0.0,s); o1=vec4(0.0); o2=vec4(0.5*s,0.5*s,0.1*s,s); return; }
+  if(uInk==2){ o0=vec4(vec3(0.016,0.013,0.011),1.0); o1=vec4(uBack.rgb*uBack.w*0.42,1.0); o2=vec4(0.5,0.5,0.0,1.0); return; } // behind a lit window (behindGlass): a shape against the light, paler the further back in the room
   vec3 n=vN*inversesqrt(max(dot(vN,vN),1e-8)); float nz=max(n.z,0.0), seed=vK.z*61.0;
   vec3 c=vC;
   // the shirt's pattern, on the body as it was cut: plaid, stripes, an open jacket or vest over it, or plain
@@ -708,6 +709,7 @@ function rowOf(e) {
     low = e.down > 0 || e.crawl || e.half || dead;
   if (!(dead && (e._rg || e.dying > 2)) && !(man && (low || e.hp <= 0)) && !e._gfk)
     inert(e, DATA, o, MM, man, DATA[o + NB * 12 + 24] | 0, e.down > 0 && e._rk && !e._rk.left); // (falling, knocked down, it's a body's own weight that moves it)
+  if (man && e._lhv) holdFore(e, DATA, o, MM);
   // (how it stood or lay, as shown, kept: killed or knocked down, that's what falls)
   if (!man && !dead && !e.crawl && !e.half && MM.rest.length === 22) {
     const L = e._lv || (e._lv = { m: new Float32Array(22 * 12), x: 0, y: 0, t: 0 });
@@ -768,6 +770,13 @@ const I3 = () => {
       A[0] * v[0] + A[1] * v[1] + A[2] * v[2],
       A[3] * v[0] + A[4] * v[1] + A[5] * v[2],
       A[6] * v[0] + A[7] * v[1] + A[8] * v[2]
+    ),
+  // (the other way: from the world into A's own)
+  mTv = (A, v) =>
+    v3(
+      A[0] * v[0] + A[3] * v[1] + A[6] * v[2],
+      A[1] * v[0] + A[4] * v[1] + A[7] * v[2],
+      A[2] * v[0] + A[5] * v[1] + A[8] * v[2]
     ),
   add = (a, b) => v3(a[0] + b[0], a[1] + b[1], a[2] + b[2]),
   sub = (a, b) => v3(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
@@ -2731,7 +2740,56 @@ function poseEgg(e, D, o) {
 // which of the guns' models a gun is drawn with
 // the gun in his hands: on the truck, its machine gun (as the picture had it), not his own
 const truckGun = p => p.ride === 'truck' || p._onGun >= PICK;
-export const heldGun = p => (p ? (truckGun(p) ? 'lmg' : p.gun) : '');
+export const heldGun = p => (p ? (truckGun(p) ? 'lmg' : inHands(p)) : '');
+// changing guns (yours): the one in your hands goes to its place on you (AWAY) and only then is the other drawn from
+// its own, in SWAP.t seconds: put away by the time u gets to off, the hand on the other by on, that one up by the end.
+// p._sw: { t, from, to; si, sj: the places on your back they go to and come from }
+const SWAP = { t: 0.36, off: 0.4, on: 0.5 };
+const swU = p => {
+  const u = p._sw ? (GS.time - p._sw.t) / SWAP.t : 1;
+  return u >= 0 && u < 1 ? u : 1;
+};
+const inHands = p => (swU(p) < SWAP.off ? p._sw.from : p.gun);
+// how far the gun in your hands is on its way to its place
+const swAway = p => {
+  const u = swU(p);
+  return u >= 1 ? 0 : u < SWAP.off ? u / SWAP.off : u < SWAP.on ? 1 : (1 - u) / (1 - SWAP.on);
+};
+const isPistol = g => gunModel(g) === 'pistol';
+// what you have on you besides the gun in your hands: up to two long guns slung across your back (p._sling, one each
+// way), kept there from one change to the next, and the pistol in its holster
+function slings(p) {
+  const L = p._sling || (p._sling = [null, null]),
+    own = g => g && !isPistol(g) && p.owned.includes(g);
+  if (p._gunWas !== p.gun) {
+    const was = p._gunWas;
+    p._gunWas = p.gun;
+    if (p._sw) stow(p); // (changed again before the last change was done)
+    if (was && p.swap > 0 && !(p._slg > 0) && !truckGun(p)) {
+      const sj = L.indexOf(p.gun),
+        free = L.indexOf(null);
+      p._sw = { t: GS.time, from: was, to: p.gun, si: free >= 0 ? free : sj >= 0 ? sj : 0, sj };
+    }
+  }
+  if (p._sw && swU(p) >= SWAP.off) {
+    stow(p);
+    if (swU(p) >= 1) p._sw = null;
+  }
+  if (p._sw && !p._sw.done) return;
+  for (let i = 0; i < 2; i++) if (!own(L[i]) || L[i] === p.gun) L[i] = null;
+  for (let i = p.owned.length - 1; i >= 0; i--) {
+    const g = p.owned[i],
+      free = L.indexOf(null);
+    if (free >= 0 && own(g) && g !== p.gun && !L.includes(g)) L[free] = g;
+  }
+}
+function stow(p) {
+  const S = p._sw;
+  if (S.done) return;
+  S.done = true;
+  if (S.sj >= 0) p._sling[S.sj] = null;
+  if (!isPistol(S.from) && p.owned.includes(S.from)) p._sling[S.si] = S.from;
+}
 export const gunModel = g =>
   ({
     pistol: 'pistol',
@@ -3188,14 +3246,17 @@ const POUR_T = {
 // shoulder (behind the cans there, if he has any). As the bone it's on goes (its row in D, at o)
 const AWAY = {
   thigh: { b: 14, at: [0.3, 7.5, 27.4], x: [0.05, 0, -1], z: [1, 0, 0.05] }, // (the holster: tools/mesh/humanoid.mjs)
-  back: { b: 3, at: [-10.5, 2.2, 37.2], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
-  cans: { b: 3, at: [-21, 2.2, 37.2], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
+  back: { b: 3, at: [-10.5, 4.2, 32.5], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
+  // (a second long gun, the other way across it, over the first)
+  back2: { b: 3, at: [-12.4, -4.2, 32.5], x: [0, 0.5, 0.86], z: [-1, 0, 0] },
 };
-function awayAt(p, D, o) {
-  const A = AWAY[gunModel(p.gun) === 'pistol' ? 'thigh' : p.cans > 0 ? 'cans' : 'back'],
+const CANS_BACK = 10.5; // (how much further back they are with fuel cans strapped on under them)
+// where gun g goes (i: which way across his back), as the bone it's on goes
+function awayAt(p, D, o, g, i = 0) {
+  const A = AWAY[isPistol(g) ? 'thigh' : i ? 'back2' : 'back'],
     q = o + A.b * 12,
     go = v => [0, 4, 8].map(i => D[q + i] * v[0] + D[q + i + 1] * v[1] + D[q + i + 2] * v[2]),
-    at = go(A.at),
+    at = go(p.cans > 0 && A.b === 3 ? [A.at[0] - CANS_BACK, A.at[1], A.at[2]] : A.at),
     x = nrm(go(A.x)),
     z0 = go(A.z),
     z = nrm(sub(z0, mul(x, dot(z0, x)))),
@@ -3207,12 +3268,26 @@ function awayAt(p, D, o) {
 }
 // on its way there (or back): from his hands, at G turned R, round his right side, not through him
 function toAway(p, D, o, G, R, e) {
-  const A = awayAt(p, D, o),
+  const g = inHands(p),
+    S = swU(p) < 1 ? p._sw : null,
+    A = awayAt(
+      p,
+      D,
+      o,
+      g,
+      S ? (g === S.from ? S.si : Math.max(0, S.sj)) : p._sling && p._sling[0] && !p._sling[1] ? 1 : 0
+    ),
     f = lyS(0, 1, e),
-    w = Math.sin(Math.PI * f) * (gunModel(p.gun) === 'pistol' ? 3 : 9),
-    a = p.bodyA ?? 0;
+    // (by way of his right side, down by his hip, the muzzle coming up as it goes round behind him)
+    q = o + 3 * 12,
+    v = isPistol(g) ? [7, 9, 27] : [3, 17, 24],
+    by = v3(
+      D[q] * v[0] + D[q + 1] * v[1] + D[q + 2] * v[2] + D[q + 3],
+      D[q + 4] * v[0] + D[q + 5] * v[1] + D[q + 6] * v[2] + D[q + 7],
+      D[q + 8] * v[0] + D[q + 9] * v[1] + D[q + 10] * v[2] + D[q + 11]
+    );
   return {
-    at: add(lerp3(G, A.at, f), [-Math.sin(a) * w, Math.cos(a) * w, w * 0.3]),
+    at: lerp3(lerp3(G, by, f), lerp3(by, A.at, f), f),
     R: f >= 1 ? A.R : slerpR(R, A.R, f),
   };
 }
@@ -3456,6 +3531,32 @@ function heroArms(p, D, o, C) {
     }
   }
   let GH = G0;
+  // changing guns: his right hand takes the one to its place and brings the other from its own (a long one only as far as
+  // his hip: it swings on round to his back on its sling), and his left waits by his chest for it
+  const swE = sl > 0 || truckGun(p) ? 0 : swAway(p);
+  if (swE > 0) {
+    const u = swU(p),
+      hip = add(Jc, mv(Rc, sc3([-1.5, 8.5, -15], k))),
+      hold = add(Jc, mv(Rc, sc3([9, -3.5, -9], k))),
+      of = (at, R, g, e) => {
+        const h = add(at, mv(R, sc3(isPistol(g) ? [-0.6, 0, -1.0] : [-0.3, 0, -0.9], k)));
+        return isPistol(g) ? h : lerp3(h, hip, lyS(0.3, 0.85, e));
+      };
+    if (u < SWAP.off || u >= SWAP.on) {
+      const A = toAway(p, D, o, G, Rg, swE),
+        g = inHands(p);
+      GH = of(A.at, A.R, g, swE);
+      onR = isPistol(g) || swE < 0.6 ? gripAs(A.R) : { ...onR, k: 'open' };
+    } else {
+      const S = p._sw,
+        a = awayAt(p, D, o, S.from, S.si),
+        b = awayAt(p, D, o, S.to, Math.max(0, S.sj));
+      GH = lerp3(of(a.at, a.R, S.from, 1), of(b.at, b.R, S.to, 1), lyS(SWAP.off, SWAP.on, u));
+      onR = { ...onR, k: 'open' };
+    }
+    HL = lerp3(HL, hold, lyS(0.05, 0.7, swE));
+    if (swE > 0.2) onL = { k: 'open', b: [0, 0, 1], a: af, wa: 1 };
+  }
   // his gun put away: the right hand sees it there, the left lets go of it, and both hang as they were recorded; up on
   // the truck they go down to its gun, and stay on it. (Out of the truck's gun and back to his own: the same, backward)
   const down = S && !truckGun(p) ? lyS(0, PICK * 0.92, p._onGun) : 0;
@@ -3531,7 +3632,16 @@ function heroArms(p, D, o, C) {
     },
     tR = wristOf(hs[0], onR, GH, shR, 1),
     tL = wristOf(hs[1], onL, HL, shL, -1),
+    // (where his left wrist, the muzzle, and a magazine in that hand are, as the gun has them: holdFore)
+    ofGun = v => Array.from(mTv(Rg, v)),
+    LV = (p._lhv = {
+      w: ofGun(sub(tL, G)),
+      m: ofGun(sub(p._mz, G)),
+      mag: p._magAt && (p._magAt[0] || p._magAt[1] || p._magAt[2]) ? ofGun(p._magAt) : null,
+      on: !p._gunL && !(swE > 0) && !(TH && p.throwLite) && !C.lh && !C.give && !(sl > 0) && !C.lad && !(pw > 0),
+    }),
     far = C.hands ? WRIST : 1;
+  LV.t = t;
   // (going over, the elbows keep to his own sides, whichever way up he is)
   // (and on the ladder, or with his arms hanging, they point down and back, and out a little)
   const lk = side => (C.lad ? C.lad.handK[side] : 0),
@@ -3595,6 +3705,70 @@ function heroArms(p, D, o, C) {
     }
   }
   heroLooks(p, D, o, id);
+}
+// a jump in his arms being eased out (inertia.js), the gun goes with his right hand and his left arm eased on its own: the
+// hand came off the fore-end and hung in the air beside it. It's kept to where it should be on the gun (from where it
+// was on it when the jump began), the arm reaching to it from the way it's eased; and the muzzle and a magazine in that
+// hand go with the gun
+function holdFore(p, D, o, MM) {
+  const V = p._lhv,
+    E = p._in,
+    H = p._lhs || (p._lhs = { at: V.w, off: null, t0: 0, w: 0 }),
+    G = p._grip,
+    Rg = p._gunR;
+  if (!E || !E.cur || !E.off) {
+    H.at = V.w;
+    H.w = V.on ? 1 : 0;
+    return;
+  }
+  poolReset();
+  const r = MM.rest,
+    f = E.f,
+    k = [Math.hypot(D[o], D[o + 4], D[o + 8]), Math.hypot(D[o + 2], D[o + 6], D[o + 10])];
+  if (H.t0 !== E.t0) {
+    H.t0 = E.t0;
+    H.off = [0, 1, 2].map(i => H.at[i] - V.w[i]);
+  }
+  H.w = clamp(H.w + (V.on ? 1 : -1) * E.dt * 8, 0, 1);
+  const lv = [0, 1, 2].map(i => V.w[i] + H.off[i] * f),
+    m = add(G, mv(Rg, V.m));
+  H.at = lv;
+  if (p._mz) {
+    p._mz[0] = m[0];
+    p._mz[1] = m[1];
+    p._mz[2] = m[2];
+  }
+  if (V.mag && p._magAt) {
+    const g = mv(Rg, [0, 1, 2].map(i => V.mag[i] + H.off[i] * f)); // prettier-ignore
+    for (let i = 0; i < 3; i++) p._magAt[i] = g[i];
+  }
+  if (!(H.w > 0)) return;
+  REST = r;
+  MODEL_END = MM.ends;
+  const go = (b, v) => {
+      const q = o + b * 12;
+      return v3(
+        D[q] * v[0] + D[q + 1] * v[1] + D[q + 2] * v[2] + D[q + 3],
+        D[q + 4] * v[0] + D[q + 5] * v[1] + D[q + 6] * v[2] + D[q + 7],
+        D[q + 8] * v[0] + D[q + 9] * v[1] + D[q + 10] * v[2] + D[q + 11]
+      );
+    },
+    turn = b => {
+      const q = o + b * 12,
+        R = m9();
+      for (let i = 0; i < 3; i++) {
+        R[i * 3] = D[q + i * 4] / k[0];
+        R[i * 3 + 1] = D[q + i * 4 + 1] / k[0];
+        R[i * 3 + 2] = D[q + i * 4 + 2] / k[1];
+      }
+      return R;
+    },
+    sh = go(11, r[11]),
+    el = go(12, r[12]),
+    wr = go(12, lerp3(r[12], MM.ends[12], WRIST)),
+    tg = lerp3(wr, add(G, mv(Rg, lv)), H.w * H.w * (3 - 2 * H.w)),
+    [Rf, w] = limb(D, o, 11, 12, null, sh, tg, sub(el, mul(add(sh, tg), 0.5)), k, [turn(11), turn(12)], WRIST);
+  bone(D, o, 13, mul3(Rf, k), add(w, mul(mv(Rf, sc3(sub(r[13], r[12]), k)), 1 - WRIST)), r[13]);
 }
 // (climbing the truck, he's drawn in the one depth with it, his hands on its roof and his legs behind its back: draw-props.js)
 export const onTruck = p => !!(GS.truck && GS.truck.climb && p === GS.P && !p.ride && (p._lad || p._climbZ > 0));
@@ -3741,6 +3915,23 @@ const throwU = (p, t) => {
     dur = p.throwLite ? 0.36 : 0.62;
   return s >= 0 && s < dur && !(p.reload > 0) ? { s, dur } : null;
 };
+// the roll's length, and the recording's moment at u through it: down into it from a crouch with his weight going forward
+// (begun in the middle of the dive he was upright one frame and upside down two later), over, and up onto his feet
+const ROLL_T = 0.56,
+  ROLL_KEYS = [
+    [0, 0.08],
+    [0.1, 0.24],
+    [0.26, 0.55],
+    [0.6, 0.98],
+    [1, 1.5],
+  ],
+  rollAt = u => {
+    let i = 0;
+    while (i < ROLL_KEYS.length - 2 && u > ROLL_KEYS[i + 1][0]) i++;
+    const [u0, a] = ROLL_KEYS[i],
+      [u1, b] = ROLL_KEYS[i + 1];
+    return a + ((b - a) * (u - u0)) / (u1 - u0);
+  };
 // what of him meets the ground as he goes over: the pack's corners and its bedroll, his helmet, knees and seat (each: the
 // bone it rides, and where from its joint, in the model's units)
 const ROLL_ON = [
@@ -3760,9 +3951,12 @@ const ROLL_ON = [
   [17, 2, 0, -1],
   [21, 2, 0, -1],
 ];
+// (and the guns slung across the pack, where they cross)
+const ROLL_SLUNG = [...ROLL_ON, [3, -12.6, 0, -2], [3, -12.6, 0, 4]];
 function poseHeroFK(p, D, o) {
   poolReset();
   p._kits = null;
+  if (p === GS.P && p.owned) slings(p);
   const MM = FIG.models.hero;
   p.__MM = MM;
   REST = MM.rest;
@@ -3788,7 +3982,7 @@ function poseHeroFK(p, D, o) {
       p.npc && !p.tgt && GS.time - (p.lastShotT ?? -9) > 2 ? 0.55 : 0,
       Math.min(1, dt * 6)
     )),
-    sw = Math.max(p.swap > 0 ? Math.sin(Math.min(1, p.swap / 0.3) * Math.PI) : 0, lr, aid ? 0.7 * aid.free : 0),
+    sw = Math.max(lr, aid ? 0.7 * aid.free : 0),
     shv = 0, // (the shove is a kick: the hands stay on the gun)
     A = fkAlign(MM),
     par = MM.par,
@@ -3986,25 +4180,25 @@ function poseHeroFK(p, D, o) {
   // round to the aim. The same roll whichever way: thrown back the way he faces, he turns with it and rolls forward
   // too (a backward somersault started by sitting back, so the throw's burst of speed went by before the roll began:
   // a slide, then a roll; the forward roll is the throw)
-  if (p.dashT > 0 && !(t - (p._rollT0 ?? -9) < (p._rollD || 0.5) + 0.05)) {
+  if (p.dashT > 0 && !(t - (p._rollT0 ?? -9) < (p._rollD || ROLL_T) + 0.05)) {
     const da = p.dashA ?? yaw;
     p._rollT0 = t;
     p._rollB = false;
     p._rollA = da;
-    p._rollD = 0.5;
+    p._rollD = ROLL_T;
     // thrown back the way he faces (backing off), not a roll: a quick dash back on his feet, still on his aim (the legs
     // step it: stepFeet); the roll is for going forward or to the side
     p._rollX = Math.abs(angDiff(da, aim)) > 2.0;
   }
-  const rollU = (t - (p._rollT0 ?? -9)) / (p._rollD || 0.5),
-    rollK = rollU >= 0 && rollU < 1 && !p._rollX ? Math.min(1, rollU / 0.08, (1 - rollU) / 0.15) : 0;
+  const rollU = (t - (p._rollT0 ?? -9)) / (p._rollD || ROLL_T),
+    rollK = rollU >= 0 && rollU < 1 && !p._rollX ? lyS(0, 0.17, rollU) * (1 - lyS(0.74, 1, rollU)) : 0;
   const stepB = 0; // (backing off was two quick steps back; it's a roll now, as forward)
   if (rollK > 0 && p._rollB) {
     fkSnap(FK2, FKR2, X.broll, Math.min(rollU, 0.999) * X.broll.dur, false);
     for (let b = 0; b < 22; b++) fkMix(FKQ, FK2, b, rollK);
     for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * rollK;
   } else if (rollK > 0) {
-    fkSnap(FK2, FKR2, C.roll, 0.45 + rollU * 1.05, false); // (the tuck and roll, not the dive before it)
+    fkSnap(FK2, FKR2, C.roll, rollAt(rollU), false);
     for (let b = 0; b < 22; b++) fkMix(FKQ, FK2, b, rollK);
     for (let j = 0; j < 3; j++) FKR[j] += (FKR2[j] - FKR[j]) * rollK;
   }
@@ -4069,7 +4263,7 @@ function poseHeroFK(p, D, o) {
   const rk = wJ * wMove, // (running the trunk round, the hips take a good third of it and the waist most of the rest: a man running one way
     // and aiming another, not two halves of two men)
     twistOf = b =>
-      (rollK > 0 ? 0 : 1 - allK) *
+      (1 - allK) *
       (b === 0 ? 0.36 * rk : b === 1 ? 0.25 + 0.3 * rk : b === 2 ? 0.6 + 0.2 * rk : b >= 3 && b <= 13 ? 1 : 0.1 * rk), // (and the feet turn out toward it a little)
     // leaning into the run (the steadied trunk would stand up straight); and into a change of pace, as a body with
     // weight does: forward setting off, back pulling up, into a turn's side
@@ -4177,7 +4371,8 @@ function poseHeroFK(p, D, o) {
     // on his back or over his shoulders he's on the pack, not through the street: all of him up by however far any of
     // it would be under
     let lo = 1e9;
-    for (const [b, x, y, z] of ROLL_ON) {
+    const slung = p === GS.P && p._sling && (p._sling[0] || p._sling[1]);
+    for (const [b, x, y, z] of slung ? ROLL_SLUNG : ROLL_ON) {
       const q = mv(R[b], sc3([x, y, z], k));
       lo = Math.min(lo, J[b][2] + q[2]);
     }
@@ -4330,7 +4525,7 @@ function poseHeroFK(p, D, o) {
     arms: [7, 8, 11, 12],
     hands: [9, 13],
     // rolling, he hugs the gun to his chest in both hands, across him, and brings it up out of the roll
-    tuck: rollK > 0 ? lyS(0, 0.1, rollU) * (1 - lyS(0.66, 1, rollU)) : 0,
+    tuck: rollK > 0 ? lyS(0, 0.2, rollU) * (1 - lyS(0.62, 0.95, rollU)) : 0,
     Rh0: R[5],
     run: wJog,
     beat: 2 * Math.PI * ph,
@@ -6315,19 +6510,37 @@ export function drawHero3D(p) {
   if (p._grip && !p.unarmed) {
     // the truck's gun in his hands, his own away; or his own, in them, away, or between
     if (truckGun(p)) drawGun(p, '_gunE', gunModel('lmg'), p, p._magAt);
-    if (p._slg > 0) {
-      const A = toAway(p, DATA, p._r3 * TW * 4, p._grip, p._gunR, truckGun(p) ? 1 : p._slg),
-        H = p._ownH || (p._ownH = {});
-      H._grip = A.at;
-      H._gunR = A.R;
-      drawGun(p, '_ownE', gunModel(p.gun), H, truckGun(p) ? SEATED : p._magAt);
-    } else if (!truckGun(p)) drawGun(p, '_gunE', gunModel(p.gun), p, p._magAt);
+    const o = p._r3 * TW * 4,
+      g = inHands(p),
+      aw = p._slg > 0 ? (truckGun(p) ? 1 : p._slg) : truckGun(p) ? 0 : swAway(p);
+    if (aw > 0) {
+      const A = toAway(p, DATA, o, p._grip, p._gunR, aw);
+      drawGunAt(p, '_ownE', '_ownH', g, A, truckGun(p) ? SEATED : p._magAt);
+    } else if (!truckGun(p)) drawGun(p, '_gunE', gunModel(g), p, p._magAt);
+    // and the others he has on him (yours only: slings)
+    if (p === GS.P && p._sling && !GS.SHMODE) {
+      const to = p._sw && !p._sw.done ? null : p.gun; // (being drawn, it's in its place till the hand has it)
+      for (let i = 0; i < 2; i++)
+        if (p._sling[i] && p._sling[i] !== to)
+          drawGunAt(p, '_slE' + i, '_slH' + i, p._sling[i], awayAt(p, DATA, o, p._sling[i], i), SEATED);
+      if (!isPistol(g)) {
+        const q = p.owned.find(isPistol);
+        if (q) drawGunAt(p, '_hoE', '_hoH', q, awayAt(p, DATA, o, q), SEATED);
+      }
+    }
   }
   return true;
 }
 // a gun of p's, at the grip its holder h has it by, and its magazine: seated in it, or out in the free hand on a reload
 // (heroArms: _magAt), or gone (dropped, not yet a fresh one out of the pouch)
 const SEATED = [0, 0, 0];
+// one of p's guns where it's put away, not in his hands (key: which of his; hk: where it is, kept with it)
+function drawGunAt(p, key, hk, g, A, magAt) {
+  const H = p[hk] || (p[hk] = {});
+  H._grip = A.at;
+  H._gunR = A.R;
+  drawGun(p, key, gunModel(g), H, magAt);
+}
 // one who got up without it (actors/turned.js): on the ground, where their hand let go of it
 export const drawLeftGun = p => p._grip && fig3dOn() && drawGun(p, '_gunE', gunModel(p.gun), p, SEATED);
 function drawGun(p, key, gm, h, magAt) {
@@ -6617,6 +6830,33 @@ const into = (g, row) => {
   if (!g.rows.length) runs.push(g);
   g.rows.push(row);
 };
+// one of the dead behind a lit window (game/moments.js): its shape against the light, only inside the pane (x0, y0 to
+// x1, y1 on the street as it's seen). haze: how far back from the glass it stands, 0 (against it) to 1
+let BACK = null;
+// (seen more from the front than the street is, or all there'd be in a pane is the tops of their heads: how much a unit
+// of height is up the screen, and how much of its depth, toward you or away, is left)
+export const PANE = { tilt: 0.62, side: 0.2 };
+export function behindGlass(e, x0, y0, x1, y1, haze) {
+  if (!fig3dOn() || mode()) return;
+  figFlush();
+  flush();
+  const vp = gl.getParameter(gl.VIEWPORT),
+    kx = vp[2] / viewW,
+    ky = vp[3] / viewH,
+    l = Math.round((x0 - GS.camX) * kx),
+    r = Math.round((x1 - GS.camX) * kx),
+    t = Math.round((y0 - GS.camY) * ky),
+    b = Math.round((y1 - GS.camY) * ky);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(vp[0] + l, vp[1] + vp[3] - b, Math.max(0, r - l), Math.max(0, b - t));
+  BACK = [0.95, 0.52, 0.17, haze];
+  BACK.y = e.y;
+  CLR = true; // (its depth is its own, and nobody's out in the street)
+  if (drawFig3D(e)) figFlush();
+  BACK = null;
+  CLR = true;
+  gl.disable(gl.SCISSOR_TEST);
+}
 export function figFlush() {
   if (!queue.length || (held && queue.length < 300)) return;
   flush();
@@ -6672,9 +6912,10 @@ export function figFlush() {
   gl.uniform1i(u.uBones, 7);
   if (CAM) gl.uniform4f(u.uCam, CAM[0], CAM[1], CAM[2], CAM[3]);
   else gl.uniform4f(u.uCam, GS.camX, GS.camY, viewW, viewH);
-  if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : TILT);
+  if (u.uTilt) gl.uniform1f(u.uTilt, FLAT ? 0 : BACK ? PANE.tilt : TILT);
   if (u.uHole) HOLE ? gl.uniform4f(u.uHole, HOLE[0], HOLE[1], HOLE[2], HOLE[3]) : gl.uniform4f(u.uHole, 0, 0, 0, 0);
   if (u.uTl) gl.uniform1f(u.uTl, m || FLAT ? 0 : TILT);
+  if (u.uSide) gl.uniform2f(u.uSide, BACK ? PANE.side : 0, BACK ? BACK.y : 0);
   gl.uniform1i(u.uMode, m);
   gl.uniform2f(u.uSun, SUNV[0], SUNV[1]);
   if (m === 2) {
@@ -6682,7 +6923,10 @@ export function figFlush() {
     gl.uniform4f(u.uLight, lx, ly, lh / SH3, 50); // the lamp's head as high over these figures as over the pictured ones (they stand taller in their own units)
   } else if (m === 3) gl.uniform4f(u.uLight, GS.FLX, GS.FLY, 0, 0);
   if (m) gl.uniform1f(u.uShA, GS.SHS || 0.6);
-  if (prog === P.body) gl.uniform1i(u.uInk, ink ? 1 : 0);
+  if (prog === P.body) {
+    gl.uniform1i(u.uInk, BACK ? 2 : ink ? 1 : 0);
+    if (BACK) gl.uniform4f(u.uBack, ...BACK);
+  }
   gl.bindBuffer(gl.ARRAY_BUFFER, rowBuf());
   if (rbAt + n > ROWBUF) {
     gl.bufferData(gl.ARRAY_BUFFER, ROWBUF * 4, gl.DYNAMIC_DRAW);

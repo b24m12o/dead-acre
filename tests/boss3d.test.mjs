@@ -72,7 +72,7 @@ export async function run(b) {
     o.steps.every(z => z > 9) && o.bob > 1,
     `it should lift each of its hands as it goes, its body working: ${o.steps}, ${o.bob}`
   );
-  check(o.low > 1.5, `none of it should go into the street: ${o.low} (${o.low1})`);
+  check(o.low > 4, `none of it should go into the street: ${o.low} (${o.low1})`);
   check(o.hose[0] > 0 && o.hose[1] > 32, `hosing, its tail should be up over its back: ${o.hose}`);
   check(o.leapZ > 150, `in a leap it should be up in the air: ${o.leapZ}`);
   check(!o.offDraws && o.onDraws, `the setting should switch it: off ${o.offDraws}, on ${o.onDraws}`);

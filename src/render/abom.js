@@ -108,6 +108,7 @@ export const abomK = e => figK(e) * 2 * (e.sc || 1) || 1; // a unit of its model
 const MID = [0, 0, 26], // the middle of its body, and how high that is as it stands
   STAND = 26,
   LOW = 15.5, // (lower than this its belly would be in the street)
+  CHIN = 7.5, // the middle of its mouth, its chin on the street
   ANKLE = 4.6, // its wrists over its hands, flat on the street
   // the order its legs go in here: front left, front right, back left, back right; the first bone of each
   LEG_B = [8, 5, 14, 11],
@@ -587,9 +588,9 @@ function poseLive(e) {
           lerp(base[2], 17 * k + lift, Math.min(1, u * 1.5)) +
           u * u * (ck * 32 + clamp(-zv * 0.16, -18, 26)) * k +
           Math.sin(now * 2.1 - u * 4.4) * 2.6 * u * k,
-        lie = lerp(base[2], (3.2 + 2.6 * (1 - u)) * k, Math.min(1, u * 2.1));
+        lie = lerp(base[2], 5.7 * k, Math.min(1, u * 2.1));
       w[2] = Math.max(
-        (3 + 3.4 * (1 - u)) * k,
+        5.6 * k, // (as thick as it is: none of it goes into the street)
         lerp(lerp(carry, lie, clamp(limp, 0, 1)), base[2] + tailUp(i) * 0.5 * k, hr)
       );
       return w;
@@ -851,17 +852,27 @@ export function abomBones(S, rest, ends, put) {
     out = { hands: [], tips: [], tail: [], mid: S.P, joints: [] };
   put(0, Rh, J0, 1);
   put(1, Rc, J1, S.swell);
-  // neck and head: it keeps its eyes on you, level, whatever its body does
+  // neck and head: it keeps its eyes on you, level, whatever its body does; brought up if its chin would be in the street
   const lev = S.pitch * 0.45 + S.bp * 0.25,
-    Rn = within(Rc, rot(S.tw * 0.45, S.hp * 0.45 - lev * 0.5)),
-    J2 = from(Rc, J1, 1, 2),
-    Rd = within(Rn, rot(S.tw * 0.55, S.hp * 0.55 - lev * 0.5, S.hr)),
+    J2 = from(Rc, J1, 1, 2);
+  let hp = S.hp,
+    Rn,
+    Rd,
+    J3,
+    J4;
+  for (let i = 0; i < 4; i++) {
+    Rn = within(Rc, rot(S.tw * 0.45, hp * 0.45 - lev * 0.5));
+    Rd = within(Rn, rot(S.tw * 0.55, hp * 0.55 - lev * 0.5, S.hr));
     J3 = from(Rn, J2, 2, 3);
+    J4 = from(Rd, J3, 3, 4);
+    out.mouth = add(J4, mul(Rd[0], 16 * k));
+    const under = CHIN * k - out.mouth[2];
+    if (S.hole || under <= 0) break;
+    hp += (under / len(sub(out.mouth, J2))) * 1.3 + 0.01;
+  }
   put(2, Rn, J2, 1);
   put(3, Rd, J3, 1);
-  const J4 = from(Rd, J3, 3, 4);
   put(4, within(Rd, rot(0, 0.24 - S.jaw)), J4, 1); // (made hanging open: 0.24 of that is taken up to shut it)
-  out.mouth = add(J4, mul(Rd[0], 16 * k));
   out.head = J3;
   // its limbs
   S.legs.forEach((L, i) => {
