@@ -53,9 +53,11 @@ export async function run(b) {
     ways[id] =
       await g.ev(`(() => { ${at(id, d, stop, night, px, py)} const c0 = cameUp, w0 = wayUp, o = { n: 0, near: 1e9, soon: 1e9, first: 1e9, sides: [0, 0, 0, 0], off: 0, before: 0, open: 0 };
       if (!GS.RUN.sg || !ownWay()) return { none: GS.RUN.sig };
+      // (stood on open ground by there: a crypt can be built on the spot, and from inside its wall nothing is in reach)
+      let X = ${px} * TILE, Y = ${py} * TILE; for (let k = 1; k < 400 && (blockPt(X, Y) || !freeAround(X, Y, 14)); k++) { X = ${px} * TILE + Math.cos(k * 2.4) * k; Y = ${py} * TILE + Math.sin(k * 2.4) * k; }
       wayUp = function (SG, n, r) { const u = w0(SG, n, r); if (u) { if (u.length !== n) o.off += 99; for (const q of u) { q.t0 = GS.time; if (SG.i < 1) o.before++; } } return u; };
       cameUp = function (e, q) { o.n++; o.near = Math.min(o.near, Math.hypot(q.x - o.px, q.y - o.py)); o.soon = Math.min(o.soon, GS.time - q.t0); const ty = q.y / TILE; if (q.way === 'rim' ? !(ty > 35 && ty < 39.5) : ttype[q.s.i] !== 8) o.off++; o.sides[Math.floor(((Math.atan2(q.y - GS.P.y, q.x - GS.P.x) + Math.PI) / (Math.PI * 2)) * 4) % 4]++; return c0(e, q); };
-      for (let i = 0; i < 60 * 130 && !GS.nightDone && o.n < 40; i++) { o.px = GS.P.x; o.py = GS.P.y; GS.P.x = ${px} * TILE; GS.P.y = ${py} * TILE; ${fr} if (i % 90 === 0) for (const e of GS.enemies.slice()) if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 90) killEnemy(e, 999, 'bolt'); if (i % 600 === 599) for (const e of GS.enemies.slice()) killEnemy(e, 999, 'bolt'); }
+      for (let i = 0; i < 60 * 130 && !GS.nightDone && o.n < 40; i++) { o.px = GS.P.x; o.py = GS.P.y; GS.P.x = X; GS.P.y = Y; ${fr} if (i % 90 === 0) for (const e of GS.enemies.slice()) if (Math.hypot(e.x - GS.P.x, e.y - GS.P.y) < 90) killEnemy(e, 999, 'bolt'); if (i % 600 === 599) for (const e of GS.enemies.slice()) killEnemy(e, 999, 'bolt'); }
       o.open = (GS.burst || []).length; cameUp = c0; wayUp = w0; return o; })()`);
     await g.pg.close();
     check(!g.errs.length, 'page errors: ' + g.errs.join(' | '));
