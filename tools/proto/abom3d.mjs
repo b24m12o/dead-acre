@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // PROTOTYPE, not part of the game: films the Abomination climbing out of a hole, drawn live in 3D (abom3d-page.js,
 // abom3d-clip.js), in a real street of the test build, frame by frame through the game's own renderer, into an MP4.
 //   node tools/proto/abom3d.mjs [out.mp4] [--fps 24] [--secs 6.4] [--only N] (N: just frame N, to check a still)

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A boss's entrance is a scene: the fight holds still (nobody walks, nothing hurts you), it comes out, its name, and
 // the fight goes on. The first time it's the whole thing, after that only the moment it comes out; a key skips it,
 // but a key held from before (moving) doesn't.

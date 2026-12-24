@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Mill River's bridge opens. Its tender is gone, but there's enough pressure left in the tanks to lift the middle of it
 // now and then: stand still at the box on his house, the bell goes and the gates come down, and the span breaks in two
 // and goes up. What's near the middle goes in the river; what's further back slides down to its own bank. For as long as

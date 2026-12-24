@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A position that stops being a number (world/mend.js) doesn't stop the game: whoever it is stands where they last were
 import { openGame, check } from './lib/harness.mjs';
 

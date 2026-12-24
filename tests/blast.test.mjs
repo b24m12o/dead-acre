@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The fuel tanker going up on night 9: in its fireball you die, but a step back from the fire is a step back from
 // death: at three quarters of the blast's reach you live, hurt, and at its very edge you barely feel it. The dead
 // get the same falloff, but even at the edge a walker still goes down.

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The shove: the dead in front of you are thrown back and the ordinary ones go down; those behind you aren't
 // touched. A second shove has to wait its turn. It doesn't spoil a reload, it tears you free of a grab, and an
 // armoured elite barely gives.

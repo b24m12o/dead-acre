@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run summary, on both end screens: the road you took on the map (the van where you finished), what you
 // carried and what you'd learned, who was with you and who was lost on the way, and the run's numbers; with a
 // button that copies it all as plain text. Nothing leaves the page.
@@ -65,7 +65,7 @@ export function summaryData(won) {
 }
 export function summaryText(D) {
   const L = [
-    `Dead Acre · ${D.won ? 'made it out' : `eaten on night ${D.night} of ${D.of}`}${D.at ? ` at ${D.at}` : ''}`,
+    `The First Dead · ${D.won ? 'made it out' : `eaten on night ${D.night} of ${D.of}`}${D.at ? ` at ${D.at}` : ''}`,
     `${D.hero}${D.ability ? ` · ${D.ability}` : ''}`,
     `Nights ${D.won ? D.of : D.night} · kills ${D.kills} · score ${D.score} · best chain ×${D.chain} · time ${D.time}`,
     `Damage dealt ${D.dealt} · taken ${D.taken} · jobs done ${D.jobs} · scrap ${D.scrap} earned`,

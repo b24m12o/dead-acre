@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Shared by the build, the fingerprint and the tests: where the repo is, reading files, and bundling src/
 // (entry src/index.js) into one script with esbuild.
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import * as esbuild from 'esbuild';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const rd = p => readFileSync(join(ROOT, p), 'utf8');
-const HDR = /^(\/\*|<!--) Dead Acre · Copyright/;
+const HDR = /^(\/\*|<!--) The First Dead · Copyright/;
 // a file without its copyright line and trailing newline
 export const strip = t => {
   const l = t.split('\n');

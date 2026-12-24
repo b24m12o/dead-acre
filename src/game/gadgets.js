@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The second abilities' gear on the ground: the Soldier's claymores and the Deputy's road flares. (The Gunslinger's
 // dynamite is a thrown bang: see updateBang.) Ticked once a frame from update, drawn from draw-props.
 import { GS } from '../core/gs.js';

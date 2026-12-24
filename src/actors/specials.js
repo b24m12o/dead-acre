@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Three special infected, each asking for a different answer. They are the ordinary dead, changed:
 //  · Climber: lean, pale, on all fours. Walls, fences and houses don't stop it: it goes straight over them at you.
 //    Hiding behind a building is no longer safe. Fragile; shoot it the moment it drops off a wall.

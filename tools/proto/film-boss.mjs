@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A test tool, not part of the game: films a boss fight from the test build, frame by frame through the game's own
 // renderer, into an MP4 (or stills): its entrance, a stretch of the fight (you stand your ground, unhurt, firing at
 // it now and then), and its death. The camera frames you and the boss together.

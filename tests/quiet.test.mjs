@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Quiet play. The dead see what is in front of them: one with its back to you doesn't notice you until you are
 // almost on it, and a shove finishes it without a sound that carries. A shove also finishes one that is down, but
 // never a brute or an armoured one. The Listener is blind: it stands until something makes a noise, runs to where

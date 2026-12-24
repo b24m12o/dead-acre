@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The figures move with what happens to them. A throw takes your free hand off the gun, back past the shoulder and
 // through; a blow notes where it came from (the body jolts away from it) and leaves blood on you and on your people;
 // a crowd of the dead comes in sizes, though the body you hit is the same.

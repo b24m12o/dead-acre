@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How far along something you're doing is (pouring the fuel, getting someone up, holding at the chopper, a reload): what
 // it is in a word or two, and a straight bar under it, by the thing itself. One look for all of them, the menus' own:
 // a dark plate, square ends. seg: in so many parts (one a can of fuel)

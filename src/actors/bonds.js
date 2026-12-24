@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What you and your people are to each other, by what they do. You badly hurt with the dead near: the nearest calls
 // out, they close in round you and shoot what's on you first (backups.js buddyShoot, buddySlot). One you got back on
 // their feet hasn't forgotten it: once a night, when one of the dead has hold of you, they come and put it on its back.

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The asset pack. dist/game.js keeps its heavy pieces out of the script: the 3D pictures, the radio voices, the
 // recorded sounds and the band's instruments come from assets/ next to it, listed in pack.json, and each part of the
 // game takes over its piece as it arrives. The one-file version has them all built in (window.__DA_DATA). If the
@@ -136,7 +136,7 @@ export async function assetsPrep(step) {
       a = URL.createObjectURL(new Blob([ab], { type: 'image/avif' }));
       h = URL.createObjectURL(new Blob([hb], { type: 'image/avif' }));
     } catch (e) {
-      console.warn('Dead Acre: the 3D art came in slowly; trying it directly', e);
+      console.warn('The First Dead: the 3D art came in slowly; trying it directly', e);
     } finally {
       clearInterval(tick);
     }
@@ -154,7 +154,7 @@ export async function assetsPrep(step) {
             return unzip(b);
           })
           .then(meshArrived)
-          .catch(e => console.warn('Dead Acre: no 3D figures this time, the pictures stand in', e))
+          .catch(e => console.warn('The First Dead: no 3D figures this time, the pictures stand in', e))
           .finally(() => (q.done = true))
       ); // the 3D figures' meshes
     }
@@ -165,7 +165,7 @@ export async function assetsPrep(step) {
         after
           .then(() => get(j[k].file, 'arrayBuffer', ms, q))
           .then(take)
-          .catch(e => console.warn('Dead Acre: ' + why, e))
+          .catch(e => console.warn('The First Dead: ' + why, e))
       );
     };
     const voices = k => vb => {
@@ -204,7 +204,7 @@ export async function assetsPrep(step) {
     );
   } catch (e) {
     PACK.err = String((e && e.message) || e);
-    console.warn('Dead Acre: the asset pack could not be reached, playing with the built-in basics', e);
+    console.warn('The First Dead: the asset pack could not be reached, playing with the built-in basics', e);
   }
 }
 

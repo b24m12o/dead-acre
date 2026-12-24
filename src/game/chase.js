@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The run for the bridge: the place you leave by truck where a boss is still out on the road (the quarry, and
 // Roadkill: route.js, STOPS[].chase). You don't sit out its night there: the truck goes at the dawn before, and the
 // night is the ride. It heard the engine: it comes after the truck, throws its sign and bowls tyres at it, and when

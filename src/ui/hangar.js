@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { clearSave, restoreRun, savedRun } from '../game/save.js';
 import { resumeDawn } from '../game/night-flow.js';
 import { KITS, kitOffer } from '../game/kits.js';
@@ -237,7 +237,7 @@ export function continueRun() {
     setMuted(GS.muted);
     resumeDawn();
   } catch (e) {
-    console.warn('Dead Acre: the saved run could not be picked up', e);
+    console.warn('The First Dead: the saved run could not be picked up', e);
     clearSave();
     location.reload();
   } // a save from an older version that no longer fits: start clean rather than half-restored

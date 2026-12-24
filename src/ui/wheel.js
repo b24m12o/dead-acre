@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The weapon wheel, drawn (game/state.js opens it, points at a slot and draws the gun): a ring of steel plates, one for
 // each gun and trap in its own place, your guns lying on them as they are (gunpics.js), what's left in each under it;
 // in the middle, the one you point at: its name, what it does against the one in your hands, its rounds.

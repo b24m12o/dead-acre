@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Stages the game for a host that serves a page and its own files separately, caps the size of one file, and only
 // serves files by well-known extensions: build/web/game (index.html, dist/, assets/). The sound bundles are MP3 data,
 // so they go out as .mp3, with pack.json changed to match. Run `npm run build` first.

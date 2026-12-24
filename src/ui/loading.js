@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The loading screen, and the wait for the rest at the menu. The 3D art and the ground have to be in before the menu
 // shows, so the screen fills a bar as they download, then while the town is painted. The 3D figures, the gun sounds, the
 // voices and the band keep coming in behind the menu, and the Start buttons wait for them: a night never starts on

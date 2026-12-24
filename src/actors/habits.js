@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Your people when it's quiet and you stand still a moment, each doing what they'd do: the medic kneels by whoever is
 // hurt, the marksman goes down on a knee where the street is longest and watches it, the scavenger goes through a car or
 // a bin, the ex-cop (and the Deputy) stands guard, back to you. And after a night that took one of you, before any of

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { buildMasonry, isRuin } from '../render/masonry.js';
 import { kindOf } from '../render/houses.js';
 import { buildEdge } from './edge.js';

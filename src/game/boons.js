@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Game changers: now and then one of the dead in uniform drops what they carried on duty, and for a few seconds the
 // night turns. It lies where they fell, doesn't come to you like a box of rounds does, and is gone in a dozen seconds:
 // you go and get it, through whatever is between, or you let it go.

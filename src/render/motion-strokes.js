@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Written by tools/anim/cmu.mjs from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). The data used in
 // this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 // As motion.js's FK: each clip's frames (the 22 bones' turns, against FK's rest, quaternions), root (the hips about

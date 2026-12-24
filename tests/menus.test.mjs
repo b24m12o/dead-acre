@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The title's and the setup's menus are lists: the arrow keys walk them (wrapping round, skipping a locked line),
 // one line lit at a time, and each line says what's behind it.
 import { openGame, check } from './lib/harness.mjs';

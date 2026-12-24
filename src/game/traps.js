@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Traps: a belt of them beside your gun, for any night, not only the horde's. Pick one on the Q wheel (or switch with
 // the switch key) and the trap key uses it:
 //  · Land mine: thrown to the cursor. It arms a moment after it lands and blows when the dead step near it.

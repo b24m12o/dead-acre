@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Fire Chief's own fight (actors/chief-moves.js): a house is no hiding place from it, it takes the wall down and
 // comes through; from its first turn its engine burns and the blaze creeps; and Engine 4 going up beside it throws it
 // down. It always comes in Engine 4, out of its cab's open door.

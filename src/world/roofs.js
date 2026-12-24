@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What a roof does to a throw. Anything lobbed (a grenade from the launcher, dynamite, a flare, a flashbang, a mine,
 // a noise maker, a molotov, a pipe bomb) arcs over cars, fences and the broken walls of a ruin, and clean over a
 // house it only passes. It does not go through a roof: thrown from inside a roofed building, or into one, it has to

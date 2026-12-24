@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Abomination drawn live in 3D (render/boss3d.js): it draws when the setting is on and the picture stands in when
 // it's off; its pose follows the fight (feet on the street where its legs plant them, the body at its height, up in a
 // leap, down when it dies), with nothing broken in it.

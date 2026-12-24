@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // One hero, the Soldier. The Deputy and the Gunslinger are met on the road, from the third night on, once each in a
 // run: the Deputy around town, the Gunslinger out on the highway (or anywhere from the sixth night). At your side the
 // Deputy carries a shotgun, the thickest skin of anyone and a riot shove for what crowds him; the Gunslinger's

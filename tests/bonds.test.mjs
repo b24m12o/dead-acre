@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Your people as people: eight of them, each with their own clothes, voice and words, never two of a job, a voice or a
 // name with you at once, and one lost is gone for the run. They see you're badly hurt and close in; one you got back up
 // gets one of the dead off you, once a night; when it's quiet each does what they'd do, and drops it when something

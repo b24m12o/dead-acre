@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A fuller skeleton for a figure that plays recorded motion (fig3d.js, src/render/motion.js's FK): from the usual 14
 // bones, 22: the spine in three, a neck, the collarbones, the hands off the forearms, the toes off the feet. Its bones
 // in the order the recordings keep them; REMAP moves each corner of the mesh from its bone among the 14 to its bone

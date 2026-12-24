@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The long one, again, with the newer moves: the bot shoves when they close round it, throws mines and sets down
 // gas drums into crowds. It must still make the evac, and must have used each of them along the way.
 import { campaign, wonRun } from './campaign.test.mjs';

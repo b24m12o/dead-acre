@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A breakable world: a round through a lamp's bulb pops it for good, one that misses doesn't, and the backup's
 // rounds never do; the dead see you further in lamplight than out of it; a shot electrical box puts out the lamps
 // round it until dawn. At the gas station, one blown pump sets the tanks going: a few seconds' warning, then the

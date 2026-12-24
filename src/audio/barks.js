@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Your backups talk: short call-outs in their own voice, from where they stand. They keep it short and don't talk
 // over each other or over Channel 9, and the same thing isn't said twice in a row. The words show for a moment
 // under their name. Lines and voices: bark-lines.js.

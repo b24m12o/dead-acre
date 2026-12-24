@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Builds the soundtrack's instruments (assets/music.<hash>.bin, listed in assets/pack.json) from CC0 sample libraries:
 #   guitar  Karoryfer "Emilyguitar" (an Epiphone recorded direct): power chords and lead notes built from its single
 #           notes, then run through an amp and cabinet modelled here, hard-panned double tracks for the rhythm part

@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Records what your backups say (src/audio/bark-lines.js, src/actors/people.js) in their voices with Kokoro TTS and puts the clips
 # in the voice bundle next to Channel 9's: assets/vox.<hash>.bin, listed in assets/pack.json with speaker codes
 # bM0, bM1, bF0, bF1. Clips from an earlier run are replaced, Channel 9's are kept as they are. Run from the repo root:

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: what a blast leaves lying in the street (world/shock.js): the hole it digs in the road, in the paving and
 // in the dirt, the glass under a broken window, a car's bonnet. Painted last, from a random sequence of its own, so
 // nothing before it moves.

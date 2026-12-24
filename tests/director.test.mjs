@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The night's director (director.js). Crowded close, it lets the peak run a few seconds, then holds the rest of the queue
 // back for a breather, the far crowd closing in slower; the breather ends once things are calm, and never runs past
 // its limit. Cruising, it brings the next special forward. Never on a boss's night, and it neither adds nor removes any.

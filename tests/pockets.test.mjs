@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // No card ever stops a fight: a level earned in the night waits for dawn (Tab still opens it), and comes up on its
 // own once the night is cleared. Meanwhile the dead now and then drop a pouch, a small thing kept for the run: it
 // comes to you like ammo, a night gives up at most a couple, and they're in the save.

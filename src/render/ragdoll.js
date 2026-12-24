@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dead fall as bodies fall. At the moment of death a figure's joints become weights on stiff links: its hips and
 // chest each a rigid block with a spine between that gives a little, its head on its neck, its knees bending only the
 // way knees bend. It falls under its own weight from the pose it died in, toppled the way the game threw it (harder

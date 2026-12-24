@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Windows give way. Fists on a shop's window crack its glass, craze it, and in the end break it; a broken window
 // sometimes sets its shop's alarm bell ringing, and the bell draws the dead near it, for twenty seconds or so.
 import { openGame, check } from './lib/harness.mjs';

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A boss comes round a building to you: you stand still against a wall, it starts on the other side of the building,
 // and it's on you, or has hit you, before long, on every boss's own ground (they used to rub along the walls, and now
 // and then one stood behind a building for good, so the night never ended)

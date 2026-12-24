@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The truck ride, at its worst: you climb aboard hurt, with levels banked, and don't fire a shot. The dead must
 // climb on and claw you, the roadblock must give way, and you must never die or get a level-up card on the truck.
 // At the other end you climb down alive, mortal again, with nobody still hanging on, and the cards come then.

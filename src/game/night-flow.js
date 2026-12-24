@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { restoreRun, runData, saveRun } from './save.js';
 import { kitOffer } from './kits.js';
 import { MUS } from '../audio/audio.js';
@@ -367,7 +367,7 @@ export function travelStep() {
   try {
     moveOn();
   } catch (e) {
-    console.warn('Dead Acre: moving on failed', e);
+    console.warn('The First Dead: moving on failed', e);
     let again = false;
     try {
       again = sessionStorage.getItem('da_moveFail') === '1';

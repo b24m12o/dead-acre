@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What your people do while there's a job on, instead of standing in a huddle behind you. They see what needs doing
 // and share it out: one pours the fuel while the others hold the garage door, a can lying near is fetched, they stand
 // guard by the truck's cab and get in as you climb up the back, the medic goes to whoever is down, and when it's you

@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Records new Channel 9 lines in Reyes's, Hawk's or Dr. Hale's voice, the same way the rest were made (generate.py), and adds
 # them to the voice bundle (assets/vox.<hash>.bin, listed in assets/pack.json). A line that already has a clip in
 # that voice is skipped. Run from the repo root with a JSON list of [speaker R, H or L, exact words on screen]:

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The figures move as bodies do. The recordings are sound: every number a number, every turn a turn, no joint
 // jumping between frames, a loop's end meeting its start, its hips swaying about where the body is (not drifting
 // along it and snapping back, as the run once did: the hero shook a leg's length every stride). And in the game:

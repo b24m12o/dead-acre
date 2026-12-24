@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // A body whose position is no longer a number. One such enemy stopped the whole game: the table the dead are looked up
 // in by place (nav.js rebuildHash) has no square for it. So each body's last good place is kept, and one that has gone
 // bad is put back there, standing still; the first of each kind says so in the console, with what it was doing

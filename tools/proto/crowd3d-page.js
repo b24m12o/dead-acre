@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 /* eslint-disable no-undef */ // runs inside the test build, where the game's own names are in scope
 // PROTOTYPE, not part of the game: the street's zombies drawn as 3D bodies instead of pictures, to measure what a
 // crowd of them costs. Stand-in bodies (eleven jointed parts, about 8,400 triangles each, roughly what a real model

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Gun kits: once the convoy has no more guns to spare, the late weapon cases bring parts and loads for the guns you
 // already carry: a scope, slugs, a bigger belt. Each case holds two kits and you take one; a gun can carry both of its
 // kits by the end. kitMod(g) is what a gun's kits add up to, read where the gun fires, loads and reloads.

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // dist/game.js on its own: a page from another site holding only the one script tag. The game must add its own
 // markup and styles, load every asset from the pack and reach play, with no errors. Then the same from jsDelivr by
 // commit (stood in for here): the heavy files come from the commits that first had them (assets/at.json), and one
@@ -79,7 +79,7 @@ async function byCommit(b, pack) {
     errs = [];
   pg.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 600))); // (where it happened, not just what)
   await pg.route('https://cdn.jsdelivr.net/**', async r => {
-    const m = /\/gh\/b24m12o\/dead-acre@([0-9a-f]{40})\/(.*)$/.exec(new URL(r.request().url()).pathname);
+    const m = /\/gh\/b24m12o\/the-first-dead@([0-9a-f]{40})\/(.*)$/.exec(new URL(r.request().url()).pathname);
     const cors = { 'Access-Control-Allow-Origin': '*' };
     if (!m) return r.fulfill({ status: 404, headers: cors });
     asked.push([m[1], m[2]]);
@@ -88,7 +88,7 @@ async function byCommit(b, pack) {
     return r.fulfill({ status: 200, headers: cors, body: readFileSync(f) });
   });
   await pg.setContent(
-    `<!doctype html><html><head><meta charset="utf-8"></head><body><script src="https://cdn.jsdelivr.net/gh/b24m12o/dead-acre@${REL}/dist/game.js"></script></body></html>`
+    `<!doctype html><html><head><meta charset="utf-8"></head><body><script src="https://cdn.jsdelivr.net/gh/b24m12o/the-first-dead@${REL}/dist/game.js"></script></body></html>`
   );
   await pg.waitForSelector('#menu:not([hidden])', { timeout: 300000 });
   let st = null;

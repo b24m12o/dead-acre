@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Where each asset first came in. The heavy files (the 3D art, the guns, the band, the voices) have their content's hash
 // in their names, so the same name is the same bytes in every commit that has it. The game fetches each from the commit
 // that first added it (src/core/assets.js), not from the release's own: a release whose files didn't change loads them

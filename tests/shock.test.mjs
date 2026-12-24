@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The street answers a blast: a window near it goes and leaves its glass on the pavement (one further off, or behind
 // the wall, doesn't); it digs a hole, one, however many times the same spot is hit; what it threw out stays; a door is
 // taken off its hinges but not a locked one; a parked car's alarm goes off; a hydrant bursts; the lamps stutter and

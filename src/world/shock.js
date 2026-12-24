@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What a blast does to the street beyond what it breaks outright (physics.js blastWorld), each thing by how far off
 // it stands, in the order the shock gets there. Right under it the surface is dug up: a hole in the road, the paving
 // or the dirt, its pieces thrown out and left lying. A little further, a door is blown in, a hydrant's top goes, brick

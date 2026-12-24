@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The ground's own surfaces (render/ground.js): they arrive with the pack and are drawn on every kind of ground without
 // a graphics error; a heap of rubble is there until it's cleared; a body baked into the ground takes its surface away
 // where it lies. And an ordinary night's packs (waves.js): bigger, each walker worth that much less, a boss's or a

@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The atlas: the abomination and the dog
 import { circ, ell, grad, radial, region, rgrad, rr, shape } from '../atlas.js';
 import { TAU, lerp, pick, rand } from '../../core/util.js';

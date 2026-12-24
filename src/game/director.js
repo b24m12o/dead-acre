@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The night's director, after Left 4 Dead's: it watches how hard the night is on you and paces the dead to it. It never
 // adds any of them or takes any away; it only decides when they come. While you hold, it builds; once the fight has got
 // to you (hurt fast, crowded close, your people down, your own blood low) it lets that peak run a few seconds more, then

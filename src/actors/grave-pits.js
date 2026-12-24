@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Gravekeeper's own fight: the open graves. The sexton dug three for the morning's burials, each below its
 // headstone with the spoil heaped beside it. You can't cross one and the dead go round them, but rounds fly over.
 // Seeing, the Gravekeeper knows his hill and steps round them. Once his lantern is smashed he's blind and walks

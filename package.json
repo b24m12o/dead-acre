@@ -1,7 +1,7 @@
 {
-  "name": "dead-acre",
+  "name": "the-first-dead",
   "private": true,
-  "description": "Dead Acre, a night-by-night survival shooter.",
+  "description": "The First Dead, a night-by-night survival shooter.",
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {

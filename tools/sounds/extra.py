@@ -1,4 +1,4 @@
-# Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
+# The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE.
 # Adds to the recorded gun set: the Gunslinger's .38 revolver (shots and a real cylinder reload), the grenade
 # launcher (a dry 40 mm pop and its reload) and the lever-action (a Winchester 1894, shot and lever), all cut from the
 # same CC0 firearms library.

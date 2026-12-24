@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Hit reactions. Each hit on one of the dead knocks its trunk, head and arms back as the recorded hits do (Quaternius'
 // Hit_Chest, and now and then Hit_Head: the head snapped back), away from where the shot came from (front, side or
 // back), as hard as the hit was. Over whatever the body is doing: walking, standing, swiping. Each hit kicks a spring

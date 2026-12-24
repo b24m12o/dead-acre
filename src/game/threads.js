@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The dawn after: what your people say about the night there was. One of them lost, another says so, in their own voice
 // (bark-lines.js, THREAD_LINES.mourn). Otherwise the truest thing about it (you nearly died; you got one of them back up,
 // and they say it themselves; a boss dead; nobody touched), or nothing much, in their own words.

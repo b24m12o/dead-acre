@@ -1,10 +1,10 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The build. Bundles src/ (starting at src/index.js) and writes:
 //   dist/game.js          the game, minified. It adds its own page markup and styles, and loads its art,
 //                         voices and sounds from ../assets next to itself, so a page only needs one script tag
 //   dist/style.css        the styles, minified (fonts load from assets/fonts)
 //   index.html            a page that plays dist/game.js (GitHub Pages)
-//   build/dead-acre.html  everything in one file, assets embedded (the claude.ai version)
+//   build/the-first-dead.html  everything in one file, assets embedded (the claude.ai version)
 // Run: npm install, then npm run build
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -17,7 +17,7 @@ const wr = (p, t) => {
 };
 const b64 = p => readFileSync(join(ROOT, p)).toString('base64');
 const NOTICE =
-  '/*! Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. No permission is granted to copy, modify, distribute or reuse this code or its assets, in whole or in part. */';
+  '/*! The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. No permission is granted to copy, modify, distribute or reuse this code or its assets, in whole or in part. */';
 
 const css = strip(rd('css/style.css')),
   markup = strip(rd('src/markup.html')),
@@ -58,7 +58,7 @@ const cssFull = css
   .replace('url(../assets/title.avif)', 'url(data:image/avif;base64,' + b64('assets/title.avif') + ')'); // (the loading screen's still)
 const full = await bundle();
 wr(
-  'build/dead-acre.html',
+  'build/the-first-dead.html',
   `${head}\n<style>${cssFull}</style>\n\n${markup}\n<script>window.__DA_DATA = ${JSON.stringify(data)};</script>\n<script>\n${full}</script>\n`
 );
 
@@ -81,7 +81,7 @@ wr(
 console.log(
   'dist/game.js',
   Buffer.byteLength(boot) + NOTICE.length,
-  'bytes; build/dead-acre.html',
+  'bytes; build/the-first-dead.html',
   Buffer.byteLength(full) + JSON.stringify(data).length,
   'bytes; pack',
   pack.v

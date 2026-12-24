@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Every boss's entrance, from a few spots on its own campaign map: it never just appears in the open (it comes on from
 // off the screen, or out of something you see it come out of: the street it tears open, a crypt's door, the
 // hospital's), and once it's out it is in the middle of the shot and in plain sight: no roof, wall or tree over it

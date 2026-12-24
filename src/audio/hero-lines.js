@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What you say out loud. Each of the three has their own way of saying the same few things: the Soldier clipped and
 // by the book, the Deputy dry and stubborn, the Gunslinger never quite serious. tools/voices/hero.py reads this file
 // and records every line into the voice bundle (speaker codes Pranger, Pbreacher, Pgrenadier), so a line here must

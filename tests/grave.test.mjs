@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The Gravekeeper's own fight (actors/grave-pits.js): open graves dug as his night falls, out of sight. Seeing, he goes
 // round them; blind (the lantern smashed) he walks at the gunfire and into one, is hit harder down there, keeps to
 // it through a turn of the fight, and hauls himself out; the grave caves in behind him.

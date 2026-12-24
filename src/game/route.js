@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The campaign's road: every stop on the way from Dead Acre to the hospital, the last night spent at each, how you
 // leave it (on foot along the road, or in the back of a convoy truck), and which nights bring a boss or a horde.
 // Plain data, so the wave and night code can read it without pulling in the journey itself (journey.js).

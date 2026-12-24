@@ -1,4 +1,4 @@
-/* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
+/* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // How things are drawn: every gun on the weapon wheel has its picture made from its own model, all in one piece and
 // inside its frame; every piece of street furniture, and what the survivors wear on their heads, has its model; and a
 // street full of all of it, knocked over and torn apart, comes out with nothing blown out to white or black.
