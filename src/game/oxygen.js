@@ -274,7 +274,7 @@ export function oxyMarks() {
     const d = Math.hypot(GS.P.x - o.x, GS.P.y - o.y);
     if (o.st === 'up' && d < bd) {
       bd = d;
-      best = { x: o.x, y: o.y - 22, low: true, col: '#8fe0a8', label: 'OXYGEN · SHOOT IT' };
+      best = { x: o.x, y: o.y - 22, low: true, col: '#8fe0a8', label: 'OXYGEN · SHOOT IT AT THEM' };
     }
   }
   return best ? [best] : [];

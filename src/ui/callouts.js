@@ -101,6 +101,7 @@ export const inFight = () => GS.state === 'play' && !!GS.nightLive && !GS.nightD
 const LINE_LOW = /^(Challenge complete|\d+ kills in a row)$/,
   LINE_WAIT = 14; // seconds a line is still worth reading after it was sent
 let lineT = 0,
+  lineAt = 0,
   lineQ = [],
   line = null;
 const lineUp = () => !!line && $('ticker').classList.contains('show');
@@ -142,6 +143,7 @@ function lineShow(e) {
   const el = $('ticker');
   line = e;
   e.up = 0;
+  lineAt = Date.now();
   el.innerHTML = e.sub ? `<b>${e.t}</b> · ${e.sub}` : `<b>${e.t}</b>`;
   el.classList.remove('show');
   // up over the radio when a voice is on and they'd overlap (narrower than about 1600 px, the radio's box and the
@@ -164,6 +166,10 @@ function lineTick() {
     line = null;
     return;
   }
+  // by the clock, not by the call: on a machine that can hardly keep up the calls come late, and a line stayed for ages
+  const now = Date.now(),
+    dt = clamp((now - lineAt) / 1000, 0, 1);
+  lineAt = now;
   if (GS.state !== 'play' && GS.state !== 'wheel') {
     if (GS.state === 'over' || GS.state === 'won' || GS.state === 'menu') {
       lineQ = []; // (the run is over)
@@ -171,7 +177,7 @@ function lineTick() {
     }
     return;
   }
-  line.up += 0.2;
+  line.up += dt;
   const night = !!GS.nightLive && !GS.nightDone;
   lineQ = lineQ.filter(q => q.keep || (GS.time - q.at < LINE_WAIT && q.live === night));
   if (lineQ.length && line.up >= line.min) {
