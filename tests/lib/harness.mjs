@@ -74,6 +74,12 @@ const hash = s => {
 };
 const SEEDED = `{ let s = 1; window.__seed = n => { s = n >>> 0; };
   Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }`;
+// A game stepped by hand has its own clock too, once it's up: it goes by the game's time, not by how quick the machine is
+// (the game asks it how long since it last grunted, or tried a door; on the real clock, two runs from one seed part
+// ways at the first grunt). A test that times the machine itself asks __now()
+const CLOCK = `{ const real = performance.now.bind(performance); let t = 1e6, g = 0; window.__now = real;
+  window.__clock = time => { window.__clock = null; performance.now = () => { const n = time(); if (n > g) t += (n - g) * 1000; g = n; return (t += 0.02); };
+    window.__later = ms => (t += ms); }; }`;
 // Nothing is put on the screen: every call up to the drawing itself is made, but the software graphics card, which
 // takes most of a test's time, isn't asked to fill in the pixels or handed the pictures to do it with, nor the browser to put the page together (it is
 // see-through: everything on it still has its place and its words). Reading them back would then prove nothing, so a
@@ -91,8 +97,9 @@ const UNDRAWN = `new MutationObserver((_, o) => {
     return rd.apply(this, a); }; }`;
 // opens the game at its menu; ev(code) runs code inside the game's own scope.
 // noFrames: the game's own frames don't run, the test steps it by hand. Under the runner such a game isn't drawn
-// either, unless the test asks for it (draw: true) because it looks at the picture
-export async function openGame(b, { noFrames = false, draw = false } = {}) {
+// either, unless the test asks for it (draw: true) because it looks at the picture. draw: false with its frames
+// running: they come as they would on a player's machine, not as slowly as software can draw them
+export async function openGame(b, { noFrames = false, draw = !noFrames } = {}) {
   const pg = await b.newPage({ viewport: { width: 1132, height: 692 } }),
     errs = [],
     seeded = b.seed !== undefined;
@@ -100,7 +107,8 @@ export async function openGame(b, { noFrames = false, draw = false } = {}) {
   pg.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 600)));
   if (noFrames) await pg.addInitScript('window.requestAnimationFrame = () => 0;');
   if (seeded) await pg.addInitScript(SEEDED);
-  if (seeded && noFrames && !draw && !b.draw) await pg.addInitScript(UNDRAWN);
+  if (seeded && noFrames) await pg.addInitScript(CLOCK);
+  if (seeded && !draw && !(noFrames && b.draw)) await pg.addInitScript(UNDRAWN);
   await pg.goto('file://' + (await testPage()));
   await pg.waitForSelector('#menu:not([hidden])', { timeout: 600000 });
   // each step draws its chance afresh from the seed and its own code: how long the page took to load, or how often it
@@ -111,11 +119,12 @@ export async function openGame(b, { noFrames = false, draw = false } = {}) {
     const n = nth.get(code) || 0;
     nth.set(code, n + 1);
     return pg.evaluate(
-      ([c, s]) => (globalThis.__seed(s), globalThis.__eval(c)),
+      ([c, s]) => (globalThis.__seed(s), globalThis.__later?.(1000), globalThis.__eval(c)),
       [code, hash(`${b.seed} ${n} ${code}`)]
     );
   };
   await ev(readFileSync(join(ROOT, 'tests/lib/hooks.js'), 'utf8') + ';1');
+  if (seeded && noFrames) await ev('__clock(() => GS.time || 0), 1');
   if (b.cover) await record(b, pg);
   return { pg, errs, ev };
 }

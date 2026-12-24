@@ -11,7 +11,7 @@ import { objKey, objName } from './objectives.js';
 import { RADIO, radio } from '../audio/radio.js';
 import { siegeText } from './siege.js';
 import { rideKills } from './evac-ride.js';
-import { TRAITS, rollBud } from '../actors/backups.js';
+import { TRAITS, getUp, rollBud } from '../actors/backups.js';
 export const OBJ_TIP = {
   hale: 'Reach Dr. Hale, then keep her alive till dawn. She joins as your medic',
   relay: 'Keep the dead off the relay generator till dawn',
@@ -108,8 +108,7 @@ export function finishObjective(ok, why) {
       // the survivor you kept alive joins your backup (3 at most); a downed one is patched up by the newcomer
       for (const b of GS.buddies)
         if (b.down > 0) {
-          b.down = 0;
-          b.rev = 0;
+          getUp(b);
           b.hp = b.max * 0.5;
           b.inv = 1.2;
         } // the survivor helps your downed people up first
@@ -166,9 +165,9 @@ export function finishObjective(ok, why) {
       GS.obj.civ = []; // the rest go off to the convoy
     } // the ones you kept alive: scrap and thanks, and one who stays to fight
     radio(
-      objKey() === 'hale' && !GS.obj.joined
-        ? 'Hale made it to the trucks. I could kiss you, nine.'
-        : (GS.RUN.voice === 'Hawk' && RADIO.okHawk[objKey()]) || RADIO.ok[objKey()],
+      (!GS.obj.joined && RADIO.okFull[objKey()]) ||
+        (GS.RUN.voice === 'Hawk' && RADIO.okHawk[objKey()]) ||
+        RADIO.ok[objKey()],
       null,
       2
     );

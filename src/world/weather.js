@@ -3,7 +3,7 @@ import { GS } from '../core/gs.js';
 import { TAU, d2, lerp, rand } from '../core/util.js';
 import { opt } from '../core/settings.js';
 import { ui } from '../render/gl.js';
-import { VH, VW, quad, setH, viewH, viewW } from '../render/sprites.js';
+import { VH, VW, quad, setH, softly, viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { AC, noise } from '../audio/audio.js';
 import { ring, sparks } from '../render/effects.js';
@@ -178,6 +178,9 @@ export function drawFog(k = 1) {
   const dense = k * Math.max(GS.FOGB, GS.ev === 'fog' ? 1 : GS.RUN.district === 'cemetery' ? 0.45 : 0.16);
   if (!dense) return;
   setH(0);
+  softly(() => mist(dense));
+}
+function mist(dense) {
   for (let i = 0; i < 9; i++) {
     const ox = ((GS.time * (8 + i * 2) + i * 517) % (viewW + 700)) - 350,
       oy = ((i * 211 + Math.sin(GS.time * 0.1 + i) * 60) % (viewH + 300)) - 150;

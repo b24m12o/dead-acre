@@ -20,7 +20,7 @@ import { STOPS } from '../game/route.js';
 import { HLOOK, blow } from '../render/draw-player.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { makeNoise } from '../game/noise.js';
-import { radio } from '../audio/radio.js';
+import { RADIO, radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
 import { HELP, tending } from './posts.js';
 import { night } from './bonds.js';
@@ -431,9 +431,78 @@ function hitOn(s, e) {
     one = GS.buddies.some(b => b !== s && b.down > 0);
   return s.max * k * (one ? 0.5 : 1);
 }
+// standing still beside someone who's down, you're beside them, not on them: a step off, if you stopped on top of them
+function offBody(s, p, dt) {
+  const B = s._bodyAt;
+  if (!B || Math.hypot(p.vx || 0, p.vy || 0) > 20) return;
+  const ux = B[2] - B[0],
+    uy = B[3] - B[1],
+    u = clamp(((p.x - B[0]) * ux + (p.y - B[1]) * uy) / (ux * ux + uy * uy || 1), 0, 1),
+    back = s._sit?.back || [0, 0];
+  let gx = 0,
+    gy = 0;
+  // off all of them, and clear of where they'll stand
+  for (const [x, y, r] of [
+    [B[0] + ux * u, B[1] + uy * u, 17],
+    [s.x + back[0], s.y + back[1], 27],
+  ]) {
+    const dx = p.x - x,
+      dy = p.y - y,
+      d = Math.hypot(dx, dy) || 1;
+    if (d < r) {
+      gx += (dx / d) * (r - d);
+      gy += (dy / d) * (r - d);
+    }
+  }
+  const l = Math.hypot(gx, gy);
+  if (l < 0.05) return;
+  const g = Math.min(l, 45 * dt) / l;
+  p.x += gx * g;
+  p.y += gy * g;
+  // (never out of reach of them)
+  const out = Math.hypot(p.x - s.x, p.y - s.y) / (HELP - 3);
+  if (out > 1) {
+    p.x = s.x + (p.x - s.x) / out;
+    p.y = s.y + (p.y - s.y) / out;
+  }
+  collide(p);
+}
+// up off the ground: as long as it takes them to stand, from sitting up if they'd been helped to
+export function getUp(s) {
+  const S = s._sit;
+  s.down = 0;
+  s.rev = 0;
+  s.upT = S && S.w > 0.9 && S.g > 0.7 ? 0.85 : 1.2;
+  if (S && S.back && !S.moved && GS.time - (S.t ?? -9) < 0.1) {
+    // (they fell back from where they stood: it's where they lie that they get up from)
+    s.x += S.back[0];
+    s.y += S.back[1];
+    if (s._lgX !== undefined) {
+      // (it isn't a step they take: fig3d.js)
+      s._lgX += S.back[0];
+      s._lgY += S.back[1];
+    }
+    S.moved = true;
+  }
+}
 export function buddyHurt(s, p, dt) {
   s.inv = Math.max(0, (s.inv || 0) - dt);
   s.hurt = Math.max(0, (s.hurt || 0) - dt);
+  if (s.upT > 0 && !(s.down > 0)) {
+    // being pulled to their feet: they're going nowhere, nor shooting, till they stand (and not up into you)
+    s.upT -= dt;
+    s.kneel = Math.max(0, (s.kneel || 0) - 2.6 * dt); // (the medic, up with whoever they've got up)
+    s.cvx = s.cvy = s.strideAmp = 0;
+    const dx = s.x - p.x,
+      dy = s.y - p.y,
+      d = Math.hypot(dx, dy) || 1;
+    if (d < 34 * GK) {
+      s.x += (dx / d) * Math.min(34 * GK - d, 24 * dt);
+      s.y += (dy / d) * Math.min(34 * GK - d, 24 * dt);
+      collide(s);
+    }
+    return true;
+  }
   if (!(s.down > 0)) {
     let near = false,
       crowd = 0;
@@ -480,8 +549,17 @@ export function buddyHurt(s, p, dt) {
     return false;
   }
   s.down -= dt;
-  const close = d2(p.x, p.y, s.x, s.y) < HELP * HELP && p.hp > 0 && !p.ride;
-  const med = tending(s); // the medic has come over and is down beside them (posts.js)
+  // (they have to have hit the ground first)
+  const fell = (s.downMax || 18) - s.down > 0.9,
+    close = fell && d2(p.x, p.y, s.x, s.y) < HELP * HELP && p.hp > 0 && !p.ride;
+  const med = fell && tending(s); // the medic has come over and is down beside them (posts.js)
+  if (close || (med && s.rev > 0.4)) {
+    // whose hand they get up by (fig3d.js: helping, sitUp)
+    s.by = close ? p : med;
+    s.by.aid = s;
+    s.helpT = GS.time;
+  }
+  if (close) offBody(s, p, dt);
   const bk = 1;
   s.rev = close ? s.rev + dt * bk : med ? s.rev + dt * 0.6 * bk : s.rev; // what you put in stays; the medic works on them too
   if (close && thr('revtick', 400)) tone(660 + s.rev * 200, 0.05, 'sine', 0.025);
@@ -491,10 +569,13 @@ export function buddyHurt(s, p, dt) {
     if (!bark(s, 'down')) playR(budKey(s, 'Help'), urg ? 0.3 : 0.24, s.x, s.y, urg ? 1.05 : 1);
   } /* a downed backup shouts for help from where they lie, faster as they bleed out */
   if (s.rev >= 1) {
-    s.down = 0;
-    s.rev = 0;
+    getUp(s);
     s.hp = s.max * 0.5;
     s.inv = 1.2;
+    if (med && !close) {
+      med.task = null;
+      med.upT = 0.6;
+    }
     if (close) {
       s.owe = true; // you did that: they won't forget it (bonds.js)
       night().up = s;
@@ -502,7 +583,7 @@ export function buddyHurt(s, p, dt) {
     floatText(s.x, s.y - 40, 'Back on their feet', '#8ef0b8', 15);
     sfx.ammo();
     bark(s, 'up', 0.5);
-    return false;
+    return true;
   }
   if (s.down <= 0) {
     // bled out
@@ -520,13 +601,15 @@ export function buddyHurt(s, p, dt) {
     S.buddy = Math.max(0, S.buddy - 1);
     if ((LV.buddy || 0) > 0) LV.buddy--;
     pool(s.x, s.y, 1.6, BLOOD);
-    radio(
-      pick([
-        'We heard. Nothing you could do, nine. Keep moving.',
-        'Lost one of yours? Copy. Keep the rest close.',
-        'They did not make it. Eyes up, nine.',
-      ])
-    );
+    if (s.nm === 'Dr. Hale')
+      radio(RADIO.fail.hale, null, 2); // (theirs before she was yours)
+    else
+      radio(
+        pick([
+          'We heard. Nothing you could do, nine. Keep moving.',
+          GS.buddies.length ? 'Lost one of yours? Copy. Keep the rest close.' : 'They did not make it. Eyes up, nine.',
+        ])
+      );
     showStreak(
       s.nm ? `${s.nm} is dead` : "They didn't make it",
       s.nm ? fallenSub(far) : 'You lost one of your backup',
@@ -541,7 +624,7 @@ export function buddyHurt(s, p, dt) {
   s.recoil = Math.max(0, (s.recoil || 0) - dt * 40 * GK);
   s.aimA = s.aim;
   s.bodyA += angDiff(s.bodyA, s.aim) * damp(6, dt);
-  buddyShoot(s, dt, 2);
+  if (!(GS.time - (s.helpT ?? -9) < 0.15)) buddyShoot(s, dt, 2); // (not while they're being got up)
   return true;
 }
 // a buddy lost behind walls rejoins from just off screen behind you, on ground with a short walk in; failing that, close behind you
