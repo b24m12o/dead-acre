@@ -62,7 +62,7 @@ export async function run(b) {
     const door2 = GS.buddies.filter(s => s.task && s.task.k === 'post'); out.posts = door2.map(at);
     out.facing = door2.every(s => Math.sin(s.task.face) >= -0.01);
     out.you2 = P.cans || 0;
-    let k = 0; out.set = 0; while (T.dry && k++ < 900) { fr(); if (T.row && !out.set) { out.set = T.row.cans.length; out.after = [P, ...GS.buddies].reduce((n, s) => n + (s.cans || 0), 0); const S = T.row.cans.flatMap(q => [q.full, q.out]); out.apartC = Math.min(...S.flatMap((a, i) => S.slice(i + 1).map(b => Math.hypot(a[0] - b[0], a[1] - b[1])))); } } out.fuelled = !T.dry; out.took = k + 150 + w0; out.n = T.cans.length;
+    let k = 0; out.set = 0; while (T.dry && k++ < 900) { fr(); if (T.row && !out.set) { out.set = T.row.cans.length; out.after = [P, ...GS.buddies].reduce((n, s) => n + (s.cans || 0), 0); const S = T.row.cans.map(q => q.at); out.apartC = Math.min(...S.flatMap((a, i) => S.slice(i + 1).map(b => Math.hypot(a[0] - b[0], a[1] - b[1])))); } } out.fuelled = !T.dry; out.took = k + 150 + w0; out.n = T.cans.length;
     // the height he stands at on the ride: the roof's, all along it, not what's under it
     { const c = { veh3d: 'v_truck' }; out.roof = 1e9; for (let u = -56; u <= 0; u += 4) for (let v = -16; v <= 16; v += 4) out.roof = Math.min(out.roof, carTop(c, u, v)); }
     // and it comes out past you, not with you on its nose
