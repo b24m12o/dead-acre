@@ -3,6 +3,7 @@ import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
 import { clamp, d2 } from '../core/util.js';
 import { gl } from '../render/gl.js';
+import { RIG_NOSE } from '../game/truck-dims.js';
 import { MH, MW, TILE, TRAD, WH, WW, cars, grid, isWall, ttype } from './map.js';
 export function texFromCanvas(c, mip, premul = true) {
   const t = gl.createTexture();
@@ -130,8 +131,9 @@ function inCar(c, x, y) {
     ca = Math.cos(c.a),
     sa = Math.sin(c.a),
     dx = x - c.x,
-    dy = y - c.y;
-  return [dx * ca + dy * sa, -dx * sa + dy * ca, hl, hw, ca, sa];
+    dy = y - c.y,
+    n = c.rig ? RIG_NOSE / 2 : 0; // (the ram on its nose)
+  return [dx * ca + dy * sa - n, -dx * sa + dy * ca, hl + n, hw, ca, sa];
 }
 export function inCarPt(x, y, pad = 0) {
   const L = carsNear(Math.floor(x / TILE), Math.floor(y / TILE));

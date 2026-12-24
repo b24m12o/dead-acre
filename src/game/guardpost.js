@@ -238,7 +238,8 @@ export function tickGuard(dt) {
   } else K.still = 0;
   // his hands to its grips, and off them
   K.k = clamp((K.k || 0) + (K.on ? dt : -dt) * 5, 0, 1);
-  P.hmg = K.k > 0 ? K : null;
+  if (K.k > 0) P.hmg = K;
+  else if (P.hmg === K) P.hmg = null; // (the truck's gun is his too: truckgun.js)
   // a fresh belt laid in
   if (K.on && K.rounds <= 0 && K.carry > 0) {
     if (!(K.load > 0)) {
@@ -417,14 +418,18 @@ export function guardMarks() {
 const GUNE = { id: 20600 };
 function drawGun50(K) {
   drawStreet3D('hmgst', K.x, K.y, 0, 1, 0, 0, 0, 0, 'hmgst');
+  drawHmg(K, GUNE, 0);
+}
+// the gun itself, on its pin, z0 up off the street (the truck's stands on its roof: truckgun.js)
+export function drawHmg(K, key, z0) {
   const j = K.kick * 1.6,
     c = Math.cos(K.a),
     s = Math.sin(K.a);
-  drawPick3D(GUNE, 'st_hmg', pickTurn(K.a), K.x - c * j, K.y - s * j, HMG.pin, 1, 1, GS.gA ?? 1, 9999);
+  drawPick3D(key, 'st_hmg', pickTurn(K.a), K.x - c * j, K.y - s * j, z0 + HMG.pin, 1, 1, GS.gA ?? 1, 9999);
   if (GS.SHMODE || !(K.k > 0)) return;
   const [x, y] = gunLamp(K);
-  setH(26);
-  quad(R.glow, x, y - 26 * TILT, 0, 0.13, 0.13, 0, 0, 0, 0, 1.6 * K.k, 1.5 * K.k, 1.2 * K.k, 0); // the lamp's glass
+  setH(z0 + 26);
+  quad(R.glow, x, y - (z0 + 26) * TILT, 0, 0.13, 0.13, 0, 0, 0, 0, 1.6 * K.k, 1.5 * K.k, 1.2 * K.k, 0); // the lamp's glass
 }
 // the searchlight clamped to its side, lit while you're at it (render.js)
 export const gunLamp = K => {

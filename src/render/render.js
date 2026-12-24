@@ -1271,24 +1271,25 @@ export function render() {
     if (fk <= 0) continue;
     addLight(f.x, f.y, 300 * fk, 1.25 * fk, 0.6 * fk, 0.2 * fk);
   }
+  // the Guard's gun, and the truck's, have a searchlight on them: a long narrow beam down the barrel, as far as the gun
+  // is any use
+  if (GS.P && GS.state !== 'over' && GS.P.hmg && GS.P.hmg.k > 0) {
+    const K = GS.P.hmg,
+      hg = K.k,
+      [lx, ly] = gunLamp(K);
+    addLight(lx, ly, 1050, 4.4 * hg, 4.2 * hg, 3.6 * hg, K.a, 0.955);
+  }
   if (GS.P && GS.state !== 'over' && !GS.P.ride) {
     // (aboard the chopper, its searchlight is your light: markers.js)
     GS.FLX = GS.P.x + Math.cos(GS.P.aimA) * 8 * GK;
     GS.FLY = GS.P.y + Math.sin(GS.P.aimA) * 8 * GK;
     const own = 1 - (GS.P._onGun || 0), // (up on the truck, taking its gun: your own light goes out)
       bk = beamK() * own,
-      hg = GS.P.hmg ? GS.P.hmg.k : 0,
       ba = beamA();
     // the torch: 16 m of street in a spill as wide as a street lamp's light is bright, and in the middle of it a hot
     // core, so the beam reads as yours against the lamps and the moon. FLASH.k: how bright (render tests)
     addLight(GS.FLX, GS.FLY, 620 * GK * 1.3, 1.05 * FLASH.k * bk, 1.0 * FLASH.k * bk, 0.84 * FLASH.k * bk, ba, 0.86);
     addLight(GS.FLX, GS.FLY, 620 * GK * 1.05, 0.7 * FLASH.k * bk, 0.68 * FLASH.k * bk, 0.6 * FLASH.k * bk, ba, 0.95);
-    // the Guard's gun has a searchlight on it: a long narrow beam down the barrel, as far as the gun is any use
-    if (hg > 0) {
-      const K = GS.P.hmg,
-        [lx, ly] = gunLamp(K);
-      addLight(lx, ly, 1050, 4.4 * hg, 4.2 * hg, 3.6 * hg, K.a, 0.955);
-    }
     addLight(
       GS.P.x,
       GS.P.y,

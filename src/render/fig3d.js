@@ -10,7 +10,6 @@ import { unpackMesh } from './meshpack.js';
 import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { CLING } from '../game/truck-dims.js';
-import { PICK, gunSpot } from './ladder.js';
 import { WRIST, handAlong, handBones, handOn } from './hands.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
@@ -287,13 +286,16 @@ void main(){
   else if(reg==40) c=burnt(p,n);
   else if(reg==41) c=vec3(0.6,0.6,0.58);
   else if(reg==44) c=vec3(0.06,0.12,0.55);
+  else if(reg==57) c=vec3(0.25,0.265,0.17); // the truck you leave by: its olive paint, bare steel plate, plate in red primer
+  else if(reg==58) c=vec3(0.235,0.23,0.225);
+  else if(reg==59) c=vec3(0.3,0.13,0.085);
   else if(reg==45) c=vec3(0.3,0.17,0.09); // a gun's walnut
   else if(reg==55) c=vec3(0.36,0.34,0.1); // bile, through skin stretched thin
   else if(reg==99||reg==98||reg==56){ c=vec3(float((aC>>11)&31u)/31.0,float((aC>>5)&63u)/63.0,float(aC&31u)/31.0); c*=c; } // its own colour (a thing to pick up: tools/mesh/pickups.mjs; 98, old stone: graves.mjs; 56, bone and horn: abomination.mjs)
   else if(reg==17) c=TI.w<-0.5?vec3(0.3,0.1,0.08):SK.rgb*vec3(1.08,0.96,0.7); // raw flesh (on a dog), or swollen, stretched and veined
   vC=c*TI.rgb; vS=shirt; vF=vec3(TI.w,X6.z,float(reg)+0.5); // (its shirt's pattern, its head's style, what this corner is)
   bool hd=aB.x==uHB&&aW.x>0.5; // on the head
-  float gloss=reg==31?1.0:reg==30||reg==36||reg==39?0.55:reg==38||reg==41?0.35:reg==99?0.3:0.0; // a car's paint and glass catch the sky
+  float gloss=reg==31?1.0:reg==30||reg==36||reg==39?0.55:reg==38||reg==41||reg>=57&&reg<=59?0.35:reg==99?0.3:0.0; // a car's paint and glass catch the sky
   if(reg==25) gloss=0.45; // a gun's steel: its edges catch the sky as metal does
   vM=vec4(reg==5||reg==9||reg==10?1.0:0.0, hd&&reg==1?1.0:0.0, reg>=30||reg==25?gloss:hd&&reg==0?1.0:0.0, reg==12?1.0:reg==34?X7.w:reg==55?X7.w*(0.12+0.38*u):reg==35?X7.w*0.45:0.0); // trousers, scalp, face (a car's gloss), eyes (a car's lamps, lit)
   vE=X7.xyz; vH=HA.rgb; vSk=SK.rgb;`
@@ -456,13 +458,13 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
   if(bare) skin=true;
   if(R==10&&vM.x>0.5&&distance(vC,vSk)<0.02) skin=true; // (a bare shin)
   float seam=0.0; vec2 gl=vec2(0.0);
-  if(car==1&&uCd.w>0.5&&R!=99){ int R0=R; float sk=uCd.w>1.5?1.9:0.0; if(R==40||R==32&&sk>0.0) R0=30; R=coach(R0==40?30:R0,vec3(p.xy,p.z+sk),normalize(vec3(vH.x*vN.x+vH.y*vN.y,vH.x*vN.y-vH.y*vN.x,vN.z)),px,seed,seam,gl);
+  if(car==1&&uCd.w>0.5&&R<57){ int R0=R; float sk=uCd.w>1.5?1.9:0.0; if(R==40||R==32&&sk>0.0) R0=30; R=coach(R0==40?30:R0,vec3(p.xy,p.z+sk),normalize(vec3(vH.x*vN.x+vH.y*vN.y,vH.x*vN.y-vH.y*vN.x,vN.z)),px,seed,seam,gl);
     if(sk>0.0){ // burnt out: holes where the glass was, rust and ash all over
       if(R==31){ c=vec3(0.012,0.011,0.01)+0.03*smoothstep(0.55,0.75,v3(p*0.35+w)); sp=0.05; rk=0.02; return; }
       float a=v3(p*0.12+w)*0.6+v3(p*0.5+w)*0.4; c=mix(vec3(0.25,0.13,0.075),vec3(0.36,0.33,0.3),smoothstep(0.5,0.68,a)); c=mix(c,vec3(0.05,0.045,0.04),clamp(smoothstep(0.5,0.3,a)+seam*0.5+smoothstep(13.0,4.0,p.z)*0.6,0.0,0.9));
       if(R==32) c*=0.35; float fl=v3(p*1.6+w); c*=0.75+0.5*fl; h=fl*0.16*fd(1.6,px)+(v3(p*0.2+w)-0.5)*0.9; sp=0.08; rk=0.1; return; }
     if(R==31) c=vec3(0.02,0.026,0.032); else if(R==32&&R0!=32) c=vec3(0.018); else if(R==41) c=vec3(0.62,0.62,0.56); else if(R==38&&R0!=38) c=vec3(0.3,0.31,0.32); else if(R==30&&R0!=30) c=vSk; }
-  if(car==1&&(R==30||R==36||R==39||R==41||R==38||R==40)){ // a car's skin: dust along its flanks, chalked and scratched paint, rust coming through
+  if(car==1&&(R==30||R==36||R==39||R==41||R==38||R==40||R>=57&&R<=59)){ // a car's skin: dust along its flanks, chalked and scratched paint, rust coming through
     c*=0.88+0.2*fbm(p.xy*0.06+p.z*0.05+seed);
     float n1=v3(p*0.16+w), n2=v3(p*0.9+w), low=smoothstep(14.0,3.0,p.z);
     float n3=v3(p*0.33+w*1.6), old=hsh(seed+2.0), rust=smoothstep(0.66,0.8,n1*0.42+n3*0.3+n2*0.28+low*0.14+seam*0.13+0.14*(old-0.72))*(R==40?0.0:1.0);
@@ -472,6 +474,7 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
     c=mix(c,c*0.42+vec3(0.035,0.03,0.022),low*(0.35+0.4*n2)); // road dirt
     c=mix(c,c*0.72,seam*0.55); c=mix(c,rc,rust*0.8); h=-seam*0.1+rust*0.12+(n2-0.5)*0.08*fd(1.0,px)*rust+(v3(p*0.13+w*2.0)-0.5)*0.7; // a dent here and there
     float run=smoothstep(0.62,0.8,v3(vec3(p.x*0.8,p.y*0.8,p.z*0.1)+w))*smoothstep(0.75,0.35,abs(normalize(vN).z)); c=mix(c,c*0.6,run*0.5); // streaks down its sides
+    if(R==58&&p.x>60.0) c=mix(c,vec3(0.13,0.016,0.012),0.85*smoothstep(0.5,0.66,v3(p*0.24+w*2.0)*0.6+n2*0.4)); // what its ram has been through
     sp=mix(0.72,0.16,max(rust,low*0.6)); rk=0.3; return; }
   if(R==31){ // glass, dusty at its edges, a crack across it now and then
     float d=fbm(p.xy*0.16+seed); c=mix(c,vec3(0.22,0.21,0.19),smoothstep(0.5,0.95,d)*0.28);
@@ -1816,8 +1819,13 @@ function poseZombie(e, D, o) {
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)
+<<<<<<< HEAD
   D.set([e.x, e.y + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
   const ice = e.cold > 0 ? 0.88 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
+=======
+  D.set([e.x, eyeY(e) + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
+  const ice = e.cold > 0 ? 0.62 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
+>>>>>>> origin/main
     rime = (c, k, w) => (ice ? c * k + (w - c * k) * ice : c * k);
   D.set([rime(sk[0], 0.86, 1.1), rime(sk[1], 0.86, 1.22), rime(sk[2], 0.86, 1.32), bald ? 0 : 1], q + 4);
   D.set([rime(shc[0], tc[0], 1), rime(shc[1], tc[1], 1.12), rime(shc[2], tc[2], 1.24), slv], q + 8);
@@ -2097,7 +2105,7 @@ function poseDog(e, D, o) {
     fur = FURS[Math.floor(hsh(id, 63) * FURS.length)],
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fls = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0;
-  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([e.x, eyeY(e) + 40, fade, fls], q);
   D.set([fur[0], fur[1], fur[2], 1], q + 4);
   D.set([fur[0], fur[1], fur[2], -1], q + 8);
   D.set([fur[0], fur[1], fur[2], 1.1], q + 12);
@@ -2390,7 +2398,7 @@ function poseBeast(e, D, o) {
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
     hide = [0.4, 0.3, 0.205];
-  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([e.x, eyeY(e) + 40, fade, fls], q);
   D.set([hide[0], hide[1], hide[2], 1], q + 4);
   D.set([hide[0], hide[1], hide[2], -1], q + 8);
   D.set([hide[0], hide[1], hide[2], 1.1], q + 12);
@@ -2670,7 +2678,7 @@ function poseMany(e, D, o) {
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
     sk = [0.6, 0.62, 0.52];
-  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([e.x, eyeY(e) + 40, fade, fls], q);
   D.set([sk[0], sk[1], sk[2], 1], q + 4);
   D.set([sk[0], sk[1], sk[2], -1], q + 8);
   D.set([sk[0], sk[1], sk[2], 1.1], q + 12);
@@ -2713,7 +2721,7 @@ function poseAbom(e, D, o) {
     fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0,
     q = o + NB * 12,
     ey = dead ? 0 : e.ph === 2 ? 1.1 : 0.62;
-  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([e.x, eyeY(e) + 40, fade, fls], q);
   D.set([0.6, 0.53, 0.475, 1], q + 4);
   D.set([0.6, 0.53, 0.475, -1], q + 8);
   D.set([0.6, 0.53, 0.475, 1.1], q + 12);
@@ -2759,7 +2767,7 @@ function poseEgg(e, D, o) {
   const q = o + NB * 12,
     fade = dead ? clamp(((e.keep || 0.55) - e.dying) / 1.5, 0, 1) : 1,
     fls = e.flash > 0 && !dead ? 0.1 * Math.min(1, e.flash / 0.05) : 0;
-  D.set([e.x, e.y + 40, fade, fls], q);
+  D.set([e.x, eyeY(e) + 40, fade, fls], q);
   D.set([0.6, 0.47, 0.42, 0], q + 4); // pale and fleshy
   D.set([0.6, 0.55, 0.35, -1], q + 8);
   D.set([0.6, 0.55, 0.35, 1.1], q + 12);
@@ -2770,9 +2778,7 @@ function poseEgg(e, D, o) {
 }
 // ---------- you (and the survivors with you): legs on their own heading, the body turned to the aim, the gun in both hands ----------
 // which of the guns' models a gun is drawn with
-// the gun in his hands: on the truck, its machine gun (as the picture had it), not his own
-const truckGun = p => p.ride === 'truck' || p._onGun >= PICK;
-export const heldGun = p => (p ? (truckGun(p) ? 'lmg' : inHands(p)) : '');
+export const heldGun = p => (p ? inHands(p) : '');
 // changing guns (yours): the one in your hands goes to its place on you (AWAY) and only then is the other drawn from
 // its own, in SWAP.t seconds: put away by the time u gets to off, the hand on the other by on, that one up by the end.
 // p._sw: { t, from, to; si, sj: the places on your back they go to and come from }
@@ -2797,7 +2803,7 @@ function slings(p) {
     const was = p._gunWas;
     p._gunWas = p.gun;
     if (p._sw) stow(p); // (changed again before the last change was done)
-    if (was && p.swap > 0 && !(p._slg > 0) && !truckGun(p)) {
+    if (was && p.swap > 0 && !(p._slg > 0)) {
       const sj = L.indexOf(p.gun),
         free = L.indexOf(null);
       p._sw = { t: GS.time, from: was, to: p.gun, si: free >= 0 ? free : sj >= 0 ? sj : 0, sj };
@@ -3471,15 +3477,6 @@ function heroArms(p, D, o, C) {
     G = lerp3(G, sub(at, W(H.fore)), gw);
   }
   if (TK) G = lerp3(G, add(Jc, mv(Rc, sc3([6.2, 3.4, -5.5], k))), tuck);
-  // the truck's gun, up off its roof where it lies (journey.js: p._onGun): his hands down to it, and up with it
-  const S = p._onGun > 0 && !p.ride && GS.truck ? gunSpot(GS.truck) : null,
-    Sat = S && [S.x, S.y, S.z - C.up],
-    SR = S && Rz(S.a);
-  if (S && truckGun(p)) {
-    const w = lyS(PICK, 1, p._onGun);
-    G = lerp3(Sat, G, w);
-    Rg = slerpR(SR, Rg, w);
-  }
   p._grip = [G[0], G[1], G[2]]; // copies: the pools are handed out afresh when the gun itself is posed
   p._gunR = Rg.slice();
   {
@@ -3624,7 +3621,7 @@ function heroArms(p, D, o, C) {
   let GH = G0;
   // changing guns: his right hand takes the one to its place and brings the other from its own (a long one only as far as
   // his hip: it swings on round to his back on its sling), and his left waits by his chest for it
-  const swE = sl > 0 || truckGun(p) ? 0 : swAway(p);
+  const swE = sl > 0 ? 0 : swAway(p);
   if (swE > 0) {
     const u = swU(p),
       hip = add(Jc, mv(Rc, sc3([-1.5, 8.5, -15], k))),
@@ -3648,24 +3645,13 @@ function heroArms(p, D, o, C) {
     HL = lerp3(HL, hold, lyS(0.05, 0.7, swE));
     if (swE > 0.2) onL = { k: 'open', b: [0, 0, 1], a: af, wa: 1 };
   }
-  // his gun put away: the right hand sees it there, the left lets go of it, and both hang as they were recorded; up on
-  // the truck they go down to its gun, and stay on it. (Out of the truck's gun and back to his own: the same, backward)
-  const down = S && !truckGun(p) ? lyS(0, PICK * 0.92, p._onGun) : 0;
-  if (sl > 0 && !truckGun(p) && C.free) {
+  // his gun put away: the right hand sees it there, the left lets go of it, and both hang as they were recorded
+  if (sl > 0 && C.free) {
     const A = toAway(p, D, o, G, Rg, p._slg);
     GH = lerp3(add(A.at, mv(A.R, sc3([-0.3, 0, -0.9], k))), C.free[1], lyS(0.55, 1, p._slg));
     HL = lerp3(HL, C.free[0], lyS(0, 0.45, p._slg));
     onR = p._slg < 0.7 ? gripAs(A.R) : C.loose[1];
     if (p._slg > 0.2) onL = C.loose[0];
-    if (down > 0) {
-      const on = v => add(Sat, mv(SR, sc3(v, k)));
-      GH = lerp3(GH, on([-0.3, 0, -0.9]), down);
-      HL = lerp3(HL, on(add(HOLD.lmg.fore, FORE)), down);
-      if (down > 0.3) {
-        onR = gripAs(SR);
-        onL = { k: 'fore', b: mv(SR, [1, 0, 0]), a: mv(SR, [0, 0.7, -0.7]), wa: 0.3 };
-      }
-    }
   }
   if (C.give) {
     // (his free hand held out to them, and theirs in it)
@@ -3712,7 +3698,7 @@ function heroArms(p, D, o, C) {
     if (pw > 0.4) [onR, onL] = p._pO;
   }
   if (p.hmg) {
-    // at the Guard's heavy gun (game/guardpost.js): a hand round each of its two grips, shaken by it; laying a belt in,
+    // at the Guard's heavy gun (game/guardpost.js), or the one on the truck, up there with him (game/truckgun.js): a hand round each of its two grips, shaken by it; laying a belt in,
     // the left goes to the can and up over the feed, then hauls the handle back on the right
     const K = p.hmg,
       w = lyS(0, 1, K.k),
@@ -3739,6 +3725,7 @@ function heroArms(p, D, o, C) {
     }
     GH = lerp3(GH, r1, w);
     HL = lerp3(HL, l1, w);
+    if (K.z) p._mz = Array.from(on(30.6, 0, 2.4)); // (its muzzle, for its shots: journey.js)
     if (w > 0.3) {
       const f = mv(GR, [1, 0, 0]);
       onR = { k: 'bar', b: [0, 0, 1], a: f, wa: 0.5 };
@@ -3798,7 +3785,7 @@ function heroArms(p, D, o, C) {
   const lk = side => (C.lad ? C.lad.handK[side] : 0),
     own = (w, b, side) => {
       if (tuck > 0) w = lerp3(w, mv(Rc, b), tuck);
-      if (sl > 0 && !truckGun(p) && !p.pour) {
+      if (sl > 0 && !p.pour) {
         const out = side ? 1 : -1;
         w = lerp3(w, add(mul(ar, 0.25 * out), add(mul(af, -0.9), [0, 0, -0.5])), sl);
         w = lerp3(w, add(mul(ar, 0.22 * out), add(mul(af, -0.5), [0, 0, -0.9])), lk(side));
@@ -3927,8 +3914,10 @@ function holdFore(p, D, o, MM) {
   bone(D, o, 13, mul3(Rf, k), add(w, mul(mv(Rf, sc3(sub(r[13], r[12]), k)), 1 - WRIST)), r[13]);
 }
 // (climbing the truck, he's drawn in the one depth with it, his hands on its roof and his legs behind its back: draw-props.js)
-export const onTruck = p => !!(GS.truck && GS.truck.climb && p === GS.P && !p.ride && (p._lad || p._climbZ > 0));
-const eyeY = p => (onTruck(p) ? GS.truck.y : p.y);
+export const onTruck = p =>
+  !!(GS.truck && p === GS.P && (p.ride === 'truck' || (GS.truck.climb && !p.ride && (p._lad || p._climbZ > 0))));
+// (and so are the dead hanging off its sides, on the ride)
+const eyeY = p => ((p.cling && GS.truck) || onTruck(p) ? GS.truck.y : p.y);
 // the hero's (or a survivor's) looks, after its bones in its row
 function heroLooks(p, D, o, id) {
   const q = o + NB * 12,
@@ -4201,7 +4190,7 @@ function poseHeroFK(p, D, o) {
       return clamp(S + ((want ? 1 : -1) * dt) / (quick ? 0.25 : 0.42), 0, 1);
     })()),
     // (his chest side-on behind the gun: square again with it away, and from one gun's way to the next's not at a jump)
-    blade0 = H.blade * (truckGun(p) ? 1 : 1 - lyS(0, 1, slg)),
+    blade0 = H.blade * (1 - lyS(0, 1, slg)),
     bladeE = (p._bl = (p._bl ?? blade0) + (blade0 - (p._bl ?? blade0)) * Math.min(1, dt * 12)),
     blade = (bladeE + shv * 0.1) * (1 - rl * 0.4),
     C = FK.clips,
@@ -4335,13 +4324,10 @@ function poseHeroFK(p, D, o) {
   }
   // down on his knees at something, or watching a street from them: his legs as the recording of a man kneeling at work
   // has them (his trunk too, a part of it, when he's at work)
-  // (and down to the truck's gun where it lies on the roof, and up with it)
-  const pick =
-    p._onGun > 0 && p._onGun < 1 && !p.ride ? lyS(0, PICK * 0.92, p._onGun) * (1 - lyS(PICK, 0.95, p._onGun)) : 0;
   // (down to a can of fuel on the ground, and up with it)
   const pb = (p._pb = lerp(p._pb || 0, pourBend(p.pour), Math.min(1, dt * 14)));
   const aidK = aid ? aid.k * (1 - wMove) : 0,
-    knW = clamp(Math.max(p.kneel || 0, p.low || 0, aidK, 0.6 * pb, 0.85 * pick), 0, 1) * (1 - wMove),
+    knW = clamp(Math.max(p.kneel || 0, p.low || 0, aidK, 0.6 * pb), 0, 1) * (1 - wMove),
     work = Math.max(p.kneel || 0, aidK * aid?.free || 0); // (bent to it; or only down on a knee, the gun up)
   if (knW > 0.01) {
     fkSnap(FK2, FKR2, C.kneel, 1.4 + 0.5 * Math.sin(t * 0.7 + (p.id || 0)), false);
@@ -4472,7 +4458,6 @@ function poseHeroFK(p, D, o) {
         kickL +
         0.17 * thF +
         0.07 * clamp(p.rk || 0, 0, 1) +
-        0.55 * pick +
         0.18 * work +
         0.62 * pb +
         0.5 * (p.lean || 0) +
@@ -4711,7 +4696,6 @@ function poseHeroFK(p, D, o) {
     sw,
     give: aid && aid.hand > 0 ? aid : null,
     lad,
-    up: !p.npc && !p.ride && p._climbZ > 0 ? liftOf(p) : 0,
     // (his arms' own swing, as recorded: his fingertips, left and right)
     loose:
       slg > 0
@@ -5096,7 +5080,9 @@ export const vehOf = c =>
           : c.police
             ? 'v_police'
             : c.truck
-              ? 'v_truck'
+              ? c.rig && FIG.models.v_rig
+                ? 'v_rig' // the one you leave by (journey.js)
+                : 'v_truck'
               : { hatchback: 'v_hatch', wagon: 'v_wagon', pickup: 'v_pickup', suv: 'v_suv' }[c.body] || 'v_car';
 function poseCar(c, D, o) {
   poolReset();
@@ -5107,7 +5093,7 @@ function poseCar(c, D, o) {
   const burnt = c.burnt || c.fire > 0.5;
   bone(D, o, 0, mul3(Rz(c.a || 0), [1, 1 - 0.2 * (c.crush || 0)]), [c.x, c.y, 0], REST[0]); // (stove in from above: lower)
   for (let b = 1; b < REST.length; b++) bone(D, o, b, [0, 0, 0, 0, 0, 0, 0, 0, 0], [c.x, c.y, 0], REST[b]);
-  if (c.veh3d === 'v_engine' || c.veh3d === 'v_truck')
+  if (c.veh3d === 'v_engine' || c.veh3d === 'v_truck' || c.veh3d === 'v_rig')
     for (const b of [1, 2]) {
       // its cab doors, each about its hinge at its front edge, swung out by c.door (0 shut, 1 wide open): the left
       // (bone 1) turning one way, the right the other (tools/mesh/vehicles.mjs: CAB_DOOR)
@@ -5159,6 +5145,12 @@ function posePick(k, D, o) {
   }
   for (let i = q + 24; i < q + 32; i++) D[i] = 0;
   D[q + 27] = -2; // (a thing to pick up, see FS)
+  if (k.eye !== undefined) {
+    // (one of several things in one depth: the gun on the truck, and whoever is on it. No shine runs across it)
+    D[q + 1] = k.eye + 40;
+    D[q + 3] = 0;
+    D[q + 27] = -1;
+  }
   D[q + 31] = Q.seed;
 }
 const pkName = n => (FIG.models[n] ? n : 'pk_' + n); // (a magazine is a model of its own: mag_rifle)
@@ -6779,15 +6771,14 @@ export function drawHero3D(p) {
   if (p.cans > 0 && p._back && !(p.down > 0) && !(p.dashT > 0))
     for (let i = 0; i < p.cans; i++) can(i + 1, p._back.R, p._back.can(i, p.cans), FIGK, null);
   if (p._grip && !p.unarmed) {
-    // the truck's gun in his hands, his own away; or his own, in them, away, or between
-    if (truckGun(p)) drawGun(p, '_gunE', gunModel('lmg'), p, p._magAt);
+    // his own, in his hands, away, or between
     const o = p._r3 * TW * 4,
       g = inHands(p),
-      aw = p._slg > 0 ? (truckGun(p) ? 1 : p._slg) : truckGun(p) ? 0 : swAway(p);
+      aw = p._slg > 0 ? p._slg : swAway(p);
     if (aw > 0) {
       const A = toAway(p, DATA, o, p._grip, p._gunR, aw);
-      drawGunAt(p, '_ownE', '_ownH', g, A, truckGun(p) ? SEATED : p._magAt);
-    } else if (!truckGun(p)) drawGun(p, '_gunE', gunModel(g), p, p._magAt);
+      drawGunAt(p, '_ownE', '_ownH', g, A, p._magAt);
+    } else drawGun(p, '_gunE', gunModel(g), p, p._magAt);
     // and the others he has on him (yours only: slings)
     if (p === GS.P && p._sling && !GS.SHMODE) {
       const to = p._sw && !p._sw.done ? null : p.gun; // (being drawn, it's in its place till the hand has it)
@@ -7037,7 +7028,7 @@ const CARS = {
   v_fuelvan: [35.8, 31.5, 13.8, 13.2, 17, 31, 17.6, 3, 13.6, 26.8, 35.5, 14, 14, 13.2, 1.6, 1],
 };
 CARS.v_police = CARS.v_car;
-CARS.v_tanker = CARS.v_amb = CARS.v_ambopen = CARS.v_truck;
+CARS.v_rig = CARS.v_tanker = CARS.v_amb = CARS.v_ambopen = CARS.v_truck;
 CARS.v_burnt = [...CARS.v_car.slice(0, 15), 2];
 const rows = new Float32Array(ROWS);
 // a group's figures, laid out in the order they're drawn, from n on in rows; gives where they end. Solid ones the nearest

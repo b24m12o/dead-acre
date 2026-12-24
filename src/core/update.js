@@ -328,7 +328,7 @@ export function update(dt) {
     firing = false;
   } // the wheel is up: the mouse picks a gun, it doesn't aim or shoot
   if (onGun(p)) p.aimA = gunAim(WHEEL.open ? NaN : cwx, cwy, dt);
-  else p.aimA += angDiff(p.aimA, target) * damp(20, dt);
+  else if (p.ride !== 'truck') p.aimA += angDiff(p.aimA, target) * damp(20, dt); // (on the truck's gun: tickRide)
   p.bodyA += angDiff(p.bodyA, p.aimA) * damp(9, dt);
   if (p.swap > 0) p.swap -= dt;
   p.rk = lerp(p.rk || 0, p.reload > 0 ? 1 : p.rackT > 0 ? 0.4 : 0, damp(12, dt));
