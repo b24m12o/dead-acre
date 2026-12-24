@@ -2842,14 +2842,14 @@ export const gunModel = g =>
 // sits in the shoulder (butt), where the other hand holds it (fore), the magazine it reaches for on a reload (mag),
 // the way it's carried (style), and how far the chest turns side-on behind it (blade)
 const HOLD = {
-  rifle: { style: 'shoulder', butt: [-9.2, 0, 1.3], fore: [11, 0, 0.7], mag: [4.4, 0, -1.8], blade: 0.32 },
-  shotgun: { style: 'shoulder', butt: [-10.4, 0, 1.1], fore: [12.5, 0, 0.3], mag: [3.5, 0, 0.2], blade: 0.34, pump: 1 },
-  auto: { style: 'shoulder', butt: [-10.4, 0, 1.2], fore: [13, 0, 0.6], mag: [4.2, 0, -2.4], blade: 0.34 },
-  hunter: { style: 'shoulder', butt: [-11, 0, 1.0], fore: [11.5, 0, 0.6], mag: [1.5, 0, 0.6], blade: 0.38, cheek: 1 },
-  lever: { style: 'shoulder', butt: [-10.3, 0, 0.9], fore: [9.5, 0, 0.8], mag: [1.0, 0, -0.6], blade: 0.34 },
-  launcher: { style: 'shoulder', butt: [-9.2, 0, 1.4], fore: [8, 0, 0.6], mag: [12, 0, 2.3], blade: 0.3 },
-  smg: { style: 'compact', butt: [-5.4, 0, 1.4], fore: [4.2, 0, -0.4], mag: [4.2, 0, -3.2], blade: 0.18 },
-  lmg: { style: 'hip', butt: [-9.8, 0, 1.4], fore: [12, 0, 0.6], mag: [3, 0, -2.8], blade: 0.42 },
+  rifle: { style: 'shoulder', butt: [-9.2, 0, 1.3], fore: [9.6, 0, 0.7], mag: [4.4, 0, -1.8], blade: 0.5 },
+  shotgun: { style: 'shoulder', butt: [-10.4, 0, 1.1], fore: [10.4, 0, 0.3], mag: [3.5, 0, 0.2], blade: 0.56, pump: 1 },
+  auto: { style: 'shoulder', butt: [-10.4, 0, 1.2], fore: [9, 0, 0.6], mag: [4.2, 0, -2.4], blade: 0.52 },
+  hunter: { style: 'shoulder', butt: [-11, 0, 1.0], fore: [8.6, 0, 0.5], mag: [1.5, 0, 0.6], blade: 0.54, cheek: 1 },
+  lever: { style: 'shoulder', butt: [-10.3, 0, 0.9], fore: [7.6, 0, 0.8], mag: [1.0, 0, -0.6], blade: 0.5 },
+  launcher: { style: 'shoulder', butt: [-9.2, 0, 1.4], fore: [8, 0, 0.6], mag: [5, 0, 0.8], blade: 0.42 },
+  smg: { style: 'compact', butt: [-5.4, 0, 1.4], fore: [6.6, 0, 0.2], mag: [4.2, 0, -3.2], blade: 0.3 },
+  lmg: { style: 'hip', butt: [-9.8, 0, 1.4], fore: [9.6, 0, 0.6], mag: [3, 0, -2.8], blade: 0.5 },
   pistol: { style: 'pistol', butt: [0, 0, 0], fore: [-0.2, -0.95, -0.5], mag: [0, 0, -1.9], blade: 0.24 },
 };
 // where each one's bore comes out (tools/mesh/guns.mjs): the shots are seen to leave from there
@@ -3186,6 +3186,13 @@ function poseHero(p, D, o) {
 // the arms and the gun on whichever skeleton (C: the pose so far, and its bones' numbers)
 // the guns loaded a shell at a time (each shell its own reload)
 const PER_SHELL = { shotgun: 1, lever: 1 };
+// the guns loaded by hand, and the round seen between his fingers (tools/mesh/guns.mjs)
+const ROUND = {
+  shotgun: 'shell_shotgun',
+  lever: 'shell_lever',
+  hunter: 'shell_lever',
+  launcher: 'shell_launcher',
+};
 // the guns whose magazine comes out on a reload, and its middle (gun units: tools/mesh/guns.mjs mag_)
 export const MAG_OUT = {
   rifle: [4.6, 0, -1.6],
@@ -3197,6 +3204,14 @@ export const MAG_OUT = {
 export const MAG_C = Object.fromEntries(
   Object.entries(MAG_OUT).map(([g, c]) => ['mag_' + g, g === 'pistol' ? c.map(v => v / 1.2) : c])
 ); // (in the mesh's own units: the pistol's is drawn a fifth over)
+const BOLT = {
+  pistol: [-1.8, 0.4, 1.6, 2.8],
+  hunter: [-0.6, 0.9, 1.9, 3],
+  rifle: [2.9, 0.6, 1.8, 3.4],
+  auto: [3.6, 0.6, 2, 3.4],
+  smg: [6.5, -0.8, 2.4, 2.6],
+  lmg: [3, 1, 2.6, 4],
+};
 // the free hand through a reload, at its point u (0..1): a magazine's out, dropped; a fresh one fetched from the
 // front of the vest, brought up and seated (0.6, when its sound plays); then, if the gun ran dry, the bolt or slide
 // racked (0.84) and the hand back. A shell at a time: to the pouch on the belt, back, and thumbed into the gate
@@ -3229,9 +3244,41 @@ function reloadHand(p, H, G, W, hand, Jc, Rc, k) {
     );
   }
   const rack = !!(p.rl && p.rl.steps && p.rl.steps.some(s => s[2])),
-    bolt = hand(gm === 'pistol' ? [-1.8, 0.4, 1.6] : add(H.mag, [-1.5, 1.8, 3.6])),
-    pulled = hand(gm === 'pistol' ? [-4.6, 0.4, 1.6] : add(H.mag, [-5.5, 1.8, 3.6])),
+    // (what it's worked by, and how far back that goes: the slide; the hunting rifle's bolt, its knob by his right hand; or
+    // a charging handle, on the receiver's side)
+    [bx, by, bz, pull] = BOLT[gm] || BOLT.rifle,
+    bolt = hand([bx, by, bz]),
+    pulled = hand([bx - pull, by, bz]),
     fore = hand(H.fore);
+  // (no magazine to it: a bolt action opened, rounds from the pouch pressed in, and shut; a grenade up into the breech)
+  if (gm === 'hunter')
+    return path(
+      [
+        [0, fore],
+        [0.1, bolt],
+        [0.18, pulled],
+        [0.38, pouch],
+        [0.55, well],
+        [0.64, well],
+        [0.74, pulled],
+        [0.86, bolt],
+        [0.96, fore],
+        [1, fore],
+      ],
+      u
+    );
+  if (ROUND[gm])
+    return path(
+      [
+        [0, fore],
+        [0.36, pouch],
+        [0.58, well],
+        [0.66, well],
+        [0.84, fore],
+        [1, fore],
+      ],
+      u
+    );
   return path(
     rack
       ? [
@@ -3279,13 +3326,14 @@ const POUR_T = {
   CAN_C = [0, 0, 7.2], // its middle,
   CAN_S = [4.9, 0, 15.6]; // and its spout's mouth, in its own units
 // his own gun, put away while his hands are wanted elsewhere (the truck's ladder, its gun, a can of fuel): a pistol in
-// the holster on his right thigh, muzzle down; anything longer on its sling across his back, muzzle up over his left
-// shoulder (behind the cans there, if he has any). As the bone it's on goes (its row in D, at o)
+// the holster on his right thigh, muzzle down; anything longer on his pack, muzzle up (behind the cans there, if he has
+// any). As the bone it's on goes (its row in D, at o)
 const AWAY = {
   thigh: { b: 14, at: [0.3, 7.5, 27.4], x: [0.05, 0, -1], z: [1, 0, 0.05] }, // (the holster: tools/mesh/humanoid.mjs)
-  back: { b: 3, at: [-10.5, 4.2, 32.5], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
-  // (a second long gun, the other way across it, over the first)
-  back2: { b: 3, at: [-12.4, -4.2, 32.5], x: [0, 0.5, 0.86], z: [-1, 0, 0] },
+  // (strapped flat to the pack, upright, one down each side of it: crossed over it they stood off it like a bundle of
+  // sticks. Their tops in to the middle, so the magazines lie clear of each other)
+  back: { b: 3, at: [-10.1, 4, 31.5], x: [0.03, -0.05, 1], z: [0, -1, 0] },
+  back2: { b: 3, at: [-10.1, -4, 31.5], x: [0.03, 0.05, 1], z: [0, 1, 0] },
 };
 const CANS_BACK = 10.5; // (how much further back they are with fuel cans strapped on under them)
 // where gun g goes (i: which way across his back), as the bone it's on goes
@@ -3532,7 +3580,21 @@ function heroArms(p, D, o, C) {
       th = { k: s < THROW_AT ? 'bar' : 'open', b: add(mul(af, 0.4), [0, 0, 1]), a: mul(af, 0.2), wa: 1, quick: 1 };
     if (HR && s < THROW.down) onR = th;
     if (p.throwLite && s < 0.2) onL = th;
-  } else if (rl > 0.3 && RU >= 0 && RU < 0.94) onL = { ...onL, k: 'open' };
+  } else if (rl > 0.3 && RU >= 0 && RU < 0.94) {
+    // (closed on what it has hold of: a magazine, a round between finger and thumb, the bolt; open on its way to one)
+    const one = PER_SHELL[gm],
+      mag = MAG_OUT[gm] && ((RU >= 0.05 && RU < 0.2) || (RU >= 0.36 && RU < 0.62)),
+      round = ROUND[gm] && (one ? RU >= 0.36 : RU >= 0.34 && RU < 0.62),
+      bolt =
+        gm === 'hunter'
+          ? (RU >= 0.06 && RU < 0.2) || (RU >= 0.68 && RU < 0.88)
+          : !one && RU >= 0.7 && RU < 0.87 && p.rl && p.rl.steps && p.rl.steps.some(s => s[2]);
+    onL = mag
+      ? { k: 'bar', b: gunDir([0.25, 0, 1]), a: gunDir([0.3, 1, 0]), wa: 0.5 }
+      : bolt
+        ? { k: 'work', b: gunDir([-1, 0, 0]), a: gunDir([0, 1, -0.5]), wa: 0.4 } // (over the top of it, down on to the bolt)
+        : { ...onL, k: round ? 'work' : 'easy' };
+  }
   const Hth = HR || HL;
   p.__thZ = Hth[2];
   p.__th = [Hth[0], Hth[1]]; // the hand that throws, or the free one (what's thrown is in it: draw-player.js thrownAt)
@@ -3547,8 +3609,12 @@ function heroArms(p, D, o, C) {
       if (RU >= 0.2 && RU < 0.38) off = -1;
       else if ((RU >= 0.06 && RU < 0.2) || (RU >= 0.38 && RU < 0.6)) off = 1;
     }
-    if (off < 0 || !MAG_OUT[gm]) p._magAt = off < 0 ? null : M;
-    else {
+    // (a round, from the pouch till it's in: by how far his fingers are from the grip)
+    const rd = RU >= 0.4 && rl > 0.02 && ROUND[gm] && RU < (PER_SHELL[gm] ? 0.88 : 0.6) && !TH;
+    if (off < 0 || !MAG_OUT[gm]) {
+      p._magAt = off < 0 ? null : M;
+      for (let i = 0; i < 3; i++) M[i] = rd ? HL[i] - G[i] : 0;
+    } else {
       const wh = hand(H.mag);
       M[0] = off ? HL[0] - wh[0] : 0;
       M[1] = off ? HL[1] - wh[1] : 0;
@@ -3773,11 +3839,16 @@ function heroArms(p, D, o, C) {
     Rc,
     shL,
     tL,
-    own(add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]), [-0.2, -0.6, -0.8], 0),
+    own(add(mul(ar, pis ? -0.85 : -0.5), [0, 0, pis ? -0.7 : -1]), [-0.2, -0.6, -0.8], 0), // (under the gun and out a little: straight under it, from above the arm read as a pole)
     k,
     null,
     far
   );
+  // (what's in his left hand, a magazine or a round, stays in it where the arm can't reach all the way)
+  if (p._magAt && (p._magAt[0] || p._magAt[1] || p._magAt[2])) {
+    for (let i = 0; i < 3; i++) p._magAt[i] += wL[i] - tL[i];
+    if (LV.mag) LV.mag = ofGun(p._magAt);
+  }
   if (C.hands) {
     // (the forearm's own bone ends on past the wrist, in the palm)
     for (const [S, b, R, w] of [
@@ -4015,7 +4086,9 @@ const THROW = { cock: 0.13, out: 0.29, down: 0.41 };
 const throwU = (p, t) => {
   const s = t - (p.throwT ?? -9),
     dur = p.throwLite ? 0.36 : 0.62;
-  return s >= 0 && s < dur && !(p.reload > 0) ? { s, dur } : null;
+  // (his hands were at a reload since it began: not taken up halfway, when that's done)
+  if (p.reload > 0) p._ldT = t;
+  return s >= 0 && s < dur && !(p._ldT >= p.throwT) ? { s, dur } : null;
 };
 // the roll's length, and the recording's moment at u through it: down into it from a crouch with his weight going forward
 // (begun in the middle of the dive he was upright one frame and upside down two later), over, and up onto his feet
@@ -6755,13 +6828,15 @@ function drawGun(p, key, gm, h, magAt) {
   g.x = p.x;
   g.y = y + 1;
   drawFig3D(g);
-  if (FIG.models['mag_' + gm] && magAt) {
+  const out = magAt && (magAt[0] || magAt[1] || magAt[2]),
+    part = ROUND[gm] ? out && ROUND[gm] : 'mag_' + gm;
+  if (magAt && FIG.models[part]) {
     const m = g.mag || (g.mag = { id: p.id + 2 });
     m.holder = h;
-    m.gm = 'mag_' + gm;
+    m.gm = part;
     m.x = p.x;
     m.y = y + 1.2;
-    m.off = magAt[0] || magAt[1] || magAt[2] ? magAt : null;
+    m.off = out ? magAt : null;
     drawFig3D(m);
   }
 }
