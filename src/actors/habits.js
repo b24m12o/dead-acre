@@ -181,7 +181,9 @@ export function giveHabits(p, room, way) {
 const task = (k, x, y, face) => ({ k, hab: true, x, y, face, way: [[x, y]], i: 0, there: false, t: 0, best: 1e9 });
 // the night took one of you, and they lie here: the others go to them (game/night-flow.js nightCleared)
 export function beginVigil() {
-  const b = (GS.fallen || []).filter(q => q.fellW === GS.wave).pop();
+  const b =
+    (GS.fallen || []).filter(q => q.fellW === GS.wave).pop() ||
+    (GS.restAt && GS.restAt.w === GS.wave ? GS.restAt : null); // (where they were put down: turned.js)
   if (!b || !GS.buddies.some(s => !(s.down > 0))) return;
   GS.vigil = { x: b.x, y: b.y, end: GS.time + HABIT.vigil + 4 };
 }

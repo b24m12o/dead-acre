@@ -40,6 +40,7 @@ import {
 } from './journey.js';
 import { dawnTalk, mournDawn } from './threads.js';
 import { beginVigil } from '../actors/habits.js';
+import { anyLying } from '../actors/turned.js';
 import { BOSS_HORDE_J, STOPS } from './route.js';
 import { newRun } from './run.js';
 import { $ } from '../core/errors.js';
@@ -148,6 +149,7 @@ export const dawnBusy = () =>
   GS.crates.some(c => !c.open) ||
   (GS.boonDrops || []).length > 0 ||
   !!GS.vigil ||
+  (anyLying() && GS.interT > 1) || // one of yours to put down, or leave
   (!!GS.RUN.trapDawn && GS.RUN.trapDawn === GS.wave && anyTraps()) ||
   (GS.RUN.arrW === GS.wave && GS.time - (GS.RUN.arrT ?? -99) < 15);
 export function nightCleared() {

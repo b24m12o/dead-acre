@@ -13,8 +13,8 @@ import { budLook, buddyShoot } from './backups.js';
 import { giveHabits } from './habits.js';
 import { boardCab, canHolder, handOver, takeCan, truckWork } from '../game/journey.js';
 
-const HELP = 70 * GK, // how near you must be to someone down to help them up (backups.js buddyHurt)
-  MEDIC = 420 * GK, // how far off the medic goes to someone down
+export const HELP = 90 * GK; // how near you must be to someone down to help them up (backups.js buddyHurt)
+const MEDIC = 420 * GK, // how far off the medic goes to someone down
   FETCH = { you: 300, them: 260 }, // a can this near you, and this near one of them, is fetched
   RING = [118 * GK, 92 * GK]; // the ring round you while you help someone up: 2.4 m, or closer where there's no room
 let given = '';

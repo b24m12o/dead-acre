@@ -1,7 +1,7 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { GK, PEOPLE } from '../core/scale.js';
 import { GS } from '../core/gs.js';
-import { TAU, angDiff, d2, damp, lerp, pick, rand } from '../core/util.js';
+import { TAU, angDiff, clamp, d2, damp, lerp, pick, rand } from '../core/util.js';
 import { TS } from '../core/settings.js';
 import { ui } from '../render/gl.js';
 import { viewH, viewW } from '../render/sprites.js';
@@ -22,9 +22,10 @@ import { BLOOD } from '../render/draw-enemies.js';
 import { makeNoise } from '../game/noise.js';
 import { radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
-import { tending } from './posts.js';
+import { HELP, tending } from './posts.js';
 import { night } from './bonds.js';
 import { PEOPLE8, personOf } from './people.js';
+import { TURN, fallenSub, markFallen } from './turned.js';
 GS.nightLive = false;
 GS.obj = null;
 GS.ev = null;
@@ -100,12 +101,19 @@ export function rollBud(n) {
         (GS.obj && GS.obj.s && GS.obj.s.bud && GS.obj.s.bud.nm) || []
       ),
     all = Object.keys(PEOPLE8).filter(n => !here.some(b => b.nm === n)),
-    ok = all.filter(n => !out.includes(n)),
+    ok = all.filter(n => !out.includes(n)), // (nobody comes back from the dead to join you: anyoneLeft)
     job = n => !here.some(b => b.tr === PEOPLE8[n].tr),
     own = n => !here.some(b => b.vo === PEOPLE8[n].vo),
     nm = pick([ok.filter(n => job(n) && own(n)), ok.filter(job), ok.filter(own), ok, all].find(L => L.length));
   return { nm, tr: PEOPLE8[nm].tr };
 }
+export const anyoneLeft = () =>
+  Object.keys(PEOPLE8).some(
+    n =>
+      !(GS.RUN.lost || []).includes(n) &&
+      !GS.buddies.some(b => b.nm === n) &&
+      !(GS.RUN.aboard || []).some(b => b.nm === n)
+  );
 export const budMax = b =>
   (100 + 12 * Math.max(1, GS.wave)) * (b.tr === 'cop' ? 1.4 : b.tr === 'deputy' ? 1.7 : b.tr === 'slinger' ? 0.95 : 1);
 export function budSetup(b, r) {
@@ -241,6 +249,7 @@ export function buddyShoot(s, dt, slow) {
     if (e.dead || e.emerge < 1) return;
     let dd = d2(s.x, s.y, e.x, e.y);
     if (dd > rng * rng) return;
+    if (e.was && dd > TURN.crew ** 2) return; // one of their own, turned: that's for you to do, unless it's on them (turned.js)
     if (e.lure && e.lure.alarm > 0 && dd > (200 * GK) ** 2) return; // leave the ones pounding on a car alone: that bait is yours
     if (mm) dd /= (e.elite ? 4 : 1) * (e.maxHp > 150 ? 2 : 1); // the marksman picks the big ones
     if (GS.P.trouble && d2(GS.P.x, GS.P.y, e.x, e.y) < (130 * GK) ** 2) dd *= 0.08; // you're badly hurt: what's on you first
@@ -413,6 +422,15 @@ export function budLook(s, p, dt, spd) {
 // how much of their health they can get back: half, hurt in the cab on the way here (game/cab.js), until the next dawn;
 // with a medic seeing to them, three quarters
 export const budCap = (s, med = false) => s.max * (s.wound ? (med ? 0.75 : 0.5) : 1);
+// what a blow takes out of one of your people: thirteen and they're down on the first night, four by the fifth, with few of
+// the dead about; as the streets fill after that, each takes less. While another of yours is down, half: they go one at a
+// time, so there's one to run to
+function hitOn(s, e) {
+  const w = GS.wave,
+    k = (w < 5 ? 0.03 + w * 0.045 : clamp(0.25 - (w - 6) * 0.028, 0.08, 0.25)) * (e.type === 'queen' ? 1.6 : 1),
+    one = GS.buddies.some(b => b !== s && b.down > 0);
+  return s.max * k * (one ? 0.5 : 1);
+}
 export function buddyHurt(s, p, dt) {
   s.inv = Math.max(0, (s.inv || 0) - dt);
   s.hurt = Math.max(0, (s.hurt || 0) - dt);
@@ -426,7 +444,7 @@ export function buddyHurt(s, p, dt) {
         if (dd < (300 * GK) ** 2) near = true;
         if (dd < (80 * GK) ** 2) crowd++;
         if (s.inv <= 0 && dd < (e.r + s.r) ** 2) {
-          s.hp -= e.dmg * (e.type === 'queen' ? 0.8 : 0.35);
+          s.hp -= hitOn(s, e);
           s.inv = 0.6;
           s.hurt = 0.15;
           night().hurt = true;
@@ -436,13 +454,13 @@ export function buddyHurt(s, p, dt) {
         }
       });
     if (crowd >= 3) bark(s, 'panic'); // three of them on top of you is no time to be calm
-    if (!near && s.hp < budCap(s) && thr('bq' + (s.id || (s.id = GS.nid++)), 250)) {
+    if (!near && s.hp < budCap(s) && thr('bq' + (s.id || (s.id = GS.nid++)), 400)) {
       let q = true;
       query(s.x, s.y, 300 * GK, e => {
         if (!e.dead && e.emerge >= 1 && e.dmg > 0) q = false;
       });
       if (q) s.hp = Math.min(budCap(s), s.hp + 1);
-    } // patches up when nothing is close (about 4 a second)
+    } // patches up when nothing is close (two or three a second)
     if (s.hp <= 0) {
       s.hp = 0;
       s.down = GS.buddies.some(b => b !== s && b.tr === 'medic' && !(b.down > 0)) ? 24 : 18;
@@ -462,7 +480,7 @@ export function buddyHurt(s, p, dt) {
     return false;
   }
   s.down -= dt;
-  const close = d2(p.x, p.y, s.x, s.y) < (70 * GK) ** 2 && p.hp > 0 && !p.ride;
+  const close = d2(p.x, p.y, s.x, s.y) < HELP * HELP && p.hp > 0 && !p.ride;
   const med = tending(s); // the medic has come over and is down beside them (posts.js)
   const bk = 1;
   s.rev = close ? s.rev + dt * bk : med ? s.rev + dt * 0.6 * bk : s.rev; // what you put in stays; the medic works on them too
@@ -492,10 +510,12 @@ export function buddyHurt(s, p, dt) {
     if (i >= 0) GS.buddies.splice(i, 1);
     // they lie where they fell, as they fell (drawn in 3D, as the recorded fall leaves them); the last few kept
     s.gone = true;
+    const far = !!s.taken; // (dragged off: specials.js)
+    markFallen(s, far); // and they won't lie there long (turned.js)
     s.fellW = GS.wave;
     s.kneel = s.low = s.lean = s.bow = 0;
     s.down = 0;
-    (GS.fallen = GS.fallen || []).push(s);
+    if (!far) (GS.fallen = GS.fallen || []).push(s);
     if (GS.fallen.length > 6) GS.fallen.shift();
     S.buddy = Math.max(0, S.buddy - 1);
     if ((LV.buddy || 0) > 0) LV.buddy--;
@@ -508,8 +528,9 @@ export function buddyHurt(s, p, dt) {
       ])
     );
     showStreak(
-      "They didn't make it",
-      s.nm ? `${s.nm} the ${TRAITS[s.tr].name.toLowerCase()} is gone` : 'You lost one of your backup'
+      s.nm ? `${s.nm} is dead` : "They didn't make it",
+      s.nm ? fallenSub(far) : 'You lost one of your backup',
+      true
     );
     if (s.nm) (GS.RUN.lost = GS.RUN.lost || []).push(s.nm);
     GS.RUN.lostW = GS.wave; // the others say so at dawn (threads.js mournDawn)

@@ -15,6 +15,7 @@ export function mournDawn() {
   const lost = GS.RUN.lostW === GS.wave && (GS.RUN.lost || []).length;
   if (!lost) return;
   const s = GS.buddies.find(b => !(b.down > 0));
+  if (GS.RUN.mournW === GS.wave) return; // (said already, over them: turned.js)
   if (s) GS.later.push({ t: 5.5, fn: () => GS.nightDone && budSay(s, pick(THREAD_LINES.mourn)) });
 }
 

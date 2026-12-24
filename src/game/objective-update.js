@@ -18,7 +18,8 @@ import { blow } from '../render/draw-player.js';
 import { buddySlot } from '../actors/backups.js';
 import { finishObjective } from './objective-flow.js';
 export function budTarget(e, pd2) {
-  // a survivor standing much nearer than you is the one they go for: your people draw some of the night off you
+  // a survivor standing nearer than you is the one they go for: your people draw some of the night off you, and need you
+  // for it. (One of yours that has turned comes for you)
   if (
     !GS.buddies.length ||
     e.type === 'queen' ||
@@ -27,17 +28,21 @@ export function budTarget(e, pd2) {
     e.type === 'wasp' ||
     e.type === 'flower' ||
     e.lure ||
+    e.was ||
     e.rout > 0
   )
     return null;
   if (GS.time > (e.bNext || 0)) {
     e.bNext = GS.time + 0.5 + Math.random() * 0.3;
     e.bud = null;
-    let bd = (260 * GK) ** 2;
+    // (from the third night some have picked one of your people out, and go past you to get to them)
+    if (e.forBud === undefined) e.forBud = Math.random() < 0.5;
+    const after = e.forBud && GS.wave >= 3;
+    let bd = ((after ? 760 : 340) * GK) ** 2;
     for (const s of GS.buddies) {
       if (s.down > 0 || !(s.hp > 0)) continue;
       const dd = d2(e.x, e.y, s.x, s.y);
-      if (dd < bd && dd < pd2 * 0.36) {
+      if (dd < bd && dd < pd2 * (after ? 2.2 : 0.62)) {
         bd = dd;
         e.bud = s;
       }

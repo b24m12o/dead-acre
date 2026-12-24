@@ -71,6 +71,7 @@ const ALL = [
   'opening',
   'companions',
   'bonds',
+  'turned',
   'pacing',
   'title',
   'kit',

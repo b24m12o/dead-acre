@@ -68,6 +68,7 @@ import {
 } from '../actors/backups.js';
 import { doTask, giveTasks } from '../actors/posts.js';
 import { payBack, tendYou } from '../actors/bonds.js';
+import { tickTurned } from '../actors/turned.js';
 import { radioTick, storyWait } from '../audio/radio.js';
 import { nightCleared } from '../game/night-flow.js';
 import { tutTick } from '../game/tutorial.js';
@@ -642,6 +643,7 @@ export function update(dt) {
     buddyShoot(s, dt, 1);
     budLook(s, p, dt, spd);
   });
+  tickTurned(dt); // (those who bled out: actors/turned.js)
   // a night never hangs, or peters out: none of its last few in sight for 6 s (3, for the last three), nothing more to come, and they all come round just out
   // of sight of you and come for you (a horde's last ones milling where they gathered, one stuck in a yard); but one
   // breaking a door down is coming already, and whisked away it never got through

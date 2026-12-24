@@ -985,6 +985,25 @@ const DRESSED = { zombie: 1, lean: 1, gaunt: 1, bloat: 1 },
 // e's look for this model, worked out once: its pattern or outfit, sleeves, trousers, hair, what it wears on its head
 function lookOf(e, name, id) {
   if (e._lk && e._lk.m === name) return e._lk;
+  if (e.was) {
+    // one of your people: what they had on, the colour gone out of their skin and the night's dirt in the cloth
+    const W = e.was.lk,
+      g = (W.sk[0] + W.sk[1] + W.sk[2]) / 3;
+    return (e._lk = {
+      m: name,
+      kits: (W.kits || [W.hd]).filter(k => k !== 'brim' && k !== 'helm'), // (a wide hat stayed where they fell)
+      pat: W.pat,
+      slv: W.sl,
+      pa: W.pa.map(x => x * 0.8),
+      paw: 1.1,
+      ha: W.ha,
+      bald: false,
+      sty: 0,
+      hat: W.hat || 0,
+      sk: W.sk.map((x, i) => (x * 0.45 + g * 0.55) * [0.88, 1, 0.86][i]),
+      sh: W.sh.map(x => x * 0.85),
+    });
+  }
   if (name === 'grave')
     return (e._lk = {
       m: name,
@@ -1681,8 +1700,10 @@ function poseZombie(e, D, o) {
   // its looks: the eye over it, how solid it is, a hit's flare; its skin, shirt (and sleeves), trousers, hair, tint
   const q = o + NB * 12,
     kd = e.kind,
-    sk =
-      kd === 'climb'
+    own = e.was && lookOf(e, name, id), // (one of your people, turned: their own)
+    sk = own
+      ? own.sk
+      : kd === 'climb'
         ? [0.86, 0.85, 0.79] // pale, bloodless
         : kd === 'spore'
           ? [0.8, 0.74, 0.4] // yellowing
@@ -1704,23 +1725,25 @@ function poseZombie(e, D, o) {
                           ? [0.7, 0.68, 0.48] // sickly, stretched tight
                           : SKINS[e.sk || 0] || SKINS[0],
     shc = (
-      spit
-        ? [0.6, 0.66, 0.24] // its shirt soaked in its own bile: the colour of what it spits at you
-        : name === 'screamer'
-          ? [0.36, 0.33, 0.38]
-          : brute
-            ? [0.3, 0.24, 0.2]
-            : name === 'chief'
-              ? [0.78, 0.64, 0.38] // tan turnout cloth, sooted
-              : name === 'grave'
-                ? [0.38, 0.36, 0.27] // drab coveralls, earth-stained
-                : name === 'pz'
-                  ? [0.58, 0.7, 0.7] // the ward's washed-out green
-                  : hop
-                    ? [0.27, 0.33, 0.39]
-                    : riot || name === 'armored'
-                      ? [0.2, 0.24, 0.32] // a uniform under the gear
-                      : (SHIRTS && SHIRTS[e.v || 0]) || [0.36, 0.44, 0.52]
+      own
+        ? own.sh.map(x => x / 0.72)
+        : spit
+          ? [0.6, 0.66, 0.24] // its shirt soaked in its own bile: the colour of what it spits at you
+          : name === 'screamer'
+            ? [0.36, 0.33, 0.38]
+            : brute
+              ? [0.3, 0.24, 0.2]
+              : name === 'chief'
+                ? [0.78, 0.64, 0.38] // tan turnout cloth, sooted
+                : name === 'grave'
+                  ? [0.38, 0.36, 0.27] // drab coveralls, earth-stained
+                  : name === 'pz'
+                    ? [0.58, 0.7, 0.7] // the ward's washed-out green
+                    : hop
+                      ? [0.27, 0.33, 0.39]
+                      : riot || name === 'armored'
+                        ? [0.2, 0.24, 0.32] // a uniform under the gear
+                        : (SHIRTS && SHIRTS[e.v || 0]) || [0.36, 0.44, 0.52]
     ).map(x => x * 0.72),
     tc = e.tc || [1, 1, 1],
     LK = lookOf(e, name, id),
@@ -3517,6 +3540,8 @@ function heroLooks(p, D, o, id) {
   p._kits = L.kits || (L.kits = [L.hd]);
   D.set([0, 0, 0, 0], q + 28);
 }
+// what one of your people has on, as plain numbers: kept with them when they turn (actors/turned.js)
+export const wearOf = p => (p.hv && CO_LOOK[p.hv]) || p.wear || HERO_LOOK[1 + ((p.id || 0) % (HERO_LOOK.length - 1))];
 // which way a reaching leg's knee goes: where the recording has it, and a little forward, as knees bend (a leg held
 // near straight, as a lame one is, has its knee almost on the line from hip to foot, and the reach could flip it
 // from one side to the other frame to frame)
@@ -4063,6 +4088,7 @@ function poseHeroFK(p, D, o) {
       const brake = Math.max(0, -acc[0]) * (1 - allK);
       sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD) * Hl;
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
+      if (p.gone) p._lay = { yaw: yawR, x: J[0][0], y: J[0][1] }; // (as they lie: they may get up from it, actors/turned.js)
       if (thF && still) {
         // (over the feet he stands on: they're held, so his weight goes from one to the other)
         J[0][0] += Math.cos(p.throwA) * thF * 0.11 * Hl;
@@ -4182,7 +4208,7 @@ function poseHeroFK(p, D, o) {
     // fallen, the gun stays in the right hand
     const hd = sub(J[9], J[8]),
       Rg = rotTo([1, 0, 0], hd);
-    p._grip = add(J[9], mul(hd, 0.4));
+    p._grip = Array.from(add(J[9], mul(hd, 0.4))); // (a copy: the pools are handed out afresh)
     p._gunR = Array.from(Rg);
     p._mz = null;
     [9, 13].forEach((b, i) => {
@@ -4824,30 +4850,35 @@ const KB = new Float32Array(22 * 12),
 const GU_SKIP = 0.62,
   GU_LATE = 0.18;
 function knockPose(e, D, o, MM) {
-  if (!ragKnock(e, D, o, MM, KB, 0)) return;
+  // (one of your people who has turned gets up from exactly how they lay: actors/turned.js)
+  if (e.lay) {
+    getupRows(e, D, o, MM, FK.clips.death, FK.clips.death.dur, KB, e.lay);
+    e._rk = e._rk || { left: true, lay: true }; // (no fall of its own to finish)
+  } else if (!ragKnock(e, D, o, MM, KB, 0)) return;
   const el = downEl(e),
     GU = FK.clips.getup,
     ct = downReal(e) - (DOWN_T - GU.dur); // (its get-up timed to finish as the game stands it up)
   const rec = e.sup && supOK(e) && ct > GU_LATE;
   if (!rec && el < 0.55) return void D.set(KB, o); // (lying as it fell)
   if (rec) {
-    getupRows(e, D, o, MM, GU, GU_SKIP + ((ct - GU_LATE) * (GU.dur - GU_SKIP)) / (GU.dur - GU_LATE));
+    getupRows(e, D, o, MM, GU, GU_SKIP + ((ct - GU_LATE) * (GU.dur - GU_SKIP)) / (GU.dur - GU_LATE), KC);
     const wE = lyS2(GU.dur - 0.2, GU.dur, ct); // (at its last, into its own standing pose, already in D)
     if (wE > 0) blendPose(KC, 0, D, o, wE, D, o, MM);
     else D.set(KC, o);
   }
   // it begins to get up: eased out of how it lay into that (inertia.js). From here on, killed or knocked over again, it
   // falls from however far up it is
-  if (!e._rk.left) e._ease = 0.45;
+  if (!e._rk.left || e._rk.lay) e._ease = 0.45;
   e._rk.left = true;
+  e._rk.lay = false;
 }
 const lyS2 = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
-// the recorded get-up at time ct, into KC: facing the way it'll stand (away from where its head lay), finishing with
-// its hips where the game stands it
-function getupRows(e, D, o, MM, GU, ct) {
+// the recorded get-up (GU) at time ct, into O: facing the way it'll stand (away from where its head lay), finishing with
+// its hips where the game stands it. (at: with its hips there instead)
+function getupRows(e, D, o, MM, GU, ct, O, at) {
   REST = MM.rest;
   MODEL_END = MM.ends;
   const r = REST,
@@ -4863,13 +4894,24 @@ function getupRows(e, D, o, MM, GU, ct) {
     R = [];
   for (let b = 0; b < 22; b++) {
     R[b] = mm(mm(Ry, q9([FK2[b * 4], FK2[b * 4 + 1], FK2[b * 4 + 2], FK2[b * 4 + 3]])), A[b]);
-    if (b === 0) J[0] = [e.x + sw[0], e.y + sw[1], r[0][2] * k[1] + FKR2[2] * Hl];
+    if (b === 0) J[0] = [at ? at.x : e.x + sw[0], at ? at.y : e.y + sw[1], r[0][2] * k[1] + FKR2[2] * Hl];
     else {
       const d = mv(R[par[b]], sc3(sub(r[b], r[par[b]]), k));
       J[b] = [J[par[b]][0] + d[0], J[par[b]][1] + d[1], J[par[b]][2] + d[2]];
     }
-    bone(KC, 0, b, mul3(R[b], k), J[b], r[b]);
+    bone(O, 0, b, mul3(R[b], k), J[b], r[b]);
   }
+}
+// where one lying as lay (a survivor's _lay) has to be for its get-up to start with its hips where theirs are
+export function upFrom(lay) {
+  const MM = FIG.models && FIG.models.zombie,
+    GU = FK.clips.getup;
+  if (!MM || !GU) return [lay.x, lay.y];
+  const Hl = MM.rest[14][2] * FIGK * MM.scale,
+    z = GU.root[GU.root.length - 1];
+  fkSnap(FK2, FKR2, GU, GU_SKIP, false);
+  const [x, y] = mv(Rz(lay.yaw), [(FKR2[0] - z[0]) * Hl, (FKR2[1] - z[1]) * Hl, 0]);
+  return [lay.x - x, lay.y - y];
 }
 // one of the dead feeding, as Quaternius' recorded kneeling-at-work goes: down on its knees (its first second), at
 // the body (its middle stretch, played back and forth so it never jumps), and up again (its last); facing the body,
@@ -6035,6 +6077,8 @@ export function drawHero3D(p) {
 // a gun of p's, at the grip its holder h has it by, and its magazine: seated in it, or out in the free hand on a reload
 // (heroArms: _magAt), or gone (dropped, not yet a fresh one out of the pouch)
 const SEATED = [0, 0, 0];
+// one who got up without it (actors/turned.js): on the ground, where their hand let go of it
+export const drawLeftGun = p => p._grip && fig3dOn() && drawGun(p, '_gunE', gunModel(p.gun), p, SEATED);
 function drawGun(p, key, gm, h, magAt) {
   if (!FIG.models[gm]) return;
   const g = p[key] || (p[key] = { id: p.id + 1 }),

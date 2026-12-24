@@ -243,4 +243,9 @@ export const blankEnemy = () => ({
   stompCd: undefined,
   atk: undefined,
   signWear: undefined,
+  was: undefined, // (one of your people, turned: turned.js)
+  sayT: undefined,
+  lay: undefined,
+  forBud: undefined,
+  say: undefined,
 });

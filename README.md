@@ -1,7 +1,8 @@
 # The First Dead
 
 A top-down 3D zombie survival shooter, played night by night. Hold out for fifteen nights, keep your people alive,
-listen to Channel 9, and make the evac. The campaign takes you down the road: eight stops from Main Street
+listen to Channel 9, and make the evac. Anyone you lose gets up as one of the dead, and anyone you leave like that is
+waiting at the hospital. The campaign takes you down the road: eight stops from Main Street
 to the County Hospital, walking on to some and riding the back of a convoy truck to others,
 with five bosses on the way. Horde Mode is fought on any of those places you have reached.
 
