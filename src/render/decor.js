@@ -473,7 +473,7 @@ export function decorKey(d) {
   if (d.kind === 'gtent') return d.y + 46;
   if (d.kind === 'minesign') return d.y;
   if (d.kind === 'rail') return d.y;
-  if (d.kind === 'lounger') return d.y - 30; // (low: under whoever's beside it)
+  if (d.kind === 'lounger' || d.kind === 'wlamp') return d.y - 30; // (low: under whoever's beside it)
   if (d.fixed) return d.y + (d.kind === 'pitwall' && Math.abs(d.a) < 0.5 ? 18 : 10); // (rock and machines: over whoever's behind them)
   const D = DECOR[d.kind];
   if (D && D.n * D.step <= 12 && !d.down) return d.y - 34; // knee-high: a bench or a cone sits under anyone standing at it, so it never covers a gun
@@ -519,6 +519,7 @@ const ST = {
   wbed1: ['wbed1', 0],
   wseats: ['wseats', 0],
   wdesk: ['wdesk', 0],
+  wlamp: ['wlamp', 0],
   gtent: ['gtent', 0],
   gcrates: ['gcrates', 0],
   minesign: ['minesign', 0],
@@ -596,7 +597,7 @@ export function drawDecor(d) {
 function drawDecor0(d) {
   const k = d.kind;
   if (d.gone || (d.tile !== undefined && !grid[d.tile])) return; // (a barricade the truck went through: world/edge.js)
-  if (k === 'bags' && GS.SHMODE === 2) return; // (sandbags are waist high: a torch looks over them)
+  if ((k === 'bags' || k === 'wlamp') && GS.SHMODE === 2) return; // (sandbags are waist high: a torch looks over them)
   if (street3D(d) || d.fixed) return;
   if (k === 'jersey' || k === 'horse') {
     // (without the models: a plain block of it)

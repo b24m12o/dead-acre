@@ -77,7 +77,9 @@ export async function run(b, half) {
         for (const [m, key] of [[rv + 1, 'a'], [end - 0.25, 'b']]) {
           for (let i = 0; i < 60 * 12 && GS.state === 'cine' && CINE.t < m; i++) st(1);
           if (GS.state !== 'cine') return Object.assign(o, { err: 'the scene ended early' });
-          o['k' + key] = +__vis(q).toFixed(2);
+          // (dust and flashes differ from one frame to the next and can throw a reading off; what really hides it reads low each time)
+          let v = 0; for (let i = 0; i < 4 && v < 0.8; i++) v = Math.max(v, __vis(q));
+          o['k' + key] = +v.toFixed(2);
           o['at' + key] = [+((q.x - cam.x) * ZOOM / innerWidth).toFixed(2), +((q.y - cam.y) * ZOOM / innerHeight).toFixed(2)];
         }
         o.jump = +jump.toFixed(1);

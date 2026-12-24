@@ -16,7 +16,7 @@ import { flame, ignite } from '../world/fire.js';
 import { addLight, quad, setH } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { BLOOD } from '../render/draw-enemies.js';
-import { drawStreet3D } from '../render/fig3d.js';
+import { drawStreet3D, figFlush } from '../render/fig3d.js';
 import { bleed, dust, part, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
@@ -293,18 +293,29 @@ function drawOxy(o) {
     half = (JET.h / 2) * k;
   drawStreet3D('oxy', o.x + c * half, o.y + s * half, 0, 1, k, o.a + Math.PI, 0, JET.r * k, 'oxy' + o.i);
   if (GS.SHMODE || o.st !== 'jet' || o.t > o.len) return;
+  figFlush();
   setH(4);
   const g = o.lit ? [1.5, 0.7, 0.2] : [0.35, 0.42, 0.5];
   quad(R.glow, o.x - c * JET.h * 0.55, o.y - s * JET.h * 0.55, 0, 0.22, 0.22, 0, 0, 0, 0, ...g, 0);
 }
+// a lantern's flame, through its glass
+function drawFlame([x, y, , z]) {
+  if (GS.SHMODE) return;
+  const f = 0.9 + 0.1 * Math.sin(GS.time * 11) * Math.sin(GS.time * 4.3);
+  figFlush(); // (over its own lantern)
+  setH(z);
+  quad(R.glow, x, y - z * TILT, 0, 0.07, 0.1, 0, 0, 0, 0, 1.3 * f, 0.85 * f, 0.34 * f, 0);
+  quad(R.glow, x, y - z * TILT, 0, 0.34, 0.34, 0, 0, 0, 0, 0.3 * f, 0.18 * f, 0.07 * f, 0);
+}
 // with the street's things, back to front (draw-props.js)
 export function oxyProps(push, vis) {
+  if (GS.oxy) for (const l of WARD.lamps) if (vis(l[0], l[1], 40)) push(l[1] + (l[3] > 20 ? 12 : -29), drawFlame, l);
   if (GS.oxy) for (const o of GS.oxy) if (vis(o.x, o.y, 40)) push(o.y - (o.st === 'up' ? 0 : 4), drawOxy, o);
 }
 export function oxyLights() {
   if (!GS.oxy) return;
   const f = 0.93 + 0.07 * Math.sin(GS.time * 8.3) * Math.sin(GS.time * 3.1);
-  addLight(...WARD.lamp, 185, 0.72 * f, 0.47 * f, 0.22 * f); // the lantern on the front desk
+  for (const [x, y, r] of WARD.lamps) addLight(x, y, r, 0.72 * f, 0.47 * f, 0.22 * f); // the lanterns inside
   for (const o of GS.oxy) if (o.st === 'jet' && o.lit && o.t < o.len) addLight(o.x, o.y, 210, 1.1, 0.55, 0.18);
 }
 // the spots a night's job here is done at (objectives.js): the generator in the car park, between the bays; and whoever

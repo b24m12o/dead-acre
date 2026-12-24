@@ -1,7 +1,7 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // what's inside St. Mary's (src/world/layouts.js clinic): the ward's beds, made up with a drip beside one kind and
 // stripped and bled on in the other, a cabinet by each; the lobby's seats, four on a beam; and its front desk, with the
-// lantern somebody left burning on it. In the street's own units, 20 to a metre, z up. A bed's head is at -x, the seats
+// lantern somebody left burning on it, and another on the ward's floor. In the street's own units, 20 to a metre, z up. A bed's head is at -x, the seats
 // and the desk face +y. Painted corner by corner (region 99, gCol).
 import { HEAD, of } from './street.mjs';
 
@@ -78,4 +78,17 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float m=model(p)+0.04, f=fbm(p.xz*
   [39.2, 10.6, 32],
   0.46
 );
-export const WARD = { st_wbed0: bed(0), st_wbed1: bed(1), st_wseats: SEATS, st_wdesk: DESK };
+// the same lantern, on the floor
+const LAMP = of(
+  HEAD +
+    `
+float lampB(vec3 p){ vec2 c=vec2(0.0); p.z+=22.2; float d=min(cylZ(p,c,1.9,22.2,23.6,0.2),cylZ(p,c,1.7,27.8,29.0,0.3)); vec3 q=vec3(p.xy-c,p.z); q.x=abs(q.x); return min(d,min(sdCap(q,vec3(1.7,0.0,23.2),vec3(1.7,0.0,28.4),0.22,0.22),min(sdCap(q,vec3(1.7,0.0,28.4),vec3(1.2,0.0,31.2),0.2,0.2),sdCap(q,vec3(1.2,0.0,31.2),vec3(0.0,0.0,31.6),0.2,0.2)))); }
+float glass(vec3 p){ return cylZ(p,vec2(0.0),1.35,1.3,5.8,0.3); }
+float model(vec3 p){ return max(min(lampB(p),glass(p)),-p.z); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; gCol=mix(hx(0x8a3328),hx(0x5e241c),fbm(p.xy*0.8+p.z*0.4)); if(glass(p)<=model(p)+0.04) gCol=hx(0xffe2a0); }
+`,
+  [-2.3, -2.3, -0.1],
+  [2.3, 2.3, 9.8],
+  0.16
+);
+export const WARD = { st_wbed0: bed(0), st_wbed1: bed(1), st_wseats: SEATS, st_wdesk: DESK, st_wlamp: LAMP };

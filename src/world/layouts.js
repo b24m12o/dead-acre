@@ -64,9 +64,15 @@ export const PARK = {
   jobs: { gen: [23, 48], rescue: [35, 40] },
 };
 // what's inside St. Mary's (tools/mesh/ward.mjs): the ward's beds, along its two long walls, the aisle between them
-// clear to fight in; the front desk, its back to the wall, with a lantern on it; and the seats you waited on. Each as
+// clear to fight in; the front desk, its back to the wall, with a lantern on it, and one on the ward's floor; and the seats you waited on. Each as
 // solid as a car, and as low: you shoot over it
-export const WARD = { lamp: [31.12 * TILE, 17.67 * TILE] };
+export const WARD = {
+  // (where, how far each lights, and how high its flame is)
+  lamps: [
+    [31.12 * TILE, 17.67 * TILE, 185, 25.8],
+    [38.6 * TILE, 11.4 * TILE, 260, 3.6],
+  ],
+};
 function ward(k) {
   const put = (kind, tx, ty, a, tiles, dx = 0, dy = 0) => {
     PIT.props.push({ kind, x: tx * TILE + dx, y: ty * TILE + dy, a });
@@ -84,6 +90,7 @@ function ward(k) {
     [41, 19, 1, 0.09],
   ])
     put('wbed' + v, x + 0.5, y + 0.5, (x > 40 ? Math.PI : 0) + j, [[x, y]]);
+  put('wlamp', 38.6, 11.4, 0, []);
   put('wdesk', 31, 17.5, 0, [
     [30, 17],
     [31, 17],
