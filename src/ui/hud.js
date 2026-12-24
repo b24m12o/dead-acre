@@ -17,7 +17,7 @@ import { AB, abCd, shoveCd } from '../game/abilities.js';
 import { FINAL_NIGHT } from '../game/districts.js';
 import { GARAGE } from '../world/map.js';
 import { TRAITS } from '../actors/backups.js';
-import { EV_NAME, storyOn } from '../audio/radio.js';
+import { EV_NAME, storyWait } from '../audio/radio.js';
 import { objText } from '../game/objective-flow.js';
 import { CARDS, ENTER, kn } from '../core/binds.js';
 import { mouse } from '../core/input.js';
@@ -302,7 +302,7 @@ export function updateHud() {
     !left &&
     GS.interT > 0 &&
     !(GS.crates.some(c => c.dawn && !c.open) && GS.interT <= 4.05 && (GS.RUN.dawnX || 0) < 14) &&
-    !(storyOn() && GS.interT <= 4.05);
+    !(storyWait() && GS.interT <= 4.05);
   if (hc.dawnCd !== dawnCd) {
     hc.dawnCd = dawnCd;
     $('dawnLine').hidden = !dawnCd;
@@ -360,7 +360,7 @@ export function updateHud() {
               : GS.nightDone && !left && GS.interT > 0
                 ? GS.crates.some(c => c.dawn && !c.open) && GS.interT <= 4.05 && (GS.RUN.dawnX || 0) < 14
                   ? `Drop unopened · ${ENTER()} starts night ${GS.wave + 1}`
-                  : storyOn() && GS.interT <= 4.05
+                  : storyWait() && GS.interT <= 4.05
                     ? `Channel 9 is on the air · ${ENTER()} starts night ${GS.wave + 1}`
                     : `Night ${GS.wave + 1} in ${Math.ceil(GS.interT)}${told() ? ' · ' + SIG[GS.RUN.nextSig.s] : ''} · ${ENTER()} to start now`
                 : GS.horde && !GS.horde.done && !GS.horde.finale && GS.horde.startT > 1 && GS.nightLive

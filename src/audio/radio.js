@@ -307,6 +307,9 @@ export function storyDawn(w) {
 }
 // a dawn waits for the story: is any of it on the air, or still to be said?
 export const storyOn = () => GS.radioQ.some(q => q.story) || (GS.radioT > 0 && !!GS.radioCur && !!GS.radioCur.story);
+// the dawn's own wait for it: not for ever, should the radio be held up by something else
+const TELL_MAX = 35;
+export const storyWait = (dt = 0) => storyOn() && (GS.RUN.tellT = (GS.RUN.tellT || 0) + dt) < TELL_MAX;
 export function storyEnd() {
   const f = GS.RUN.favours || 0,
     crew = (GS.RUN.aboard || []).length; // the last transmission, as the bird lifts off

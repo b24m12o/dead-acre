@@ -208,6 +208,19 @@ function tickDiner(D, dt) {
     D.warned = true;
     showStreak("Mae's Diner", 'They hear you · the glass is going', true);
   }
+  // (one of the dead that has got in there some way, over the roof or through a wall: it works them up till the door gives,
+  // so nothing of the night's can be left shut in)
+  for (const e of GS.enemies)
+    if (
+      !e.dead &&
+      e.emerge >= 1 &&
+      e.y < D.y - TILE &&
+      e.y > (D.h.y + 1) * TILE &&
+      e.x > (D.h.x + 1) * TILE &&
+      e.x < (D.h.x + D.h.w - 1) * TILE &&
+      e.st !== 'jump'
+    )
+      D.press = Math.min(1.05, D.press + dt * 0.2);
   for (const f of GS.firePools) if (toFront(D, f.x, f.y) < DINER.fire) return burst(true);
   if (D.press >= 1) burst(false);
 }

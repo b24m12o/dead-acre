@@ -16,7 +16,7 @@ export async function run(b) {
       return [0, 1, 2].map(i => D[q + i * 4] * v[0] + D[q + i * 4 + 1] * v[1] + D[q + i * 4 + 2] * v[2] + D[q + i * 4 + 3]); };
     let spot = null;
     for (let t = 0; t < 40000 && !spot; t++) { const x = 600 + Math.random() * (WW - 1200), y = 600 + Math.random() * (WH - 1200); let ok = true;
-      for (let dx = -300; dx <= 300 && ok; dx += 20) for (let dy = -120; dy <= 120 && ok; dy += 20) if (blockPt(x + dx, y + dy)) ok = false; if (ok) spot = [x, y]; }
+      for (let dx = -300; dx <= 300 && ok; dx += 20) for (let dy = -90; dy <= 90 && ok; dy += 20) if (blockPt(x + dx, y + dy)) ok = false; if (ok) spot = [x, y]; }
     if (!spot) return { err: 'no open ground' };
     P.x = spot[0]; P.y = spot[1];
     const fr = () => { GS.enemies.length = 0; P.hp = S.maxHp; cam.x = P.x - viewW / 2; cam.y = P.y - viewH / 2; mouse.x = viewW * ZOOM / 2 + 300; mouse.y = viewH * ZOOM / 2; mouse.seen = true;

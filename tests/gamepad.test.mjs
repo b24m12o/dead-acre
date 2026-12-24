@@ -22,7 +22,7 @@ export async function run(b) {
     let P = GS.P;
     // open ground (a town with none big enough: another town)
     let spot = null;
-    for (let m = 0; m < 4 && !spot; m++) {
+    for (let m = 0; m < 12 && !spot; m++) {
     if (m) { begin(); GS.RUN.tut = null; GS.RUN.jobN = []; GS.state = 'play'; GS.queue = []; for (const e of GS.enemies) e.dead = true; GS.enemies.length = 0; GS.nightLive = false; GS.interT = 999; P = GS.P; }
     for (let t = 0; t < 20000 && !spot; t++) {
       const x = 500 + Math.random() * (WW - 1000), y = 500 + Math.random() * (WH - 1000);

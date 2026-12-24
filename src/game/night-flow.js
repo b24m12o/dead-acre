@@ -238,7 +238,7 @@ export function nightCleared() {
             : `Night ${GS.wave} survived · ${leaveAfter(GS.wave) === 'truck' ? (truckPlan() === 'garage' ? 'a truck in a garage here can take you' : 'a truck is coming to take you') : 'time to move on'} to ${nextStop().name}`
           : `Night ${GS.wave} survived · ${FINAL_NIGHT - GS.wave} to go`
     );
-    GS.RUN.dawnX = 0;
+    GS.RUN.dawnX = GS.RUN.tellT = 0;
     if (leaveAfter(GS.wave)) legDawn(leaveAfter(GS.wave));
     else planDawn();
     saveRun(); // a dawn is a checkpoint: a closed tab costs a night at most
@@ -419,7 +419,7 @@ function arrive(note = '') {
   GS.nightDone = true;
   GS.interT = 15; // time to get the lie of the new place
   GS.RUN.arrT = GS.time;
-  GS.RUN.dawnX = 0;
+  GS.RUN.dawnX = GS.RUN.tellT = 0;
   GS.RUN.arrW = GS.wave; // this dawn is an arrival: a Continue from it keeps the long look round
   GS.RUN.lvHold = GS.time + 5; // the place's name and the radio first, then any cards banked on the way
   const S = STOPS[stopNow()];
@@ -459,7 +459,7 @@ export function resumeDawn() {
   GS.nightDone = true;
   GS.interT = GS.RUN.journey && GS.RUN.arrW === GS.wave ? 15 : 11;
   GS.RUN.arrT = GS.time;
-  GS.RUN.dawnX = 0;
+  GS.RUN.dawnX = GS.RUN.tellT = 0;
   banner(
     GS.RUN.hm ? 'Wave cleared' : 'Dawn',
     GS.RUN.hm

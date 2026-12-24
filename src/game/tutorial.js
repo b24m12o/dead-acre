@@ -14,6 +14,7 @@ import { dropCrate } from './combat.js';
 import { updateHint } from '../ui/settings-ui.js';
 import { radio } from '../audio/radio.js';
 import { freeAround } from './boss-flow.js';
+import { reachPt } from '../world/nav.js';
 import { AB } from './abilities.js';
 import { ENTER, keysIn, moveKeys, padOn } from '../core/binds.js';
 // the training is the first fight, not a list to work through: the dead are coming before you've read the first line,
@@ -67,7 +68,7 @@ function tutSpawn(n, run, d0 = 270, pack = false) {
             r = d0 + rand(-20, 40);
           x = GS.P.x + Math.cos(a) * r;
           y = GS.P.y + Math.sin(a) * r;
-          if (freeAround(x, y, 18)) break;
+          if (freeAround(x, y, 18) && reachPt(x, y)) break; // (and not shut in the diner)
         }
         const e = makeEnemy('skitter', x, y);
         e.aw = 9;
