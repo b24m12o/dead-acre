@@ -1295,7 +1295,11 @@ export function render() {
       if (!e.giant) {
         const k = e.cueT > 0 && e.dying === undefined ? clamp(1 - e.cueT / e.cueMax, 0, 1) : 0,
           kk = Math.min(1, k * 1.4) * (0.85 + 0.15 * Math.sin(GS.time * 40));
-        if (!e.dead && e.dying === undefined) addLight(e.x, e.y, 210, 0.2 * (1 - kk), 0.21 * (1 - kk), 0.07 * (1 - kk)); // (its bile, dimly: you see where it is in the dark)
+        if (!e.dead && e.dying === undefined) {
+          // its bile, lit from inside: you see where it is in the dark (more of it as it climbs out: that's a scene)
+          const g = (e.clip3d ? 1.7 : 1) * (1 - kk);
+          addLight(e.x, e.y, 250, 0.3 * g, 0.3 * g, 0.13 * g);
+        }
         if (kk > 0) addLight(e.x, e.y, 190 + 70 * k, 0.24 * kk, 0.7 * kk, 0.09 * kk); // the Abomination's tell: its sacs light up bile-green from inside as a move winds up
       } else if (e.btype === 'grave' && e.dying === undefined && e.lant) {
         const fk = 0.85 + Math.sin(GS.time * 9 + e.id) * 0.1,
