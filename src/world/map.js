@@ -18,7 +18,7 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { BELL_AT, LAYOUTS, PARK, PIT, POOL, POST, SPAN, paintLayout, truckPark } from './layouts.js';
+import { BELL_AT, LAYOUTS, OXY, PARK, PIT, POOL, POST, SPAN, paintLayout, truckPark } from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -172,6 +172,7 @@ export function generateMap() {
   POOL.on = false;
   PARK.on = false;
   POST.on = false;
+  OXY.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
   if (LAYOUT === 'main' && D !== 'town') LAYOUT = ''; // (Main Street is the town's: anywhere else it's that district's own map)
   HELIPAD = null;
@@ -784,7 +785,12 @@ export function generateMap() {
     if (!clearOK(x, y, 4)) continue;
     let ok = true;
     for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (isWall(x + k, y + j)) ok = false;
-    if (!ok || barrelSpots.some(b => Math.hypot(b.x / TILE - x, b.y / TILE - y) < 5)) continue;
+    if (
+      !ok ||
+      (OXY.on && OXY.carts.some(([cx, cy]) => Math.hypot(cx / TILE - x - 0.5, cy / TILE - y - 0.5) < 1.6)) ||
+      barrelSpots.some(b => Math.hypot(b.x / TILE - x, b.y / TILE - y) < 5)
+    )
+      continue;
     barrelSpots.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE });
     i++;
   }

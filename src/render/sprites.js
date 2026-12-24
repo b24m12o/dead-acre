@@ -239,6 +239,7 @@ let FT = 0;
 export const figTilt = on => (FT = on ? TILT / 0.3 : 0);
 export let RIM = 0;
 export const setRim = k => (RIM = k);
+const GLOWA = 1 / 256;
 export function quad(r, x, y, rot, sx, sy, tr, tg, tb, ta, er, eg, eb, ef) {
   if (PK !== 1 && !inPK) {
     inPK = true;
@@ -315,13 +316,21 @@ export function quad(r, x, y, rot, sx, sy, tr, tg, tb, ta, er, eg, eb, ef) {
     y += SHY;
     ta *= GS.SHS;
   }
+  if (ta === 0 && er + eg + eb > 0 && !GS.SHMODE && !INK) {
+    // a glow with nothing under it (a lamp's flare, a moth): only its light is added. The shader scales what a quad gives
+    // off by how solid it is, so it goes in all but clear, and that much brighter
+    ta = GLOWA;
+    er /= GLOWA;
+    eg /= GLOWA;
+    eb /= GLOWA;
+  }
   ta *= GS.gA;
   if (INK) tr = tg = tb = er = eg = eb = ef = 0;
   else if (RIM && !GS.SHMODE && !(ef > 0)) ef = -RIM; // a figure: its edge lit (gl.js), unless it's flashing from a hit
   tr *= GS.gT * GS.gR;
   tg *= GS.gT * GS.gG;
   tb *= GS.gT * GS.gB;
-  if (ta <= 0.002) return;
+  if (ta < GLOWA * 0.02 || (ta <= 0.002 && er + eg + eb < 1)) return;
   const hw = r.w * sx * 0.5,
     hh = r.h * sy * 0.5,
     ext = Math.abs(hw) + Math.abs(hh);

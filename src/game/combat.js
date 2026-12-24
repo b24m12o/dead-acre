@@ -56,6 +56,7 @@ import { garageRap } from './journey.js';
 import { spanRap } from './drawbridge.js';
 import { parkBlast } from './truckpark.js';
 import { guardBlast, guardKeep } from './guardpost.js';
+import { oxyBlast } from './oxygen.js';
 import { chuteGeom } from '../render/draw-props.js';
 import { isBlock } from '../render/blocks.js';
 import { carAt, damageCar, firePool, fireball, flame, hitCar, ignite, smoke } from '../world/fire.js';
@@ -1352,6 +1353,7 @@ export function explode(x, y, R0, dmg, hurtsPlayer = true, core = 0) {
   if (dmg > 0) {
     parkBlast(x, y, Rg);
     guardBlast(x, y, Rg);
+    oxyBlast(x, y, Rg);
   }
   for (const c of crystals)
     if (c.alive && d2(x, y, c.x, c.y) < (Rg + 18 * GK) ** 2) {

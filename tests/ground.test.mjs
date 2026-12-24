@@ -30,7 +30,7 @@ export async function run(b) {
     const e = makeEnemy('skitter', GS.P.x + 60, GS.P.y); e.emerge = 1; if (!GS.enemies.includes(e)) GS.enemies.push(e); killEnemy(e, 1, 0, 0);
     // the nights
     const k = w => { GS.RUN.sig = null; return crowdK(w); };
-    o.k = [1, 3, 7, 5, 8].map(k); GS.RUN.sig = 'horde'; o.kh = crowdK(4); GS.RUN.sig = null;
+    o.k = [1, 2, 7, 5, 8].map(k); GS.RUN.sig = 'horde'; o.kh = crowdK(4); GS.RUN.sig = null;
     return JSON.stringify(o);
   })()`)
   );
@@ -46,5 +46,5 @@ export async function run(b) {
   check(o.rub && o.cleared, 'a heap of rubble should be there, and go when its tile is broken');
   check(o.k[0] === 1 && o.k[1] > 1 && o.k[2] > o.k[1], `ordinary nights should get bigger packs: ${o.k}`);
   check(o.k[3] === 1 && o.k[4] === 1 && o.kh === 1, `a boss's night and a horde's stay as they were: ${o.k}, ${o.kh}`);
-  return `${o.things} things modelled; detail ${o.fine.filter((_, i) => i % 2 === 0).join('/')} against ${o.fine.filter((_, i) => i % 2).join('/')} painted; packs ×${o.k[1]} on night 3, ×${o.k[2]} on night 7`;
+  return `${o.things} things modelled; detail ${o.fine.filter((_, i) => i % 2 === 0).join('/')} against ${o.fine.filter((_, i) => i % 2).join('/')} painted; packs ×${o.k[1]} on night 2, ×${o.k[2]} on night 7`;
 }
