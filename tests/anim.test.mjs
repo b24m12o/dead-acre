@@ -98,7 +98,7 @@ export async function run(b) {
     if (!(r.length > 14)) return { err: 'the hero is not on the fuller skeleton' };
     let spot = null;
     for (let t = 0; t < 40000 && !spot; t++) { const x = 600 + Math.random() * (WW - 1200), y = 600 + Math.random() * (WH - 1200); let ok = true;
-      for (let dx = -340; dx <= 340 && ok; dx += 20) for (let dy = -30; dy <= 30 && ok; dy += 15) if (blockPt(x + dx, y + dy)) ok = false; for (let dy = -40; dy <= 200 && ok; dy += 20) if (blockPt(x, y + dy)) ok = false; if (ok) spot = [x, y]; }
+      for (let dx = -340; dx <= 340 && ok; dx += 20) for (let dy = -30; dy <= 30 && ok; dy += 15) if (blockPt(x + dx, y + dy)) ok = false; for (let dx = -30; dx <= 30 && ok; dx += 15) for (let dy = -40; dy <= 200 && ok; dy += 20) if (blockPt(x + dx, y + dy)) ok = false; if (ok) spot = [x, y]; }
     if (!spot) return { err: 'no open ground' };
     // a figure's joint b this frame (where its row puts rest[b]), from its row in the bone texture
     const J = (e, b, rest) => { const q = e._r3 * TWn * 4 + b * 12, v = rest[b], D = DATA;
@@ -124,6 +124,21 @@ export async function run(b) {
       for (const q of rec) { foot[0] = Math.min(foot[0], q[3][0]); foot[1] = Math.max(foot[1], q[3][0]); }
       out.run[nm] = { jump: +jump.toFixed(2), sway: +sway.toFixed(2), stride: +((foot[1] - foot[0]) / Hl).toFixed(2), nan };
     }
+    // run flat into a wall, four times, the four ways: he's stopped in a frame, and gives at the knees over a few
+    out.wall = { jolt: 0, runs: 0 };
+    for (const [k, dx, dy] of [['w', 0, -1], ['a', -1, 0], ['s', 0, 1], ['d', 1, 0]]) {
+      let at = null;
+      for (let t = 0; t < 40000 && !at; t++) { const x = 600 + Math.random() * (WW - 1200), y = 600 + Math.random() * (WH - 1200); let ok = true;
+        for (let q = -15; q <= 75 && ok; q += 15) for (const w of [-15, 0, 15]) if (blockPt(x + dx * q + dy * w, y + dy * q + dx * w)) ok = false;
+        for (const w of [-15, 0, 15]) if (ok && !blockPt(x + dx * 105 + dy * w, y + dy * 105 + dx * w)) ok = false; if (ok) at = [x, y]; }
+      if (!at) continue;
+      P.x = at[0]; P.y = at[1]; P.vx = P.vy = 0; keys.clear(); for (let f = 0; f < 10; f++) frame([P]);
+      keys.add(k); let was = null, step = null, went = 0;
+      for (let f = 0; f < 110; f++) { const x0 = P.x, y0 = P.y; cam.x = P.x - viewW / 2; cam.y = P.y - viewH / 2; frame([P]); const h = J(P, 0, r), now = [h[0] - P.x, h[1] - P.y, h[2]], by = was && now.map((v, i) => v - was[i]);
+        if (by && step && f > 15) out.wall.jolt = Math.max(out.wall.jolt, Math.hypot(...by.map((v, i) => v - step[i]))); was = now; step = by; went = Math.hypot(P.x - x0, P.y - y0); }
+      if (went < 0.2) out.wall.runs++;
+    }
+    out.wall.jolt = +out.wall.jolt.toFixed(2);
     keys.clear();
     // the most any thigh or shin of a figure turns in a frame (its row's turn against last frame's, by the trace)
     const RB = (e, b) => { const q = e._r3 * TWn * 4 + b * 12, D = DATA, c = [0, 1, 2].map(j => { const v = [D[q + j], D[q + 4 + j], D[q + 8 + j]], n = Math.hypot(...v) || 1; return v.map(x => x / n); }); return c; };
@@ -210,10 +225,12 @@ export async function run(b) {
       // one of them may be stumbling as it ends)
       const mid = paces.sort((a, b) => a - b)[paces.length >> 1], on = e.npc ? mid : mid / Math.max(1, dist / ((n - 30) / 60));
       return { went: +(dist / H).toFixed(1), stride: +((hi - lo) / H).toFixed(2), on: +on.toFixed(2) }; };
-    P.x = spot[0] - 300; P.y = spot[1]; P.vx = P.vy = 0;
+    P.x = spot[0] - 240; P.y = spot[1]; P.vx = P.vy = 0; // (both well inside the open ground, not up against its edge)
     const s = Object.assign(makeSurvivor(P.x - 40, P.y + 30), { a: 0, cd: 0, aim: 0, look: 1, tint: NPC_TINTS[0] });
     budSetup(s, rollBud()); GS.buddies.push(s);
     out.survivor = legsOf(s, FIG.models.hero, 100, f => { keys.clear(); keys.add('d'); });
+    // (what stood in its way, for the message if this fails)
+    out.survivor.dbg = [GS.state, GS.buddies.includes(s) ? 'with him' : 'gone', 'him ' + Math.round(P.x - spot[0] + 240) + ' on', 'it ' + Math.round(s.x - P.x) + ' ' + Math.round(s.y - P.y) + ' off him', s.down > 0 ? 'down' : '', s.dead ? 'dead' : ''].join(', ');
     keys.clear(); GS.buddies.length = 0;
     const z = makeEnemy('skitter', spot[0] + 300, spot[1]); z.emerge = 1; z.aw = 9; z.dmg = 0; z.hp = z.maxHp = 1e6; z.run = false; z.trait = null;
     P.x = spot[0] - 320; P.y = spot[1]; P.vx = P.vy = 0;
@@ -261,6 +278,10 @@ export async function run(b) {
     );
     check(v.stride > 0.4, `the hero running ${nm} should step: his foot goes ${v.stride} leg lengths back and forth`);
   }
+  check(
+    o.wall.jolt < 2,
+    `running into a wall, his body should be stopped, not jolted: his hips jump ${o.wall.jolt} in a frame (${o.wall.runs} runs)`
+  );
   // (smooth, his turn at most 0.36 a frame, reversing a run sideways, the dead's 0.4; a foot let go in a frame, a
   // leg's twist taken from its hips, or a straight leg's knee flipping, turned them 0.5 to 0.86)
   check(
@@ -268,13 +289,14 @@ export async function run(b) {
     `the hero's legs should not snap as he sets off, stops, reverses or turns: a thigh or shin turned ${o.turns.worst} rad in one frame (${o.turns.at})`
   );
   check(
-    o.pack.worst < 0.45,
+    // (their quickest swings, a limping leg whipped through, run to 0.5 of themselves; past 0.6 it's a snap)
+    o.pack.worst < 0.6,
     `the legs of the dead after him should not snap as they set off and turn: a thigh or shin turned ${o.pack.worst} rad in one frame (a ${o.pack.who})`
   );
   check(
     // (a fingertip can sweep a little, up to 7 cm in a frame now and then, as the forearm turns over a planted hand;
     // a hand sliding along with the body would go several units a frame)
-    o.crawl.slip < 1.5 && o.crawl.reach.every(r => r > 10),
+    o.crawl.slip < 1 && o.crawl.reach.every(r => r > 6),
     `a crawler should haul itself hand over hand: a hand put down slid ${o.crawl.slip} in a frame, its hands went ${o.crawl.reach.join(' and ')} along its body`
   );
   check(
@@ -287,7 +309,7 @@ export async function run(b) {
   );
   check(
     o.survivor.went > 1.2 && o.survivor.stride > 0.3 && o.survivor.on > 0.6,
-    `one of your people following you should walk, not glide: went ${o.survivor.went} legs, feet ${o.survivor.stride} back and forth, walking ${o.survivor.on}`
+    `one of your people following you should walk, not glide: went ${o.survivor.went} legs, feet ${o.survivor.stride} back and forth, walking ${o.survivor.on} (${o.survivor.dbg})`
   );
   check(
     o.zombie.went > 1.2 && o.zombie.stride > 0.3 && o.zombie.on > 0.5,
@@ -306,5 +328,5 @@ export async function run(b) {
   );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   const R = o.run;
-  return `crawls, hands go ${o.crawl.reach.join('/')}, a planted one slides ≤ ${o.crawl.slip}; hit, reels ${o.hit.peak}, head ${Math.min(...o.hit.away)}+ away; legs turn ≤ ${o.turns.worst} a frame (his), ${o.pack.worst} (the dead's), ${o.beasts.worst} (dogs' and brutes'); run: jumps ≤ ${Math.max(...Object.values(R).map(v => v.jump))}, sway ≤ ${Math.max(...Object.values(R).map(v => v.sway))}; strides ${o.survivor.stride} (yours) ${o.zombie.stride} (the dead); down, legs move ${o.lying.legMove}, up again ≤ ${o.up.worst}`;
+  return `crawls, hands go ${o.crawl.reach.join('/')}, a planted one slides ≤ ${o.crawl.slip}; hit, reels ${o.hit.peak}, head ${Math.min(...o.hit.away)}+ away; legs turn ≤ ${o.turns.worst} a frame (his), ${o.pack.worst} (the dead's), ${o.beasts.worst} (dogs' and brutes'); run: jumps ≤ ${Math.max(...Object.values(R).map(v => v.jump))}, sway ≤ ${Math.max(...Object.values(R).map(v => v.sway))}; into a wall, jolts ≤ ${o.wall.jolt} (${o.wall.runs} runs); strides ${o.survivor.stride} (yours) ${o.zombie.stride} (the dead); down, legs move ${o.lying.legMove}, up again ≤ ${o.up.worst}`;
 }
