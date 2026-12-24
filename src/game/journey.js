@@ -32,7 +32,7 @@ import { mouse } from '../core/input.js';
 import { opt } from '../core/settings.js';
 import { S, cam } from './state.js';
 import { hurtEnemy, hurtPlayer } from './combat.js';
-import { blockPt, flow, query, reachPt, solidPt } from '../world/nav.js';
+import { blockPt, flow, los, query, reachPt, solidPt } from '../world/nav.js';
 import { STOPS, stopAt } from './route.js';
 import { CHASE, chaseSpeedK, chaseStop, endChase, startChase, tickChase } from './chase.js';
 import { muzzleOf } from '../actors/player-weapons.js';
@@ -410,10 +410,16 @@ function passTick(T, dt) {
 // takes them there): who has some, and a can handed over, one at a time
 export function canHolder(s) {
   const T = GS.truck;
-  if (!T || T.row) return null;
+  if (!T || T.row || s.noCans > GS.time) return null;
   let best = null;
   for (const o of [GS.P, ...GS.buddies])
-    if (o !== s && o.cans > 0 && !(o.down > 0) && (!best || d2(o.x, o.y, s.x, s.y) < d2(best.x, best.y, s.x, s.y)))
+    if (
+      o !== s &&
+      o.cans > 0 &&
+      !(o.down > 0) &&
+      d2(o.x, o.y, s.x, s.y) < (best ? d2(best.x, best.y, s.x, s.y) : 320 ** 2) &&
+      los(o.x, o.y, s.x, s.y)
+    )
       best = o;
   return best;
 }
@@ -578,7 +584,13 @@ export function truckWork() {
           sd = T.row ? T.row.sd : v < 0 ? -1 : 1;
         [this.x, this.y] = capOf(T, o);
         this.face = T.a - (sd * Math.PI) / 2;
-        return u > TL / 2 - 6 ? [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)] : [];
+        if (u <= TL / 2 - 6) return [];
+        const D = T.driver,
+          [du, dv] = D && !D.in ? uv(D) : [0, -sd * 40],
+          by = dv * sd > 0; // (the driver standing there: round him, along the wall)
+        return by
+          ? [at(TL / 2 + 16, sd * 44), at(du + 14, sd * 66), at(du - 18, sd * 64)]
+          : [at(TL / 2 + 16, sd * 40), at(TL / 2 - 20, sd * 40)];
       },
     }; // (in past the truck's nose, down the side they're nearer, to its filler)
     [pour.x, pour.y] = capOf(T, P);

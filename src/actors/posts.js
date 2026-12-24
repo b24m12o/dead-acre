@@ -153,10 +153,12 @@ export function doTask(s, p, dt) {
     hands = T.k === 'pour' || T.k === 'help' || T.k === 'tend' || T.k === 'rummage' || T.k === 'vigil', // (both hands on it: the gun waits)
     pressed = hands && close(s, 130 * GK); // one of the dead right there: the gun comes first
   T.there = last && (dd < (T.k === 'board' ? 12 : 5) || (T.there && dd < 14)); // (at the cab's door: whoever is nearest is in)
-  if (H && dd < 12) {
-    handOver(H, s, dt);
-    T.best = 1e9;
-    T.t = 0;
+  if (H) {
+    if (dd < 12) {
+      handOver(H, s, dt);
+      T.best = 1e9;
+      T.t = 0;
+    }
   } else if (!last && dd < 14) {
     T.i++;
     T.best = 1e9;
@@ -166,7 +168,12 @@ export function doTask(s, p, dt) {
   if (T.there || dd < T.best - 3) {
     T.best = dd;
     T.t = 0;
-  } else if ((T.t += dt) > 1.6) {
+  } else if ((T.t += dt) > 1.6 && H) {
+    // (can't get to them: off to the truck without, and whoever has the cans brings them up as they're poured)
+    s.noCans = GS.time + 20;
+    T.best = 1e9;
+    T.t = 0;
+  } else if (T.t > 1.6) {
     drop(s);
     s.noTask = GS.time + 5;
     return false;
