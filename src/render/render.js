@@ -110,6 +110,7 @@ import { WXV, drawFog } from '../world/weather.js';
 import { drawObjectiveGlow, objectiveLights } from '../ui/markers.js';
 import { GROUND, drawGround, drawRubble, drawTree, drawTuft, thingsOn } from './ground.js';
 import { journeyLights } from '../game/journey.js';
+import { gunLamp } from '../game/guardpost.js';
 import { victims } from '../actors/feeding.js';
 import { roundLift } from '../actors/player-weapons.js';
 // the flashlight is a light in a hand, not a fixed cone: it bobs with your stride, jolts with every shot and,
@@ -1267,11 +1268,18 @@ export function render() {
     GS.FLY = GS.P.y + Math.sin(GS.P.aimA) * 8 * GK;
     const own = 1 - (GS.P._onGun || 0), // (up on the truck, taking its gun: your own light goes out)
       bk = beamK() * own,
+      hg = GS.P.hmg ? GS.P.hmg.k : 0,
       ba = beamA();
     // the torch: 16 m of street in a spill as wide as a street lamp's light is bright, and in the middle of it a hot
     // core, so the beam reads as yours against the lamps and the moon. FLASH.k: how bright (render tests)
     addLight(GS.FLX, GS.FLY, 620 * GK * 1.3, 1.05 * FLASH.k * bk, 1.0 * FLASH.k * bk, 0.84 * FLASH.k * bk, ba, 0.86);
     addLight(GS.FLX, GS.FLY, 620 * GK * 1.05, 0.7 * FLASH.k * bk, 0.68 * FLASH.k * bk, 0.6 * FLASH.k * bk, ba, 0.95);
+    // the Guard's gun has a searchlight on it: a long narrow beam down the barrel, as far as the gun is any use
+    if (hg > 0) {
+      const K = GS.P.hmg,
+        [lx, ly] = gunLamp(K);
+      addLight(lx, ly, 1050, 4.4 * hg, 4.2 * hg, 3.6 * hg, K.a, 0.955);
+    }
     addLight(
       GS.P.x,
       GS.P.y,
