@@ -48,6 +48,17 @@ export async function run(b) {
       for (const q in R) R[q] = +R[q].toFixed(2);
       out.by[k] = { reached: n < 600, ...R };
     }
+    // a brute's charge, run into you: it stops against you, on the side it came from
+    out.charge = 9;
+    for (const inv of [0, 9]) {
+      // (hit by it, or hit by something else a moment before)
+      const e = put('beetle', at[0] + 150, at[1] + 6, { st: 'rear', stT: 0.1 });
+      let n = 0, most = 9;
+      while (n++ < 200 && e.st !== 'charge') step(e);
+      P.inv = inv;
+      for (let f = 0; f < 120; f++) { step(e); most = Math.min(most, (e.x - P.x) / (e.r + P.r)); }
+      out.charge = Math.min(out.charge, +most.toFixed(2));
+    }
     // at a door
     const wallAt = (x, y) => !!grid[Math.floor(y / TILE) * MW + Math.floor(x / TILE)];
     const d = GS.doors.find(d => d.w === 1 && [60, 100].every(k => !wallAt(d.x - d.nx * k, d.y - d.ny * k) && !wallAt(d.x + d.nx * k, d.y + d.ny * k)));
@@ -78,6 +89,7 @@ export async function run(b) {
     o.by.brute.up > 8 && o.by.brute.down >= 3,
     `a brute's arm should come up over it and down: ${JSON.stringify(o.by.brute)}`
   );
+  check(o.charge > 0.75, `a brute's charge should stop against you, not go through: ${o.charge} of touching`);
   check(o.door, 'the motel should have a door to try');
   check(
     o.door.blows >= 4 && Math.abs(o.door.jolts - o.door.blows) <= 1,
@@ -87,6 +99,6 @@ export async function run(b) {
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return Object.entries(o.by)
     .map(([k, v]) => `${k} ${v.near} to ${v.far} of touching, ${v.blows} blows`)
-    .concat(`${o.door.jolts} on the door`)
+    .concat(`a charge stops at ${o.charge}`, `${o.door.jolts} on the door`)
     .join('; ');
 }

@@ -677,6 +677,11 @@ export function updateEnemy(e, dt, p) {
       if ((e.st === 'leap' && e.type !== 'queen') || e.st === 'charge') {
         e.st = 'move';
         e.stT = 1.2;
+        // (run into you, it stops against you: it carried on through, and came out on your other side)
+        if (st && !(p.dashT > 0)) {
+          e.vx *= 0.1;
+          e.vy *= 0.1;
+        }
       }
       if (e.hr === 'in') hrOut(e, p); // the elite runner: one swipe, then back into the dark
     }
