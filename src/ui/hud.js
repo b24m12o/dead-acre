@@ -3,7 +3,7 @@ import { boonHud } from '../game/boons.js';
 import { SIG } from '../game/objectives.js';
 import { TS } from '../core/settings.js';
 import { GS } from '../core/gs.js';
-import { gunPic, picWidth } from './gunpics.js';
+import { gunPic, modelPic, picWidth } from './gunpics.js';
 import { lvBank, lvRest, lvWait } from '../game/upgrades.js';
 import { $ } from '../core/errors.js';
 import { clamp } from '../core/util.js';
@@ -155,6 +155,23 @@ function hudFade() {
   const rt = important ? 1 : 0.62;
   HUDF.radarA += (rt - HUDF.radarA) * Math.min(1, dt * 3);
 }
+// the gun itself over its name, as it is (gunpics.js)
+function panelPic(id, of) {
+  if (hc.gunPic === id) return;
+  const pic = of(id),
+    cv = $('gunPic');
+  cv.hidden = !pic;
+  hc.gunPic = pic ? id : null;
+  if (!pic) return;
+  const c = cv.getContext('2d'),
+    w = picWidth(pic, 424),
+    k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
+  c.clearRect(0, 0, 440, 110);
+  c.shadowColor = 'rgba(0,0,0,0.8)';
+  c.shadowBlur = 8;
+  c.shadowOffsetY = 4;
+  c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
+}
 function gunPanel() {
   // Compact never expands on its own: pickups and swaps show inside the compact panel
   const full = GS.meta.hud && GS.meta.hud.size === 'full',
@@ -203,6 +220,19 @@ function gunPanel() {
       }
       return;
     } // on the truck's gun: your own gun and your ability wait until you're down off it
+    const K = GS.guard && GS.guard.on ? GS.guard : null;
+    if (K) {
+      panelPic('st_hmg', modelPic);
+      setT('gunName', K.load > 0 ? 'Loading…' : 'Heavy gun');
+      $('gunName').classList.toggle('rl', K.load > 0);
+      const k = 'hmg' + K.rounds + '|' + K.carry;
+      if (hc.gunAmmo !== k) {
+        hc.gunAmmo = k;
+        $('gunAmmo').className = 'ga' + (!K.rounds && !K.carry ? ' out' : K.rounds <= 12 ? ' low' : '');
+        $('gunAmmo').innerHTML = `<b>${K.rounds}</b> / ${K.carry} ${K.carry === 1 ? 'belt' : 'belts'}`;
+      }
+      return;
+    } // at the Guard's gun: what's in it, and the belts you have with you
   }
   const G = GUNS[GS.P.gun],
     mag = GS.P.mag[GS.P.gun],
@@ -222,23 +252,7 @@ function gunPanel() {
   );
   $('gunName').classList.toggle('rl', rl);
   $('gunCur').classList.toggle('sw', now < (HUDF.swapT || 0));
-  if (hc.gunPic !== GS.P.gun) {
-    // the gun itself over its name, as it is (gunpics.js)
-    const pic = gunPic(GS.P.gun),
-      cv = $('gunPic');
-    cv.hidden = !pic;
-    if (pic) {
-      hc.gunPic = GS.P.gun;
-      const c = cv.getContext('2d'),
-        w = picWidth(pic, 424),
-        k = Math.min(1, 104 / ((w * pic.h) / pic.w)); // (never taller than its strip)
-      c.clearRect(0, 0, 440, 110);
-      c.shadowColor = 'rgba(0,0,0,0.8)';
-      c.shadowBlur = 8;
-      c.shadowOffsetY = 4;
-      c.drawImage(pic.img, 4, 55 - (w * k * pic.h) / pic.w / 2, w * k, (w * k * pic.h) / pic.w);
-    }
-  }
+  panelPic(GS.P.gun, gunPic);
   const ak = rl + '|' + mag + '|' + res + '|' + pl;
   if (hc.gunAmmo !== ak) {
     hc.gunAmmo = ak;

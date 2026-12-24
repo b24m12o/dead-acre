@@ -1,6 +1,6 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // The shape library: signed-distance shapes and noise, in GLSL. Shared by the bake (bake.js, which photographs the
-// 3D shapes into the shipped pictures) and the live 3D bosses (boss3d.js, which draw them every frame).
+// 3D shapes into the shipped pictures) and the shapes of the 3D models (tools/mesh).
 export const SDF_LIB = `
 float sdSph(vec3 p, vec3 c, float r){ return length(p-c)-r; }
 float sdEll(vec3 p, vec3 c, vec3 r){ p-=c; float k0=length(p/r), k1=length(p/(r*r)); return k0*(k0-1.0)/max(k1,1e-5); }
