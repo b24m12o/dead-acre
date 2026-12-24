@@ -99,10 +99,8 @@ try {
     mkdirSync(dir, { recursive: true });
     if (name !== 'entrance') {
       if (first || (await ev("GS.state === 'cine'")))
-        await ev(
-          "for (let i = 0; i < 700 && GS.state === 'cine'; i++) { cineSkip(); __sim(1); } window.__ox = GS.boss.x; window.__oy = GS.boss.y; 1"
-        );
-      await ev(`(() => { const e = GS.boss, P = GS.P; e.x = __ox; e.y = __oy; e.p3 = null; e.sp0 = e.sp0 || e.sp; e.sp = e.sp0; e.st = 'move'; e.act = null; e.z = 0; e.stunT = e.recT = e.tailLimp = 0; e.ph = 0; e.a = e.face = 2.2; e.vx = e.vy = 0; GS.ebullets.length = GS.pools.length = GS.mortars.length = 0;
+        await ev("for (let i = 0; i < 700 && GS.state === 'cine'; i++) { cineSkip(); __sim(1); } 1");
+      await ev(`(() => { const e = GS.boss, P = GS.P; if (window.__ox === undefined) { window.__ox = e.x; window.__oy = e.y; } e.x = __ox; e.y = __oy; e.p3 = null; e.sp0 = e.sp0 || e.sp; e.sp = e.sp0; e.st = 'move'; e.act = null; e.z = 0; e.stunT = e.recT = e.tailLimp = 0; e.ph = 0; e.a = e.face = 2.2; e.vx = e.vy = 0; GS.ebullets.length = GS.pools.length = GS.mortars.length = 0;
         P.x = e.x + Math.cos(e.a) * ${q.d || 170}; P.y = e.y + Math.sin(e.a) * ${q.d || 170}; e.busyT = 1; __sim(30, (e, P) => { ${still} e.busyT = 1; e.sp = 0; }); if (${q.hurt || 0}) { e.hp = e.maxHp * 0.55; __sim(150, (e, P) => { ${still} e.busyT = 1; e.sp = 0; }); } e.sp = e.sp0; ${q.start || ''} return 1; })()`);
     }
     first = false;

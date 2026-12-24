@@ -7,6 +7,7 @@ import { doorFrames, doorSet, drawWall } from './masonry.js';
 import { youRing } from './render.js';
 import { gunPose, rideCiv } from '../game/evac-ride.js';
 import { GS } from '../core/gs.js';
+import { boardShake } from '../game/boards.js';
 import { TAU, angDiff, clamp, d2, lerp } from '../core/util.js';
 import { lineQ, quad, scaled, setH, viewH, viewW } from './sprites.js';
 import { BARREL, BOX, CRATE, GEAR, GEN, JERRY, MANHOLE, TILT, WCASE } from '../core/scale.js';
@@ -250,7 +251,7 @@ function drawBoards(b) {
   const hz = b.side === 0 || b.side === 2,
     rot = hz ? 0 : Math.PI / 2,
     n = b.broken ? 0 : Math.ceil((3 * b.hp) / b.max),
-    sh = b.hitT > 0 ? Math.sin(GS.time * 60) * 1.2 : 0;
+    sh = boardShake(b, 1.2);
   setH(GS.SHMODE ? 26 : 0);
   for (let i = 0; i < 3; i++) {
     const off = (i - 1) * 11,
@@ -290,7 +291,7 @@ function drawDoor(b) {
     L = b.w * TILE, // the doorway
     n = b.w > 1 ? 2 : 1,
     leaf = L / n - 2,
-    sh = b.hitT > 0 && !b.broken ? Math.sin(GS.time * 60) * 1.5 : 0, // shaking while they pound it; once down, still
+    sh = boardShake(b, 1.5), // shaking while they pound it; once down, still
     wear = 0.7 + 0.3 * (b.hp / b.max),
     P = GS.P,
     thin = !GS.SHMODE && P && Math.abs(P.x - b.x) < L / 2 + 26 && P.y < b.y + 4 && P.y > b.y - DOOR_H - 34 ? 0.45 : 1; // you, behind it: seen through, as through a wall
