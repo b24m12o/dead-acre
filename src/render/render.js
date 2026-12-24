@@ -1263,7 +1263,8 @@ export function render() {
     // (aboard the chopper, its searchlight is your light: markers.js)
     GS.FLX = GS.P.x + Math.cos(GS.P.aimA) * 8 * GK;
     GS.FLY = GS.P.y + Math.sin(GS.P.aimA) * 8 * GK;
-    const bk = beamK(),
+    const own = 1 - (GS.P._onGun || 0), // (up on the truck, taking its gun: your own light goes out)
+      bk = beamK() * own,
       ba = beamA();
     // the torch: 16 m of street in a spill as wide as a street lamp's light is bright, and in the middle of it a hot
     // core, so the beam reads as yours against the lamps and the moon. FLASH.k: how bright (render tests)
@@ -1273,11 +1274,11 @@ export function render() {
       GS.P.x,
       GS.P.y,
       260 * GK,
-      GS.ev === 'fog' || GS.ev === 'blackout' ? 0.38 : 0.22,
-      GS.ev === 'fog' || GS.ev === 'blackout' ? 0.37 : 0.21,
-      GS.ev === 'fog' || GS.ev === 'blackout' ? 0.35 : 0.2
+      (GS.ev === 'fog' || GS.ev === 'blackout' ? 0.38 : 0.22) * own,
+      (GS.ev === 'fog' || GS.ev === 'blackout' ? 0.37 : 0.21) * own,
+      (GS.ev === 'fog' || GS.ev === 'blackout' ? 0.35 : 0.2) * own
     ); // (the glow you carry round you: low, so the beam is what lights the way)
-    const cl = CHEM.k * (0.94 + 0.06 * Math.sin(GS.time * 1.7)); // your chemlight (draw-player.js): a small cold-blue pool of light round you, no lamp's colour nor your people's green, so you are the one you find first in a crowd
+    const cl = CHEM.k * own * (0.94 + 0.06 * Math.sin(GS.time * 1.7)); // your chemlight (draw-player.js): a small cold-blue pool of light round you, no lamp's colour nor your people's green, so you are the one you find first in a crowd
     addLight(GS.P.x, GS.P.y - 6 * PEOPLE, CHEM.r, CHEM.c[0] * cl, CHEM.c[1] * cl, CHEM.c[2] * cl);
   }
   for (const e of GS.enemies)
