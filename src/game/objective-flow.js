@@ -166,9 +166,9 @@ export function finishObjective(ok, why) {
       GS.obj.civ = []; // the rest go off to the convoy
     } // the ones you kept alive: scrap and thanks, and one who stays to fight
     radio(
-      objKey() === 'hale' && !GS.obj.joined
-        ? 'Hale made it to the trucks. I could kiss you, nine.'
-        : (GS.RUN.voice === 'Hawk' && RADIO.okHawk[objKey()]) || RADIO.ok[objKey()],
+      (!GS.obj.joined && RADIO.okFull[objKey()]) ||
+        (GS.RUN.voice === 'Hawk' && RADIO.okHawk[objKey()]) ||
+        RADIO.ok[objKey()],
       null,
       2
     );

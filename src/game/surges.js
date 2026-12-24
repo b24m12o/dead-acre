@@ -259,7 +259,7 @@ export function startWave() {
             : GS.ev
               ? RADIO.ev[GS.ev]
               : !GS.obj && Math.random() < 0.55
-                ? pick(RADIO.night)
+                ? pick(RADIO.nightNow())
                 : null,
       null,
       GS.wave === 1 || last ? 2 : 1

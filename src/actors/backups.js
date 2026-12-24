@@ -20,7 +20,7 @@ import { STOPS } from '../game/route.js';
 import { HLOOK, blow } from '../render/draw-player.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { makeNoise } from '../game/noise.js';
-import { radio } from '../audio/radio.js';
+import { RADIO, radio } from '../audio/radio.js';
 import { bark } from '../audio/barks.js';
 import { HELP, tending } from './posts.js';
 import { night } from './bonds.js';
@@ -520,13 +520,15 @@ export function buddyHurt(s, p, dt) {
     S.buddy = Math.max(0, S.buddy - 1);
     if ((LV.buddy || 0) > 0) LV.buddy--;
     pool(s.x, s.y, 1.6, BLOOD);
-    radio(
-      pick([
-        'We heard. Nothing you could do, nine. Keep moving.',
-        'Lost one of yours? Copy. Keep the rest close.',
-        'They did not make it. Eyes up, nine.',
-      ])
-    );
+    if (s.nm === 'Dr. Hale')
+      radio(RADIO.fail.hale, null, 2); // (theirs before she was yours)
+    else
+      radio(
+        pick([
+          'We heard. Nothing you could do, nine. Keep moving.',
+          GS.buddies.length ? 'Lost one of yours? Copy. Keep the rest close.' : 'They did not make it. Eyes up, nine.',
+        ])
+      );
     showStreak(
       s.nm ? `${s.nm} is dead` : "They didn't make it",
       s.nm ? fallenSub(far) : 'You lost one of your backup',

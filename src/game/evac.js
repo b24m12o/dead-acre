@@ -252,7 +252,7 @@ export function updateEvac(dt) {
   }
   if (e.said < 2 && e.t > tDown) {
     e.said = 2;
-    radio(RADIO.evacDown);
+    radio(RADIO.evacDown, 'Hawk'); // (the one landing it)
     banner('Coming in to land', 'Keep the landing zone clear', false);
   }
   e.spawnT -= GS.horde && GS.horde.finale && !GS.horde.done ? dt * 0.25 : dt; // the horde is the pressure now; only a few stragglers besides
