@@ -331,8 +331,17 @@ export function ragPose(e, D, o, MM) {
         ? start(e, D, o, MM)
         : null;
   if (!e._rg) return false;
-  advance(e, e._rg);
-  pose(e._rg.P, D, o, MM, scaleOf(D, o));
+  const R = e._rg,
+    C = R.kept,
+    k = scaleOf(D, o);
+  // lying where it lay last frame: the bones it had then, not worked out again (a long fight leaves dozens)
+  if (C && C.MM === MM && C.x === e.x && C.y === e.y && C.fa === e.fallA && C.k0 === k[0] && C.k2 === k[2]) {
+    D.set(C.m, o);
+    return true;
+  }
+  advance(e, R);
+  pose(R.P, D, o, MM, k);
+  if (R.frozen) R.kept = { m: D.slice(o, o + 22 * 12), MM, x: e.x, y: e.y, fa: e.fallA, k0: k[0], k2: k[2] };
   return true;
 }
 // knocked down: the fallen body's pose, into out (at oo), the figure's own (in D at o) its scale and, the moment it
