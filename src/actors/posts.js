@@ -62,6 +62,23 @@ function ring(cx, cy, n) {
   return out;
 }
 
+// where the medic kneels to someone down: at their side, by the hips (they fell back from where they stood), the nearer
+// side first; with no room at either, by their feet, from wherever he comes
+function bedside(d, med) {
+  const f = d._legA ?? d.aim ?? 0,
+    c = Math.cos(f),
+    n = Math.sin(f),
+    x = d.x - c * 20 * GK,
+    y = d.y - n * 20 * GK,
+    near = (med.x - x) * -n + (med.y - y) * c >= 0 ? 1 : -1;
+  for (const k of [near, -near]) {
+    const at = { x: x - n * k * 54 * GK, y: y + c * k * 54 * GK, face: f - (k * Math.PI) / 2 };
+    if (room(at.x, at.y) && los(x, y, at.x, at.y) && clear(med, at.x, at.y)) return at;
+  }
+  const a = Math.atan2(med.y - d.y, med.x - d.x);
+  return { x: d.x + Math.cos(a) * 46 * GK, y: d.y + Math.sin(a) * 46 * GK, face: a + Math.PI };
+}
+
 // what needs doing now: a key for it (the tasks are shared out afresh when it changes) and the spots to fill, the
 // most needed first
 function work(p, up) {
@@ -77,12 +94,7 @@ function work(p, up) {
     if (d && (med.task || clear(med, d.x, d.y)))
       return {
         key: `medic${idOf(d)}`,
-        spots: () => {
-          const a = Math.atan2(med.y - d.y, med.x - d.x);
-          return [
-            { k: 'help', x: d.x + Math.cos(a) * 38 * GK, y: d.y + Math.sin(a) * 38 * GK, face: a + Math.PI, who: med },
-          ];
-        },
+        spots: () => [{ k: 'help', ...bedside(d, med), who: med }],
       };
   }
   const W = truckWork();
@@ -238,6 +250,6 @@ export const pourer = () =>
   GS.buddies.find(b => b.task && b.task.k === 'pour' && b.task.there && !(b.down > 0) && !close(b, 130 * GK));
 // the medic is down beside this one, working on them
 export const tending = d =>
-  GS.buddies.some(
+  GS.buddies.find(
     b => b.task && b.task.k === 'help' && b.task.there && b.kneel > 0.5 && d2(b.x, b.y, d.x, d.y) < (70 * GK) ** 2
   );

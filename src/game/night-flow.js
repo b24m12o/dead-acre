@@ -16,7 +16,7 @@ import { chaseStop } from './chase.js';
 import { dropCrate } from './combat.js';
 import { DISTRICTS, FINAL_NIGHT } from './districts.js';
 import { bump, checkChal, statMax } from './challenges.js';
-import { budMax } from '../actors/backups.js';
+import { budMax, getUp } from '../actors/backups.js';
 import { SIG, jobNight, openJobs, planSig } from './objectives.js';
 import { RADIO, STORY, radio, radioPhase, storyArrive, storyDawn, tip } from '../audio/radio.js';
 import { finishObjective } from './objective-flow.js';
@@ -214,8 +214,7 @@ export function nightCleared() {
     GS.RUN.bossDawn = null;
     for (const b of GS.buddies) {
       if (b.down > 0) {
-        b.down = 0;
-        b.rev = 0;
+        getUp(b);
         b.hp = b.max * 0.5;
         floatText(b.x, b.y - 40, 'Back on their feet', '#8ef0b8', 14);
       }
