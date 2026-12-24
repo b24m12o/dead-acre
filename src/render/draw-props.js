@@ -20,6 +20,7 @@ import {
   drawCar3D,
   drawHero3D,
   drawPick3D,
+  drawStreet3D,
   figFlush,
   figHold,
   onTruck,
@@ -31,7 +32,18 @@ import { drawCrate3D, drawPickup, pickup3D } from './pickups3d.js';
 import { boonBlink } from '../game/boons.js';
 import { drawBlock } from './blocks.js';
 import { carKey, drawCar, drawWreck } from './cars.js';
-import { decorKey, drawDecor, drawGrave, drawLampPole, drawPole, drawProp, drawTrunk, propShadow } from './decor.js';
+import {
+  STONE_K,
+  decorKey,
+  drawDecor,
+  drawGrave,
+  drawLampPole,
+  graves3D,
+  drawPole,
+  drawProp,
+  drawTrunk,
+  propShadow,
+} from './decor.js';
 import { HATCHES } from '../world/sewers.js';
 import { liveBlock, wreckPose } from '../world/nav.js';
 import { fuelRow, roofGun, truckCans } from '../game/journey.js';
@@ -542,9 +554,10 @@ export function drawCasters() {
   spanProps(push); // Mill River's gates, and the bridge itself as it goes up
   poolProps(push); // the Starlite's sign, over the pool or in it
   DQ.sort((a, b) => a.y - b.y);
+  const stones = graves3D();
   if (GS.SHMODE) figHold(true); // (shadows: the order is no matter)
   for (const q of DQ) {
-    if (q.f !== drawEnemy) figFlush(); // a run of 3D figures goes down before whatever stands in front of them
+    if (q.f !== drawEnemy && !(stones && q.f === drawGrave)) figFlush(); // a run of 3D figures (and the graves among them) goes down before whatever stands in front of them
     q.f(q.a);
   }
   figHold(false);
@@ -752,6 +765,7 @@ export function drawCasters() {
   for (const m of GS.mortars) {
     setH(m.z);
     if (m.slab) {
+      if (flungStone(m)) continue;
       scaled(
         m.x,
         m.y - m.z,
@@ -901,12 +915,22 @@ export function drawCasters() {
 // a boss's thing left lying in the road: in 3D, on its side (its length along the ground, what stood up from it now
 // standing out sideways), its own size at the boss's scale
 function drawLying(o) {
+  if (o.stone) return drawStreet3D(o.m, o.x, o.y, o.a, o.s, 0.94, o.fa, 0, 0, o.id);
   if (!pick3dOn(o.m)) return;
   const c = Math.cos(o.a),
     s = Math.sin(o.a),
     k = FIGK * 1.62,
     E = o.E || (o.E = { id: 16000 + Math.floor(Math.random() * 900) });
   drawPick3D(E, o.m, [c, 0, s, s, 0, -c, 0, 1, 0], o.x, o.y, 5 * k, k, k, 1, 99);
+}
+// a headstone the Gravekeeper has thrown, the very one he pulled up, turning end over end in the air
+function flungStone(m) {
+  if (!graves3D()) return false;
+  const s = STONE_K[m.gk],
+    a = Math.atan2(m.ty - m.y0, m.tx - m.x0);
+  drawPick3D(m.E || (m.E = {}), 'st_grave' + m.gk, pickTurn(0.6, a + Math.PI / 2, m.t * 7), m.x, m.y, m.z / (TILT || 0.45) + 8, s, s, 1, 99, [0, 0, m.gk === 6 ? 7 : 20]); // prettier-ignore
+  figFlush();
+  return true;
 }
 // the helicopter: in 3D when its mesh is in (nose along its heading; its height drawn as the picture's was, a third
 // of it up the screen, and a little bigger the higher it is), else its picture
