@@ -7,6 +7,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { serve, check, ROOT } from './lib/harness.mjs';
 
+const VOICES = pack => pack.vox.list.length + pack.vox2.list.length;
+
 export const name = 'startup from one script tag';
 export async function run(b) {
   const pack = JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8'));
@@ -42,7 +44,7 @@ export async function run(b) {
     check(st, 'DA_STATUS never appeared');
     check(st.pack === pack.v, `pack ${st.pack}, expected ${pack.v}`);
     check(parseInt(st.art) >= Object.keys(pack.bake.pos).length - 5, `art: ${st.art}`);
-    check(st.voices === pack.vox.list.length, `voices ${st.voices} of ${pack.vox.list.length}`);
+    check(st.voices === VOICES(pack), `voices ${st.voices} of ${VOICES(pack)}`);
     check(st.guns === guns, `recorded sounds ${st.guns} of ${guns}`);
     check(st.band === pack.mus.list.length, `band samples ${st.band} of ${pack.mus.list.length}`);
     check((await pg.evaluate('document.body.dataset.st')) === 'play', 'never reached play');
@@ -60,7 +62,7 @@ export async function run(b) {
 const allIn = st =>
   st &&
   st.download &&
-  ['artA', 'artH', 'gun', 'vox', 'mus'].every(k => {
+  ['artA', 'artH', 'mesh', 'gun', 'vox', 'vox2', 'mus'].every(k => {
     const m = /^(\d+)\/(\d+) done$/.exec(st.download[k] || '');
     return m && m[1] === m[2];
   });
@@ -104,7 +106,7 @@ async function byCommit(b, pack) {
     check(from(f).join() === at[f], `${f} from ${from(f)}, expected only ${at[f]}`);
   }
   if (at[gone]) check(from(gone).join() === at[gone] + ',' + REL, `${gone}: ${from(gone)}`);
-  check(allIn(st) && st.voices === pack.vox.list.length, 'by commit: ' + JSON.stringify(st));
+  check(allIn(st) && st.voices === VOICES(pack), 'by commit: ' + JSON.stringify(st));
   check(parseInt(st.art) >= Object.keys(pack.bake.pos).length - 5, `by commit, art: ${st.art}`);
   check(!errs.length, 'by commit, page errors: ' + errs.join(' | '));
   return `${heavy.length} heavy files from their first commits`;

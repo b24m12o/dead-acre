@@ -258,7 +258,7 @@ def main():
     if pk.get('mus') and os.path.exists(os.path.join(AS, pk['mus']['file'])): os.remove(os.path.join(AS, pk['mus']['file']))
     fn = f'music.{h8(bytes(blob))}.bin'; open(os.path.join(AS, fn), 'wb').write(blob)
     pk['mus'] = {'file': fn, 'list': lst}
-    pk['v'] = h8((pk['bake']['a'] + pk['bake']['h'] + pk['vox']['file'] + pk['gun']['file'] + fn).encode())
+    pk['v'] = h8((pk['bake']['a'] + pk['bake']['h'] + pk['vox']['file'] + pk['vox2']['file'] + pk['gun']['file'] + fn).encode())
     open(os.path.join(AS, 'pack.json'), 'w').write(json.dumps(pk, separators=(',', ':')))
     print('music', fn, len(items), 'samples', len(blob), 'bytes, pack', pk['v'])
 if __name__ == '__main__': main()

@@ -1,5 +1,5 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-import { soundWait } from '../ui/loading.js';
+import { gearWait } from '../ui/loading.js';
 import { GS } from '../core/gs.js';
 import { sumPage } from '../ui/summary.js';
 import { $ } from '../core/errors.js';
@@ -50,7 +50,7 @@ function trophyLine(bt) {
 }
 export function startPractice(bt) {
   // the fight on its own: that night's district, the guns and level you'd have by then, only the boss
-  if (soundWait()) return;
+  if (gearWait()) return;
   const C = PRACTICE_SET.find(o => o.bt === bt);
   GS.PRACTICE = { bt, d: C.d, night: C.night };
   for (const id of ['practice', 'over', 'settings', 'menu']) $(id).hidden = true;

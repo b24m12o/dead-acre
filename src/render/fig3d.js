@@ -5,6 +5,7 @@
 // texture, and runs of figures are drawn together, many in one call, into the same colour, glow and normal buffers as
 // the pictures, so the street's lights light them like everything else; and into the moon's, the lamps' and your
 // flashlight's shadows. Settings: 3D models (opt.b3d) switches them; off, or until the meshes arrive, the pictures draw.
+import { unpackMesh } from './meshpack.js';
 import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { CLING } from '../game/truck-dims.js';
@@ -32,8 +33,9 @@ export const FIG = { models: null, n: 0, drawn: 0, calls: 0, tw: TW, figk: 1 }; 
 
 // ---------- the meshes ----------
 // from assets/mesh.*.bin: a JSON header, then each model's corners (16 bytes each) and triangles
-export function meshArrived(buf) {
+export function meshArrived(packed) {
   try {
+    const buf = unpackMesh(packed);
     const dv = new DataView(buf),
       hl = dv.getUint32(0, true),
       head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))),

@@ -1,7 +1,7 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 import { cinePad } from '../game/cine.js';
 import { savedRun } from '../game/save.js';
-import { breathe, loadStep, loadedAway, watchSounds } from '../ui/loading.js';
+import { breathe, loadStep, loadedAway, watchGear } from '../ui/loading.js';
 import { fitOverlays } from '../ui/fit.js';
 import { GS } from './gs.js';
 import { $, fatalStopped } from './errors.js';
@@ -233,7 +233,7 @@ async function boot() {
   loadStep('Ready', 1);
   await breathe(); // the bar reaches the end before the menu takes over
   $('menu').hidden = !!$('glLost'); // a reset during loading keeps its message up alone
-  watchSounds();
+  watchGear();
   GS.booted = true;
   requestAnimationFrame(t => {
     last = t;

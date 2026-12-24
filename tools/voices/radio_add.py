@@ -7,6 +7,7 @@
 import os, sys, json, hashlib, subprocess, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
+import bundle
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 AS = os.path.join(ROOT, 'assets')
@@ -48,9 +49,7 @@ def record(text, who):
     return b, round(dur, 2)
 
 
-pk = json.load(open(os.path.join(AS, 'pack.json')))
-old = open(os.path.join(AS, pk['vox']['file']), 'rb').read()
-rows = pk['vox']['list']
+pk, old, rows = bundle.load()
 blob = bytearray(old)
 have = {(r[5], r[1]) for r in rows}
 made = 0
@@ -63,13 +62,5 @@ for who, text in want:
     made += 1
     print(who, dur, 's', text[:70])
 if made:
-    h8 = lambda b: hashlib.sha256(b).hexdigest()[:8]
-    fn = f'vox.{h8(bytes(blob))}.bin'
-    names = pk['bake']['a'] + pk['bake']['h'] + fn + pk['gun']['file'] + pk['mus']['file']
-    open(os.path.join(AS, fn), 'wb').write(bytes(blob))
-    if fn != pk['vox']['file']:
-        os.remove(os.path.join(AS, pk['vox']['file']))
-    pk['vox'] = {'file': fn, 'list': rows}
-    pk['v'] = h8(names.encode())
-    open(os.path.join(AS, 'pack.json'), 'w').write(json.dumps(pk, separators=(',', ':')))
+    bundle.save(pk, bytes(blob), rows)
 print('radio lines added', made)

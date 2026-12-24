@@ -7,6 +7,7 @@
 import os, sys, json, hashlib, subprocess, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
+import bundle
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 AS = os.path.join(ROOT, 'assets')
@@ -63,10 +64,9 @@ def make(text, voice):
     return b, round(dur, 2)
 
 
-pk = json.load(open(os.path.join(AS, 'pack.json')))
-old = open(os.path.join(AS, pk['vox']['file']), 'rb').read()
+pk, old, had = bundle.load()
 blob, rows = bytearray(), []
-for cid, txt, dur, o, n, who in pk['vox']['list']:
+for cid, txt, dur, o, n, who in had:
     if str(who).startswith('b'):
         continue  # an earlier run's backup lines: recorded again below
     rows.append([cid, txt, dur, len(blob), n, who])
@@ -83,13 +83,5 @@ for g, vs in cfg['V'].items():
             rows.append([cid, t, dur, len(blob), len(b), code])
             blob += b
             made += 1
-h8 = lambda b: hashlib.sha256(b).hexdigest()[:8]
-fn = f'vox.{h8(bytes(blob))}.bin'
-if fn != pk['vox']['file']:
-    os.remove(os.path.join(AS, pk['vox']['file']))
-open(os.path.join(AS, fn), 'wb').write(bytes(blob))
-pk['vox'] = {'file': fn, 'list': rows}
-names = pk['bake']['a'] + pk['bake']['h'] + fn + pk['gun']['file'] + pk['mus']['file']
-pk['v'] = h8(names.encode())
-open(os.path.join(AS, 'pack.json'), 'w').write(json.dumps(pk, separators=(',', ':')))
-print('backup lines', made, 'clips;', fn, len(blob), 'bytes; pack', pk['v'])
+bundle.save(pk, bytes(blob), rows)
+print('backup lines', made, 'clips; pack', pk['v'])

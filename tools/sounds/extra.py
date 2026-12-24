@@ -127,7 +127,7 @@ if pack['gun']['file'] != fn:
     os.remove(os.path.join(ASSETS, pack['gun']['file']))
 open(os.path.join(ASSETS, fn), 'wb').write(bytes(blob))
 pack['gun'] = {'file': fn, 'list': rows}
-files = pack['bake']['a'] + pack['bake']['h'] + pack['vox']['file'] + fn
+files = pack['bake']['a'] + pack['bake']['h'] + pack['vox']['file'] + pack['vox2']['file'] + fn
 pack['v'] = hashlib.sha256(files.encode()).hexdigest()[:8]
 json.dump(pack, open(os.path.join(ASSETS, 'pack.json'), 'w'), separators=(',', ':'))
 print('gun bundle', fn, len(blob), 'bytes,', len(rows), 'sounds')

@@ -25,8 +25,7 @@ const css = strip(rd('css/style.css')),
 
 // the one-file version: the asset pack goes in as window.__DA_DATA, read by the game as it loads
 const pack = JSON.parse(rd('assets/pack.json'));
-const vox = readFileSync(join(ROOT, 'assets', pack.vox.file)),
-  gun = readFileSync(join(ROOT, 'assets', pack.gun.file)),
+const gun = readFileSync(join(ROOT, 'assets', pack.gun.file)),
   mus = readFileSync(join(ROOT, 'assets', pack.mus.file));
 const data = {
   bake: {
@@ -43,7 +42,10 @@ const data = {
       ['m', 'h', 't', 'n'].map(k => [k, 'data:image/avif;base64,' + b64('assets/' + pack.ground[k])])
     ),
   },
-  vox: pack.vox.list.map(([id, t, d, o, n, w]) => [id, t, d, vox.subarray(o, o + n).toString('base64'), w]),
+  vox: [pack.vox, pack.vox2].flatMap(p => {
+    const b = readFileSync(join(ROOT, 'assets', p.file));
+    return p.list.map(([id, t, d, o, n, w]) => [id, t, d, b.subarray(o, o + n).toString('base64'), w]);
+  }),
   mesh: pack.mesh ? b64('assets/' + pack.mesh.file) : undefined,
   gun: pack.gun.list.map(([n, o, l]) => [n, gun.subarray(o, o + l).toString('base64')]),
   mus: pack.mus.list.map(([n, o, l, ...x]) => [n, mus.subarray(o, o + l).toString('base64'), ...x]),

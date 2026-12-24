@@ -1,11 +1,11 @@
 /* Dead Acre · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
-// The loading screen, and the wait for the sounds at the menu. The 3D art has to be in before the menu shows, so the
-// screen fills a bar as it downloads, then while the town is painted. The gun sounds, the radio voices and the band
-// keep coming in behind the menu, and the Start buttons wait for them: a night never starts on the stand-in sounds
-// and swaps them mid-fight. Twenty seconds after the menu comes up they stop waiting, and whatever has not arrived
-// fills in when it does.
+// The loading screen, and the wait for the rest at the menu. The 3D art and the ground have to be in before the menu
+// shows, so the screen fills a bar as they download, then while the town is painted. The 3D figures, the gun sounds, the
+// voices and the band keep coming in behind the menu, and the Start buttons wait for them: a night never starts on
+// stand-in pictures or sounds and swaps them mid-fight. Twenty seconds after the menu comes up they stop waiting, and
+// whatever has not arrived fills in when it does.
 import { $ } from '../core/errors.js';
-import { soundProgress } from '../core/assets.js';
+import { gearProgress } from '../core/assets.js';
 import { keysIn } from '../core/binds.js';
 
 const TIPS = [
@@ -20,7 +20,7 @@ const TIPS = [
   'Roll through a gap with {roll} or right-click. Never into a corner.',
   'Barrels go up when you shoot them. Wait for a crowd.',
 ];
-const WAIT_MAX = 20000; // ms at the menu before Start stops waiting for the sounds
+const WAIT_MAX = 20000; // ms at the menu before Start stops waiting
 const BTNS = ['startBtn', 'againBtn'];
 let tipI = 0,
   tipTimer = 0,
@@ -50,8 +50,8 @@ export function loadedAway() {
 export const breathe = () => new Promise(r => setTimeout(r, 30));
 
 // true while a run should not start yet; it also nudges the line that says why
-export function soundWait() {
-  if (given || !soundProgress().pend) return false;
+export function gearWait() {
+  if (given || !gearProgress().pend) return false;
   for (const id of ['loadSnd', 'loadSnd2', 'loadSnd3']) {
     const l = $(id);
     if (!l) continue;
@@ -61,17 +61,17 @@ export function soundWait() {
   }
   return true;
 }
-// once the menu is up: keep the Start buttons and the menu's line up to date until the sounds are in
-export function watchSounds() {
+// once the menu is up: keep the Start buttons and the menu's line up to date until it is all in
+export function watchGear() {
   clearInterval(tipTimer);
-  if (!soundProgress().pend) return;
+  if (!gearProgress().pend) return;
   shownT = performance.now();
   const tick = () => {
-    const p = soundProgress();
+    const p = gearProgress();
     if (performance.now() - shownT > WAIT_MAX) given = true;
     const wait = p.pend && !given,
       pct = p.size ? Math.floor((p.got / p.size) * 100) : 0,
-      txt = `The sound is still coming in: ${mb(p.got)} of ${mb(p.size)} MB. A night waits for it, so the guns and the radio don’t change mid-fight.`;
+      txt = `Still loading: ${mb(p.got)} of ${mb(p.size)} MB. Start waits for it, so nothing changes mid-fight.`;
     for (const id of ['loadSnd', 'loadSnd2', 'loadSnd3']) {
       const l = $(id);
       if (!l) continue;
@@ -86,7 +86,7 @@ export function watchSounds() {
         if (b.dataset.lbl == null) b.dataset.lbl = lb.textContent;
         b.disabled = true;
         b.classList.add('waiting');
-        lb.textContent = `Loading sound ${pct}%`;
+        lb.textContent = `Loading ${pct}%`;
       } else if (b.dataset.lbl != null) {
         lb.textContent = b.dataset.lbl;
         delete b.dataset.lbl;

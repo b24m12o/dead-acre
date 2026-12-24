@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { gunzipSync, gzipSync } from 'node:zlib';
+
 import { browser, ROOT } from '../../tests/lib/harness.mjs';
 import { SDF_LIB } from '../../src/render/sdf-lib.js';
 import { MODELS as PEOPLE } from './humanoid.mjs';
@@ -21,6 +21,7 @@ import { GUNS } from './guns.mjs';
 import { VEHICLES } from './vehicles.mjs';
 import { PICKUPS } from './pickups.mjs';
 import { STREET } from './street.mjs';
+import { packMeshes, readMeshes } from './meshpack.mjs';
 import { QUARRY } from './quarry.mjs';
 import { STORY } from './story.mjs';
 import { simplify } from './simplify.mjs';
@@ -458,31 +459,13 @@ if (!process.argv.includes('--preview-only')) {
   // the file: a JSON header (each model's bones and where its corners and triangles are), then the data
   // each corner, 16 bytes: position (3 × int16, /256), normal (2 × int8, octahedral), bones (2 × uint8), the first's
   // weight, region, along (u), crease (ao), its own colour (region 99: RGB 5-6-5)
-  const parts = [],
-    head = { v: 1, models: {} };
-  let off = 0;
+  const pk = JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8')),
+    models = {};
   // (--merge: the pack's other models as they are)
   if (process.argv.includes('--merge')) {
-    const old = gunzipSync(
-        readFileSync(join(ROOT, 'assets', JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8')).mesh.file))
-      ),
-      hl0 = old.readUInt32LE(0),
-      h0 = JSON.parse(old.subarray(4, 4 + hl0).toString()),
-      b0 = 4 + hl0,
-      mine = new Set(built.map(m => m.name));
-    for (const [n, m] of Object.entries(h0.models)) {
-      if (mine.has(n)) continue;
-      if (DROP.some(o => n === o || n.startsWith(o + '+') || n.startsWith(o + '@'))) continue;
-      const vb = old.subarray(b0 + m.vo, b0 + m.vo + m.nv * 16),
-        ib = old.subarray(b0 + m.io, b0 + m.io + m.ni * 2);
-      head.models[n] = { ...m, vo: off, io: off + vb.length };
-      parts.push(vb, ib);
-      off += vb.length + ib.length;
-      if (off % 4) {
-        parts.push(Buffer.alloc(4 - (off % 4)));
-        off += 4 - (off % 4);
-      }
-    }
+    const mine = new Set(built.map(m => m.name));
+    for (const [n, m] of Object.entries(readMeshes(readFileSync(join(ROOT, 'assets', pk.mesh.file)))))
+      if (!mine.has(n) && !DROP.some(o => n === o || n.startsWith(o + '+') || n.startsWith(o + '@'))) models[n] = m;
   }
   for (const m of built) {
     const nv = m.pos.length / 3,
@@ -504,38 +487,24 @@ if (!process.argv.includes('--preview-only')) {
       vb.writeUInt8(Math.round(Math.max(0, Math.min(1, m.ao[i])) * 255), i * 16 + 13);
       vb.writeUInt16LE(m.col[i], i * 16 + 14);
     }
-    const ib = Buffer.from(new Uint16Array(m.idx).buffer);
     if (nv > 65535) throw new Error(m.name + ': too many corners for 16-bit indices');
-    head.models[m.name] = {
+    models[m.name] = {
       bones: m.M.BONES,
       ...(m.M.B14 ? { b14: m.M.B14 } : {}),
       scale: m.M.SCALE || 1,
       ...(m.M.KN ? { kn: m.M.KN } : {}),
-      nv,
-      ni: m.idx.length,
-      vo: off,
-      io: off + vb.length,
+      vb,
+      ix: new Uint16Array(m.idx),
     };
-    parts.push(vb, ib);
-    off += vb.length + ib.length;
-    if (off % 4) {
-      parts.push(Buffer.alloc(4 - (off % 4)));
-      off += 4 - (off % 4);
-    }
   }
-  const hj = Buffer.from(JSON.stringify(head)),
-    hl = Buffer.alloc(4);
-  let pad = (4 - ((4 + hj.length) % 4)) % 4;
-  hl.writeUInt32LE(hj.length + pad);
-  // gzipped: half the download (the game unzips it as it arrives, src/core/assets.js)
-  const file = gzipSync(Buffer.concat([hl, hj, Buffer.from(' '.repeat(pad)), ...parts]), { level: 9 }),
+  // packed small, nothing lost, and gzipped (meshpack.mjs; the game unpacks it as it arrives: src/core/assets.js)
+  const file = packMeshes(models),
     hash = createHash('sha256').update(file).digest('hex').slice(0, 8),
     name = `mesh.${hash}.bin`;
   for (const f of readdirSync(join(ROOT, 'assets')))
     if (/^mesh\.[0-9a-f]{8}\.bin$/.test(f)) rmSync(join(ROOT, 'assets', f));
   writeFileSync(join(ROOT, 'assets', name), file);
-  const pk = JSON.parse(readFileSync(join(ROOT, 'assets/pack.json'), 'utf8'));
-  pk.mesh = { file: name };
+  pk.mesh = { file: name, n: file.length };
   writeFileSync(join(ROOT, 'assets/pack.json'), JSON.stringify(pk));
   console.log('wrote assets/' + name, file.length, 'bytes');
 }

@@ -9,7 +9,7 @@
 // tools/ground/build.py. Without it (the pack didn't come) the painted ground is drawn as it was.
 import { GS } from '../core/gs.js';
 import { rand, randi } from '../core/util.js';
-import { PACK } from '../core/assets.js';
+import { PACK, picture } from '../core/assets.js';
 import { DLOOK } from '../core/profile.js';
 import { FS_VS } from './bake.js';
 import { gl, program } from './gl.js';
@@ -88,15 +88,7 @@ void main(){
   o0=vec4(p,1.0); o1=vec4(texture(uEmi,uv).rgb*1.2,1.0); o2=vec4(n*0.5+0.5,sp,1.0);
 }`;
 
-const pic = src =>
-  new Promise((ok, no) => {
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => ok(im);
-    im.onerror = no;
-    im.src = src;
-    setTimeout(no, 45000);
-  });
+const pic = p => (typeof p === 'string' ? picture(p) : p); // on its way already, or built in (the one-file version)
 const pixels = im => {
   const c = document.createElement('canvas');
   c.width = im.naturalWidth;

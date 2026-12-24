@@ -2,7 +2,7 @@
 import { clearSave, restoreRun, savedRun } from '../game/save.js';
 import { resumeDawn } from '../game/night-flow.js';
 import { KITS, kitOffer } from '../game/kits.js';
-import { soundWait } from './loading.js';
+import { gearWait } from './loading.js';
 import { GS } from '../core/gs.js';
 import { offAir } from '../audio/radio.js';
 import { zoomK } from '../render/sprites.js';
@@ -131,7 +131,7 @@ export function renderKit() {
 export function begin() {
   offAir(); // (Channel 9 from the title doesn't carry on into the run)
   zoomK(1); // (nor the title's close camera: the run's camera is placed for its own view)
-  if (soundWait()) return false; // the sounds are still coming in (see ui/loading.js)
+  if (gearWait()) return false; // the figures and sounds are still coming in (see ui/loading.js)
   if (GS.PRACTICE && GS.state === 'over' && !begin.inPractice) {
     startPractice(GS.PRACTICE.bt);
     return;
@@ -216,7 +216,7 @@ export function continueRun() {
   offAir();
   zoomK(1);
   const d = savedRun();
-  if (!d || soundWait()) return;
+  if (!d || gearWait()) return;
   $('survSetup').hidden = true;
   snapChal();
   initAudio();

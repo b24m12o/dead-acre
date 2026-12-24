@@ -330,6 +330,6 @@ def main():
     for k, b in out.items():
         f = 'ground_%s.%s.avif' % (k, hashlib.sha256(b).hexdigest()[:8]); open(os.path.join(AS, f), 'wb').write(b); G[k] = f; print(f, len(b))
     pk['ground'] = G
-    pk['v'] = hashlib.sha256((json.dumps(G) + pk['bake']['a'] + pk['vox']['file'] + pk['gun']['file'] + pk['mus']['file']).encode()).hexdigest()[:8]
+    pk['v'] = hashlib.sha256((json.dumps(G) + pk['bake']['a'] + pk['vox']['file'] + pk['vox2']['file'] + pk['gun']['file'] + pk['mus']['file']).encode()).hexdigest()[:8]
     open(os.path.join(AS, 'pack.json'), 'w').write(json.dumps(pk, separators=(',', ':')))
 if __name__ == '__main__': main()

@@ -17,16 +17,18 @@ export const PACK = {
   gun: false,
   mus: false,
   vox: false,
+  vox2: false,
   err: '',
   parts: {}, // each download: { size, got, done } (done whether it arrived or failed), for the loading bars
 };
-const SOUNDS = ['gun', 'vox', 'mus'];
-// how the sounds are coming along: bytes in, bytes in all, and whether any is still on its way
-export function soundProgress() {
+const GEAR = ['mesh', 'gun', 'vox', 'mus'];
+// how what a night needs is coming along (the 3D figures, the guns, your voice and the radio's, the band): bytes in, bytes
+// in all, and whether any is still on its way
+export function gearProgress() {
   let got = 0,
     size = 0,
     pend = false;
-  for (const k of SOUNDS) {
+  for (const k of GEAR) {
     const q = PACK.parts[k];
     if (!q) continue;
     got += Math.min(q.got, q.size);
@@ -43,6 +45,19 @@ const AT = window.__DA_AT || {},
   BY_SHA = /(cdn\.jsdelivr\.net\/gh\/[^/@]+\/[^/@]+@)([0-9a-f]{40})\//;
 export const assetUrl = (f, base = ASSET_URL, at = AT) =>
   at[f] && BY_SHA.test(base) ? base.replace(BY_SHA, `$1${at[f]}/`) + f : base + f;
+// a picture from the pack, on its way
+export const picture = src => {
+  const p = new Promise((ok, no) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => ok(im);
+    im.onerror = no;
+    im.src = src;
+    setTimeout(no, 60000);
+  });
+  p.catch(() => {}); // (whoever waits for it hears of it)
+  return p;
+};
 // a download that counts its bytes as they come in (from the commit that first had it; failing that, next to the game)
 async function get(f, how, ms, part) {
   const c = new AbortController(),
@@ -95,7 +110,12 @@ export async function assetsPrep(step) {
   try {
     const j = await get('pack.json', 'json', 12000);
     PACK.v = j.v;
-    // the 3D art first, on its own, so the menu comes up as soon as it can; the sounds follow behind it
+    // the 3D art and the ground first, on their own, so the menu comes up as soon as it can; the rest follows behind
+    const ground = [];
+    if (j.ground) {
+      PACK.ground = { pos: j.ground.pos, px: j.ground.px };
+      for (const k of ['m', 'h', 't', 'n']) ground.push((PACK.ground[k] = picture(assetUrl(j.ground[k]))));
+    }
     const A = (PACK.parts.artA = { size: j.bake.an || 732000, got: 0, done: false }),
       H = (PACK.parts.artH = { size: j.bake.hn || 122000, got: 0, done: false }),
       tick = setInterval(() => {
@@ -121,21 +141,36 @@ export async function assetsPrep(step) {
       clearInterval(tick);
     }
     PACK.bake = { key: j.bake.key, hs: j.bake.hs, pos: j.bake.pos, a, h };
-    if (j.ground) {
-      PACK.ground = { pos: j.ground.pos, px: j.ground.px };
-      for (const k of ['m', 'h', 't', 'n']) PACK.ground[k] = assetUrl(j.ground[k]);
+    // what a night needs comes in once those are down (it doesn't hold up the menu): Start waits for it (ui/loading.js)
+    const calm = Promise.allSettled(ground),
+      later = [];
+    if (j.mesh) {
+      const q = (PACK.parts.mesh = { size: j.mesh.n || 7400000, got: 0, done: false });
+      later.push(
+        calm
+          .then(() => get(j.mesh.file, 'arrayBuffer', 300000, q)) // big (the cars at their full detail): it has its time
+          .then(b => {
+            q.done = false; // (down, but not on the graphics card yet)
+            return unzip(b);
+          })
+          .then(meshArrived)
+          .catch(e => console.warn('Dead Acre: no 3D figures this time, the pictures stand in', e))
+          .finally(() => (q.done = true))
+      ); // the 3D figures' meshes
     }
-    if (j.mesh)
-      get(j.mesh.file, 'arrayBuffer', 300000) // big (the cars at their full detail): it has its time
-        .then(unzip)
-        .then(meshArrived)
-        .catch(e => console.warn('Dead Acre: no 3D figures this time, the pictures stand in', e)); // the 3D figures' meshes
-    const sound = (k, ms, take, why) => {
+    const sound = (k, ms, take, why, after = calm) => {
       if (!j[k]) return;
-      const q = (PACK.parts[k] = { size: listSize(j[k].list, k === 'vox' ? 3 : 1), got: 0, done: false });
-      get(j[k].file, 'arrayBuffer', ms, q)
-        .then(take)
-        .catch(e => console.warn('Dead Acre: ' + why, e));
+      const q = (PACK.parts[k] = { size: listSize(j[k].list, k.startsWith('vox') ? 3 : 1), got: 0, done: false });
+      later.push(
+        after
+          .then(() => get(j[k].file, 'arrayBuffer', ms, q))
+          .then(take)
+          .catch(e => console.warn('Dead Acre: ' + why, e))
+      );
+    };
+    const voices = k => vb => {
+      GS.VOX = GS.VOX.concat(j[k].list.map(([id, t, d, o, n, w]) => [id, t, d, vb.slice(o, o + n), w || 'R']));
+      PACK[k] = true;
     };
     sound(
       'gun',
@@ -147,15 +182,7 @@ export async function assetsPrep(step) {
       },
       'full-quality gun sounds unavailable, using the built-in ones'
     ); // the recorded gun set, swapped in as it arrives
-    sound(
-      'vox',
-      150000,
-      vb => {
-        GS.VOX = j.vox.list.map(([id, t, d, o, n, w]) => [id, t, d, vb.slice(o, o + n), w || 'R']);
-        PACK.vox = true;
-      },
-      'no radio voices this time'
-    ); // until the voices are in, the radio is clicks and static
+    sound('vox', 150000, voices('vox'), 'no radio voices this time'); // your voice and Reyes on the radio; until they are in, the radio is clicks and static
     sound(
       'mus',
       180000,
@@ -165,6 +192,15 @@ export async function assetsPrep(step) {
         loadMusic();
       },
       'the recorded band is unavailable, playing the synth one'
+    );
+    // the voices nobody hears in the first minutes (your people, Dr. Hale, and Hawk, who comes on the radio on night 11),
+    // behind everything else: nothing waits for them
+    sound(
+      'vox2',
+      200000,
+      voices('vox2'),
+      'some of the voices are missing this time',
+      Promise.allSettled(later.slice())
     );
   } catch (e) {
     PACK.err = String((e && e.message) || e);

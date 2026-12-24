@@ -104,7 +104,7 @@ const b = await browser();
 try {
   const { pg, ev, errs } = await openGame(b, { noFrames: true });
   for (let i = 0; i < 40 && !(await ev('fig3dOn()')); i++) await pg.waitForTimeout(250);
-  const png = await ev(`(() => {
+  const png = await ev(`(async () => {
     initAudio(); GS.meta.tutDone = true; begin(); GS.P.x = 99999; // you far away: nobody reaches for you
     const W = 200, H = 200, cv = document.createElement('canvas'); PER = 6, ROWS = Math.ceil(${STATES.length} / PER); cv.width = W * 2 * Math.min(PER, ${STATES.length}); cv.height = H * ROWS; // in rows: a canvas only goes 8192 wide
     const g2 = cv.getContext('webgl2'); if (!g2) return 'no webgl2';
@@ -118,7 +118,7 @@ try {
     g2.linkProgram(prog); if (!g2.getProgramParameter(prog, g2.LINK_STATUS)) return g2.getProgramInfoLog(prog);
     g2.useProgram(prog);
     // the mesh, from the game's copy of the file
-    const b64 = atob(window.__DA_DATA.mesh), M = new Uint8Array(b64.length).map((_, i) => b64.charCodeAt(i)).buffer;
+    const b64 = atob(window.__DA_DATA.mesh), M = unpackMesh(await unzip(new Uint8Array(b64.length).map((_, i) => b64.charCodeAt(i)).buffer));
     const dv = new DataView(M), hl = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(M, 4, hl))), base = 4 + hl;
     const VA = {};
     for (const [nm, m] of Object.entries(head.models)) {
