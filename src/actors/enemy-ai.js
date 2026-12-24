@@ -12,7 +12,7 @@ import { saveMeta } from '../core/settings.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { MH, MW, TILE, WH, WW, cars, ttype } from '../world/map.js';
-import { GIANT_STOP, collide, flow, flowBig, gblk, los, steer } from '../world/nav.js';
+import { GIANT_STOP, collide, fenceAt, flow, flowBig, gblk, los, steer, walkLine } from '../world/nav.js';
 import { updateLegs } from './legs.js';
 import { sfx } from '../audio/sfx.js';
 import { cam } from '../game/state.js';
@@ -143,6 +143,15 @@ export function updateEnemy(e, dt, p) {
     e.losT = 0.25;
     e.los = e.fly || e.big ? true : los(e.x, e.y, p.x, p.y);
     if (e.room && e.los && shutDoorAcross(e.x, e.y, p.x, p.y)) e.los = false; // in a building's room: not through its shut door (game/inside.js)
+    // going the long way round something it sees you through (a chain-link fence, the river): till the way straight at
+    // you is clear, or it'd turn back to the fence after a second or two, again and again
+    if (e.longT > GS.time || (!e.fly && !e.big && fenceAt(e.x, e.y))) {
+      if (walkLine(e.x, e.y, p.x, p.y)) e.longT = 0;
+      else {
+        if (!(e.longT > GS.time)) e.longT = GS.time + 60; // (up against the wire)
+        e.flowT = GS.time + 0.5;
+      }
+    }
   }
   // awareness: they see you, hear you, or get hit; otherwise they amble
   const pd2 = d2(e.x, e.y, p.x, p.y),
@@ -517,20 +526,24 @@ export function updateEnemy(e, dt, p) {
     }
   } // the last stragglers that can't find a way to you (stuck behind something, lost in a corner) climb back out of the dark nearer you, so a night always ends
   if (!e.fly && !e.big && e.st === 'move' && em) {
-    const moved = Math.hypot(e.x - ox0, e.y - oy0),
-      want = Math.hypot(tvx, tvy) * dt;
+    const pace = Math.hypot(tvx, tvy),
+      want = pace * dt,
+      // coming straight at you, only what brings it nearer counts: sliding to and fro along a car's side gets it nowhere
+      moved = e.los && pace ? ((e.x - ox0) * tvx + (e.y - oy0) * tvy) / pace : Math.hypot(e.x - ox0, e.y - oy0);
     if (GS.time - (e.boardT ?? -9) < 0.3)
       e.stk = 0; // pounding on a board: held there on purpose (boards.js)
-    else if (want > 0.5 && moved < want * 0.25) e.stk = (e.stk || 0) + dt;
+    else if (pace > 6 && moved < want * 0.25) e.stk = (e.stk || 0) + dt;
     else e.stk = Math.max(0, (e.stk || 0) - dt);
     if (e.stk > 0.5 && e.los) {
-      e.flowT = GS.time + 1.2;
+      e.flowT = GS.time + Math.max(1.2, 60 / pace); // (long enough to get round a car, on its hands too)
+      e.longT = GS.time + 60;
       e.stk = 0;
     } // can see you but can't get through: take the long way round for a while
     if (e.stk > 0.5) {
       const a = Math.atan2(tvy, tvx) + (Math.random() < 0.5 ? 1.6 : -1.6);
-      e.kx += Math.cos(a) * 220 * GK;
-      e.ky += Math.sin(a) * 220 * GK;
+      const k = Math.min(220 * GK, pace * 2.5); // (one on its hands only shifts itself over)
+      e.kx += Math.cos(a) * k;
+      e.ky += Math.sin(a) * k;
       e.stk = 0;
     }
   }

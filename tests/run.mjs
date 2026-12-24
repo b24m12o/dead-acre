@@ -101,6 +101,7 @@ const ALL = [
   'boons',
   'pockets',
   'flow',
+  'fence',
   'talk',
   'gait',
   'marks',
