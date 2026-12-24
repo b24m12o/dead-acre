@@ -169,6 +169,7 @@ export function generateMap() {
   const D = (GS.RUN && GS.RUN.district) || 'town';
   BELL_AT.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on
+  if (LAYOUT === 'main' && D !== 'town') LAYOUT = ''; // (Main Street is the town's: anywhere else it's that district's own map)
   HELIPAD = null;
   GARAGE = null;
   GS.pits = []; // (the Gravekeeper's open graves: actors/grave-pits.js)
