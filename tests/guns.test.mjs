@@ -33,7 +33,7 @@ export async function run(b) {
     out.rifleNear = go('rifle', 80, 1); out.rifleFar = go('rifle', 240, 1); out.smg = go('smg', 240, 1);
     out.still = go('rifle', 240, 0);
     // the sign: on when it is braced, off when you walk, even slowly
-    const sign = v => { P.vx = v; P.vy = 0; P.reload = 0; P.lastShotT = GS.time; updateHud(); return [/braced/.test($('gunName').textContent), standing(P)]; };
+    const sign = v => { P.vx = v; P.vy = 0; P.reload = 0; P.lastShotT = GS.time; updateHud(); return [/steady aim/.test($('gunName').textContent), standing(P)]; };
     equip('rifle', true); out.sign = [sign(0), sign(25), sign(80)];
     out.shells = AMMO_MAX.shells;
     return JSON.stringify(out);

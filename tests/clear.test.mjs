@@ -1,7 +1,8 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // What the game asks of you is clear, and what you try on it answers. The lines at the bottom edge wait for each other
 // instead of wiping each other off; the generator you're to keep calls you back while the dead are at it, and a round
-// into it rings and stops there; whoever you're sent for is marked by name.
+// into it rings and stops there; whoever you're sent for is marked by name. And the things you'd try a round on say how
+// they work: a crate on the ground, a trailer's doors beside its chain and the logs, the truck's garage, the bridge's box.
 import { openGame, check } from './lib/harness.mjs';
 
 export const name = 'clear: lines you can read, a generator that calls for help, survivors by name';
@@ -29,6 +30,21 @@ export async function run(b) {
     for (let k = 0; k < 20 && q.life > 0; k++) { updatePBullet(q, 1 / 60); x = q.x; } out.stop = q.life <= 0 && Math.abs(x - O.x) < 30; out.same = O.hp === hp; out.spark = GS.parts.length > n0;
     // someone to fetch
     night({ t: 'rescue', rw: { nm: 'Priya', tr: 'medic' } }); step(3); out.who = markerList().map(m => m.label);
+    // ---- the obvious things to shoot, and what they say ----
+    const said = () => GS.texts.map(t => t.txt).join(' | ');
+    // (a round fired at x, y from d below it, as the gun fires one)
+    const fire = (x, y, d = 90, dx = 0) => { const sx = x + dx, sy = y + d, a = Math.atan2(y - sy, x - sx);
+      GS.pbullets.length = 0; GS.texts.length = 0;
+      const q = { x: sx, y: sy, sx, sy, h0: 9, h1: 9, h: 9, pl: true, D: Math.hypot(x - sx, y - sy), ax: x, ay: y, vx: Math.cos(a) * 1200, vy: Math.sin(a) * 1200, life: 1, dmg: 12, pierce: 0, bounce: 0, hits: [] };
+      for (let k = 0; k < 40 && q.life > 0; k++) updatePBullet(q, 1 / 60); return { hit: q.life <= 0, at: Math.round(Math.hypot(q.x - x, q.y - y)), said: said() }; };
+    const place = (id, w) => { Object.assign(GS.RUN, { journey: true, layout: id, district: STOPS.find(s => s.id === id).map, stop: STOPS.findIndex(s => s.id === id) }); newRun(); GS.state = 'play'; GS.wave = w; GS.nightLive = true; GS.nightDone = false; GS.enemies.length = 0; GS.later.length = 0; };
+    dropCrate(); const c = GS.crates[GS.crates.length - 1]; for (let k = 0; k < 1500 && !c.landed; k++) updateCrates(1 / 60); for (let k = 0; k < 120; k++) updateCrates(1 / 60);
+    out.crate = fire(c.x, c.y, 40); GS.crates.length = 0;
+    place('gas', 6); parkNight(); const K = GS.park, T = K.cold[1]; T.hp = 30;
+    out.door = fire(T.x + 17, T.y + 6); out.doorHp = T.hp; out.chain = fire(T.x, T.y + 6); out.chainHp = T.hp;
+    const L = K.logs[0], hp0 = L.hp; { const x = L.x + L.dir * 28, y = L.y + 12, q = { x: x + L.dir * 90, y, sx: x + L.dir * 90, sy: y, h0: 9, h1: 9, h: 9, pl: true, D: 90, ax: x, ay: y, vx: -L.dir * 1200, vy: 0, life: 1, dmg: 12, pierce: 0, bounce: 0, hits: [] };
+      GS.texts.length = 0; for (let k = 0; k < 40 && q.life > 0; k++) updatePBullet(q, 1 / 60); out.logs = { hit: q.life <= 0, same: L.hp === hp0 }; }
+    place('bridge', 11); { const B = GS.span; out.box = fire(B.x, B.y - 6, 70); out.boxIdle = B.st; }
     return out;
   })()`);
   await pg.close();
@@ -38,6 +54,18 @@ export async function run(b) {
   check(/Generator under attack/.test(o.told) && /hot/.test(o.hud), `you should be called back to it: "${o.told}"`);
   check(o.stop && o.same && o.spark, 'a round into the generator should stop there, spark, and do it no harm');
   check(o.who.includes('PRIYA'), `whoever you go for is marked by name: ${o.who}`);
+  const s = JSON.stringify(o);
+  check(o.crate.hit && /Walk to it/.test(o.crate.said), `a round into a crate on the ground: ${s}`);
+  check(
+    o.door.hit && o.doorHp < 30 && o.doorHp > 20,
+    `the trailer's doors beside the chain should take some of it: ${s}`
+  );
+  check(o.chain.hit && o.chainHp < o.doorHp - 10, `and the chain itself all of it: ${s}`);
+  check(o.logs.hit && o.logs.same, `the logs stop a round, and stay up: ${s}`);
+  check(
+    o.box.hit && /Stand beside it/.test(o.box.said) && o.boxIdle === 'down',
+    `the bridge's box says how it works: ${s}`
+  );
   check(!errs.length, 'page errors: ' + errs.join(' | '));
   return `lines take turns ("${o.first}", then "${o.second}"); the generator calls you back at ${Math.round(o.hp * 100)}%; ${o.who.join(', ')} marked`;
 }

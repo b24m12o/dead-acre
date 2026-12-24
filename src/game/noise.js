@@ -82,7 +82,7 @@ export function makeNoise(x, y, r, soft, you = true) {
         e.heardT = GS.time;
         e.aw = Math.max(e.aw || 0, 8);
       } // a horde moves as one: when the ones that heard you turn off the clock, the rest of it follows them
-  if (you && woke >= 6 && r >= 900 * GK && !GS.loudSaid && GS.state === 'play' && GS.wave > 0) {
+  if (you && woke >= 6 && r >= 900 * GK && !GS.loudSaid && !GS.evac && GS.state === 'play' && GS.wave > 0) {
     GS.loudSaid = true;
     radio(RADIO.loud);
   }

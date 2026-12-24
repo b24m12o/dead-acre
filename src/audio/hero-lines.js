@@ -97,6 +97,7 @@ export const DRIVER = {
       "Get in here, quick! Tank's bone dry. Find me fuel and I'll drive us both out.",
       "You're alive! Good. She's got no fuel. Bring me some and we both get out of here.",
     ],
+    hey: ["Hey, don't shoot! Walk up to the door and I'll open it!"], // (your rounds into the shut door)
     doorFull: ["Is that fuel? Pour it in, there at the side. I'll get her started."],
     pour: ["That's it. Keep pouring.", 'Every drop, now.'],
     go: [

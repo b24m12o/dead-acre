@@ -134,7 +134,7 @@ export function doorDown(b) {
   b.hitT = 0; // a broken door isn't updated any more: nothing left to shake
   chips(b.x, b.y, 14, [0.36, 0.25, 0.15], 4, 240);
   sfx.doorBreak(b.x, b.y);
-  if (GS.P && d2(GS.P.x, GS.P.y, b.x, b.y) < (320 * GK) ** 2) floatText(b.x, b.y - 30, 'Door down', '#ff9a6a', 13);
+  if (GS.P && d2(GS.P.x, GS.P.y, b.x, b.y) < (320 * GK) ** 2) floatText(b.x, b.y - 30, 'Door broken', '#ff9a6a', 13);
 }
 // a blast at a door takes it off its hinges. Not a roller shutter, or a lock you need the key to (game/inside.js)
 export function blowDoors(x, y, r) {
