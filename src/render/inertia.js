@@ -374,7 +374,8 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     swap = hero && e._sw && !quick, // (changing guns: his hands go where they go, one with each gun)
     load = hero && !quick && e.reload > 0 && e._rollY === undefined, // (nor is the hand at a reload, but in a roll: out to the pouch and back, the bolt snatched back and let go)
     club = !hero && e.lunge > 0 && e.type === 'beetle', // (a brute's blow comes over that quick too)
-    own = quick ? (e.throwLite ? 10 : 6) : haul || swap || club ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
+    swing = !hero && e.lunge > 0 && !club && !haul, // (and anyone's swipe: eased, its hand stopped halfway through, then leapt)
+    own = quick ? (e.throwLite ? 10 : 6) : haul || swap || club || swing ? 6 : load ? 10 : 99, // (the arms its throw moves: the free one flicking, or both, the gun changing hands)
     lim = Math.cos(hero ? Math.max(0.6, 24 * dt) : Math.max(0.6, 30 * dt)),
     fling = Math.cos(Math.min(3, Math.max(quick && dt > 0 ? 2.5 : 1.1, 66 * dt))); // (the wind-up turns his forearm over in a few frames)
   // (or not so far, but all at once: at rest or nearly the frame before, and round by that much in this one. A joint in
@@ -433,7 +434,7 @@ export function inert(e, D, o, MM, hero, lost = 0, loose = false) {
     if ((haul || swap) && armOf(b, own)) continue;
     if (
       c < (armOf(b, own) ? fling : lim) ||
-      (c < (armOf(b, own) ? (load ? HALF : -2) : short(b) ? start2 : start) && sudden(b, c))
+      (c < (armOf(b, own) ? (load || swing ? HALF : -2) : short(b) ? start2 : start) && sudden(b, c))
     ) {
       jump = true;
       all = all || armOf(b, own);
