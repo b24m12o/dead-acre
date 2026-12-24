@@ -164,7 +164,7 @@ export function tickSpan(dt) {
     const T = (GS.RUN.told = GS.RUN.told || {});
     if (!T.span) {
       T.span = 1;
-      radio(RADIO.place.span, 'Hawk', 2);
+      radio(RADIO.placeHawk.span, 'Hawk', 2);
     }
   }
   if (B.st === 'down') {

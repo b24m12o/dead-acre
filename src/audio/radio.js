@@ -74,7 +74,6 @@ export const RADIO = {
     bell: 'That is the school bell, nine. It still runs on its timer, and they all go to it. A round through it will stop it. Or start it.',
     canopy:
       'Power just came back at the station, nine. The ones that have not found you will go to the light, right by the pumps. Keep out of it.',
-    span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
   },
   ok: {
     hale: 'Hale is safe with you? I could kiss you, nine.',
@@ -90,6 +89,9 @@ export const RADIO = {
     rescue: 'We lost the civilian. Nothing more you could have done.',
     siege: 'We lost the civilian. Nothing more you could have done.',
   },
+  placeHawk: {
+    span: 'Nine, that bridge opens. There is a box on the tender house. Stand at it and the middle goes up. Whatever is on it goes in the river.',
+  }, // (his, on the nights he has the channel)
   okHawk: {
     relay: 'Relay held all night. I will come in on your signal now.',
   },

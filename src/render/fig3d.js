@@ -5879,7 +5879,7 @@ function groupOf(name, who) {
 }
 // (a figure's own meshes, full and light, and what it can wear: looked up by name once)
 const KINDS = new Map();
-function kindOf(mn) {
+function meshesOf(mn) {
   let K = KINDS.get(mn);
   if (!K || K.of !== FIG.models) {
     K = { of: FIG.models, full: mn, light: FIG.models[mn + '@1'] ? mn + '@1' : mn, kits: new Map() }; // (a car has the one mesh)
@@ -5914,7 +5914,7 @@ export function figFlush() {
           (e.veh3d ? d < 460 : d < LOD.r && FIG.drawn + near < LOD.n) || // (a car's light mesh loses its stripes and trim: it keeps its full one on the screen)
           GS.buddies.includes(e)),
       mn = modelOf(e) || 'zombie',
-      K = kindOf(mn);
+      K = meshesOf(mn);
     if (full) near++;
     into(groupOf(full ? K.full : K.light), row);
     // and what it wears over its body (one mesh each, near and far), riding the same bones
