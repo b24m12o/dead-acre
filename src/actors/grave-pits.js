@@ -6,11 +6,12 @@
 // to the chest, and every hit lands as on an opening, until he hauls himself out. The sides cave in behind him,
 // and that grave is filled.
 // And while he can see, there's no keeping him at arm's length: it's his hill. Kept off long enough he drives his spade in,
-// goes down into the ground where he stands, and comes up out of a grave by you. The turf heaves along his way and the
-// grave cracks open before he's out of it: get off it, and then he's yours for a moment (delve).
+// goes down into the ground where he stands and hunts you under it, by your footsteps, faster than you can run. The turf
+// heaves along his way, and cracks under you before he's out of it: get off it, and then he's yours for a moment. He's no
+// quick turner under there, and he can't see: lead him across an open grave and he breaks out into it, stuck (delve).
 import { GS } from '../core/gs.js';
 import { GK } from '../core/scale.js';
-import { clamp, rand } from '../core/util.js';
+import { angDiff, clamp, rand } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid, ttype } from '../world/map.js';
 import { reachPt } from '../world/nav.js';
 import { sfx } from '../audio/sfx.js';
@@ -20,6 +21,7 @@ import { radarTile } from '../ui/radar.js';
 import { viewH, viewW } from '../render/sprites.js';
 import { bossWarn, interruptBoss } from './bosses.js';
 import { hurtPlayer } from '../game/combat.js';
+import { freeAround, roofed } from '../game/boss-flow.js';
 import { R } from '../render/atlas.js';
 import { thr } from '../audio/audio.js';
 
@@ -169,67 +171,60 @@ export function tickPit(e, dt) {
 }
 
 // ---- under the hill ----
-// far: how far off he has to be (px, life size) and for how long (s); every: by phase; down: going under; pace: under there,
-// px a second; up: from the first crack at the other end to his being out; near: how far from you the grave may be; r: what
-// he throws off it as he comes up; rest: how long he's open after, before he goes on at you
+// far: how far off he has to be (px, life size) and for how long (s) before he goes under; every: by phase; down: going
+// under. Under there he hunts you by your feet: run: his pace while he's a way off, near: by you (px a second, faster
+// than you run), within: what "by you" is; turn: how sharply he can come round, a way off and by you (radians a second: he
+// overruns you if you cut across him); max: how long he keeps it up. at: this near your feet the ground cracks, up: how
+// long till he's out of it, lead: how far on along your way it cracks (s), r: what he throws off it. rest: how long he's
+// open after; sly: hurt, he only comes up if you're still over him: off it too soon and he's after you again, this many
+// times, by phase, before he comes up whatever you do (so it's the last moment to roll, not the first). again: how many
+// more times, by phase, he goes straight back under if you've got clear of him (past clear)
 export const DELVE = {
   far: 330,
-  wait: 2.2,
-  every: [12, 10, 8.5],
+  wait: 1.6,
+  every: [10, 8.5, 7],
   down: 0.55,
-  pace: 460,
-  up: 1.15,
-  near: [26, 150],
-  r: 78,
-  rest: 1,
+  run: 330,
+  near: 165,
+  within: 130,
+  turn: [5, 2.6],
+  max: 5,
+  at: 30,
+  up: 0.8,
+  lead: 0.35,
+  r: 60,
+  rest: 1.1,
+  again: [1, 1, 2],
+  sly: [0, 1, 2],
+  clear: 200,
   deep: -118,
 };
-// a grave by you to come up out of: the ground before a headstone, the one nearest to a couple of steps from you
-function graveBy(e) {
-  const P = GS.P,
-    R = DELVE.near[1];
-  let best = null,
-    bd = 1e9;
-  for (let ty = Math.floor((P.y - R) / TILE); ty <= Math.floor((P.y + R) / TILE); ty++)
-    for (let tx = Math.floor((P.x - R) / TILE); tx <= Math.floor((P.x + R) / TILE); tx++) {
-      if (tx < 3 || ty < 3 || tx >= MW - 3 || ty >= MH - 4 || ttype[ty * MW + tx] !== 8) continue;
-      const x = (tx + 0.5) * TILE,
-        y = (ty + 1.5) * TILE,
-        d = Math.hypot(x - P.x, y - P.y);
-      if (d < DELVE.near[0] || d > R || grid[(ty + 1) * MW + tx] || !reachPt(x, y)) continue;
-      if (Math.hypot(x - e.x, y - e.y) < 120) continue; // (not the one he's standing on)
-      const w = Math.abs(d - 60);
-      if (w < bd) {
-        bd = w;
-        best = [x, y];
-      }
-    }
-  return best;
-}
+const EARTH = [0.3, 0.23, 0.16];
+// ground he can come up through: open, clear of the walls and the stones, and somewhere you could walk to
+const soft = (x, y) => freeAround(x, y, 18) && reachPt(x, y) && !roofed(x, y);
 // kept off long enough: is this the moment? (bosses.js bossGrave)
 export function delveStart(e, dist, dt, ph) {
   e.dvT = (e.dvT ?? 5) - dt;
   e.dvF = dist > DELVE.far * GK ? (e.dvF || 0) + dt : 0;
-  if (e.dvT > 0 || e.dvF < DELVE.wait || e.blindT > 0) return false;
-  const g = graveBy(e);
-  if (!g) {
-    e.dvT = 1.5;
-    return false;
-  }
+  if (e.blindT > 0) return false;
+  const again = e.dvN > 0 && dist > DELVE.clear * GK;
+  if (e.recT > 0 || (!again && (e.dvT > 0 || e.dvF < DELVE.wait))) return false;
+  e.dvN = again ? e.dvN - 1 : DELVE.again[ph];
   e.dvT = DELVE.every[ph];
   e.dvF = 0;
   interruptBoss(e);
   e.st = 'delve';
   e.dv = {
-    x0: e.x,
-    y0: e.y,
-    x: g[0],
-    y: g[1],
+    x: e.x,
+    y: e.y,
+    ok: [e.x, e.y], // (the last place he passed that he could come up through)
+    a: Math.atan2(GS.P.y - e.y, GS.P.x - e.x),
     t: 0,
-    go: Math.hypot(g[0] - e.x, g[1] - e.y) / DELVE.pace,
     k: 0,
-    up: false,
     n: 0,
+    sly: DELVE.sly[ph],
+    heave: [], // (the turf up over him: render/draw-props.js)
+    up: null,
   };
   e.busyT = 9;
   e.tvx = e.tvy = e.vx = e.vy = e.kx = e.ky = 0;
@@ -237,84 +232,132 @@ export function delveStart(e, dist, dt, ph) {
   sfx.grunt(e.x, e.y, true);
   if (GS.RUN && !GS.RUN.delveTold) {
     GS.RUN.delveTold = true;
-    showStreak('He knows this hill', 'Under it as well · watch the graves by you', true);
+    showStreak('He hunts you under the hill', 'Get off the ground that cracks, or lead him into an open grave', true);
   }
   return true;
 }
-// each frame of it (queen.js): down, along, and up
-export function tickDelve(e, dt) {
+// the turf sunk again behind him: the furrow he leaves
+const furrow = h => decal(R.hole, h.x, h.y, rand(0.3, 0.42), [0.5, 0.4, 0.28, 0.8], [0, 0, 0], 60);
+// where the ground cracks: a little on along your way, or the nearest to it he can come up through
+function crackAt(D) {
+  const P = GS.P,
+    x = P.x + P.vx * DELVE.lead,
+    y = P.y + P.vy * DELVE.lead;
+  if (soft(x, y)) return [x, y];
+  for (let r = 16; r <= 64; r += 16)
+    for (let k = 0; k < 8; k++) {
+      const a = D.a + Math.PI + (k * Math.PI) / 4,
+        x1 = P.x + Math.cos(a) * r,
+        y1 = P.y + Math.sin(a) * r;
+      if (soft(x1, y1)) return [x1, y1];
+    }
+  return null;
+}
+// each frame of it (queen.js): down, after you, and up
+export function tickDelve(e, dt, ph) {
   const D = e.dv,
-    down = DELVE.down,
-    t1 = down + D.go, // there
-    t2 = t1 + DELVE.up;
+    P = GS.P;
   D.t += dt;
   e.tvx = e.tvy = e.vx = e.vy = e.kx = e.ky = 0;
-  e.under = D.t > down * 0.7 && D.t < t2 - 0.12;
-  if (D.t < down) {
-    e.x = D.x0;
-    e.y = D.y0;
-    e.z = DELVE.deep * (D.t / down) ** 2;
-    if (Math.random() < dt * 40) dust(e.x + rand(-18, 18), e.y + rand(-6, 14), 1, 60, 1.1, 0.9);
+  e.unw = null;
+  e.under = D.t > DELVE.down * 0.7 && !(D.up && D.t > D.up - 0.12);
+  if (D.t < DELVE.down) {
+    e.z = DELVE.deep * (D.t / DELVE.down) ** 2;
+    if (Math.random() < dt * 40) dust(e.x + rand(-18, 18), e.y + rand(-6, 14), 1, 60, 1.1, 0.9, EARTH);
     if (Math.random() < dt * 14) chips(e.x, e.y, 2, [0.36, 0.28, 0.2], 4, 240);
-  } else if (D.t < t1) {
-    const u = (D.t - down) / D.go;
-    e.x = D.x0 + (D.x - D.x0) * u;
-    e.y = D.y0 + (D.y - D.y0) * u;
+  } else if (!D.up) {
+    // after your feet: fast from a way off, then no quicker to turn than a thing that size can be
+    const dx = P.x - D.x,
+      dy = P.y - D.y,
+      d = Math.hypot(dx, dy),
+      by = d < DELVE.within,
+      sp = by ? DELVE.near : DELVE.run,
+      w = DELVE.turn[by ? 1 : 0] * dt;
+    D.a += clamp(angDiff(D.a, Math.atan2(dy, dx)), -w, w);
+    D.x = clamp(D.x + Math.cos(D.a) * sp * dt, 4 * TILE, (MW - 4) * TILE);
+    D.y = clamp(D.y + Math.sin(D.a) * sp * dt, 4 * TILE, (MH - 4) * TILE);
+    if (soft(D.x, D.y)) D.ok = [D.x, D.y];
     e.z = DELVE.deep;
     // the turf over him
-    while (D.k < u * D.go * DELVE.pace) {
-      D.k += 13;
-      const q = D.k / (D.go * DELVE.pace),
-        x = D.x0 + (D.x - D.x0) * q + rand(-5, 5),
-        y = D.y0 + (D.y - D.y0) * q + rand(-5, 5);
-      if (++D.n % 2) decal(R.hole, x, y, rand(0.34, 0.5), [0.6, 0.48, 0.34, 0.75], [0, 0, 0], 60);
-      dust(x, y, 1, 45, 0.9, 0.8);
-      chips(x, y, 1, [0.36, 0.28, 0.2], 3, 150);
+    D.k += sp * dt;
+    while (D.k > 9) {
+      D.k -= 9;
+      const x = D.x + rand(-5, 5),
+        y = D.y + rand(-5, 5);
+      D.heave.push({ x: D.x, y: D.y, a: D.a, s: ++D.n });
+      if (D.heave.length > 9) furrow(D.heave.shift());
+      if (D.n % 3 === 0) dust(x, y, 1, 30, 0.7, 0.7, EARTH);
+      chips(x, y, 1, EARTH, 3, 130);
     }
-    if (thr('delve', 150)) sfx.scrape(e.x, e.y);
-  } else {
-    e.x = D.x;
-    e.y = D.y;
-    if (!D.up) {
-      // the grave by you cracks
-      D.up = true;
-      e.z = DELVE.deep;
+    if (thr('delve', 150)) sfx.scrape(D.x, D.y);
+    // he can't see under there: an open grave across his way, and he breaks out into it
+    const pit = (GS.pits || []).find(p => !p.filled && edgeD(p, D.x, D.y) < 3);
+    if (pit) {
+      D.heave.forEach(furrow);
+      e.dv = null;
+      e.under = false;
+      e.dvN = 0;
+      fallIn(e, pit, ph);
+      e.pitZ = 1; // (up into it from below)
+      return;
+    }
+    const late = D.t > DELVE.down + DELVE.max,
+      at = d < DELVE.at || late ? (late ? D.ok : crackAt(D)) : null;
+    if (at) {
+      [D.x, D.y] = at;
+      D.up = D.t + DELVE.up;
       bossWarn({ x: D.x, y: D.y, r: DELVE.r / GK, dur: DELVE.up - 0.2, k: 'dead' });
       sfx.bell(D.x, D.y);
+      sfx.dig(D.x, D.y);
     }
-    const u = clamp((D.t - (t2 - 0.32)) / 0.32, 0, 1);
-    if (!u && Math.random() < dt * 30) dust(D.x + rand(-24, 24), D.y + rand(-18, 18), 1, 40, 0.9, 0.7);
+  } else if (D.sly > 0 && D.t >= D.up - 0.32 && !D.set && Math.hypot(P.x - D.x, P.y - D.y) > DELVE.r) {
+    // you were off it too soon: after you again
+    D.sly--;
+    D.up = null;
+    D.a = Math.atan2(P.y - D.y, P.x - D.x);
+    sfx.grunt(D.x, D.y);
+  } else {
+    if (D.t >= D.up - 0.32) D.set = true;
+    const u = clamp((D.t - (D.up - 0.32)) / 0.32, 0, 1);
+    if (!u && Math.random() < dt * 40) dust(D.x + rand(-24, 24), D.y + rand(-18, 18), 1, 40, 0.9, 0.7, EARTH);
     e.z = DELVE.deep * (1 - u) ** 2;
-    e.face = Math.atan2(GS.P.y - e.y, GS.P.x - e.x);
+    e.face = Math.atan2(P.y - e.y, P.x - e.x);
     if (u > 0.35 && !D.hit) {
       D.hit = true;
+      D.heave.splice(0).forEach(furrow);
       decal(R.hole, D.x, D.y, 1.7, [0.55, 0.42, 0.3, 0.95], [0, 0, 0], 120);
-      dust(D.x, D.y, 16, 130, 1.5, 1.1);
+      dust(D.x, D.y, 16, 130, 1.5, 1.1, EARTH);
       chips(D.x, D.y, 18, [0.36, 0.28, 0.2], 5, 380);
-      sfx.dig(D.x, D.y);
       sfx.thump(D.x, D.y);
       sfx.roar(D.x, D.y, 'grave');
       shake(0.45);
-      const dx = GS.P.x - D.x,
-        dy = GS.P.y - D.y,
+      const dx = P.x - D.x,
+        dy = P.y - D.y,
         d = Math.hypot(dx, dy) || 1;
-      if (GS.state === 'play' && d < DELVE.r && GS.P.inv <= 0) {
+      if (GS.state === 'play' && d < DELVE.r && P.inv <= 0) {
         hurtPlayer(e.dmg * 0.8, D.x, D.y, 'the Gravekeeper');
-        GS.P.vx += (dx / d) * 420 * GK;
-        GS.P.vy += (dy / d) * 420 * GK;
+        P.vx += (dx / d) * 420 * GK;
+        P.vy += (dy / d) * 420 * GK;
       }
     }
-    if (D.t >= t2) {
+    if (D.t >= D.up) {
       e.z = 0;
       e.dv = null;
       e.under = false;
       e.st = 'move';
       e.recT = DELVE.rest;
-      e.busyT = 0.4;
-      // straight into it from there: a spadeful in your eyes, then the hook
-      e.tailT = Math.min(e.tailT, 0.1);
+      e.busyT = 0;
+      // straight into it from there, before you've your roll back: a spadeful in your eyes, wide, then the hook
+      e.tailT = 0;
       e.hkT = Math.min(e.hkT ?? 3, 0.8);
+      e.mortT = Math.max(e.mortT, 1.2);
+      e.k2T = Math.max(e.k2T ?? 7, 1.5);
+      e.knT = Math.max(e.knT ?? 4, 3);
       e._ax = null; // (his joints from here, not swept over from where he went down)
     }
+  }
+  if (e.dv) {
+    e.x = D.x;
+    e.y = D.y;
   }
 }

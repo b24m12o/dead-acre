@@ -9,6 +9,7 @@ import { unpackMesh } from './meshpack.js';
 import { THROW_AT } from './draw-player.js';
 import { RK_TY as RK_TIME } from '../actors/roadkill-moves.js';
 import { CLING } from '../game/truck-dims.js';
+import { PICK, gunSpot } from './ladder.js';
 import { GS } from '../core/gs.js';
 import { opt } from '../core/settings.js';
 import { angDiff, orNum, clamp, lerp } from '../core/util.js';
@@ -2611,7 +2612,8 @@ function poseEgg(e, D, o) {
 // ---------- you (and the survivors with you): legs on their own heading, the body turned to the aim, the gun in both hands ----------
 // which of the guns' models a gun is drawn with
 // the gun in his hands: on the truck, its machine gun (as the picture had it), not his own
-export const heldGun = p => (p && (p.ride === 'truck' || p._onGun >= 0.5) ? 'lmg' : p ? p.gun : '');
+const truckGun = p => p.ride === 'truck' || p._onGun >= PICK;
+export const heldGun = p => (p ? (truckGun(p) ? 'lmg' : p.gun) : '');
 export const gunModel = g =>
   ({
     pistol: 'pistol',
@@ -3052,6 +3054,39 @@ function reloadHand(p, H, G, W, hand, Jc, Rc, k) {
 const POUR_T = { lift: [0.08, 0.28], tip: [0.28, 0.42], run: [0.42, 0.78], back: [0.78, 0.86], down: [0.86, 1] },
   CAN_C = [0, 0, 7.2], // its middle,
   CAN_S = [4.9, 0, 15.6]; // and its spout's mouth, in its own units
+// his own gun, put away while his hands are wanted elsewhere (the truck's ladder, its gun, a can of fuel): a pistol in
+// the holster on his right thigh, muzzle down; anything longer on its sling across his back, muzzle up over his left
+// shoulder (behind the cans there, if he has any). As the bone it's on goes (its row in D, at o)
+const AWAY = {
+  thigh: { b: 14, at: [0.3, 7.5, 27.4], x: [0.05, 0, -1], z: [1, 0, 0.05] }, // (the holster: tools/mesh/humanoid.mjs)
+  back: { b: 3, at: [-10.5, 2.2, 37.2], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
+  cans: { b: 3, at: [-21, 2.2, 37.2], x: [0, -0.5, 0.86], z: [-1, 0, 0] },
+};
+function awayAt(p, D, o) {
+  const A = AWAY[gunModel(p.gun) === 'pistol' ? 'thigh' : p.cans > 0 ? 'cans' : 'back'],
+    q = o + A.b * 12,
+    go = v => [0, 4, 8].map(i => D[q + i] * v[0] + D[q + i + 1] * v[1] + D[q + i + 2] * v[2]),
+    at = go(A.at),
+    x = nrm(go(A.x)),
+    z0 = go(A.z),
+    z = nrm(sub(z0, mul(x, dot(z0, x)))),
+    y = cross(z, x);
+  return {
+    at: [at[0] + D[q + 3], at[1] + D[q + 7], at[2] + D[q + 11]],
+    R: [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]],
+  };
+}
+// on its way there (or back): from his hands, at G turned R, round his right side, not through him
+function toAway(p, D, o, G, R, e) {
+  const A = awayAt(p, D, o),
+    f = lyS(0, 1, e),
+    w = Math.sin(Math.PI * f) * (gunModel(p.gun) === 'pistol' ? 3 : 9),
+    a = p.bodyA ?? 0;
+  return {
+    at: add(lerp3(G, A.at, f), [-Math.sin(a) * w, Math.cos(a) * w, w * 0.3]),
+    R: f >= 1 ? A.R : slerpR(R, A.R, f),
+  };
+}
 const pourU = (P, w) => lyS(POUR_T[w][0], POUR_T[w][1], P.k);
 const pourBend = P => (!P ? 0 : P.set ? Math.sin(Math.PI * P.set) : Math.max(1 - pourU(P, 'lift'), pourU(P, 'down')));
 function pourAt(P, hold, aim, s) {
@@ -3065,7 +3100,8 @@ function pourAt(P, hold, aim, s) {
   return { at: lerp3(held, sub(P.f, sp), over), tilt, low: 1 - lift };
 }
 function heroArms(p, D, o, C) {
-  const { aim, k, r, D3, H, gm, kick, rl, shv, t, id, Jc, Rc, shR, shL, tuck = 0 } = C;
+  const { aim, k, r, D3, H, gm, kick, rl, shv, t, id, Jc, Rc, shR, shL, tuck = 0 } = C,
+    sl = lyS(0, 1, p._slg || 0); // (how far his own gun's put away)
   void r;
   // running with nothing to shoot at, the muzzle drops off the target a little (up again as he fires), and the gun
   // rides his stride: rocked by each footfall, less once he's shooting
@@ -3112,9 +3148,9 @@ function heroArms(p, D, o, C) {
     ),
     // (in his left hand: held by the fore-end out by his left hip, the muzzle up and across a little)
     Rg1 = gw > 0 ? slerpR(Rg0, mm(Rz(aim - 0.3), Ryb(H.style === 'pistol' ? 0.5 : -0.22)), gw) : Rg0,
-    Rg = TK ? slerpR(Rg1, TK, tuck) : Rg1,
     W = (v, s = 1) => sc3(mv(Rg, v), [k[0] * s, k[1] * s]); // a point of the gun, in the street
-  let G;
+  let Rg = TK ? slerpR(Rg1, TK, tuck) : Rg1,
+    G;
   if (H.style === 'pistol') {
     // a two-handed stance, pressed out but not locked: the elbows bent a little and out, the gun on the body's
     // middle line at chin height, the body turned a touch side-on behind it (blade); a straight-armed reach read
@@ -3142,33 +3178,29 @@ function heroArms(p, D, o, C) {
     G = lerp3(G, sub(at, W(H.fore)), gw);
   }
   if (TK) G = lerp3(G, add(Jc, mv(Rc, sc3([6.2, 3.4, -5.5], k))), tuck);
+  // the truck's gun, up off its roof where it lies (journey.js: p._onGun): his hands down to it, and up with it
+  const S = p._onGun > 0 && !p.ride && GS.truck ? gunSpot(GS.truck) : null,
+    Sat = S && [S.x, S.y, S.z - C.up],
+    SR = S && Rz(S.a);
+  if (S && truckGun(p)) {
+    const w = lyS(PICK, 1, p._onGun);
+    G = lerp3(Sat, G, w);
+    Rg = slerpR(SR, Rg, w);
+  }
   p._grip = [G[0], G[1], G[2]]; // copies: the pools are handed out afresh when the gun itself is posed
   p._gunR = Rg.slice();
   {
-    // both hands wanted elsewhere (the truck's ladder, a can of fuel): the gun swung round on its sling to his back,
-    // muzzle up over his left shoulder, and back into his hands after. What he has on his back goes with his chest
-    const want = (p._lad && !p._lad.free) || p.pour ? 1 : 0,
-      g = (p._slg = clamp((p._slg || 0) + (want ? 1 : -1) * (C.dt || 0) * 5, 0, 1)),
-      j = [Jc[0], Jc[1], Jc[2]],
+    // what he has on his back goes with his chest
+    const j = [Jc[0], Jc[1], Jc[2]],
       Rb = Array.from(Rc),
       kb = [k[0], k[1]];
     p._back = {
       R: Rb,
       can: (i, n) => {
-        const v = add(j, mv(Rb, sc3([-14.5, (i - (n - 1) / 2) * 4.7, -1.5], kb)));
+        const v = add(j, mv(Rb, sc3([-14.5, (i - (n - 1) / 2) * 5.6, -1.5], kb)));
         return [v[0], v[1], v[2] - CAN_C[2] * FIGK]; // (its foot)
       },
     };
-    if (g > 0) {
-      const x = nrm(mv(Rc, [0, -0.5, 0.86])),
-        z = nrm(mv(Rc, [-1, 0, 0])),
-        y = cross(z, x),
-        e = g * g * (3 - 2 * g),
-        at = add(Jc, mv(Rc, sc3([p.cans > 0 ? -21 : -10.5, 2.2, -3.5], k))),
-        gp = lerp3(G, at, e);
-      p._grip = [gp[0], gp[1], gp[2]];
-      p._gunR = Array.from(slerpR(Rg, [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], e));
-    }
   }
   {
     const m = add(G, W(TIP[gm] || TIP.rifle));
@@ -3184,7 +3216,7 @@ function heroArms(p, D, o, C) {
         ? lerp3(hand(foreP), reloadHand(p, H, G, W, hand, Jc, Rc, k), Math.min(1, rl * 1.4))
         : hand(foreP);
   // the head: to the aim; down on the stock behind a long gun
-  const cheek = (H.style === 'shoulder' ? 1 : H.style === 'compact' ? 0.5 : 0) * (1 - gw),
+  const cheek = (H.style === 'shoulder' ? 1 : H.style === 'compact' ? 0.5 : 0) * (1 - gw) * (1 - sl),
     Rh = mm(
       Rz(aim),
       mm(Rxb(cheek * (0.16 + (H.cheek ? 0.06 : 0)) * (1 - rl)), Ryb(0.06 + cheek * 0.1 - kick * 0.05 + rl * 0.42))
@@ -3231,7 +3263,7 @@ function heroArms(p, D, o, C) {
       }
     }
   }
-  if (C.lh) HL = C.lh; // on the truck's ladder (ladHand)
+  if (C.lh) HL = C.lh;
   const Hth = HR || HL;
   p.__thZ = Hth[2];
   p.__th = [Hth[0], Hth[1]]; // the hand that throws, or the free one (what's thrown is in it: draw-player.js thrownAt)
@@ -3263,10 +3295,28 @@ function heroArms(p, D, o, C) {
   const pis = H.style === 'pistol';
   // (the hand's end is the fingertips: the grip sits in the palm, a little short of them and under)
   let GH = add(G, W(pis ? [0.9, 0.35, -0.6] : [1.0, 0.45, -0.9]));
+  // his gun put away: the right hand sees it there, the left lets go of it, and both hang as they were recorded; up on
+  // the truck they go down to its gun, and stay on it. (Out of the truck's gun and back to his own: the same, backward)
+  const down = S && !truckGun(p) ? lyS(0, PICK * 0.92, p._onGun) : 0;
+  if (sl > 0 && !truckGun(p) && C.free) {
+    const A = toAway(p, D, o, G, Rg, p._slg);
+    GH = lerp3(add(A.at, mv(A.R, sc3([1.0, 0.4, -0.8], k))), C.free[1], lyS(0.55, 1, p._slg));
+    HL = lerp3(HL, C.free[0], lyS(0, 0.45, p._slg));
+    if (down > 0) {
+      const on = v => add(Sat, mv(SR, sc3(v, k)));
+      GH = lerp3(GH, on([1.0, 0.45, -0.9]), down);
+      HL = lerp3(HL, on(add(HOLD.lmg.fore, [0.6, -0.5, -0.7])), down);
+    }
+  }
+  // on the truck's ladder: each hand to its rung, or flat on the roof (ladder.js)
+  if (C.lad) {
+    HL = lerp3(HL, C.lad.hands[0], C.lad.handK[0]);
+    GH = lerp3(GH, C.lad.hands[1], C.lad.handK[1]);
+  }
   // pouring fuel (game/journey.js): the right hand on the can's handles, the left on them too as it comes up off the
-  // ground, then under its foot to tip it. The hands go to it, and back to the gun, in a sixth of a second
+  // ground, then under its foot to tip it. The hands go to it, and back, in a quarter of a second
   p._can = p._spout = null;
-  const pw = (p._pw = clamp((p._pw || 0) + (p.pour ? 1 : -1) * (C.dt || 0) * 6, 0, 1));
+  const pw = (p._pw = clamp((p._pw || 0) + (p.pour ? 1 : -1) * (C.dt || 0) * 4, 0, 1));
   if (p.pour && FIG.models.jerry) {
     const s = FIGK,
       A = pourAt(p.pour, add(Jc, add(mul(af, 11.5 * k[0]), v3(0, 0, -15 * k[1]))), aim, s),
@@ -3287,7 +3337,7 @@ function heroArms(p, D, o, C) {
     HL = lerp3(HL, p._pH[1], pw);
   }
   if (HR) GH = HR;
-  if (C.rh) GH = C.rh; // (the right hand on the ladder too: the gun's on his back)
+  if (C.rh) GH = C.rh;
   const [uR, fR, uL, fL] = C.arms,
     // (with hands of their own, the forearm reaches the wrist: the hand on in line with it to the grip)
     wristTo = (sh, tg) => {
@@ -3298,7 +3348,17 @@ function heroArms(p, D, o, C) {
       return sub(tg, mul(d, hl / l));
     };
   // (going over, the elbows keep to his own sides, whichever way up he is)
-  const own = (w, b) => (tuck > 0 ? lerp3(w, mv(Rc, b), tuck) : w);
+  // (and on the ladder, or with his arms hanging, they point down and back, and out a little)
+  const lk = side => (C.lad ? C.lad.handK[side] : 0),
+    own = (w, b, side) => {
+      if (tuck > 0) w = lerp3(w, mv(Rc, b), tuck);
+      if (sl > 0 && !truckGun(p) && !p.pour) {
+        const out = side ? 1 : -1;
+        w = lerp3(w, add(mul(ar, 0.25 * out), add(mul(af, -0.9), [0, 0, -0.5])), sl);
+        w = lerp3(w, add(mul(ar, 0.4 * out), add(mul(af, -0.5), [0, 0, -0.9])), lk(side));
+      }
+      return w;
+    };
   const [RfR, wR] = limb(
     D,
     o,
@@ -3307,16 +3367,15 @@ function heroArms(p, D, o, C) {
     Rc,
     shR,
     wristTo(shR, GH),
-    C.rh
-      ? add(mul(ar, 0.35), add(mul(af, -0.45), [0, 0, -1])) // (on the ladder: the elbow down and in by the side)
-      : own(
-          lerp3(
-            add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
-            add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder)
-            gw
-          ),
-          [-0.2, 0.6, -0.8]
-        ),
+    own(
+      lerp3(
+        add(mul(ar, pis ? 0.75 : 0.55), [0, 0, pis ? -0.8 : H.style === 'hip' ? -0.8 : -0.6]),
+        add(mul(ar, 0.9), add(mul(af, -0.35), [0, 0, -0.1])), // (throwing: the elbow up and out, level with the shoulder)
+        gw
+      ),
+      [-0.2, 0.6, -0.8],
+      1
+    ),
     k
   ); // out a little and down: seen from above a flared elbow reads as an arm hanging
   const [RfL, wL] = limb(
@@ -3327,9 +3386,7 @@ function heroArms(p, D, o, C) {
     Rc,
     shL,
     wristTo(shL, HL),
-    C.lh
-      ? add(mul(ar, -0.35), add(mul(af, -0.45), [0, 0, -1]))
-      : own(add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]), [-0.2, -0.6, -0.8]),
+    own(add(mul(ar, pis ? -0.85 : 0.15), [0, 0, pis ? -0.7 : -1]), [-0.2, -0.6, -0.8], 0),
     k
   );
   if (C.hands) {
@@ -3338,12 +3395,15 @@ function heroArms(p, D, o, C) {
   }
   heroLooks(p, D, o, id);
 }
+// (climbing the truck, he's drawn in the one depth with it, his hands on its roof and his legs behind its back: draw-props.js)
+export const onTruck = p => !!(GS.truck && GS.truck.climb && p === GS.P && !p.ride && (p._lad || p._climbZ > 0));
+const eyeY = p => (onTruck(p) ? GS.truck.y : p.y);
 // the hero's (or a survivor's) looks, after its bones in its row
 function heroLooks(p, D, o, id) {
   const q = o + NB * 12,
     L = (p.hv && CO_LOOK[p.hv]) || p.wear || HERO_LOOK[p.npc ? 1 + (id % (HERO_LOOK.length - 1)) : 0],
     fl = p.hitT > 0 ? 0.12 : 0;
-  D.set([p.x, p.y + 40, GS.gA ?? 1, fl], q);
+  D.set([p.x, eyeY(p) + 40, GS.gA ?? 1, fl], q);
   D.set(
     [...L.sk.map(x => x * 0.86), L.hd === 'long' || (L.kits && L.kits.some(q => q === 'long' || q === 'bun')) ? 1 : 0],
     q + 4
@@ -3498,7 +3558,6 @@ const ROLL_ON = [
   [21, 2, 0, -1],
 ];
 function poseHeroFK(p, D, o) {
-  if (!p._lad) p._ladS = undefined; // (off the truck's ladder: its holds forgotten)
   poolReset();
   p._kits = null;
   const MM = FIG.models.hero;
@@ -3559,7 +3618,21 @@ function poseHeroFK(p, D, o) {
     spd = Math.hypot(vx, vy),
     sL = spd / Hl, // leg lengths a second
     mA = spd > 4 ? Math.atan2(vy, vx) : aim,
-    blade = (H.blade + shv * 0.1) * (1 - rl * 0.4),
+    lad = p._lad ? ladIn(p._lad) : null, // (up the truck's ladder)
+    LK = lad ? lad.k : 0,
+    // his own gun put away, or on its way there or back. Between one can of fuel and the next it stays there
+    slg = (p._slg = (() => {
+      const S = p._slg || 0,
+        climb = !p.npc && (p._lad || p._climbZ > 0 || p.ride === 'truck');
+      if (climb || p.pour) p._slT = t;
+      const quick = p.tgt || t - (p.lastShotT ?? -9) < 0.3, // (wanted now)
+        want = climb || p.pour || (S > 0 && !quick && t - (p._slT ?? -9) < 0.7 && t >= p._slT);
+      return clamp(S + ((want ? 1 : -1) * dt) / (quick ? 0.25 : 0.42), 0, 1);
+    })()),
+    // (his chest side-on behind the gun: square again with it away, and from one gun's way to the next's not at a jump)
+    blade0 = H.blade * (truckGun(p) ? 1 : 1 - lyS(0, 1, slg)),
+    bladeE = (p._bl = (p._bl ?? blade0) + (blade0 - (p._bl ?? blade0)) * Math.min(1, dt * 12)),
+    blade = (bladeE + shv * 0.1) * (1 - rl * 0.4),
     C = FK.clips,
     X = FKC,
     wM0 = clamp((sL - 0.08) / 0.35, 0, 1),
@@ -3617,7 +3690,11 @@ function poseHeroFK(p, D, o) {
       gB = gW * (1 - wJ) + bkT * goBP * wJ,
       want = sL > 0.25 ? mA - gB : Math.abs(angDiff(p._legA, aim + blade)) > 1.1 ? aim : p._legA;
     // (no faster than a body pivots on its feet: reversing a run sideways, the legs turn half round)
-    p._legA += clamp(angDiff(p._legA, want) * Math.min(1, dt * (sL > 0.25 ? 10 : 5)), -9 * dt, 9 * dt);
+    p._legA += clamp(
+      angDiff(p._legA, lad ? lad.a : want) * Math.min(1, dt * (lad || sL > 0.25 ? 10 : 5)),
+      -9 * dt,
+      9 * dt
+    );
   }
   const yaw = p._legA,
     tw = clamp(angDiff(yaw, aim + blade), -1.75, 1.75);
@@ -3672,7 +3749,10 @@ function poseHeroFK(p, D, o) {
   }
   // down on his knees at something, or watching a street from them: his legs as the recording of a man kneeling at work
   // has them (his trunk too, a part of it, when he's at work)
-  const knW = clamp(Math.max(p.kneel || 0, p.low || 0, 0.45 * pourBend(p.pour)), 0, 1) * (1 - wMove);
+  // (and down to the truck's gun where it lies on the roof, and up with it)
+  const pick =
+    p._onGun > 0 && p._onGun < 1 && !p.ride ? lyS(0, PICK * 0.92, p._onGun) * (1 - lyS(PICK, 0.95, p._onGun)) : 0;
+  const knW = clamp(Math.max(p.kneel || 0, p.low || 0, 0.45 * pourBend(p.pour), 0.85 * pick), 0, 1) * (1 - wMove);
   if (knW > 0.01) {
     fkSnap(FK2, FKR2, C.kneel, 1.4 + 0.5 * Math.sin(t * 0.7 + (p.id || 0)), false);
     for (const b of [0, 14, 15, 16, 17, 18, 19, 20, 21]) fkMix(FKQ, FK2, b, knW);
@@ -3774,7 +3854,7 @@ function poseHeroFK(p, D, o) {
       ? p._rollA + angDiff(p._rollA, yaw) * (1 - rollK)
       : kK > 0
         ? yaw + angDiff(yaw, aim + KICK.yaw) * kK
-        : yaw;
+        : yaw + (lad ? angDiff(yaw, lad.a + lad.yaw) * LK : 0);
   // place the bones: each turned as recorded (and the trunk on round to the aim), its joint where its parent's bone
   // puts it (our lengths, their turns)
   const Ry = Rz(yawR),
@@ -3825,17 +3905,14 @@ function poseHeroFK(p, D, o) {
         kickL +
         0.17 * thF +
         0.07 * clamp(p.rk || 0, 0, 1) +
-        (p._lad
-          ? p._lad.over
-            ? 0.16 + 0.5 * Math.sin(Math.PI * Math.min(1, p._lad.over * 1.15)) * (1 - 0.3 * p._lad.over)
-            : 0.16
-          : 0) +
+        0.55 * pick +
         0.18 * (p.kneel || 0) +
         0.8 * pourBend(p.pour) +
         0.5 * (p.lean || 0) +
         0.1 * (p.bow || 0)) *
-      (1 - allK),
-    roll = 0.13 * acc[1] * (1 - allK),
+      (1 - allK) *
+      (1 - LK),
+    roll = 0.13 * acc[1] * (1 - allK) * (1 - LK),
     // his weight coming over each foot as he runs: the shoulders turn against the hips and dip to the foot that's down
     beat = 2 * Math.PI * ph,
     swT = 0.075 * wMove * Math.cos(beat) * (1 - allK) * (H.style === 'pistol' ? 0.6 : 1),
@@ -3873,7 +3950,10 @@ function poseHeroFK(p, D, o) {
         ),
         A[b]
       );
-    R[b] = Array.from(Rb);
+    // (on the ladder his trunk is the climb's, and his arms hang from it as recorded, till they reach for a rung)
+    const onLad =
+      LK > 0 ? (b > 6 && b < 14 && b !== 10 ? mm(mm(ladTurn(lad, b), Rz(-yawR)), Rb) : ladTurn(lad, b)) : null;
+    R[b] = Array.from(LK > 0 ? slerpR(Rb, onLad, LK) : Rb);
     if (b === 0) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
@@ -3884,6 +3964,10 @@ function poseHeroFK(p, D, o) {
         // (over the feet he stands on: they're held, so his weight goes from one to the other)
         J[0][0] += Math.cos(p.throwA) * thF * 0.11 * Hl;
         J[0][1] += Math.sin(p.throwA) * thF * 0.11 * Hl;
+      }
+      if (LK > 0) {
+        J[0] = lerp3(J[0], lad.hip, LK);
+        sink *= 1 - LK;
       }
     } else {
       const pj = par[b],
@@ -3914,7 +3998,7 @@ function poseHeroFK(p, D, o) {
       const L = lk[i],
         fp = (ph + i * 0.5) % 1,
         down =
-          allK > 0 || stepB > 0 || p.ride || knW > 0.05 || (i === 0 && kK > 0.05)
+          allK > 0 || stepB > 0 || p.ride || knW > 0.05 || (lad && lad.footK[i] > 0.02) || (i === 0 && kK > 0.05)
             ? false
             : still || wMove < 0.05
               ? true
@@ -3972,20 +4056,20 @@ function poseHeroFK(p, D, o) {
           oy = L.py = (L.y - ank[1]) * w;
         }
       }
-      const lad = p._lad ? ladFoot(p, i, J[ti], dt) : null;
-      if (!lad && !L.on && sink < 0.05 && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
+      const fk = lad ? lad.footK[i] : 0;
+      if (!fk && !L.on && sink < 0.05 && Math.hypot(L.rx, L.ry) < 0.05 && Math.hypot(L.vx, L.vy) < 1) continue;
       const own = [ank[0] + ox + L.rx, ank[1] + oy + L.ry, ank[2] + lift + sink * (i === 0 ? 1 - kK : 1)],
-        // (coming over onto the roof, each foot goes from the ladder's step into his own stride, not at a jump at the end)
-        w = lad && p._lad.over ? (i ? lyS(0.6, 0.98, p._lad.over) : lyS(0.66, 0.9, p._lad.over)) : 0,
-        tg = lad ? (w > 0 ? add(lerp3(lad, own, w), [0, 0, 2.5 * Math.sin(Math.PI * w)]) : lad) : own,
+        tg = fk > 0 ? lerp3(own, lad.feet[i], fk) : own,
         mid = mul(add(J[ti], ank), 0.5),
-        [, E] = limb(D, o, ti, ti + 1, R[0], J[ti], tg, kneeTo(J[ti + 1], mid, yawR, Hl), k, [R[ti], R[ti + 1]]);
+        kn = kneeTo(J[ti + 1], mid, yawR, Hl),
+        [, E] = limb(D, o, ti, ti + 1, R[0], J[ti], tg, fk > 0 ? lerp3(nrm(kn), lad.knee[i], fk) : kn, k, [
+          R[ti],
+          R[ti + 1],
+        ]);
       // (on the ladder and stepping off it, the foot points the way he climbs, flat on what it's on: not out to the side
       // as he stands with a gun up)
-      L.lad = clamp((L.lad || 0) + (lad ? dt : -dt) / 0.2, 0, 1);
-      if (L.lad > 0 && lad) L.ladA = p._lad.T.a + (i ? -0.1 : 0.1);
-      const fk = L.lad * (1 - w);
-      if (fk > 0) for (const b of [ti + 2, ti + 3]) R[b] = slerpR(R[b], Rz(L.ladA), fk);
+      if (fk > 0)
+        for (const b of [ti + 2, ti + 3]) R[b] = slerpR(R[b], mm(Rz(lad.a + (i ? -0.1 : 0.1)), Ryb(lad.toe[i])), fk);
       D3(ti + 2, R[ti + 2], E);
       const toe = add(E, mv(R[ti + 2], sc3(sub(r[ti + 3], r[ti + 2]), k)));
       D3(ti + 3, R[ti + 3], toe);
@@ -4012,8 +4096,12 @@ function poseHeroFK(p, D, o) {
     kick,
     rl,
     sw,
-    lh: p._lad && !p._lad.free ? ladHand(p, 0, J[11], dt) : helpHand(p, 0, t, aim, Hl), // (both hands on the ladder: ladHand)
-    rh: p._lad && !p._lad.free ? ladHand(p, 1, J[7], dt) : helpHand(p, 1, t, aim, Hl),
+    lh: helpHand(p, 0, t, aim, Hl),
+    rh: helpHand(p, 1, t, aim, Hl),
+    lad,
+    up: !p.npc && !p.ride && p._climbZ > 0 ? liftOf(p) : 0,
+    // (his arms' own swing, as recorded: his fingertips, left and right)
+    free: slg > 0 ? [13, 9].map(b => add(J[b], mv(R[b], sc3(sub(MODEL_END[b], r[b]), k)))) : null,
     shv,
     t,
     id,
@@ -4033,47 +4121,29 @@ function poseHeroFK(p, D, o) {
     dt,
   });
 }
-// up the truck's ladder (journey.js: P._lad, how high he is, dz). As people climb one: the feet take turns, each
-// going up past the other to the rung above it (the right to 12, the left to 18, the right to 24...), and with each
-// foot the opposite hand goes up a rung too, so he always holds on with two limbs on opposite sides. The gun is on
-// its sling across his back (drawHero3D). Each hand and foot is lifted off its rung, up, and in onto the next, not
-// slid. In the street's frame before the lift (onBed adds dz to all of him)
-const ladAt = (L, u, v, z) => {
-  const c = Math.cos(L.T.a),
-    s = Math.sin(L.T.a);
-  return [L.T.x + u * c - v * s, L.T.y + u * s + v * c, z - L.dz];
-};
-const ladV = (L, j) => -(j[0] - L.T.x) * Math.sin(L.T.a) + (j[1] - L.T.y) * Math.cos(L.T.a); // (across the truck)
-// the k-th step up: its rung, and which foot takes it (even k the right, odd the left)
-const stepRung = k => 12 + 6 * k;
-function ladLevel(L, odd, ahead, top) {
-  let lv = 0;
-  for (let k = odd; stepRung(k) <= L.dz + ahead; k += 2) lv = stepRung(k);
-  return Math.min(lv, top);
+// up the truck's ladder (ladder.js: where all of him is, on the truck), in the street: before the lift, which onBed adds
+// to all of him
+function ladIn(L) {
+  const T = L.T,
+    c = Math.cos(T.a),
+    s = Math.sin(T.a),
+    at = v => [T.x + v[0] * c - v[1] * s, T.y + v[0] * s + v[1] * c, v[2] - L.up],
+    way = (u, v, z) => [u * c - v * s, u * s + v * c, z];
+  return {
+    ...L,
+    a: T.a,
+    hip: at(L.hip),
+    feet: L.feet.map(at),
+    hands: L.hands.map(at),
+    knee: [way(0.55, 0.85, 0.2), way(0.55, -0.85, 0.2)], // (out past the rungs, not into them)
+  };
 }
-function ladLimb(p, key, want, dt, sp) {
-  const H = p._ladS || (p._ladS = {}),
-    cur = (H[key] = H[key] ?? want);
-  H[key] += clamp(want - cur, -sp * dt, sp * dt);
-  return [H[key], Math.abs(want - H[key]) > 0.5];
-}
-function ladFoot(p, i, hip, dt) {
-  const L = p._lad;
-  if (L.over) {
-    // over the top: the right knee up and its foot onto the roof, his weight over it, and the left up after it
-    const F = L.from || (L.from = [0, 1].map(j => (p._ladS && p._ladS['f' + j]) || 48)),
-      e = i ? lyS(0.45, 0.92, L.over) : lyS(0.03, 0.4, L.over),
-      z = F[i] + 2.4 + (L.roof + 2.4 - F[i] - 2.4) * Math.min(1, e * 1.5) + Math.sin(Math.PI * e) * 6;
-    return ladAt(
-      L,
-      L.u - 2.2 + (i ? 17 : 11) * e - Math.sin(Math.PI * Math.min(1, e * 2)) * 2.5,
-      L.v * (1 - 0.5 * e) + (i ? -3.2 : 3.2),
-      z
-    );
-  }
-  const [z, moving] = ladLimb(p, 'f' + i, ladLevel(L, i, 12, 48), dt, 70);
-  return ladAt(L, L.u - 2.2 - (moving ? 3.5 : 0), clamp(ladV(L, hip), L.v - 3.4, L.v + 3.4), z + 2.4);
-}
+// his trunk on it: square to the truck, bent forward from the hips up, and a little over to the foot he's on
+const LAD_BEND = [0.55, 0.75, 0.9, 1, 0.6, 0.25],
+  ladTurn = (L, b) => {
+    const f = b < 6 ? LAD_BEND[b] : b === 6 || b === 10 ? 1 : b < 14 ? 0.2 : 0; // (his arms hang down from it, not back along it)
+    return mm(Rz(L.a + L.yaw * (b >= 1 && b < 14 ? -1 : 1)), mm(Ryb(L.bend * f), Rxb(L.roll * (b && b < 14 ? -f : 1))));
+  };
 // down beside someone hurt: both hands low in front of them, at work
 function helpHand(p, side, t, aim, Hl) {
   if (p.bow > 0.4) {
@@ -4090,14 +4160,6 @@ function helpHand(p, side, t, aim, Hl) {
     c = Math.cos(aim),
     s = Math.sin(aim);
   return [p.x + c * f - s * o, p.y + s * f + c * o, Hl * (0.24 + up + 0.05 * Math.sin(t * 6.1 + side * 1.9))];
-}
-function ladHand(p, side, sh, dt) {
-  // (the left hand goes with the right foot, the right hand with the left)
-  const L = p._lad;
-  if (L.over) return ladAt(L, L.u + 4, clamp(ladV(L, sh), L.v - 6, L.v + 6), 55.5); // (on the roof's edge, pushing up)
-  const lv = ladLevel(L, side, 12, 48),
-    [z, moving] = ladLimb(p, 'h' + side, Math.min(54.5, (lv || 6) + 36), dt, 90); // (a rung from his shoulder to over his head: reached up for, not held at his chest)
-  return ladAt(L, L.u - 1.4 - (moving ? 3 : 0), clamp(ladV(L, sh), L.v - 4.6, L.v + 4.6), z + 0.6);
 }
 // what you and they wear: skin, shirt, trousers, the scarf's colour (or the hair's, bareheaded), how far down the sleeves
 // come (2 to the wrist, 1.7 rolled to the elbow), the cloth's pattern (5 camouflage, 1 plaid), what's on the head and
@@ -4434,6 +4496,8 @@ export function drawCar3D(c) {
   CLR = true;
   return true;
 }
+// how far up onto the truck he is, climbing it (journey.js), as high as he'll ride at 1
+const liftOf = p => (carTop(GS.truck, -40, 0) || 30) * p._climbZ;
 // riding in the truck's bed: all of him, and his gun's grip and muzzle, up on its floor (its height there, from its mesh)
 function onBed(p, D, o) {
   const T = GS.truck;
@@ -4444,7 +4508,7 @@ function onBed(p, D, o) {
     return;
   }
   if (p._climbZ > 0 && p.ride !== 'truck' && T) {
-    const dz = (carTop(T, -40, 0) || 30) * p._climbZ,
+    const dz = liftOf(p),
       nb = (p.__MM || FIG.models.hero).rest.length;
     for (let b = 0; b < nb; b++) D[o + b * 12 + 11] += dz;
     if (p._grip) p._grip[2] += dz;
@@ -5803,25 +5867,49 @@ export function drawHero3D(p) {
   if (p.pour && p._can) can(0, p._can.R, p._can.c, p._can.s, CAN_C);
   if (p.cans > 0 && p._back && !(p.down > 0) && !(p.dashT > 0))
     for (let i = 0; i < p.cans; i++) can(i + 1, p._back.R, p._back.can(i, p.cans), FIGK, null);
-  const gm = gunModel(heldGun(p));
-  if (FIG.models[gm] && p._grip && !p.unarmed) {
-    const g = p._gunE || (p._gunE = { id: p.id + 1, holder: p });
-    g.gm = gm;
-    g.x = p.x;
-    g.y = p.y + 1;
-    drawFig3D(g);
-    // its magazine: seated in it, or out in the free hand on a reload (heroArms: _magAt), or gone (dropped, not yet
-    // a fresh one out of the pouch)
-    if (FIG.models['mag_' + gm] && p._magAt) {
-      const m = p._magE || (p._magE = { id: p.id + 2, holder: p });
-      m.gm = 'mag_' + gm;
-      m.x = p.x;
-      m.y = p.y + 1.2;
-      m.off = p._magAt[0] || p._magAt[1] || p._magAt[2] ? p._magAt : null;
-      drawFig3D(m);
-    }
+  if (p._grip && !p.unarmed) {
+    // the truck's gun in his hands, his own away; or his own, in them, away, or between
+    if (truckGun(p)) drawGun(p, '_gunE', gunModel('lmg'), p, p._magAt);
+    if (p._slg > 0) {
+      const A = toAway(p, DATA, p._r3 * TW * 4, p._grip, p._gunR, truckGun(p) ? 1 : p._slg),
+        H = p._ownH || (p._ownH = {});
+      H._grip = A.at;
+      H._gunR = A.R;
+      drawGun(p, '_ownE', gunModel(p.gun), H, truckGun(p) ? SEATED : p._magAt);
+    } else if (!truckGun(p)) drawGun(p, '_gunE', gunModel(p.gun), p, p._magAt);
   }
   return true;
+}
+// a gun of p's, at the grip its holder h has it by, and its magazine: seated in it, or out in the free hand on a reload
+// (heroArms: _magAt), or gone (dropped, not yet a fresh one out of the pouch)
+const SEATED = [0, 0, 0];
+function drawGun(p, key, gm, h, magAt) {
+  if (!FIG.models[gm]) return;
+  const g = p[key] || (p[key] = { id: p.id + 1 }),
+    y = eyeY(p);
+  g.holder = h;
+  g.gm = gm;
+  g.x = p.x;
+  g.y = y + 1;
+  drawFig3D(g);
+  if (FIG.models['mag_' + gm] && magAt) {
+    const m = g.mag || (g.mag = { id: p.id + 2 });
+    m.holder = h;
+    m.gm = 'mag_' + gm;
+    m.x = p.x;
+    m.y = y + 1.2;
+    m.off = magAt[0] || magAt[1] || magAt[2] ? magAt : null;
+    drawFig3D(m);
+  }
+}
+// climbing the truck: drawn straight after it and in with it (its depth kept: drawCar3D), so that what's behind it is
+// hidden and what's on its roof isn't
+export function drawOnTruck(draw, p) {
+  figFlush();
+  if (!GS.SHMODE) CLR = false;
+  draw(p);
+  figFlush();
+  CLR = true;
 }
 export function is3D(e) {
   if (e.__std || e.c3d || !fig3dOn()) return false; // (a giant goes his own way: drawGiant3D)
