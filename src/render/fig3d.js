@@ -4193,7 +4193,10 @@ function poseHeroFK(p, D, o) {
       return clamp(S + ((want ? 1 : -1) * dt) / (quick ? 0.25 : 0.42), 0, 1);
     })()),
     // (his chest side-on behind the gun: square again with it away, and from one gun's way to the next's not at a jump)
-    blade0 = H.blade * (1 - lyS(0, 1, slg)),
+    // (and behind a mounted gun he's square to it, leaning into it, both arms bent alike: side-on and upright, the far one
+    // was pulled out straight)
+    hmgK = p.hmg ? lyS(0, 1, p.hmg.k) : 0,
+    blade0 = lerp(H.blade * (1 - lyS(0, 1, slg)), -0.3, hmgK),
     bladeE = (p._bl = (p._bl ?? blade0) + (blade0 - (p._bl ?? blade0)) * Math.min(1, dt * 12)),
     blade = (bladeE + shv * 0.1) * (1 - rl * 0.4),
     C = FK.clips,
@@ -4462,6 +4465,7 @@ function poseHeroFK(p, D, o) {
         0.17 * thF +
         0.07 * clamp(p.rk || 0, 0, 1) +
         0.18 * work +
+        0.4 * hmgK +
         0.62 * pb +
         0.5 * (p.lean || 0) +
         0.1 * (p.bow || 0)) *
@@ -4545,7 +4549,7 @@ function poseHeroFK(p, D, o) {
       const rr = mv(Ry, [FKR[0] * Hl, FKR[1] * Hl, 0]);
       // (his knees take the stop: down into it, and up)
       const brake = Math.max(0, -acc[0]) * (1 - allK);
-      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.09 * Math.max(0, bl.x)) * Hl;
+      sink = (0.09 * brake + 0.05 * wJog + 0.07 * thD + 0.09 * Math.max(0, bl.x) + 0.08 * hmgK) * Hl;
       J[0] = [p.x + rr[0], p.y + rr[1], r[0][2] * k[1] + FKR[2] * Hl - sink];
       if (p.gone) p._lay = { yaw: yawR, x: J[0][0], y: J[0][1] }; // (as they lie: they may get up from it, actors/turned.js)
       if (thF && still) {
