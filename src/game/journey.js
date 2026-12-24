@@ -563,7 +563,10 @@ function fuelRun(T, P, dt) {
     R.wx = W.x;
     R.wy = W.y;
     if (!H && dt > 0) W._climbV = [(W.x - ox) / dt, (W.y - oy) / dt]; // (and his feet go with it)
-    W.aimA = W.bodyA = R.a + clamp(angDiff(R.a, Math.atan2(Q.at[1] - W.y, Q.at[0] - W.x)), -0.7, 0.7) * low;
+    // (round to each can and back to the filler as a body turns: from one can to the next, he was round in a frame)
+    const to = R.a + clamp(angDiff(R.a, Math.atan2(Q.at[1] - W.y, Q.at[0] - W.x)), -0.7, 0.7) * low;
+    R.aim = (R.aim ?? W.bodyA) + angDiff(R.aim ?? W.bodyA, to) * damp(10, dt);
+    W.aimA = W.bodyA = R.aim;
     if (H) H.aim = W.aimA;
     if (down) {
       const D = canDown(R, n);
@@ -888,9 +891,10 @@ function climbTick(T, P, dt) {
   const walkT = C.walkT || (C.walkT = Math.max(0.3, (Math.hypot(C.x0 - fx, C.y0 - fy) * 1.25) / 150)),
     tU = C.t - walkT,
     r = clamp((tU - L.time) / L.walk, 0, 1);
+  C.face ??= P.bodyA;
   P.vx = P.vy = 0;
-  P.aimA = P.bodyA = T.a;
   P._climbV = null;
+  let to = T.a; // (the way he faces: turned to from wherever he was looking, as a body turns, not in a frame)
   if (tU < 0) {
     // (from beside it: back past its corner first, not through it)
     if (!C.way) {
@@ -915,7 +919,7 @@ function climbTick(T, P, dt) {
     P.x = ax + ((bx - ax) * Math.min(d, l)) / l;
     P.y = ay + ((by - ay) * Math.min(d, l)) / l;
     P._climbV = [((bx - ax) / l) * (len / walkT), ((by - ay) / l) * (len / walkT)];
-    P.aimA = P.bodyA = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (round to face it)
+    to = T.a + angDiff(T.a, Math.atan2(fy - C.y0, fx - C.x0)) * (1 - k); // (where he's going, and round to the ladder)
   } else if (tU < L.time) {
     const A = climbAt(tU),
       x = P.x,
@@ -960,7 +964,10 @@ function climbTick(T, P, dt) {
         return true;
       }
     }
+    return false;
   }
+  C.face += angDiff(C.face, to) * damp(10, dt);
+  P.aimA = P.bodyA = C.face;
   return false;
 }
 // the truck's gun, while nobody has it: lying up on the roof by where you stand to it, on its bipod (draw-props.js

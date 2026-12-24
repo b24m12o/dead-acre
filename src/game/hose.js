@@ -566,7 +566,7 @@ function drawJet(H) {
     else if (!q && H.run > 0 && m) to = [m[0], m[1] - m[2] * TILT];
     if (!to) continue;
     const [x, y] = at(w),
-      wd = 4 + 9 * far,
+      wd = 5 + 10 * far,
       a = Math.atan2(to[1] - y, to[0] - x),
       L = Math.hypot(to[0] - x, to[1] - y);
     // water, not a ribbon: soft lengths of it lapped over each other, no two as bright, breaking up into threads and
@@ -579,7 +579,7 @@ function drawJet(H) {
       soft = (dx, dy, l, wide, r, g, b, al, e) =>
         quad(G, mx + dx, my + dy, a, l / G.w, wide / G.h, r, g, b, al * w.k, e, e * 1.2, e * 1.4, 0);
     soft(0, 0, L * 1.8 + wd * 2, wd * 4.6, 0.4, 0.48, 0.6, 0.18 + 0.2 * far, 0);
-    soft(0, 0, L * 2.3 + wd, wd * 1.9, 0.4, 0.53, 0.68, (0.85 - 0.5 * far) * (0.7 + 0.3 * w.lum), 0.03);
+    soft(0, 0, L * 2.3 + wd, wd * 1.9, 0.4, 0.53, 0.68, (1 - 0.5 * far) * (0.75 + 0.25 * w.lum), 0.03);
     soft(0, -0.6, L * 1.7 + wd * 0.5, wd * 0.85, 0.66, 0.8, 1.02, (0.9 - 0.6 * far) * w.lum, 0.035);
     for (const [o, u] of w.thr) {
       const d = o * wd * (0.35 + 1.1 * far);
