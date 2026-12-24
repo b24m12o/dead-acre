@@ -17,6 +17,7 @@ import { addLight, quad, setH } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { BLOOD } from '../render/draw-enemies.js';
 import { drawStreet3D, figFlush } from '../render/fig3d.js';
+import { glint } from '../render/glint.js';
 import { bleed, dust, part, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
 import { RADIO, radio } from '../audio/radio.js';
@@ -265,25 +266,13 @@ export function tickOxygen(dt) {
   }
 }
 
-// what to say over them, near (ui/markers.js)
-export function oxyMarks() {
-  if (!GS.oxy || !live()) return [];
-  let best = null,
-    bd = 210;
-  for (const o of GS.oxy) {
-    const d = Math.hypot(GS.P.x - o.x, GS.P.y - o.y);
-    if (o.st === 'up' && d < bd) {
-      bd = d;
-      best = { x: o.x, y: o.y - 22, low: true, col: '#8fe0a8', label: 'OXYGEN · SHOOT IT AT THEM' };
-    }
-  }
-  return best ? [best] : [];
-}
-
 // ---- drawn ----
 function drawOxy(o) {
   if (o.st === 'up') {
     drawStreet3D('oxy', o.x, o.y, (o.i * 2.1) % TAU, 1, 0, 0, 0, o.z, 'oxy' + o.i);
+    if (GS.SHMODE) return;
+    figFlush();
+    glint(o.x, o.y - (o.z + JET.h) * TILT, o.i, 240); // (its valve)
     return;
   }
   // down on its side, its base first: over it goes in the first moment

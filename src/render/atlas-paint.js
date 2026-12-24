@@ -13,6 +13,7 @@ import { paintBeasts } from './paint/beasts.js';
 import { paintGore } from './paint/gore.js';
 import { paintProps } from './paint/props.js';
 import { paintStreetLife } from './paint/street-life.js';
+import { paintCues } from './paint/cues.js';
 import { region } from './atlas.js';
 import { rand } from '../core/util.js';
 import { RF_SIZES, WB_SIZES } from './bake.js';
@@ -74,4 +75,5 @@ export function paintAtlas() {
     );
   paintStreetLife();
   paintBlast(); // (last: nothing before it moves)
+  paintCues();
 }

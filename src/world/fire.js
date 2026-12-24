@@ -226,7 +226,6 @@ export function damageCar(c, dmg) {
   if (c.hp < c.max * 0.3 && !c.fire) {
     c.fire = 1;
     if (c.hp > 0) {
-      c.warn = floatText(c.x, c.y - 30, "It's going to blow!", '#ffb070', 15); // only while there's still time to get clear
       const b = nearestUp(c.x, c.y, 500);
       if (b && GS.P && (d2(c.x, c.y, GS.P.x, GS.P.y) < (260 * GK) ** 2 || d2(c.x, c.y, b.x, b.y) < (200 * GK) ** 2))
         bark(b, 'car');
@@ -276,8 +275,6 @@ function blowCar(c) {
   c.dead = true;
   c.burnt = true; // (what's left stands where it stood, as solid as it was: the burnt-out shell, in 3D)
   c.fire = 0;
-  if (c.warn) c.warn.life = 0; // the warning goes with the car: never left hanging over the wreck
-  c.warn = null;
   bump('cars');
   const k = c.tanker ? 1.6 : c.rig ? 1.3 : 1; // a rigged car goes up wider; the fuel tanker wider still (carBlastR)
   if (c.rig) bump('rigs');

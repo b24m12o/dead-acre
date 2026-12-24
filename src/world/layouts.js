@@ -8,6 +8,7 @@
 // k: the map builder's own tools (set, free, the arrays, bigRuin, lampAt), passed in by generateMap.
 import { TAU, pick, rand, randi } from '../core/util.js';
 import { MH, MW, ROAD, TILE, grid } from './map.js';
+import { spray } from './marks.js';
 import { paintClues, putAmbulance, putDaniel } from './clues.js';
 
 const at = (x, y) => y * MW + x;
@@ -562,6 +563,14 @@ function paintPark(a) {
   a.fillText('TRUCKS ONLY', 28.5 * T, 36 * T);
   a.font = '900 26px Kanit, sans-serif';
   a.fillText('NO OVERNIGHT PARKING', 23.5 * T, 52.4 * T);
+  // before the doors of two of them, in the words of whoever loaded them (marks.js)
+  for (const [i, c, ...w] of [
+    [1, '#b23a2c', 'DEAD', 'INSIDE'],
+    [2, '#ded6c2', 'KEEP', 'COLD'],
+  ])
+    w.forEach((t, j) =>
+      spray(a, 1, (PARK.cold[i][0] + 0.5) * T, (PARK.cold[i][1] + 7.5 + j * 0.62) * T, t, rand(-0.06, 0.06), c, 27)
+    );
   a.lineCap = 'round';
   for (let i = 0; i < 26; i++) {
     // wide turns, locked wheels

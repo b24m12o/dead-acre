@@ -12,6 +12,7 @@ import { kn } from './binds.js';
 import { tickMoments } from '../game/moments.js';
 import { tickSpan } from '../game/drawbridge.js';
 import { poolSlow, tickPool } from '../game/pool.js';
+import { tickFuel } from '../world/fuel.js';
 import { tickPark } from '../game/truckpark.js';
 import { tickOxygen } from '../game/oxygen.js';
 import { hoseFire, hoseSlow, onHose, tickHose } from '../game/hose.js';
@@ -389,6 +390,7 @@ export function update(dt) {
   tickMoments(dt);
   tickSpan(dt);
   tickPool(dt); // the motel's pool
+  tickFuel(dt); // the fuel tanker
   tickPark(dt); // the gas station's truck stop
   tickGuard(dt); // the Guard's post at Mill River
   tickOxygen(dt); // St. Mary's oxygen

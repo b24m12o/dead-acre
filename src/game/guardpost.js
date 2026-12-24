@@ -392,11 +392,7 @@ export function guardMarks() {
     // (from anywhere, till you've been on it once)
     out.push({
       ...at,
-      label: need
-        ? 'HEAVY GUN · NEEDS AN AMMO BELT'
-        : K.rounds
-          ? 'HEAVY GUN · STAND AT IT'
-          : 'HEAVY GUN · STAND AT IT TO LOAD',
+      label: need ? 'HEAVY GUN · NEEDS AN AMMO BELT' : K.rounds ? 'HEAVY GUN' : 'HEAVY GUN · STAND AT IT TO LOAD',
     });
   // the belts: one close by, or with the gun out of rounds the nearest, wherever it is
   const far = b => Math.hypot(P.x - b.x, P.y - b.y),
@@ -405,16 +401,13 @@ export function guardMarks() {
   for (const F of POST.fields) {
     const dx = Math.max(F[0] - P.x, 0, P.x - F[2]),
       dy = Math.max(F[1] - P.y, 0, P.y - F[3]);
-    if (
-      Math.hypot(dx, dy) < 120 &&
-      K.mines.some(m => m.st !== 'gone' && m.x > F[0] && m.x < F[2] && m.y > F[1] && m.y < F[3])
-    )
+    if (dx + dy <= 0 && K.mines.some(m => m.st !== 'gone' && m.x > F[0] && m.x < F[2] && m.y > F[1] && m.y < F[3]))
       out.push({
         x: F[4],
         y: F[5] - 30,
         low: true,
         col: '#ff7a5a',
-        label: dx + dy > 0 ? 'MINES · LET THE DEAD WALK IN' : 'MINES · GET OUT',
+        label: 'MINES · GET OUT',
       });
   }
   return out;

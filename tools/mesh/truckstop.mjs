@@ -72,6 +72,23 @@ void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float m=model(p), f=fbm(p.yz*0.4),
     [4.4, s > 0 ? 22.5 : 1.4, 76],
     0.7
   );
+// the chain through the handles of its doors, wound twice and crossed, a padlock hanging in the middle; about the seam
+// of the doors on the ground, its outside to +x
+const CHAIN = of(
+  HEAD +
+    `
+float strand(vec3 p, vec3 a, vec3 b, float sag){ vec3 ab=b-a; float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0); vec3 c=a+ab*t; c.z-=sag*4.0*t*(1.0-t); vec3 q=p-c; float l=t*length(ab)/2.6, k=step(0.5,fract(l)); float w=abs(fract(l)-0.5)*2.0; return length(q)-mix(0.85,1.35,sin(3.14159*w)); }
+float chain(vec3 p){ float d=strand(p,vec3(5.0,-13.0,47.0),vec3(5.6,13.0,37.0),2.6); d=min(d,strand(p,vec3(5.8,-13.0,36.0),vec3(5.2,13.0,48.0),2.2)); d=min(d,strand(p,vec3(4.6,-13.0,47.0),vec3(4.4,-13.0,36.0),0.0)); return min(d,strand(p,vec3(4.6,13.0,48.0),vec3(4.4,13.0,37.0),0.0)); }
+float lockb(vec3 p){ return sdBox(p,vec3(7.0,0.0,32.5),vec3(1.3,3.4,3.4)-0.5,0.5); }
+float bow(vec3 p){ vec2 q=vec2(length(vec2(p.y,max(p.z-36.2,0.0)))-2.2,p.x-7.0); return max(length(q)-0.6,34.5-p.z); }
+float model(vec3 p){ return min(chain(p)*0.8,min(lockb(p),bow(p))); }
+void attrs(vec3 p){ gPart=0; gU=0.5; gReg=99; float m=model(p)+0.03, f=fbm(p.yz*0.5);
+  gCol=mix(hx(0xd2d4d2),hx(0x8d8f8e),f); if(lockb(p)<=m) gCol=mix(hx(0xe0a52a),hx(0xb07a18),f); if(lockb(p)<=m&&length(p.yz-vec2(0.0,31.8))<0.9) gCol=hx(0x1c1a16); if(bow(p)<=m) gCol=hx(0xdfe2e2); }
+`,
+  [2.8, -15.0, 28.0],
+  [9.0, 15.0, 50.5],
+  0.55
+);
 // a log trailer: a spine, five bunks across it with their stakes, two axles. down: the stakes on its +y side folded out
 const logTrailer = down =>
   of(
@@ -153,6 +170,7 @@ export const TRUCKSTOP = {
   st_reefer: box(true, true),
   st_rdoora: leaf(1),
   st_rdoorb: leaf(-1),
+  st_rchain: CHAIN,
   st_boxtr: box(false, false),
   st_logtr: logTrailer(false),
   st_logtrd: logTrailer(true),

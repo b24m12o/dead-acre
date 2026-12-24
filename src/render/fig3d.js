@@ -1817,20 +1817,20 @@ function poseZombie(e, D, o) {
     fl = e.flash > 0 && !dead ? 0.12 * Math.min(1, e.flash / 0.05) : 0,
     gT = e.lurk === 'lie' ? 0.62 : 1 - (dead ? 0.25 * Math.min(1, e.dying / 0.6) : 0); // its own, not the pictures' (GS.gT and the rest belong to whichever was drawn last)
   D.set([e.x, e.y + 40, fade * (0.3 + 0.7 * (e.sv ?? 1)), fl], q);
-  const ice = e.cold > 0 ? 0.62 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
+  const ice = e.cold > 0 ? 0.88 * frost(e) : 0, // (white with it, out of a refrigerated trailer: truckpark.js)
     rime = (c, k, w) => (ice ? c * k + (w - c * k) * ice : c * k);
-  D.set([rime(sk[0], 0.86, 0.62), rime(sk[1], 0.86, 0.74), rime(sk[2], 0.86, 0.86), bald ? 0 : 1], q + 4);
-  D.set([rime(shc[0], tc[0], 0.5), rime(shc[1], tc[1], 0.58), rime(shc[2], tc[2], 0.66), slv], q + 8);
+  D.set([rime(sk[0], 0.86, 1.1), rime(sk[1], 0.86, 1.22), rime(sk[2], 0.86, 1.32), bald ? 0 : 1], q + 4);
+  D.set([rime(shc[0], tc[0], 1), rime(shc[1], tc[1], 1.12), rime(shc[2], tc[2], 1.24), slv], q + 8);
   D.set(
     [
-      rime(pa[0], 1, 0.42),
-      rime(pa[1], 1, 0.49),
-      rime(pa[2], 1, 0.56),
+      rime(pa[0], 1, 0.86),
+      rime(pa[1], 1, 0.97),
+      rime(pa[2], 1, 1.1),
       LK.pa ? LK.paw : hsh(id, 39) < 0.25 ? 0.62 : 1.1,
     ],
     q + 12
   );
-  D.set([rime(ha[0], 1, 0.6), rime(ha[1], 1, 0.68), rime(ha[2], 1, 0.74), hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
+  D.set([rime(ha[0], 1, 1.1), rime(ha[1], 1, 1.2), rime(ha[2], 1, 1.3), hsh(id, 41) < 0.12 ? 1 : 0], q + 16);
   D.set(
     [gT, gT, gT, brute || hop || riot || name === 'armored' ? 0 : LK.pa ? LK.pat : Math.floor(hsh(id, 47) * 5)],
     q + 20

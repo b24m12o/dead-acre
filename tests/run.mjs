@@ -36,6 +36,7 @@ const ALL = [
   'hose',
   'pool',
   'truckpark',
+  'fuel',
   'shootdown',
   'wreck',
   'kinds',

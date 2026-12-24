@@ -264,6 +264,41 @@ export const sfx = {
       tone(rand(1500, 2900), 0.05, 'triangle', 0.018, 0.97, d, 0, b);
     }
   },
+  // ice, on the dead out of the trailers: a round in it, one of them going to pieces, and the creak of one moving
+  iceHit(x, y) {
+    const b = spat(x, y);
+    noise(0.04, 0.12, rand(4200, 6000), 2600, 'bandpass', 0, b);
+    tone(rand(2100, 2900), 0.05, 'triangle', 0.03, 0.8, 0, 0, b);
+  },
+  iceBreak(x, y) {
+    if (!thr('iceBreak', 45)) return;
+    const b = spat(x, y);
+    playR('fglass', 0.2, x, y, rand(0.62, 0.78));
+    noise(0.09, 0.3, 1500, 420, 'lowpass', 0, b);
+    for (let i = 0; i < 7; i++) {
+      const d = 0.05 + i * 0.05 + rand(0, 0.05);
+      noise(0.03, 0.09 * (1 - i / 9), rand(3000, 6400), 2600, 'bandpass', d, b);
+      tone(rand(1700, 3600), 0.06, 'sine', 0.02, 0.9, d, 0, b);
+    }
+  },
+  iceCreak(x, y) {
+    const b = spat(x, y);
+    for (let i = 0; i < 4; i++) noise(0.03, 0.07, rand(1500, 2800), 1200, 'bandpass', i * rand(0.04, 0.09), b);
+  },
+  // fuel running out of a holed tank onto the road
+  pour(x, y, k = 1) {
+    if (!thr('pour', 420)) return;
+    const b = spat(x, y);
+    noise(0.55, 0.05 * k + 0.02, rand(900, 1300), 600, 'bandpass', 0, b);
+    for (let i = 0; i < 3; i++) tone(rand(420, 780), 0.05, 'sine', 0.012 * k, 1.3, i * 0.16 + rand(0, 0.08), 0, b);
+  },
+  // a load of logs, shot at: the wood taking it, and the chain creaking
+  logCreak(x, y) {
+    if (!thr('logCreak', 260)) return;
+    const b = spat(x, y);
+    tone(rand(150, 180), 0.4, 'sawtooth', 0.045, 1.25, 0.03, 700, b);
+    tone(rand(230, 270), 0.28, 'sawtooth', 0.03, 0.8, 0.12, 900, b);
+  },
   // the Guard's heavy gun (game/guardpost.js): the crack of a rifle and a door slammed under it
   heavyGun() {
     playS('lmg', 0.5, rand(0.7, 0.75), 0, 0.03);

@@ -490,9 +490,7 @@ export function hoseMarks() {
   }
   const d = Math.hypot(P.x - H.nx, P.y - H.ny),
     chief = GS.boss && !GS.boss.dead && GS.boss.btype === 'chief';
-  return d < (chief ? 520 : 300)
-    ? [{ x: H.nx, y: H.ny - 6, low: true, col: '#9fd0ff', label: 'FIRE HOSE · STAND AT IT' }]
-    : [];
+  return d < (chief ? 520 : 300) ? [{ x: H.nx, y: H.ny - 6, low: true, col: '#9fd0ff', label: 'FIRE HOSE' }] : [];
 }
 
 // ---- drawn ----

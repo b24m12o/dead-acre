@@ -1,9 +1,13 @@
 /* The First Dead · Copyright (c) 2026 b24m12o. All rights reserved. See LICENSE. */
 // Route 9's truck stop, across the road from the pumps. Two things stand in it that you can use:
 //  - four white refrigerated trailers. The first week, before anyone knew the dead get up, somebody loaded them with the
-//    dead and chained the doors. Their motors are still running. Shoot a chain off and that trailer's dead fall out half
-//    frozen, slow for a good while: a crowd met on your terms, early. Leave them, and each night two of the motors run
-//    dry; those come out warm, both at once, with the night's last surge
+//    dead and chained the doors. Their motors are still running. Shoot a chain off and that trailer's dead fall out
+//    frozen: white with it, slow for a good while, and a round breaks them like ice. Leave them, and each night two of
+//    the motors die with the last surge: you see the frost go off the trailer and the water run out from under it, and
+//    when it's gone they come out warm
+// None of it is written over them. What they are is on the ground in front of their doors, in the words of whoever
+// loaded them; the cold is there to see (frost, mist, ice); and the first time you come near, one chain gives by itself,
+// so you've seen what comes out before there's anything to decide
 //  - two log trailers, one each side of the yard those doors open on. Shoot a load's chain and it goes: nine logs across
 //    the yard, over whatever is in their way, you too. They stay where they stop, three heaps of them, and the dead have
 //    to come round
@@ -16,16 +20,17 @@ import { TILT } from '../core/scale.js';
 import { PARK, PIT } from '../world/layouts.js';
 import { MW, TILE, grid, ttype } from '../world/map.js';
 import { gl } from '../render/gl.js';
-import { addLight, flush, quad, setH } from '../render/sprites.js';
+import { addLight, flush, quad, setH, viewH, viewW } from '../render/sprites.js';
+import { cam } from './state.js';
 import { R } from '../render/atlas.js';
 import { BLOOD } from '../render/draw-enemies.js';
+import { glint } from '../render/glint.js';
 import { drawPick3D, drawStreet3D, figFlush, pickTurn } from '../render/fig3d.js';
 import { bleed, chips, dust, floatText, part, shake, sparks } from '../render/effects.js';
 import { radarTile } from '../ui/radar.js';
 import { sfx } from '../audio/sfx.js';
 import { thr } from '../audio/audio.js';
 import { RADIO, radio } from '../audio/radio.js';
-import { showStreak } from '../ui/callouts.js';
 import { makeEnemy } from '../actors/enemies.js';
 import { hurtEnemy, hurtPlayer, tripOver } from './combat.js';
 import { bossNight } from './waves.js';
@@ -35,7 +40,11 @@ export const COLD = {
   chain: 30, // what its chain takes
   stiff: 16, // how long the cold holds them, s, from the moment they're out
   slow: 0.38, // their pace, fresh out of it; it comes back as they thaw
-  warn: 4, // from a motor running dry to the doors giving way
+  warn: 22, // from a motor dying to the doors giving way, the cold going off it all that time
+  warm: 0.22, // (less of the cold left than this, and they come out warm)
+  hurt: 1.6, // what a round does to one of them frozen, against what it does to the rest
+  crack: [58, 0.28], // one going to pieces: how far it cracks the frozen ones round it, and how much of their health that is
+  show: 2.6, // the first chain, straining, till it gives by itself
   late: 45, // on a night without surges, when that is
   swing: 0.5, // the doors flying open
   gap: [0.5, 0.2], // from one falling out to the next: frozen, and warm
@@ -65,6 +74,9 @@ const FLOOR = 24, // how high a trailer's bed is
   ];
 GS.park = null;
 const live = () => GS.nightLive && !GS.nightDone && GS.state === 'play' && !(GS.RUN && GS.RUN.tut);
+// what's left of the cold in it, 1 to 0
+const cold = c => (c.st === 'cold' ? 1 : c.st === 'dry' ? clamp(c.t / COLD.warn, 0, 1) : 0);
+const seen = c => c.x > cam.x + 60 && c.x < cam.x + viewW - 60 && c.y - 4 > cam.y && c.y + 60 < cam.y + viewH; // (its doors in view)
 const lie = k => k.x + k.dir * TILE; // (a load's edge, on the yard's side)
 
 // a new map (run.js). What was opened or let go earlier in the run stays so (a Continue)
@@ -86,6 +98,8 @@ export function parkReset() {
       mist: rand(0, 1),
       bang: rand(1, 4),
       dry: dry[i],
+      wet: was.cold[i] ? 1 : 0, // the frost off it, run out over the ground
+      spill: 0, // the cold that came out with them, lying on the ground: 1 as the doors open, gone as they thaw
     })),
     logs: PARK.logs.map(([tx, ty, dir], i) => {
       const L = {
@@ -164,12 +178,11 @@ function runDry() {
     c.t = COLD.warn + c.i * 0.35;
     sfx.motorDies(c.x, c.y - 200);
   }
-  if (n.length)
-    showStreak(
-      `${n.length === 1 ? 'A white trailer is' : 'Two white trailers are'} opening`,
-      'The cooling stopped · fast zombies come out at the truck stop',
-      true
-    );
+  const T = (GS.RUN.told = GS.RUN.told || {});
+  if (n.length && !T.thaw) {
+    T.thaw = 1;
+    radio(RADIO.place.thaw, 'Reyes', 2);
+  }
 }
 
 // ---- what a round or a blast does to the chains ----
@@ -191,7 +204,9 @@ export function parkShot(b) {
         chips(b.x, b.y - 14, 4, [0.45, 0.33, 0.2], 3, 200);
         sfx.impact(b.x, b.y, 'wood');
         L.shook = GS.time;
-        if (live()) hint(b.x, b.y - 40);
+        sfx.logCreak(b.x, b.y);
+        const [cx, cy] = binders(L).sort((p, q) => Math.abs(p[1] - b.y) - Math.abs(q[1] - b.y))[0];
+        strike(L, b, cx, cy, 34, 0.35); // (and some of it goes to the chain: shoot at them long enough and they go)
         return true;
       }
     }
@@ -208,20 +223,17 @@ export function parkShot(b) {
         c.bang = Math.min(c.bang, 0.25);
         sfx.impact(b.x, b.y, 'metal');
         strike(c, b, b.x, c.y + 4, 42, 0.5);
-        if (c.st !== 'open') hint(c.x, c.y - 40);
         return true;
       }
     }
   return false;
-}
-function hint(x, y) {
-  if (thr('parkHint', 2500)) floatText(x, y, 'Shoot the chain', '#ffd08a', 14);
 }
 function strike(o, b, x, y, h, k = 1) {
   sparks(x, y - h * TILT, [1, 0.8, 0.45], 5, 240, Math.atan2(-b.vy, -b.vx), 1);
   sfx.ting();
   if (!live()) return;
   o.hp -= b.dmg * k;
+  o.hitT = GS.time;
   if (o.hp > 0) return;
   if (o.logs) letGo(o);
   else openUp(o, true);
@@ -246,28 +258,29 @@ export function parkAims(look) {
 }
 
 // ---- the trailers ----
-function openUp(c, cold) {
+function openUp(c, byChain) {
   if (c.st === 'open') return;
-  const warm = !cold || c.st === 'dry';
+  const left = byChain ? cold(c) : 0,
+    warm = left < COLD.warm;
   c.st = 'open';
   c.t = 0;
+  c.spill = left;
   keep();
   sfx.chainOff(c.x, c.y);
   sfx.signClang(c.x, c.y);
   sparks(c.x, c.y - 18, [1, 0.8, 0.45], 14, 320);
   shake(0.12);
   for (let k = 0; k < COLD.crowd; k++)
-    GS.later.push({ t: 0.32 + k * COLD.gap[warm ? 1 : 0], fn: () => GS.state === 'play' && fallOut(c, k, warm) });
-  for (let k = 0; k < 9; k++) GS.later.push({ t: 0.1 + k * 0.16, fn: () => mist(c, 3, 1) });
+    GS.later.push({
+      t: 0.32 + k * COLD.gap[warm ? 1 : 0],
+      fn: () => GS.state === 'play' && fallOut(c, k, warm ? 0 : left),
+    });
+  if (!warm) for (let k = 0; k < 16; k++) GS.later.push({ t: 0.1 + k * 0.14, fn: () => mist(c, 4, 1.25) });
   sfx.groan(c.x, c.y);
-  showStreak(
-    warm ? 'The trailer is open' : 'They are frozen',
-    warm ? 'These are not frozen · they are fast' : 'Kill them now, while they are slow',
-    warm
-  );
 }
-function fallOut(c, k, warm) {
-  const side = k % 2 ? 1 : -1,
+function fallOut(c, k, left) {
+  const warm = !left,
+    side = k % 2 ? 1 : -1,
     e = makeEnemy('skitter', c.x + side * rand(3, 13), c.y + rand(6, 12));
   e.emerge = 1;
   e.aw = 9;
@@ -279,10 +292,10 @@ function fallOut(c, k, warm) {
     }
   } else {
     e.run = false;
-    e.cold = COLD.stiff + rand(-2, 2);
+    e.cold = COLD.stiff * left + rand(-1.5, 1.5);
   }
-  e.kx = side * rand(20, 80);
-  e.ky = rand(90, 170);
+  e.kx = side * rand(30, 190);
+  e.ky = rand(80, 230);
   e.z = FLOOR;
   (GS.park.drop = GS.park.drop || []).push({ e, v: 20 });
   if (!warm || Math.random() < 0.35) tripOver(e, Math.PI / 2 + side * rand(0.1, 0.8));
@@ -298,12 +311,12 @@ function mist(c, n, k) {
       vy: rand(16, 78) * k,
       life: rand(1.2, 2.4),
       max: 2.4,
-      size: rand(0.5, 0.9) * (0.6 + 0.5 * k),
-      grow: 1.5,
+      size: rand(0.5, 0.9) * (0.7 + 0.5 * k),
+      grow: 1.7,
       drag: 1.4,
       rot: rand(0, TAU),
       vr: rand(-0.4, 0.4),
-      c: [0.4, 0.46, 0.52],
+      c: [0.5, 0.62, 0.76],
       wind: 0.4,
     });
 }
@@ -326,10 +339,77 @@ export function thaw(e, dt) {
       drag: 1,
       rot: rand(0, TAU),
       vr: 0,
-      c: [0.4, 0.45, 0.5],
+      c: [0.52, 0.64, 0.78],
       wind: 0.6,
     });
+  if (thr('iceStep', 700) && f > 0.4 && Math.random() < 0.5) sfx.iceCreak(e.x, e.y);
   return 1 - (1 - COLD.slow) * Math.sqrt(f);
+}
+// frozen hard enough to break (combat.js): what a round does to it is more, and it dies in pieces
+export const brittle = e => frost(e) > 0.35;
+// one of them going to pieces: ice, and what was frozen in it, over the street; no blood, it's as hard as the rest. And
+// it cracks the ones it stood among
+export function shatter(e, dx, dy) {
+  const f = frost(e),
+    l = Math.hypot(dx, dy) || 1;
+  e.cold = 0;
+  for (let i = 0; i < 22; i++) {
+    const a = rand(0, TAU),
+      v = rand(30, 210);
+    part({
+      k: 3,
+      reg: R['ice' + (i % 3)],
+      x: e.x + rand(-7, 7),
+      y: e.y + rand(-5, 5),
+      z: rand(4, 44),
+      vz: rand(20, 190),
+      vx: Math.cos(a) * v + (dx / l) * 130,
+      vy: Math.sin(a) * v * 0.8 + (dy / l) * 130,
+      life: rand(3.5, 7),
+      max: 7,
+      size: rand(0.35, 1.15),
+      rot: rand(0, TAU),
+      vr: rand(-10, 10),
+      drag: 2.6,
+      c: [0.86, 0.95, 1.04],
+    });
+  }
+  sparks(e.x, e.y - 16, [0.7, 0.9, 1.2], 9, 260);
+  for (let i = 0; i < 7; i++)
+    part({
+      k: 2,
+      x: e.x + rand(-9, 9),
+      y: e.y - rand(0, 20),
+      vx: rand(-40, 40) + (dx / l) * 30,
+      vy: rand(-30, 30) + (dy / l) * 30,
+      life: rand(0.5, 1),
+      max: 1,
+      size: rand(0.35, 0.7),
+      grow: 1.4,
+      drag: 2,
+      rot: rand(0, TAU),
+      vr: rand(-0.5, 0.5),
+      c: [0.62, 0.74, 0.88],
+    });
+  GS.decals.push({
+    reg: R.rime,
+    x: e.x,
+    y: e.y,
+    rot: rand(0, TAU),
+    s: 0.5 + 0.2 * f,
+    tint: [0.62, 0.68, 0.74, 0.4],
+    emit: [0, 0, 0],
+    life: 9,
+    max: 9,
+  });
+  sfx.iceBreak(e.x, e.y);
+  for (const o of GS.enemies)
+    if (o !== e && !o.dead && brittle(o) && Math.hypot(o.x - e.x, o.y - e.y) < COLD.crack[0])
+      GS.later.push({
+        t: rand(0.05, 0.14),
+        fn: () =>
+          !o.dead && hurtEnemy(o, (o.maxHp * COLD.crack[1]) / COLD.hurt, false, o.x - e.x, o.y - e.y, 0.6, 'ice'),
+      });
 }
 
 // ---- the logs ----
@@ -476,29 +556,47 @@ export function tickPark(dt) {
     const d = Math.hypot(P.x - c.x, P.y - c.y);
     if (c.st === 'open') {
       c.open = Math.min(1, c.open + dt / COLD.swing);
+      if (c.spill > 0) c.spill = Math.max(0, c.spill - dt / COLD.stiff);
+      c.wet = Math.min(1, c.wet + dt / 20);
       continue;
     }
-    if (d > 700) {
-      if (c.st === 'dry' && live() && (c.t -= dt) <= 0) openUp(c, false);
-      continue;
-    }
-    if ((c.mist -= dt) <= 0) {
-      c.mist = rand(0.5, 1.1);
-      mist(c, 1, 0.32);
-    } // it leaks
-    if (c.st === 'cold' && d < 420) sfx.motor(c.x, c.y - 220);
-    if ((c.bang -= dt * (c.st === 'dry' ? 5 : 1)) <= 0) {
-      c.bang = rand(2, 7);
-      if (d < 420) {
-        c.hitT = GS.time;
-        sfx.boxBang(c.x, c.y);
+    if (c.st === 'dry') c.wet = Math.min(1, c.wet + dt / COLD.warn);
+    if (d < 700) {
+      const k = cold(c);
+      if ((c.mist -= dt) <= 0) {
+        c.mist = rand(0.16, 0.4) / Math.max(0.3, k);
+        mist(c, 1, 0.3 + 0.25 * k);
+      } // it pours out from under the doors, and less of it as the cold goes
+      if (c.st === 'cold' && d < 420) sfx.motor(c.x, c.y - 220);
+      if ((c.bang -= dt * (c.st === 'dry' ? 2 + 5 * (1 - k) : 1)) <= 0) {
+        c.bang = rand(2, 7);
+        if (d < 520) {
+          c.hitT = GS.time;
+          sfx.boxBang(c.x, c.y);
+        }
+      } // (the warmer they get, the harder they beat on it)
+      if (d < 520 && live() && !T.cold) {
+        T.cold = 1;
+        K.said = GS.time;
+        radio(RADIO.place.cold, 'Reyes', 2);
+      }
+      if (c.st === 'cold' && live() && !T.show && seen(c) && GS.time - (K.said ?? GS.time) > 6) {
+        T.show = 1;
+        c.show = COLD.show;
       }
     }
+    if (c.show > 0 && live()) {
+      if ((c.beat = (c.beat || 0) - dt) <= 0) {
+        c.beat = 0.34;
+        c.hitT = GS.time;
+        sfx.boxBang(c.x, c.y);
+        sparks(c.x, c.y - 17, [1, 0.8, 0.45], 3, 160);
+        mist(c, 2, 0.8);
+      }
+      if ((c.show -= dt) <= 0) openUp(c, true);
+      continue;
+    } // all of them at the doors at once, and the chain goes
     if (c.st === 'dry' && live() && (c.t -= dt) <= 0) openUp(c, false);
-    if (d < 520 && live() && !T.cold) {
-      T.cold = 1;
-      radio(RADIO.place.cold, 'Reyes', 2);
-    }
   }
   for (const L of K.logs) if (L.st === 'roll') tickLogs(L, dt);
   if (K.drop) {
@@ -515,33 +613,24 @@ export function tickPark(dt) {
     K.drop = K.drop.filter(q => !q.off);
   }
 }
-// what to say over them, near (ui/markers.js)
+// the ones the cold is going off, while they're out of sight: which way they are, no more (ui/markers.js)
 export function parkMarks() {
-  const K = GS.park,
-    P = GS.P;
-  if (!K || !live()) return [];
-  let best = null,
-    bd = 330;
-  const near = (x, y, label, col) => {
-    const d = Math.hypot(P.x - x, P.y - y);
-    if (d < bd) {
-      bd = d;
-      best = { x, y, col, low: true, label };
-    }
-  };
-  for (const L of K.logs)
-    if (L.st === 'up')
-      for (const [x, y] of binders(L)) near(x, y - 12, 'SHOOT THE CHAIN · DROP THE LOGS ON THEM', '#ffb35c');
-  for (const c of K.cold) {
-    if (c.st === 'cold') near(c.x, c.y - 14, 'SHOOT THE CHAIN · THEY COME OUT FROZEN', '#a8d8ff');
-    else if (c.st === 'dry') near(c.x, c.y - 14, `OPENING · ${Math.max(1, Math.ceil(c.t))}`, '#ff7a5a');
-  }
-  return best ? [best] : [];
+  if (!GS.park || !live()) return [];
+  return GS.park.cold
+    .filter(c => c.st === 'dry')
+    .map(c => ({ x: c.x, y: c.y, col: '#ffb35c', label: 'TRAILER', far: true }));
 }
 
 // ---- drawn ----
+// the lamp over its doors: an icy white while its motor runs; the motor dead, amber, guttering out
 const lampOf = c =>
-  c.st === 'cold' ? [0.25, 1, 0.45] : c.st === 'dry' ? (Math.sin(GS.time * 13) > 0 ? [1.2, 0.5, 0.1] : null) : null;
+  c.st === 'cold'
+    ? [0.55, 0.85, 1.15]
+    : c.st === 'dry'
+      ? Math.sin(GS.time * 9 + 2 * Math.sin(GS.time * 23)) > -0.3
+        ? [1.2, 0.5, 0.1]
+        : null
+      : null;
 function drawCold(c) {
   const jolt = Math.max(0, 1 - (GS.time - (c.hitT ?? -9)) * 6) * (c.st === 'open' ? 0 : 1);
   drawStreet3D('reefer', c.x, c.y - 122, Math.PI / 2, 1, 0, 0, 0, 0, 'cold' + c.i);
@@ -549,21 +638,55 @@ function drawCold(c) {
     sw = 2.1 * e + (c.open > 0 && c.open < 1 ? 0.12 * Math.sin(c.open * 9) : 0) + 0.05 * jolt;
   drawStreet3D('rdoora', c.x + 22, c.y - 1, Math.PI / 2 - sw, 1, 0, 0, 0, 0, 'colda' + c.i);
   drawStreet3D('rdoorb', c.x - 22, c.y - 1, Math.PI / 2 + sw * 0.94, 1, 0, 0, 0, 0, 'coldb' + c.i);
+  const k = cold(c),
+    strain = c.show > 0 ? 1.2 * Math.abs(Math.sin(GS.time * 40)) : 0;
+  if (c.st !== 'open')
+    drawStreet3D(
+      'rchain',
+      c.x + 1.6 * jolt * Math.sin(GS.time * 60),
+      c.y + 1.5 + 1.5 * jolt + strain,
+      Math.PI / 2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      'coldc' + c.i
+    );
   if (GS.SHMODE) return;
   figFlush();
+  if (k > 0.02) {
+    // rime: over the back of its roof, and round the edges of its doors
+    const w = 0.85 * Math.min(1, k * 1.3),
+      top = c.y - 77 * TILT,
+      wh = [1.1, 1.15, 1.2];
+    setH(2);
+    quad(R.rime, c.x, top - 18, 0, 0.43, 0.46, ...wh, w, 0, 0, 0, 0);
+    quad(R.rime, c.x - 4, top - 62 * k, 1.7, 0.6 * k, 0.4, ...wh, 0.7 * w, 0, 0, 0, 0);
+    for (const sd of c.st === 'open' ? [] : [-1, 1]) {
+      quad(R.rime, c.x + sd * 15, c.y - 27 * TILT, sd, 0.13, 0.12, ...wh, w, 0, 0, 0, 0);
+      quad(R.rime, c.x + sd * 9, c.y - 70 * TILT, -sd, 0.16, 0.08, ...wh, w, 0, 0, 0, 0);
+    }
+  }
+  if (c.st !== 'open') glint(c.x, c.y - 38 * TILT, c.i);
   const l = lampOf(c);
   if (l) {
     const y = c.y - 79 * TILT;
     quad(R.pixel, c.x, y, 0, 0.9, 0.7, 0, 0, 0, 1, l[0] * 2.6, l[1] * 2.6, l[2] * 2.6, 1);
     quad(R.glow, c.x, y, 0, 0.16, 0.16, 0, 0, 0, 0, l[0] * 0.8, l[1] * 0.8, l[2] * 0.8, 0);
-  } // the lamp over its doors: green while its motor runs
+  }
 }
+// a round in it: the load rocks against its chains, and settles
+const jolted = L => {
+  const t = GS.time - (L.hitT ?? -9);
+  return t < 0.7 ? Math.sin(t * 34) * (1 - t / 0.7) ** 2 : 0;
+};
 function drawLoad(L) {
   drawStreet3D(
     L.st === 'up' ? 'logtr' : 'logtrd',
     L.x,
     L.y,
-    L.dir > 0 ? -Math.PI / 2 : Math.PI / 2,
+    (L.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + 0.012 * jolted(L),
     1,
     0,
     0,
@@ -571,13 +694,16 @@ function drawLoad(L) {
     0,
     'load' + L.i
   );
+  if (L.st !== 'up' || GS.SHMODE) return;
+  figFlush();
+  for (const [i, [x, y]] of binders(L).entries()) glint(x, y - 36 * TILT, L.i * 2 + i + 0.4);
 }
 function drawLog(o) {
   drawPick3D(
     o,
     o.m,
     pickTurn(o.ax + (o.k % 3 === 1 ? Math.PI : 0), o.ax, o.roll),
-    o.x,
+    o.x + (o.on ? 1.6 * jolted(GS.park.logs[o.id >= 20409 ? 1 : 0]) : 0),
     o.y,
     o.z,
     1,
@@ -585,6 +711,46 @@ function drawLog(o) {
     GS.gA ?? 1,
     9999
   );
+}
+// on the ground before their doors, under everything (render.js): the frost they keep, and creeping back as the cold goes;
+// what came out with the dead; and the water it all turns to
+export function parkGround(vis) {
+  const K = GS.park;
+  if (!K) return;
+  for (const c of K.cold) {
+    if (!vis(c.x, c.y, 260)) continue;
+    const k = cold(c),
+      s = Math.sqrt(c.spill);
+    if (c.wet > 0.02) {
+      const w = Math.sqrt(c.wet);
+      quad(R['puddle' + (c.i % 4)], c.x + 4, c.y + 20, 0.1, 1.5 * w, 1.15 * w, 0.8, 0.85, 0.95, 0.85 * w, 0, 0, 0, 0);
+      quad(
+        R['puddle' + ((c.i + 1) % 4)],
+        c.x - 12,
+        c.y + 38 * w,
+        1.4,
+        1.1 * w,
+        0.7 * w,
+        0.8,
+        0.85,
+        0.95,
+        0.7 * w,
+        0,
+        0,
+        0,
+        0
+      );
+    }
+    if (k > 0.02) {
+      quad(R.rime, c.x, c.y + 14, 0.4 + c.i, 1.0 * k, 0.62 * k, 0.75, 0.8, 0.88, 0.8, 0, 0, 0, 0);
+      quad(R.rime, c.x + 9, c.y + 8, 2 + c.i, 0.75 * k, 0.5 * k, 0.75, 0.8, 0.88, 0.6, 0, 0, 0, 0);
+    }
+    if (s > 0.02) {
+      const o = Math.min(1, c.open * 1.2);
+      quad(R.rime, c.x, c.y + 44, 1.1 + c.i, 2.1 * s * o, 1.5 * s * o, 0.62, 0.68, 0.76, 0.85, 0, 0, 0, 0);
+      quad(R.rime, c.x + 14, c.y + 78, 2.7 + c.i, 1.6 * s * o, 1.2 * s * o, 0.62, 0.68, 0.76, 0.6, 0, 0, 0, 0);
+    }
+  }
 }
 // with the street's things, back to front (draw-props.js)
 export function parkProps(push, vis) {
@@ -619,6 +785,7 @@ export function parkLights() {
   if (!K) return;
   for (const c of K.cold) {
     const l = lampOf(c);
-    if (l) addLight(c.x, c.y + 16, 90, l[0] * 0.42, l[1] * 0.42, l[2] * 0.42);
+    if (l) addLight(c.x, c.y + 16, 120, l[0] * 0.42, l[1] * 0.42, l[2] * 0.42);
+    if (c.spill > 0) addLight(c.x, c.y + 50, 190, 0.34 * c.spill, 0.5 * c.spill, 0.7 * c.spill); // (the cold white light in it, on the mist)
   }
 }

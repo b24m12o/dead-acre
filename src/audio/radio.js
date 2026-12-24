@@ -76,6 +76,9 @@ export const RADIO = {
     canopy:
       'The lights are back on at the gas station, nine. The dead walk to the light and stand by the pumps. Get far away, then shoot a pump. The power box by the shop turns the lights off.',
     cold: 'Those white trailers are full of the dead, nine. Shoot the chain off now, and they come out frozen and slow. Wait, and the cooling stops. Then they come out fast.',
+    thaw: 'Nine, the cooling just died on some of those trailers. The dead in there are warming up. Open them now, while they are still slow.',
+    tanker:
+      'There is a fuel truck near you, nine. Let the dead crowd around it, then shoot it. Get far back before it goes up.',
     hose: 'The fire hose at the burned out station still has water, nine. Stand at it and pick it up. It pushes the dead back, and it puts out fire.',
     pool: 'That old sign over the pool still has power, nine. Get the dead into the water, then shoot the box under the sign. It falls in and kills them all. Do not stand in the water.',
   },

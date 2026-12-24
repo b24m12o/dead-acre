@@ -3,7 +3,6 @@ import { spanMark } from '../game/drawbridge.js';
 import { poolMark } from '../game/pool.js';
 import { parkMarks } from '../game/truckpark.js';
 import { guardMarks } from '../game/guardpost.js';
-import { oxyMarks } from '../game/oxygen.js';
 import { hoseMarks } from '../game/hose.js';
 import { momentMarks } from '../game/moments.js';
 import { GK } from '../core/scale.js';
@@ -289,7 +288,7 @@ export function markerList() {
           y: c.y,
           col: '#ff9a4a',
           label: 'FUEL TANKER',
-          on: 'FUEL TANKER · SHOOT IT WHEN THEY ARE CLOSE',
+          far: true,
         }); // tonight it's a weapon
   if (GS.horde && !GS.horde.done && GS.horde.startT <= 0 && !GS.horde.alert && GS.horde.spawned)
     for (const g of hordeMasses()) m.push({ x: g.sx, y: g.sy, col: '#ff5a48', label: 'HORDE' }); // where each mass is while it roams
@@ -299,7 +298,6 @@ export function markerList() {
   if (pm) m.push(pm); // the Starlite's pool
   m.push(...parkMarks()); // the truck stop
   m.push(...guardMarks()); // the Guard's post at Mill River
-  m.push(...oxyMarks()); // St. Mary's oxygen
   m.push(...hoseMarks()); // the fire station's hose
   m.push(...momentMarks()); // the diner, the school bell, the gas station's lights
   if (GS.obj && !GS.obj.done) {
@@ -612,6 +610,7 @@ export function drawMarkersUI(toS) {
     ui.lineWidth = 3;
     ui.strokeStyle = 'rgba(20,24,29,0.85)';
     if (bx > 0 && by > 0 && bx < VW && by < VH) {
+      if (mk.far) continue; // (only which way it is: in view, it speaks for itself)
       // (over the head, not on it: a figure stands about 23 units tall, the label sat at 14 and hid the face)
       const lab = mk.on || mk.label, // (in view, some say what to do with them)
         [lx2, ly2] = safeLabel(lab, bx, by - (mk.low ? 30 : 80) * GK * ZOOM); // (a thing lying on the ground: just over it)

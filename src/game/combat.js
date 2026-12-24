@@ -54,7 +54,7 @@ import { shockStreet } from '../world/shock.js';
 import { poolBox } from './pool.js';
 import { garageRap } from './journey.js';
 import { spanRap } from './drawbridge.js';
-import { parkBlast } from './truckpark.js';
+import { COLD, brittle, parkBlast, shatter } from './truckpark.js';
 import { guardBlast, guardKeep } from './guardpost.js';
 import { oxyBlast } from './oxygen.js';
 import { chuteGeom } from '../render/draw-props.js';
@@ -287,6 +287,11 @@ export function hurtEnemy(e, dmg, crit, kx, ky, kb = 1, src = 'bolt', hx, hy) {
   if (e.type === 'flower' && e.st === 'closed') dmg *= 0.45;
   if (e.type === 'beetle' && e.st === 'stun') dmg *= 2;
   if (e.fireproof && src === 'fire') dmg *= 0.15; // turnout gear
+  if (e.cold > 0 && src !== 'fire' && brittle(e)) {
+    dmg *= COLD.hurt;
+    chips(e.x, e.y - 18, 2, [0.8, 0.92, 1.05], 3, 150);
+    if (thr('iceHit', 60)) sfx.iceHit(e.x, e.y);
+  } // frozen, out of a refrigerated trailer: it cracks (truckpark.js)
   if (e.trait === 'armored') {
     kb *= 0.25;
     if (src === 'bolt' || src === 'buddy') {
@@ -856,6 +861,10 @@ export function killEnemy(e, dmg = 0, src = '', dx = 0, dy = 0, crit = false) {
       (src === 'boom' && e.r < 26 && Math.random() < 0.4) ||
       (src === 'crystal' && Math.random() < 0.5));
   let fallK = 0;
+  if (e.cold > 0 && brittle(e) && !big) {
+    shatter(e, dx, dy);
+    return void (GS.xp += e.xp);
+  } // (frozen: to pieces, and no blood)
   if (overkill) {
     gibAll(e, dx, dy, col);
     killStop(e, src);

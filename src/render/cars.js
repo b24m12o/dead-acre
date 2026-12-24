@@ -7,6 +7,7 @@ import { quad, setH } from './sprites.js';
 import { R } from './atlas.js';
 import { cars } from '../world/map.js';
 import { carTop, drawCar3D } from './fig3d.js';
+import { fuelMarks } from '../world/fuel.js';
 export function carKey(c) {
   return c.y + Math.abs(Math.sin(c.a)) * (c.truck ? 58 : 39) + Math.abs(Math.cos(c.a)) * 20;
 }
@@ -201,6 +202,7 @@ function carMarks(c) {
         0
       );
     }
+  if (c.tanker) fuelMarks(c); // (what it carries, and what it's losing: world/fuel.js)
   if (c.open && !c.burnt) {
     const z = carTop(c, 14, 0) * TILT;
     quad(R.stmarys, c.x + ca * 14, c.y + sa * 14 - z, c.a + Math.PI / 2, 1, 1, 0.8, 0.8, 0.8, 0.92, 0, 0, 0, 0);

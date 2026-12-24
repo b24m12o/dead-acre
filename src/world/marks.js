@@ -16,7 +16,7 @@ export const MARKS = {
 };
 const INK = ['#b23a2c', '#ded6c2', '#1c1c1e', '#cf7a2a']; // red, white, black and orange cans
 // one message, sprayed by hand: a soft edge of overspray, a second pass that doesn't quite line up, specks round it
-function spray(a, sc, x, y, txt, rot, col, size) {
+export function spray(a, sc, x, y, txt, rot, col, size) {
   a.save();
   a.translate(x, y);
   a.rotate(rot);

@@ -71,7 +71,8 @@ import { BILE, GIANT } from './draw-enemies.js';
 import { bakeRemains, bodyAO } from './remains.js';
 import { drawMoths } from '../world/life.js';
 import { atmosLights, drawAsh, drawAshGlow, shaftGlow } from '../world/wear.js';
-import { parkRoofs } from '../game/truckpark.js';
+import { fuelGround } from '../world/fuel.js';
+import { parkGround, parkRoofs } from '../game/truckpark.js';
 import { lampShadowPass } from './lampshadows.js';
 import {
   beastLamp,
@@ -315,6 +316,9 @@ export function render() {
   }
   bset(GS.texAtlA, GS.texAtlE, GS.texAtlN, false);
   drawPuddles();
+  const near = (x, y, r) => x > GS.camX - r && x < GS.camX + viewW + r && y > GS.camY - r && y < GS.camY + viewH + r;
+  parkGround(near); // (the truck stop's frost)
+  fuelGround(near); // (and what the tanker has lost)
   for (const d of GS.decals) {
     const f = Math.min(1, d.life / 5),
       g = d.life / d.max;

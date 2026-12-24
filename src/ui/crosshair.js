@@ -7,7 +7,7 @@ import { ZOOM } from '../render/sprites.js';
 import { S, magSize, standing } from '../game/state.js';
 import { GUNS } from '../game/arsenal.js';
 import { mouse } from '../core/input.js';
-import { HITMK, aimedAt } from '../actors/player-weapons.js';
+import { HITMK, aimedAt, aimedThing } from '../actors/player-weapons.js';
 export const CH_COLS = {
   white: '#f2efe6',
   amber: '#ffc04a',
@@ -25,9 +25,12 @@ export function drawCrosshair() {
     mx = mouse.x,
     my = mouse.y;
   // is a creature under the cursor? (as the shots will take it: player-weapons.js)
-  const hot = !!aimedAt(GS.camX + mx / ZOOM, GS.camY + my / ZOOM);
+  const gx = GS.camX + mx / ZOOM,
+    gy = GS.camY + my / ZOOM,
+    foe = !!aimedAt(gx, gy),
+    hot = foe || (GS.nightLive && aimedThing(gx, gy)); // (or something a shot sets off: amber)
   chHot += ((hot ? 1 : 0) - chHot) * 0.35;
-  const c2 = hot ? '#ffffff' : col,
+  const c2 = foe ? '#ffffff' : hot ? '#ffb347' : col,
     sp =
       (11 + Math.max(0, GS.P.fireCd) * 22 + GS.P.recoil * 0.9 + (GS.P.heat || 0) * 9) *
         k *

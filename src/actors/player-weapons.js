@@ -21,6 +21,7 @@ import { genShot } from '../game/objective-update.js';
 import { truckCans } from '../game/journey.js';
 import { momentAims } from '../game/moments.js';
 import { MW, TILE, crystals, isWall } from '../world/map.js';
+import { tanker } from '../world/fuel.js';
 import { WHT, windows } from '../render/blocks.js';
 import { firstSolid, los, query, solidPt } from '../world/nav.js';
 import { noise, playS, spat, SBV, thr } from '../audio/audio.js';
@@ -218,6 +219,29 @@ export function aimPoint(p, gx, gy) {
   for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
   for (const cr of crystals) if (cr.alive) look(cr.x, cr.y, 28 * BOX, 44 * BOX);
   return best || [gx, gy + aimH(p) * TILT]; // (bare street: the point at the gun's height under the crosshair)
+}
+// something under the crosshair that a round would set off (a chain, a valve, a drum of fuel, the tanker): the
+// crosshair says so (ui/crosshair.js), so that nothing has to be written over it
+export function aimedThing(gx, gy) {
+  let on = false;
+  const look = (x, y, r, top) => {
+    if (Math.abs(gx - x) <= r && gy >= y - top * TILT - 4 && gy <= y + 4) on = true;
+  };
+  parkAims(look);
+  guardAims(look);
+  oxyAims(look);
+  momentAims(look);
+  if (!on) for (const br of GS.barrels) if (!br.dead) look(br.x, br.y, br.r + 4, 30);
+  if (!on) for (const c of crystals) if (c.alive && c.pool) look(c.x, c.y, 28 * BOX, 44 * BOX);
+  const T = on ? null : tanker();
+  if (T && !T.dead && !T.burnt) {
+    const dx = gx - T.x,
+      dy = gy + 14 * TILT - T.y,
+      u = dx * Math.cos(T.a) + dy * Math.sin(T.a),
+      v = dy * Math.cos(T.a) - dx * Math.sin(T.a);
+    on = Math.abs(u) < (T.truck ? 58 : 38) && Math.abs(v) < 24;
+  }
+  return on;
 }
 // where the shots are seen to leave: the 3D gun's muzzle (fig3d.js poses it each frame), or, drawn flat, out along the
 // aim at the gun's height. The round itself flies down the aim line through you, so nothing at point blank is missed:

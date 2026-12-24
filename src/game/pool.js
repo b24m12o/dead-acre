@@ -16,6 +16,7 @@ import { query } from '../world/nav.js';
 import { addLight, lineQ, quad } from '../render/sprites.js';
 import { R } from '../render/atlas.js';
 import { drawStreet3D, figFlush } from '../render/fig3d.js';
+import { glint } from '../render/glint.js';
 import { flashLight, floatText, part, ring, shake, sparks } from '../render/effects.js';
 import { sfx } from '../audio/sfx.js';
 import { thr } from '../audio/audio.js';
@@ -176,6 +177,8 @@ export function tickPool(dt) {
       o.x -= (o.vx || 0) * dt * (1 - WATER.wade.you);
       o.y -= (o.vy || 0) * dt * (1 - WATER.wade.you);
     }
+  if (B.st === 'up' && !(B.rest > 0) && live() && !dark() && Math.random() < dt * 0.7)
+    sparks(B.box.x + rand(-4, 4), B.box.y - 16, [0.8, 0.9, 1], 4, 150); // (the box, spitting)
   for (const e of GS.enemies) {
     if (e.dead || e.fly || !stand(e, dt)) continue;
     // the water holds it back, whatever it's doing: walking, charging, being thrown
@@ -254,8 +257,7 @@ export function poolMark() {
   if (B.st === 'live')
     return { ...m, x: POOL.cx, y: POOL.cy, col: '#ff9a4a', label: `STAY OUT · ${Math.ceil(WATER.live - B.t)} S` };
   if (B.rest > 0) return B.near < 300 ? { ...m, col: '#c8c2b4', label: `POWER BACK IN ${Math.ceil(B.rest)} S` } : null;
-  const big = (GS.boss && !GS.boss.dead) || (GS.horde && GS.horde.spawned && !GS.horde.done);
-  return B.near < (big ? 560 : 340) ? { ...m, label: 'SHOOT THE BOX WHEN THEY ARE IN THE WATER' } : null;
+  return null; // (the box hums, spits and glints: the radio has said what for)
 }
 
 // ---- the sign ----
@@ -343,9 +345,16 @@ function drawSignPost(B) {
   }
 }
 // with the street's things, back to front (draw-props.js)
+const boxGlint = k => {
+  if (GS.SHMODE) return;
+  figFlush();
+  glint(k.x, k.y - 16, 0.3, 420);
+};
 export function poolProps(push) {
   const B = GS.pool;
-  if (B) push(B.fell >= 1 ? B.y - 6 : B.y + B.fell * 60, drawSignPost, B);
+  if (!B) return;
+  push(B.fell >= 1 ? B.y - 6 : B.y + B.fell * 60, drawSignPost, B);
+  if (live() && !dark() && B.st !== 'live' && !(B.rest > 0)) push(B.box.y + 1, boxGlint, B.box);
 }
 export function poolLights() {
   const B = GS.pool;
