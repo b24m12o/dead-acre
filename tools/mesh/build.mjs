@@ -80,6 +80,7 @@ const MODELS = Object.fromEntries(
         ONLY.split(',').some(o => n === o || n.startsWith(o + '+') || (o.endsWith('*') && n.startsWith(o.slice(0, -1))))
     )
 );
+const HIDDEN = 0.45; // how deep inside the rest of it a piece's surface is never seen, however he bends
 const OUT = join(ROOT, 'build/mesh');
 mkdirSync(OUT, { recursive: true });
 
@@ -189,6 +190,49 @@ void main(){ vec3 p=texelFetch(uPos,ivec2(gl_FragCoord.xy),0).xyz;
         gl.deleteFramebuffer(T.fb);
       }
       return res;
+    },
+    // each corner (pos: x, y, z; nrm: the same) against another shape: how far off it, or inside it, it is, and how deep
+    // in a crease of it
+    about(lib, glsl, posB64, nrmB64) {
+      const pos = unb64(posB64),
+        nrm = unb64(nrmB64),
+        n = pos.length / 3,
+        W = 1024,
+        H = Math.ceil(n / W),
+        p = prog(`#version 300 es
+precision highp float; precision highp int;
+uniform highp sampler2D uPos; uniform highp sampler2D uNrm; uniform float uSeed; out vec4 o;
+${lib}
+${glsl}
+void main(){ vec3 p=texelFetch(uPos,ivec2(gl_FragCoord.xy),0).xyz, n=texelFetch(uNrm,ivec2(gl_FragCoord.xy),0).xyz;
+  o=vec4(model(p),clamp(model(p+n*2.0)/2.0,0.0,1.0)*0.5+clamp(model(p+n*5.0)/5.0,0.0,1.0)*0.5,0.0,0.0); }`),
+        up = d => {
+          const t = gl.createTexture(),
+            f = new Float32Array(W * H * 4);
+          for (let i = 0; i < n; i++) f.set([d[i * 3], d[i * 3 + 1], d[i * 3 + 2], 1], i * 4);
+          gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, W, H);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.FLOAT, f);
+          return t;
+        },
+        tp = up(pos),
+        tn = up(nrm);
+      gl.useProgram(p);
+      const T = target(W, H);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, tn);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tp);
+      gl.uniform1i(gl.getUniformLocation(p, 'uPos'), 0);
+      gl.uniform1i(gl.getUniformLocation(p, 'uNrm'), 1);
+      gl.viewport(0, 0, W, H);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Float32Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, px);
+      gl.deleteFramebuffer(T.fb);
+      return b64(px.subarray(0, n * 4).slice());
     },
     // a look at the mesh from a few sides, coloured by what each part is
     preview(posB64, nrmB64, regB64, idxB64, views, size, ctr, ext) {
@@ -400,7 +444,7 @@ try {
       };
       // close up, the small things (boots) carved out of the body and built again on their own finer grid
       const F = !li && M.FINE;
-      const G = [await grid(F ? F.CUT : M.GLSL, lo, hi, RES)];
+      const G = F && F.ALL ? [] : [await grid(F ? F.CUT : M.GLSL, lo, hi, RES)]; // (ALL: made of pieces, no body they're cut from)
       if (F) for (const Q of F.PARTS) G.push(await grid(Q.GLSL, Q.BOUNDS[0], Q.BOUNDS[1], Q.RES));
       let nv = G.reduce((a, g) => a + g.nv, 0),
         pos = new Float32Array(nv * 3),
@@ -428,6 +472,35 @@ try {
       }
       const net = { idx: new Uint32Array(idx) },
         full = idx.length / 3;
+      if (F && F.ALL) {
+        // made of pieces: creased against all of them, not itself alone, and what's well inside another left out
+        const D = f32(
+            await pg.evaluate(([l, g, p, n]) => window.MESH.about(l, g, p, n), [SDF_LIB, F.ALL, b64f(pos), b64f(nrm)])
+          ),
+          to = new Int32Array(nv).fill(-1),
+          keep = [],
+          tri = [];
+        for (let t = 0; t < idx.length; t += 3)
+          if ([0, 1, 2].some(k => D[idx[t + k] * 4] > -HIDDEN))
+            for (let k = 0; k < 3; k++) {
+              const i = idx[t + k];
+              if (to[i] < 0) to[i] = keep.push(i) - 1;
+              tri.push(to[i]);
+            }
+        for (let i = 0; i < nv; i++) ao[i] = D[i * 4 + 1];
+        const pick = (a, w = 1) => {
+          const o = new a.constructor(keep.length * w);
+          for (let i = 0; i < keep.length; i++) for (let k = 0; k < w; k++) o[i * w + k] = a[keep[i] * w + k];
+          return o;
+        };
+        [pos, nrm, ao, part, reg, u, col] = [pick(pos, 3), pick(nrm, 3), pick(ao), pick(part), pick(reg), pick(u), pick(col)]; // prettier-ignore
+        // (and no more triangles on a flat side than it needs)
+        const L = simplify({ pos, nrm, ao, reg, col, part, idx: tri }, F.ERR);
+        ({ pos, nrm, ao, reg, col, part } = L);
+        u = u.constructor.from(L.keep, i => u[i]);
+        nv = L.keep.length;
+        net.idx = L.idx;
+      }
       if (M.RIGID && !M.REMAP) {
         // (all of a piece: its flat sides need no more than a few triangles)
         const L = simplify({ pos, nrm, ao, reg, col, part, idx }, (M.ERR || 0.09) * RES); // (ERR: how far off its shape it may be, in grid steps)
@@ -440,6 +513,11 @@ try {
         for (let i = 0; i < part.length; i++)
           part[i] = M.REMAP([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], part[i], reg[i]); // on to a fuller skeleton (fk22.mjs)
       const W = weights(pos, part, M.BONES, M.RIGID, M.ZONE);
+      if (M.SKIN)
+        for (let i = 0; i < part.length; i++) {
+          const s = M.SKIN([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], part[i]); // (its own way with some of its joints)
+          if (s) [W.b0[i], W.b1[i], W.w0[i]] = [s[0], s[1], Math.round(s[2] * 255)];
+        }
       built.push({ name, M, pos, nrm, ao, reg, u, col, idx: net.idx, W });
       console.log(
         `${name}: ${nv} corners, ${net.idx.length / 3} triangles${full > net.idx.length / 3 ? ` (of ${full})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`

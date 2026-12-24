@@ -113,6 +113,7 @@ const ALL = [
   'fence',
   'talk',
   'gait',
+  'boots',
   'marks',
   'roof',
   'feed',

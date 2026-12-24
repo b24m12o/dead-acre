@@ -244,7 +244,7 @@ void main(){
   if(l0||l1){ float bw=l0?1.0:clamp((1.0-aW.x)*2.4,0.0,1.0); c=mix(c,vec3(0.32,0.04,0.035),bw); shirt*=1.0-bw; }
   else if(reg==5||reg==9) c=PA.rgb;
   else if(reg==10) c=u<PA.w?PA.rgb:SK.rgb;
-  else if(reg==11) c=HA.w>0.5?SK.rgb*0.8:vec3(0.13,0.11,0.1);
+  else if(reg==11) c=HA.w>0.5?SK.rgb*0.8:uLive==1?vec3(0.4,0.295,0.185):vec3(0.13,0.11,0.1); // (a boot: yours, brown)
   else if(reg==12) c=vec3(0.74,0.72,0.62);
   else if(reg==13) c=vec3(0.22,0.05,0.05);
   else if(reg==14) c=uLive==1?vec3(0.2,0.185,0.13):vec3(0.17,0.18,0.16); // a plate carrier (yours, coyote brown)
@@ -270,6 +270,12 @@ void main(){
   else if(reg==27) c=vec3(0.95,0.92,0.8); // the lens of its light
   else if(reg==28) c=vec3(0.07,0.065,0.06); // a sole, black rubber
   else if(reg==29) c=vec3(0.11,0.11,0.1); // a glove
+  else if(uLive==1&&reg==42) c=vec3(0.5,0.43,0.3);
+  else if(uLive==1&&reg==43) c=vec3(0.27,0.19,0.115);
+  else if(uLive==1&&reg==60) c=vec3(0.07,0.05,0.035); // an eye's iris
+  else if(uLive==1&&reg==61) c=SK.rgb*vec3(0.86,0.6,0.56); // lips
+  else if(uLive==1&&reg==62) c=SK.w>0.5?HA.rgb*0.8:vec3(0.13,0.09,0.06)*(0.4+SK.r); // cropped hair, brows
+  else if(uLive==1&&reg==63) c=vec3(0.27,0.225,0.15); // plain webbing
   else if(reg==42) c=(HA.w>0.5?SK.rgb*0.8:vec3(0.13,0.11,0.1))*1.9+0.03; // a boot's laces
   else if(reg==43) c=(HA.w>0.5?SK.rgb*0.8:vec3(0.13,0.11,0.1))*0.7; // its collar and toe cap, darker leather
   // a car: its own paint, glass, trim, tyres, lamps (lit, they shine), a police car's white doors, a truck's box or tank
@@ -486,7 +492,7 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
     float lie=v3(p*vec3(0.2,0.2,0.13)+w);
     float f1=rdg(vec3(p.x*0.3,p.y*0.3,p.z*0.2+lie*1.4)+w), f2=rdg(vec3(p.x*0.55+lie,p.y*0.5,p.z*0.62)+w*1.7);
     float fo=f1*f1*0.65+f2*f2*0.35; h=fo*0.95; c*=0.74+0.6*fo;
-    float wv=sin(p.y*17.0+p.x*13.0)*sin(p.z*17.0); h+=wv*0.02*fd(2.8,px); c*=1.0+wv*0.07*fd(2.8,px);
+    float wk=uLive==1?2.6:1.0, wv=sin((p.y*17.0+p.x*13.0)*wk)*sin(p.z*17.0*wk); h+=wv*0.02/wk*fd(2.8*wk,px); c*=1.0+wv*0.07*fd(2.8*wk,px); // (the living's a finer weave)
     c*=0.98+0.32*fbm(p.yz*0.42+p.x*0.3+seed);
     c=mix(c,c*0.6+vec3(0.03,0.025,0.015),smoothstep(0.5,0.8,v3(p*0.22+w*3.0))*0.55*(uLive==1?0.45:1.0)); // grime
     c=mix(c,c*1.3+0.02,edge*0.4);
@@ -513,23 +519,27 @@ void matter(int R, float px, float seed, float bl, int car, bool bare, inout vec
     float n1=v3(p*0.42+w), n2=v3(p*1.7+w), gr=rdg(vec3(p.x*0.75,p.y*0.16,p.z*0.3)+w+n1*0.8); c*=0.66+0.4*n1+0.22*gr; c=mix(c,c*1.55+0.04,edge*0.55);
     c=mix(c,vec3(0.12,0.05,0.035),smoothstep(0.62,0.8,n1*0.6+(1.0-gr)*0.4)*0.55); c=mix(c,vec3(0.2,0.025,0.02),smoothstep(0.66,0.74,v3(p*0.2+w*1.7)*0.75+n2*0.25)*0.7);
     h=gr*0.22*fd(0.75,px)+(n2-0.5)*0.12*fd(1.7,px); sp=0.4; rk=0.3; return; }
+  if(uLive==1&&R>=60&&R<=62){ if(R==62){ float st=v3(vec3(p.x*2.2,p.y*3.6,p.z*1.6)+w); c*=0.7+0.55*st; h=st*0.1*fd(3.0,px); sp=0.2; } else sp=R==60?0.9:0.3; rk=0.2; return; } // the living's hair, eyes and lips
   if(R==13){ sp=0.7; c*=0.8+0.5*v3(p*2.0+w); return; }
   if(R==1){ // hair, or a bare scalp
     if(distance(vC,vSk*0.92)<0.03){ c*=0.8+0.3*v3(p*1.2+w); sp=0.35; if(uLive==0) { float q=v3(p*0.5+w*2.0)*0.7+v3(p*1.7+w)*0.3; c=mix(c,vec3(0.2,0.03,0.025),smoothstep(0.62,0.7,q)*0.75); }; return; }
     float st=v3(vec3(p.x*0.7,p.y*3.4,p.z*1.1)+w); c*=0.6+0.75*st; h=st*0.35*fd(1.7,px); sp=0.32; rk=0.2; return; }
-  if(R==14||R==24||R==46||R==51){ // webbing and canvas: rows of loops stitched across it, scuffed along its edges
+  if(R==14||R==24||R==46||R==51||(R==63&&uLive==1)){ // webbing and canvas: rows of loops stitched across it, scuffed along its edges
     float ro=abs(fract(p.z*0.62)-0.5)*2.0, rw=smoothstep(0.35,0.55,ro), co=smoothstep(0.86,0.97,abs(fract(p.y*0.5+0.25)-0.5)*2.0);
     if(R==51){ vec2 q=abs(vec2(p.y,p.z-uB.z-37.0)); c=mix(c,vec3(0.86,0.84,0.78),step(min(q.x,q.y),0.34)*step(max(q.x,q.y),1.05)); }
-    if(R==14||R==46){ h=rw*0.34*fd(0.62,px)-co*rw*0.12*fd(1.0,px); c*=mix(1.0,0.62+0.62*rw,fd(0.62,px)); c*=1.0-0.35*co*rw*fd(1.0,px); }
+    if(uLive==1&&(R==14||R==46)){ float r2=abs(fract(p.z*0.78)-0.5)*2.0, w2=smoothstep(0.3,0.45,r2); h=w2*0.12*fd(1.2,px); c*=mix(1.0,0.84+0.2*w2,fd(0.9,px)); c*=1.0-0.22*co*w2*fd(1.2,px); }
+    else if(R==14||R==46){ h=rw*0.34*fd(0.62,px)-co*rw*0.12*fd(1.0,px); c*=mix(1.0,0.62+0.62*rw,fd(0.62,px)); c*=1.0-0.35*co*rw*fd(1.0,px); }
     else { float f1=rdg(p*vec3(0.3,0.3,0.24)+w); h=f1*f1*0.7; c*=0.74+0.5*f1*f1; }
-    float wv=sin(p.y*15.0)*sin(p.z*15.0+p.x*15.0); c*=1.0+wv*0.08*fd(2.4,px); c*=0.84+0.3*v3(p*0.5+w); c=mix(c,c*1.5+0.03,edge*0.6); sp=0.09; rk=0.17;
+    float wk=uLive==1?2.6:1.0, wv=sin(p.y*15.0*wk)*sin((p.z+p.x)*15.0*wk); c*=1.0+wv*0.08*fd(2.4*wk,px); c*=0.84+0.3*v3(p*0.5+w); c=mix(c,c*1.5+0.03,edge*0.6); sp=0.09; rk=0.17;
     if(uLive==0){ c=mix(c,vec3(0.17,0.022,0.018),smoothstep(0.62,0.7,v3(p*0.3+w))*0.8); } return; }
   if(R==15||R==18||R==19||R==16||R==21||R==47){ // a hard shell (a helmet, a shield), or a cap's cloth: chipped, scuffed, dirtied
     float n2=v3(p*1.1+w), n1=v3(p*0.32+w); c*=0.8+0.34*n1; float ch=smoothstep(0.76,0.82,n2*0.7+edge*0.25)*fd(1.0,px); c=mix(c,c*1.9+0.07,ch*0.6);
     c=mix(c,vec3(0.1,0.085,0.065),smoothstep(0.6,0.85,n1)*0.4); if(uLive==0) { float q=v3(p*0.45+w*1.3)*0.7+v3(p*1.6+w)*0.3; c=mix(c,vec3(0.17,0.022,0.018),smoothstep(0.64,0.7,q)*0.8); }
     h=-ch*0.06+(n1-0.5)*0.12; sp=R==16?0.5:R==47?0.05:0.42; rk=0.24; return; }
   if(R==11||R==43||R==29||R==42||R==48){ // leather, creased and scuffed pale at its edges
-    float cr=rdg(p*1.3+w); c*=0.72+0.5*cr; c=mix(c,c*1.9+0.05,max(edge*0.6,smoothstep(0.6,0.8,v3(p*0.7+w))*0.35)); h=cr*0.14*fd(1.3,px); sp=0.3; rk=0.2; return; }
+    float cr=rdg(p*1.3+w), lv=uLive==1?0.45:1.0; c*=mix(0.95,0.72+0.5*cr,lv); c=mix(c,c*1.9+0.05,max(edge*0.6,smoothstep(0.6,0.8,v3(p*0.7+w))*0.35)*lv); h=cr*0.14*lv*fd(1.3,px);
+    if(uLive==1&&R!=29){ c=mix(c,vec3(0.2,0.175,0.14),0.55*smoothstep(3.2,0.4,p.z+1.6*(v3(p*0.9+w)-0.5))); } // (the street's dust on his boots)
+     sp=0.3; rk=0.2; return; }
   if(R==25){ // blued steel: worn to bright metal along its edges, fine scratches down its length
     float s1=smoothstep(0.9,0.99,rdg(vec3(p.x*0.35+p.z*0.8,p.y*3.0,p.z*2.0-p.x*0.25)+w))*step(0.6,v3(p*0.7+w))*fd(3.0,px), n1=v3(p*0.9);
     { vec3 nn=normalize(vN); edge=smoothstep(2.2,6.0,(length(dFdx(nn))+length(dFdy(nn)))/max(px,1e-3))*fd(1.6,px); }
@@ -3328,7 +3338,7 @@ const POUR_T = {
 // the holster on his right thigh, muzzle down; anything longer on his pack, muzzle up (behind the cans there, if he has
 // any). As the bone it's on goes (its row in D, at o)
 const AWAY = {
-  thigh: { b: 14, at: [0.3, 7.5, 27.4], x: [0.05, 0, -1], z: [1, 0, 0.05] }, // (the holster: tools/mesh/humanoid.mjs)
+  thigh: { b: 14, at: [-1.9, 7.98, 26.9], x: [0.05, 0, -1], z: [1, 0, 0.05] }, // (the holster: tools/mesh/living.mjs)
   // (strapped flat to the pack, upright, one down each side of it: crossed over it they stood off it like a bundle of
   // sticks. Their tops in to the middle, so the magazines lie clear of each other)
   back: { b: 3, at: [-10.1, 4, 31.5], x: [0.03, -0.05, 1], z: [0, -1, 0] },
@@ -4053,7 +4063,9 @@ function fkAlign(MM) {
   if (MM.fkA) return MM.fkA;
   MM.fkA = FK.dir.map((d, b) => {
     const r = sub(MM.ends[b], MM.rest[b]),
-      R = rotTo(r, d);
+      // (the living's boots: flat as they're made is flat on the street as recorded. Turned to lie along the
+      // recording's bones instead, he stood on his toes, his heels off the ground and his boots bent up at the front)
+      R = MM === FIG.models.hero && (b === 16 || b === 17 || b === 20 || b === 21) ? I3() : rotTo(r, d);
     return Array.from(R);
   });
   return MM.fkA;
