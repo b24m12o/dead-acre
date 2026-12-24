@@ -1120,7 +1120,7 @@ export function hurtPlayer(dmg, sx, sy, why, bump = false) {
     GS.hitDirs.push({ a: Math.atan2(sy - GS.P.y, sx - GS.P.x), life: 0.8 });
     if (GS.hitDirs.length > 6) GS.hitDirs.shift();
   }
-  if (sx !== undefined) blow(GS.P, sx, sy);
+  if (sx !== undefined) blow(GS.P, sx, sy, 22, clamp(0.75 + dmg / 45, 0.8, 1.5));
   else {
     GS.P.stains = GS.P.stains || [];
     if (GS.P.stains.length < 22)

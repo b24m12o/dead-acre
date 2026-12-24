@@ -139,7 +139,7 @@ export function giveTasks(p) {
     s.task = { ...t, way: way.concat([[t.x, t.y]]), i: 0, there: false, t: 0, best: 1e9 };
   }
 }
-// down on their knees at it, or on one to watch, or bent in over something, or with their head down; and up again
+// down on their knees at it, or on one to watch, or bent in over something (or someone), or with their head down; and up again
 function ease(s, T, dt) {
   const on = k => T && T.there && T.k === k && !close(s, 130 * GK),
     to = (v, w, r) => {
@@ -147,9 +147,9 @@ function ease(s, T, dt) {
       s[v] = w === 0 && q < 0.004 ? 0 : q;
     };
   if (!T && !s.kneel && !s.low && !s.lean && !s.bow) return;
-  to('kneel', on('help') || on('tend') ? 1 : 0, 7);
+  to('kneel', on('help') ? 1 : 0, 7);
   to('low', on('watch') ? 1 : 0, T ? 5 : 11);
-  to('lean', on('rummage') ? T.low : 0, 6);
+  to('lean', on('rummage') ? T.low : on('tend') ? 0.4 : 0, 6); // (seeing to someone on their feet: on their own)
   to('bow', on('vigil') ? 1 : 0, 3.5);
 }
 // one of them at a task this frame. True: that was their frame; false: they follow you as usual
