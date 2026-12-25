@@ -33,6 +33,7 @@ import {
   paintLayout,
   truckPark,
 } from './layouts.js';
+import { furnish } from './furnish.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -563,12 +564,18 @@ export function generateMap() {
     for (let i = 0; i < 12; i++) {
       const x = randi(4, MW - 5),
         y = randi(4, MH - 5);
-      if (free(x, y) && !ROAD[y * MW + x] && clearOK(x, y, 7)) set(x, y, 2);
+      if (!underRoof(x, y) && free(x, y) && !ROAD[y * MW + x] && clearOK(x, y, 7)) set(x, y, 2);
     }
     for (let i = 0, tries = 0; i < 6 && tries < 200; tries++) {
       const x = randi(4, MW - 5),
         y = pick([26, 34]);
-      if (!free(x, y) || Math.abs(x - c0) < 4 || crystals.some(c => Math.hypot(c.tx - x, c.ty - y) < 7)) continue;
+      if (
+        !free(x, y) ||
+        underRoof(x, y) ||
+        Math.abs(x - c0) < 4 ||
+        crystals.some(c => Math.hypot(c.tx - x, c.ty - y) < 7)
+      )
+        continue;
       set(x, y, 4);
       crystals.push({
         x: (x + 0.5) * TILE,
@@ -588,7 +595,8 @@ export function generateMap() {
     for (let i = 0, tries = 0; i < 14 && tries < 300; tries++) {
       const x = randi(4, MW - 5),
         y = randi(4, MH - 5);
-      if (!free(x, y) || ROAD[y * MW + x] || trees.some(t => Math.hypot(t.tx - x, t.ty - y) < 5)) continue;
+      if (!free(x, y) || underRoof(x, y) || ROAD[y * MW + x] || trees.some(t => Math.hypot(t.tx - x, t.ty - y) < 5))
+        continue;
       set(x, y, 3);
       trees.push({
         tx: x,
@@ -608,6 +616,7 @@ export function generateMap() {
         y = randi(4, MH - 5);
       if (
         !free(x, y) ||
+        underRoof(x, y) ||
         ROAD[y * MW + x] === 1 ||
         !clearOK(x, y, 6) ||
         fires.some(f => Math.hypot(f.tx - x, f.ty - y) < 10)
@@ -760,6 +769,7 @@ export function generateMap() {
         if (Math.random() < 0.7) lampAt(bx, by, bx + 1, by - 16, true);
     }
   }
+  furnish(kit, LAYOUT); // what's inside the buildings
   const seen = new Uint8Array(MW * MH),
     q = [c0 * MW + c0];
   seen[q[0]] = 1;

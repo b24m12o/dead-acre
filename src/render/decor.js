@@ -12,6 +12,7 @@ import { stoneOver } from '../game/headstones.js';
 import { drawStreet3D, figFlush, pick3dOn, streetTop } from './fig3d.js';
 import { GARAGE, LAYOUT, MH, MW, ROAD, RX, RY, TILE, cars, grid, houses, lamps, ttype } from '../world/map.js';
 import { OXY, PARK, PIT, inPool, onSpanT } from '../world/layouts.js';
+import { ROOM } from '../world/furnish.js';
 import { spanOpen, tenderGlow } from '../game/drawbridge.js';
 import { query } from '../world/nav.js';
 import { noise, playS } from '../audio/audio.js';
@@ -472,6 +473,7 @@ export function genDecor() {
     }
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
+  ROOM.props.forEach(q => GS.decor.push({ ...q, v: 0, fixed: true })); // what's inside the shops and the rest (world/furnish.js)
   if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge' || LAYOUT === 'motel' || PARK.on || OXY.on)
     PIT.props.forEach((q, i) => GS.decor.push({ ...q, v: (i * 2) % 3, fixed: true })); // the pit's walls and machines; the stretcher outside County (clues.js); the bridge's railings and its tender's house; what's round the motel's pool
 }
@@ -527,6 +529,15 @@ const ST = {
   wseats: ['wseats', 0],
   wdesk: ['wdesk', 0],
   wlamp: ['wlamp', 0],
+  shelf0: ['shelf0', 0],
+  shelf1: ['shelf1', 0],
+  shelf2: ['shelf2', 0],
+  shelf3: ['shelf3', 0],
+  till: ['till', 0],
+  washer: ['washer', 0],
+  mbed: ['mbed', 0],
+  table: ['table', 0],
+  pew: ['pew', 0],
   gtent: ['gtent', 0],
   gcrates: ['gcrates', 0],
   minesign: ['minesign', 0],

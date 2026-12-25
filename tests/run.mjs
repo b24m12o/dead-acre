@@ -40,6 +40,7 @@ const ALL = [
   'restock',
   'headstones',
   'wards',
+  'rooms',
   'fuel',
   'shootdown',
   'wreck',
