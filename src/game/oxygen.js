@@ -314,13 +314,13 @@ function drawFlame([x, y, , z]) {
 }
 // with the street's things, back to front (draw-props.js)
 export function oxyProps(push, vis) {
-  if (GS.oxy) for (const l of WARD.lamps) if (vis(l[0], l[1], 40)) push(l[1] + (l[3] > 20 ? 12 : -29), drawFlame, l);
+  for (const l of WARD.lamps) if (vis(l[0], l[1], 40)) push(l[1] + (l[3] > 20 ? 12 : -29), drawFlame, l);
   if (GS.oxy) for (const o of GS.oxy) if (vis(o.x, o.y, 40)) push(o.y - (o.st === 'up' ? 0 : 4), drawOxy, o);
 }
 export function oxyLights() {
-  if (!GS.oxy) return;
   const f = 0.93 + 0.07 * Math.sin(GS.time * 8.3) * Math.sin(GS.time * 3.1);
   for (const [x, y, r] of WARD.lamps) addLight(x, y, r, 0.72 * f, 0.47 * f, 0.22 * f); // the lanterns inside
+  if (!GS.oxy) return;
   for (const o of GS.oxy) if (o.st === 'jet' && o.lit && o.t < o.len) addLight(o.x, o.y, 210, 1.1, 0.55, 0.18);
 }
 // the spots a night's job here is done at (objectives.js): the generator in the car park, between the bays; and whoever

@@ -86,18 +86,19 @@ export const PARK = {
 // what's inside St. Mary's (tools/mesh/ward.mjs): the ward's beds, along its two long walls, the aisle between them
 // clear to fight in; the front desk, its back to the wall, with a lantern on it, and one on the ward's floor; and the seats you waited on. Each as
 // solid as a car, and as low: you shoot over it
-export const WARD = {
-  // (where, how far each lights, and how high its flame is)
-  lamps: [
-    [31.12 * TILE, 17.67 * TILE, 185, 25.8],
-    [38.6 * TILE, 11.4 * TILE, 260, 3.6],
-  ],
-};
-function ward(k) {
-  const put = (kind, tx, ty, a, tiles, dx = 0, dy = 0) => {
+export const WARD = { lamps: [] }; // (its lanterns: where, how far each lights, and how high its flame is)
+const putIn =
+  k =>
+  (kind, tx, ty, a, tiles, dx = 0, dy = 0) => {
     PIT.props.push({ kind, x: tx * TILE + dx, y: ty * TILE + dy, a });
     for (const [x, y] of tiles) k.set(x, y, 11);
   };
+function ward(k) {
+  const put = putIn(k);
+  WARD.lamps = [
+    [31.12 * TILE, 17.67 * TILE, 185, 25.8],
+    [38.6 * TILE, 11.4 * TILE, 260, 3.6],
+  ];
   for (const [x, y, v, j] of [
     [34, 10, 0, 0],
     [34, 12, 1, 0.05],
@@ -122,6 +123,53 @@ function ward(k) {
     [25, 20, Math.PI],
   ])
     put('wseats', x + 0.5, y + 0.5, a, [[x, y]], 0, a ? 6 : -6);
+}
+// County Hospital's: two wards to a wing, their beds down both long walls and the aisle clear, the gap between the two
+// and every doorway too; the front desk facing the doors he comes out of, and the seats down each side of the lobby.
+// Whoever had the wards last left a lantern on the floor of each wing
+function wards(k) {
+  const put = putIn(k);
+  // [x, which way the head is, the rows]
+  for (const [x, left, rows] of [
+    [13, true, [9, 11, 13, 16, 18, 20]],
+    [17, false, [9, 11, 13, 17]],
+    [19, true, [9, 11, 13, 17, 19]],
+    [23, false, [9, 11, 13, 19]],
+    [35, true, [9, 11, 13, 18, 20]],
+    [39, false, [9, 11, 13, 17]],
+    [41, true, [9, 11, 13, 17, 19]],
+    [45, false, [9, 13, 15, 17, 19]],
+  ])
+    rows.forEach((y, i) => {
+      const h = (x * 7 + y * 13 + i) % 11; // (made up, or stripped and bled on; a few pulled askew)
+      put(
+        'wbed' + (h < 5 ? 0 : 1),
+        x + 0.5,
+        y + 0.5,
+        (left ? 0 : Math.PI) + (h % 4 ? 0 : 0.07) - (h === 6 ? 0.08 : 0),
+        [[x, y]]
+      );
+    });
+  put('wdesk', 30, 14.5, 0, [
+    [29, 14],
+    [30, 14],
+  ]);
+  for (const [x, y, a] of [
+    [26, 13, 0],
+    [32, 13, 0],
+    [26, 19, Math.PI],
+    [27, 19, Math.PI],
+    [31, 19, Math.PI],
+    [32, 19, Math.PI],
+  ])
+    put('wseats', x + 0.5, y + 0.5, a, [[x, y]], 0, a ? 6 : -6);
+  put('wlamp', 15.4, 14.7, 0, []);
+  put('wlamp', 43.4, 14.9, 0, []);
+  WARD.lamps = [
+    [30.12 * TILE, 14.67 * TILE, 200, 25.8],
+    [15.4 * TILE, 14.7 * TILE, 230, 3.6],
+    [43.4 * TILE, 14.9 * TILE, 230, 3.6],
+  ];
 }
 // St. Mary's oxygen (game/oxygen.js): where each bottle stands, in px, and how high (on a trolley); the trolleys; and the spots a
 // night's job is done at, in squares
@@ -957,7 +1005,7 @@ export const LAYOUTS = {
       doors: [
         [3, 8, 1],
         [1, 3, 1],
-        [2, 6, 1],
+        [2, 4, 1], // (clear of the wall between its wards)
       ],
     }); // east wing
     for (let y = 9; y <= 20; y++) if (y < 14 || y > 15) k.set(40, y, 5);
@@ -967,6 +1015,7 @@ export const LAYOUTS = {
     for (const x of [13, 16, 19, 36, 39, 42])
       if (Math.random() < 0.6) car(k, x, 23, { vert: true, flip: Math.random() < 0.5 });
     PIT.props = [];
+    wards(k);
     putAmbulance(k, car); // St. Mary's (clues.js)
     car(k, 31, 23, { vert: true, truck: true, amb: true, col: '#e6e4dc', burnt: false }); // and one of County's own
     room(k, 34, 37, 12, 8, { style: 'store', doors: [[0, 4, 1]] }); // the annex

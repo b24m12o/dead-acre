@@ -18,7 +18,21 @@ import { hsh, prepBlocks } from '../render/blocks.js';
 import { carHits } from '../render/cars.js';
 import { genDecor } from '../render/decor.js';
 import { buildCarMap } from './fire.js';
-import { BELL_AT, HOSE, SHOT, LAYOUTS, OXY, PARK, PIT, POOL, POST, SPAN, paintLayout, truckPark } from './layouts.js';
+import {
+  BELL_AT,
+  HOSE,
+  SHOT,
+  LAYOUTS,
+  OXY,
+  PARK,
+  PIT,
+  POOL,
+  POST,
+  SPAN,
+  WARD,
+  paintLayout,
+  truckPark,
+} from './layouts.js';
 import { placeHatches } from './sewers.js';
 import { STOPS } from '../game/route.js';
 /* =====================================================================
@@ -173,6 +187,7 @@ export function generateMap() {
   PARK.on = false;
   POST.on = false;
   OXY.on = false;
+  WARD.lamps = [];
   HOSE.on = false;
   SHOT.on = false;
   LAYOUT = (GS.RUN && (GS.RUN.journey || GS.RUN.hm) && GS.RUN.layout) || ''; // a campaign stop, or the place Horde Mode is fought on

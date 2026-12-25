@@ -39,6 +39,7 @@ const ALL = [
   'quarryshot',
   'restock',
   'headstones',
+  'wards',
   'fuel',
   'shootdown',
   'wreck',
