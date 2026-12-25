@@ -464,8 +464,12 @@ export function genDecor() {
       { fn: () => ({ a: 0 }) }
     );
     put('wreath', 14, (tx, ty, i) => ttype[i + MW] === 8 || ttype[i - MW] === 8, { gap: 2 });
-    put('coffin', 4, lot);
-    put('tire', 2, lot);
+    if (LAYOUT === 'hospital')
+      put('trash', 5, nearHouse); // (nobody was ever buried here)
+    else {
+      put('coffin', 4, lot);
+      put('tire', 2, lot);
+    }
   }
   for (const c of cars) if (!c.police && !c.burnt && Math.random() < 0.3) c.lights = 1;
   if (LAYOUT === 'quarry' || LAYOUT === 'hospital' || LAYOUT === 'bridge' || LAYOUT === 'motel' || PARK.on || OXY.on)
