@@ -687,7 +687,7 @@ export function generateMap() {
       }
     for (let y = 4; y < MH - 4; y += 3)
       for (let x = 4; x < MW - 4; x += 2) {
-        if (!free(x, y) || !clearOK(x, y, 6) || Math.random() > 0.6) continue;
+        if (!free(x, y) || underRoof(x, y) || !clearOK(x, y, 6) || Math.random() > 0.6) continue;
         let near = false;
         for (let j = -1; j <= 1; j++)
           for (let k = -1; k <= 1; k++)
@@ -698,7 +698,13 @@ export function generateMap() {
     for (let i = 0, tries = 0; i < 22 && tries < 400; tries++) {
       const x = randi(4, MW - 5),
         y = randi(4, MH - 5);
-      if (!free(x, y) || ROAD[y * MW + x] || !clearOK(x, y, 6) || trees.some(t => Math.hypot(t.tx - x, t.ty - y) < 4))
+      if (
+        !free(x, y) ||
+        underRoof(x, y) ||
+        ROAD[y * MW + x] ||
+        !clearOK(x, y, 6) ||
+        trees.some(t => Math.hypot(t.tx - x, t.ty - y) < 4)
+      )
         continue;
       set(x, y, 3);
       trees.push({
@@ -717,7 +723,13 @@ export function generateMap() {
     for (let i = 0, tries = 0; i < 5 && tries < 300; tries++) {
       const x = randi(4, MW - 5),
         y = randi(4, MH - 5);
-      if (!free(x, y) || ROAD[y * MW + x] || !clearOK(x, y, 5) || fires.some(f => Math.hypot(f.tx - x, f.ty - y) < 10))
+      if (
+        !free(x, y) ||
+        underRoof(x, y) ||
+        ROAD[y * MW + x] ||
+        !clearOK(x, y, 5) ||
+        fires.some(f => Math.hypot(f.tx - x, f.ty - y) < 10)
+      )
         continue;
       set(x, y, 7);
       fires.push({ tx: x, ty: y, x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, ph: rand(0, 10) });
@@ -737,6 +749,7 @@ export function generateMap() {
       if (
         !adj ||
         !free(x, y) ||
+        underRoof(x, y) ||
         ROAD[y * MW + x] ||
         !clearOK(x, y, 6) ||
         crystals.some(c => Math.hypot(c.tx - x, c.ty - y) < 8)

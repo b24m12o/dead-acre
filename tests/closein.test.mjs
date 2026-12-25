@@ -57,7 +57,7 @@ export async function run(b) {
       let n = 0, most = 9;
       while (n++ < 200 && e.st !== 'charge') step(e);
       P.inv = inv;
-      for (let f = 0; f < 120; f++) { step(e); most = Math.min(most, (e.x - P.x) / (e.r + P.r)); }
+      for (let f = 0; f < 120; f++) { step(e); most = Math.min(most, Math.hypot(e.x - P.x, e.y - P.y) / (e.r + P.r)); }
       out.charge = Math.min(out.charge, +most.toFixed(2));
     }
     // you, running straight at each boss, and rolling at it
